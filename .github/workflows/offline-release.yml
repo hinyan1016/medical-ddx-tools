@@ -1,0 +1,103 @@
+name: Build offline bundle
+
+# ツール・症状チェッカーに変更があれば、院内オフライン版（通常版・軽量版）を作り直して
+# offline-vX.Y として GitHub リリースに出す。トップページ（ichisouzo-lab.com）の「オフライン版」欄は
+# portal リポジトリの定期更新（JST 0:10 / 6:10 / 12:10 / 18:10）が最新リリースを読んで自動で差し替える。
+on:
+  schedule:
+    - cron: "20 14 * * *"  # 毎日 JST 23:20（トップページの 0:10 の更新に間に合わせる）
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "変更が無くても作り直す"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: offline-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      PYTHONIOENCODING: utf-8
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout tools (without slides)
+        uses: actions/checkout@v4
+        with:
+          path: medical-ddx-tools
+          # 前回リリースとの差分を git diff で見るため全履歴を取る（中身は sparse の範囲だけ落とす）
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: |
+            _offline
+            assets
+            handouts
+            infographics
+      - name: Checkout symptom-checker
+        uses: actions/checkout@v4
+        with:
+          repository: hinyan1016/symptom-checker
+          path: symptom-checker
+          fetch-depth: 0
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Decide whether to build
+        id: plan
+        run: >-
+          python medical-ddx-tools/_offline/release.py plan
+          --checkers symptom-checker --changes changes.json
+          ${{ github.event.inputs.force == 'true' && '--force' || '' }}
+      - name: Install fonts and browser
+        if: steps.plan.outputs.build == 'true'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q fonts-noto-cjk
+          python -m pip install --disable-pip-version-check playwright==1.49.1
+          python -m playwright install --with-deps chromium
+      - name: Build full and lite bundles
+        if: steps.plan.outputs.build == 'true'
+        run: |
+          for variant in full lite; do
+            extra="--pdf"; [ "$variant" = lite ] && extra="--lite"
+            python medical-ddx-tools/_offline/build_offline_bundle.py $extra \
+              --version "${{ steps.plan.outputs.version }}" --release-date "${{ steps.plan.outputs.date }}" \
+              --date "${{ steps.plan.outputs.date_iso }}" --checkers symptom-checker --out build
+          done
+      - name: Static checks
+        if: steps.plan.outputs.build == 'true'
+        run: |
+          for d in build/ichisouzo-offline-*; do python medical-ddx-tools/_offline/verify_offline_bundle.py "$d"; done
+      - name: Offline browser checks
+        if: steps.plan.outputs.build == 'true'
+        run: |
+          L="${{ steps.plan.outputs.label }}"
+          python medical-ddx-tools/_offline/browser_check.py "build/ichisouzo-offline-$L" --json browser-full.json
+          python medical-ddx-tools/_offline/browser_check.py "build/ichisouzo-offline-lite-$L" --json browser-lite.json
+      - name: Write validation notes and ZIPs
+        if: steps.plan.outputs.build == 'true'
+        run: |
+          L="${{ steps.plan.outputs.label }}"
+          python medical-ddx-tools/_offline/release.py finalize --checkers symptom-checker --changes changes.json \
+            --full "build/ichisouzo-offline-$L" --lite "build/ichisouzo-offline-lite-$L" --dist dist \
+            --version "${{ steps.plan.outputs.version }}" --date-iso "${{ steps.plan.outputs.date_iso }}" \
+            --full-browser browser-full.json --lite-browser browser-lite.json
+      - name: Publish release
+        if: steps.plan.outputs.build == 'true'
+        working-directory: medical-ddx-tools
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          V="${{ steps.plan.outputs.version }}"
+          gh release create "offline-v$V" ../dist/*.zip \
+            --target "$(git rev-parse HEAD)" \
+            --title "院内オフライン版 v$V（${{ steps.plan.outputs.date_iso }}）" \
+            --notes-file ../dist/RELEASE_NOTES.md
