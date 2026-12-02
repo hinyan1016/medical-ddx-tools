@@ -152,16 +152,17 @@ var STEPS = [
     title: "血 ― バイタル・採血の禁忌",
     subtitle: "Step 2/7",
     type: "multi",
-    hint: "該当する項目をすべて選択。降圧後に185/110未満を維持できていれば「高血圧」は選択しない。",
+    hint: "該当する項目をすべて選択。降圧後に185/110未満を維持できていれば「高血圧」は選択しない。【慎重投与】は適応外ではなく、適応を個別に慎重に検討する項目。",
     options: [
       { label: "収縮期BP \u2265 185 mmHg（降圧後も持続）", value: "sbp_high" },
       { label: "拡張期BP \u2265 110 mmHg（降圧後も持続）", value: "dbp_high" },
       { label: "血糖 < 50 mg/dL", value: "glucose_low" },
       { label: "血糖 > 400 mg/dL", value: "glucose_high" },
-      { label: "血小板 < 10万/\u00B5L", value: "plt_low" },
+      { label: "血小板 \u2264 10万/mm\u00B3", value: "plt_low" },
       { label: "PT-INR > 1.7", value: "inr_high" },
-      { label: "aPTT 基準上限超（ヘパリン使用中など）", value: "aptt_high" },
-      { label: "DOAC 48時間以内服用（中和薬未使用）", value: "doac" },
+      { label: "aPTT 延長（前値の1.5倍［目安 約40秒］超。ヘパリン・ダビガトラン使用中など）", value: "aptt_high" },
+      { label: "DOAC 最終服用から4時間以内", value: "doac" },
+      { label: "【慎重投与】抗血栓薬投与中（DOAC 最終服用4時間超・ワルファリン等を含む）", value: "antithrombotic" },
       { label: "活動性の出血（消化管・尿路・喀血など）", value: "active_bleeding" },
       { label: "該当なし", value: "none" }
     ]
@@ -186,16 +187,19 @@ var STEPS = [
     title: "出 ― 出血・手術の既往歴",
     subtitle: "Step 4/7",
     type: "multi",
-    hint: "3か月/21日/14日ルールを確認。該当するものをすべて選択。",
+    hint: "1か月/3か月/21日/14日ルールを確認。該当するものをすべて選択。【慎重投与】は適応外ではなく、適応を個別に慎重に検討する項目。",
     options: [
-      { label: "3か月以内の脳梗塞", value: "recent_stroke" },
-      { label: "3か月以内の頭蓋内/脊髄手術・頭部外傷", value: "recent_cranial_surgery" },
+      { label: "1か月以内の脳梗塞（症状が短時間に消失したものを除く）", value: "recent_stroke" },
+      { label: "【慎重投与】1か月以上経過した脳梗塞（特に糖尿病合併例）", value: "old_stroke" },
+      { label: "3か月以内の重篤な頭部・脊髄の外傷または手術", value: "recent_cranial_surgery" },
       { label: "21日以内の消化管出血・尿路出血", value: "recent_gi_bleeding" },
-      { label: "14日以内の大手術・重篤な外傷", value: "recent_major_surgery" },
-      { label: "頭蓋内出血の既往（時期問わず）", value: "ich_history" },
-      { label: "頭蓋内腫瘍", value: "intracranial_tumor" },
-      { label: "脳動静脈奇形（AVM）/ 脳動脈瘤", value: "avm_aneurysm" },
-      { label: "大動脈解離（既知 or 疑い）", value: "aortic_dissection" },
+      { label: "14日以内の大手術・頭部以外の重篤な外傷", value: "recent_major_surgery" },
+      { label: "非外傷性頭蓋内出血の既往（時期問わず）", value: "ich_history" },
+      { label: "急性大動脈解離の合併（疑い含む）", value: "aortic_dissection" },
+      { label: "【慎重投与】脳動脈瘤・頭蓋内腫瘍・脳動静脈奇形・もやもや病", value: "avm_aneurysm" },
+      { label: "【慎重投与】81歳以上", value: "age81" },
+      { label: "【慎重投与】NIHSS 26以上", value: "nihss26" },
+      { label: "【慎重投与】10日以内の生検・外傷、分娩・流早産", value: "recent_minor" },
       { label: "該当なし", value: "none" }
     ]
   },
@@ -206,7 +210,8 @@ var STEPS = [
     type: "multi",
     hint: "脳梗塞以外の原因が疑われる場合に選択。",
     options: [
-      { label: "発症時の痙攣（Todd麻痺の可能性）", value: "seizure" },
+      { label: "発症時の痙攣（てんかん発作後のTodd麻痺の可能性が高い）", value: "seizure" },
+      { label: "【慎重投与】発症時の痙攣（脳卒中による症候の可能性が高い）", value: "seizure_caution" },
       { label: "低血糖（< 50 mg/dL）による神経症候", value: "hypoglycemia" },
       { label: "くも膜下出血疑い（雷鳴頭痛）", value: "sah_suspicion" },
       { label: "その他mimic疑い（片頭痛・代謝性脳症など）", value: "other_mimic" },
@@ -292,7 +297,7 @@ function scrollToStep(idx) {
 /* ── 適応判定ロジック ── */
 function evaluate() {
   var result = {
-    rtpa: { eligible: true, contras: [], warnings: [], notes: [] },
+    rtpa: { eligible: true, contras: [], cautions: [], warnings: [], notes: [] },
     evt: { eligible: false, contras: [], warnings: [], notes: [], consider: false }
   };
 
@@ -332,10 +337,10 @@ function evaluate() {
     "dbp_high": "拡張期血圧 \u2265 110 mmHg（降圧抵抗性）",
     "glucose_low": "低血糖（< 50 mg/dL）",
     "glucose_high": "高血糖（> 400 mg/dL）",
-    "plt_low": "血小板減少（< 10万/\u00B5L）",
+    "plt_low": "血小板 \u2264 10万/mm\u00B3",
     "inr_high": "PT-INR > 1.7",
-    "aptt_high": "aPTT延長（抗凝固状態）",
-    "doac": "DOAC 48時間以内服用",
+    "aptt_high": "aPTT延長（前値の1.5倍［目安 約40秒］超）",
+    "doac": "DOAC 最終服用から4時間以内",
     "active_bleeding": "活動性の出血"
   };
   blood.forEach(function(v){
@@ -344,6 +349,13 @@ function evaluate() {
       result.rtpa.contras.push(bloodContras[v]);
     }
   });
+  if (blood.indexOf("doac") >= 0) {
+    result.rtpa.warnings.push("ダビガトラン内服中: イダルシズマブで中和した後に静注血栓溶解療法を考慮してもよい（適正治療指針 第三版）。大血管閉塞があれば血栓回収療法を優先する選択肢もある");
+  }
+  if (blood.indexOf("antithrombotic") >= 0) {
+    result.rtpa.cautions.push("抗血栓薬投与中（特に経口抗凝固薬）");
+    result.rtpa.warnings.push("DOAC最終服用4時間超でも、PT-INR > 1.7 または aPTT が前値の1.5倍（目安 約40秒）を超えれば適応外。INR・aPTTはDOACの効果を鋭敏に反映しないため、抗Xa活性など施設で認められた指標での判断も可");
+  }
 
   /* 画 */
   if (imaging.indexOf("ich") >= 0) {
@@ -368,15 +380,32 @@ function evaluate() {
 
   /* 出 */
   var histContras = {
-    "recent_stroke": "3か月以内の脳梗塞",
-    "recent_cranial_surgery": "3か月以内の頭蓋内/脊髄手術・頭部外傷",
+    "recent_stroke": "1か月以内の脳梗塞",
+    "recent_cranial_surgery": "3か月以内の重篤な頭部・脊髄の外傷または手術",
     "recent_gi_bleeding": "21日以内の消化管/尿路出血",
-    "recent_major_surgery": "14日以内の大手術",
-    "ich_history": "頭蓋内出血の既往",
-    "intracranial_tumor": "頭蓋内腫瘍",
-    "avm_aneurysm": "脳動静脈奇形 / 脳動脈瘤",
-    "aortic_dissection": "大動脈解離"
+    "recent_major_surgery": "14日以内の大手術・頭部以外の重篤な外傷",
+    "ich_history": "非外傷性頭蓋内出血の既往",
+    "aortic_dissection": "急性大動脈解離"
   };
+  var histCautions = {
+    "old_stroke": "1か月以上経過した脳梗塞",
+    "avm_aneurysm": "脳動脈瘤・頭蓋内腫瘍・脳動静脈奇形・もやもや病",
+    "age81": "81歳以上",
+    "nihss26": "NIHSS 26以上",
+    "recent_minor": "10日以内の生検・外傷、分娩・流早産"
+  };
+  history.forEach(function(v){
+    if (histCautions[v]) result.rtpa.cautions.push(histCautions[v]);
+  });
+  if (history.indexOf("old_stroke") >= 0) {
+    result.rtpa.warnings.push("アルテプラーゼ添付文書では「3か月以内の脳梗塞」を禁忌としている。学会指針（1か月）との違いに留意し、施設の方針を確認");
+  }
+  if (history.indexOf("avm_aneurysm") >= 0) {
+    result.rtpa.warnings.push("添付文書では頭蓋内腫瘍・動静脈奇形・動脈瘤などの出血性素因を禁忌としている。学会指針では慎重投与");
+  }
+  if (history.indexOf("age81") >= 0 || history.indexOf("nihss26") >= 0) {
+    result.rtpa.warnings.push("81歳以上・NIHSS 26以上・脳梗塞既往に糖尿病を合併・経口抗凝固薬投与中の例に発症3時間以降で投与する場合は、特に慎重に適否を判断");
+  }
   history.forEach(function(v){
     if (v !== "none" && histContras[v]) {
       result.rtpa.eligible = false;
@@ -391,6 +420,10 @@ function evaluate() {
     "sah_suspicion": "くも膜下出血疑い",
     "other_mimic": "その他のstroke mimic疑い"
   };
+  if (mimic.indexOf("seizure_caution") >= 0) {
+    result.rtpa.cautions.push("発症時の痙攣");
+    result.rtpa.warnings.push("痙攣は慎重投与。既往歴などからてんかん発作（発作後麻痺）の可能性が高ければ適応外。添付文書では痙攣発作を禁忌としている");
+  }
   mimic.forEach(function(v){
     if (v !== "none" && mimicContras[v]) {
       result.rtpa.eligible = false;
@@ -479,7 +512,7 @@ function evaluate() {
       /* この場合rt-PAはeligibleでないはずだが念のため */
     }
     if (time === "within_4_5h") {
-      result.evt.notes.push("2025年改訂: 前方循環LVOで発症2時間20分以降かつ迅速にEVT可能な施設では、rt-PA省略（direct EVT）も考慮可");
+      result.evt.notes.push("rt-PA適応のある例では、血栓回収を予定していてもrt-PAを省略しない。rt-PA省略（direct EVT）の併用療法に対する非劣性は、無作為化試験（SKIP、MR CLEAN-NO IV、SWIFT DIRECT、DIRECT-SAFE など）で一貫して示されていない。rt-PA投与で血栓回収の開始を遅らせないこと");
     }
   }
 
@@ -496,9 +529,18 @@ function renderResults() {
 
   if (r.rtpa.eligible) {
     html += '<div class="result-panel">';
-    html += '<div class="result-header go">\u2705 rt-PA 静注療法: 適応あり</div>';
+    if (r.rtpa.cautions.length > 0) {
+      html += '<div class="result-header caution">\u26A0 rt-PA 静注療法: 適応あり（慎重投与項目あり）</div>';
+    } else {
+      html += '<div class="result-header go">\u2705 rt-PA 静注療法: 適応あり</div>';
+    }
     html += '<div class="result-body">';
     html += '<p><strong>アルテプラーゼ 0.6 mg/kg 静注の適応あり</strong></p>';
+    if (r.rtpa.cautions.length > 0) {
+      html += '<p style="color:#856404;font-weight:600;">慎重投与項目（適応の可否を慎重に検討し、実施する場合は本人・家族に説明して同意を得る）:</p><div style="margin:4px 0 8px">';
+      r.rtpa.cautions.forEach(function(c){ html += '<span class="warn-tag">\u26A0 ' + c + '</span> '; });
+      html += '</div>';
+    }
     html += '<p>来院後は可及的速やかに（目標: door-to-needle 60分以内）投与を開始してください。</p>';
     if (r.rtpa.warnings.length > 0) {
       html += '<p style="color:#856404;font-weight:600;">\u26A0 注意事項:</p><ul>';
@@ -594,7 +636,7 @@ function renderResults() {
   html += '<div class="result-header info">\uD83D\uDCCB 判定サマリー</div>';
   html += '<div class="result-body">';
   html += '<div class="summary-grid">';
-  html += '<div class="summary-item"><div class="val">' + (r.rtpa.eligible ? '<span style="color:var(--green)">\u2705 適応</span>' : '<span style="color:var(--red)">\u274C 禁忌</span>') + '</div><div class="lbl">rt-PA 静注</div></div>';
+  html += '<div class="summary-item"><div class="val">' + (r.rtpa.eligible ? (r.rtpa.cautions.length > 0 ? '<span style="color:var(--orange)">\u26A0 適応（慎重投与）</span>' : '<span style="color:var(--green)">\u2705 適応</span>') : '<span style="color:var(--red)">\u274C 禁忌</span>') + '</div><div class="lbl">rt-PA 静注</div></div>';
   html += '<div class="summary-item"><div class="val">' + (r.evt.eligible ? '<span style="color:var(--green)">\u2705 適応</span>' : (r.evt.consider ? '<span style="color:var(--orange)">\u26A0 要検討</span>' : '<span style="color:var(--gray)">- 限定的</span>')) + '</div><div class="lbl">血栓回収術</div></div>';
   html += '</div>';
 
@@ -616,6 +658,7 @@ function renderResults() {
 
   html += '<p style="font-size:0.8rem;color:var(--gray);margin-top:10px;border-top:1px solid #eee;padding-top:8px;">';
   html += '\u26A0 本ツールは判断支援であり、最終的な治療決定は臨床状況と上級医の判断に基づいてください。';
+  html += '<br>禁忌・慎重投与の区分は日本脳卒中学会の適正治療指針に従い、添付文書と異なる項目は注意事項に記載。';
   html += '<br>準拠: 脳卒中治療ガイドライン2021〔改訂2025〕、静注血栓溶解（rt-PA）療法 適正治療指針 第三版（2023年9月追補）、経皮経管的脳血栓回収用機器 適正使用指針 第5版、AHA/ASA Guidelines 2019、アルテプラーゼ添付文書</p>';
   html += '</div></div>';
 
@@ -668,7 +711,7 @@ function render() {
         for (var j = 0; j < step.options.length; j++) {
           var opt = step.options[j];
           var checked = (currentAnswers.indexOf(opt.value) >= 0);
-          var isContra = (opt.value !== "none" && checked);
+          var isContra = (opt.value !== "none" && checked && opt.label.indexOf("【慎重投与】") !== 0);
           html += '<div class="check-item' + (checked ? ' checked' : '') + (isContra ? ' contra' : '') + '" onclick="toggleCheck(\'' + step.id + '\',\'' + opt.value + '\')">';
           html += '<input type="checkbox"' + (checked ? ' checked' : '') + ' onclick="event.stopPropagation();toggleCheck(\'' + step.id + '\',\'' + opt.value + '\')">';
           html += '<label>' + opt.label + '</label>';
