@@ -197,6 +197,9 @@
   .review-summary button.q-jump { all:unset; display:block; width:100%; cursor:pointer; }
   .review-summary button.q-jump:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
   .review .legend { font-size:0.95em; }
+  .review details.limits { margin:0 0 8px; border:1px solid var(--line); border-radius:6px; background:#fff; padding:6px 8px; }
+  .review details.limits summary { cursor:pointer; font-weight:700; color:var(--dark); }
+  .review details.limits p { margin:6px 0 0; }
   .review .legend .sw { display:inline-block; width:0.9em; height:0.9em; border-radius:3px; vertical-align:-1px; margin-right:3px; }
   .format-row { margin-bottom:10px; font-size:0.88em; }
   .format-row select { margin-top:4px; }
@@ -376,6 +379,7 @@
 
   <div class="disclaimer">
     症状詳記には、実際に行った診療と、その時点での判断だけを書いてください。定型文は書き出しの補助です。選んだ文が診療録の記載と合っているかを、必ず確かめてから提出してください。<br>
+    過不足チェックは、欄が空かどうか、文字数（自由記載は10文字以上）、数字の有無、JCS・GCSなどの書き方だけを確かめる機械的な確認です。文として成り立っているか、内容が正しいかは判定しません。<br>
     算定の要件や算定できる日数の上限は、最新の診療報酬点数表と、審査支払機関の取り扱いで確認してください。このツールは算定の可否を判断しません。
   </div>
 
@@ -414,6 +418,10 @@
       <div id="reviewSummary" aria-live="polite" aria-label="3つの問いの入力欄の状態"></div>
       <p id="reviewSummaryNote"></p>
       <p>入力欄の空欄と本文の表現を機械的に確認します。医学的な正否や算定の可否は判定しません。</p>
+      <details class="limits" open><summary>このチェックで分かること・分からないこと</summary>
+        <p>「入力あり」と数えるのは、定型文を選んだとき、自由記載が空白・記号を除いて10文字以上のとき、量・期間やバイタルなど数値の欄に数字があるとき、JCS・GCS・NIHSSが決まった書き方のときだけです。1文字だけの入力や、数字のない量・期間では「要補足」は消えません。</p>
+        <p>ただし、10文字以上の意味のない文字列や、文として成り立っていない文、事実と違う内容は見分けられません。「入力欄の不足なし」は欄が埋まっているという意味で、記載が十分であることの判定ではありません。下書きは必ず読み直し、診療録と照合してください。</p>
+      </details>
       <p id="reviewMode"></p>
       <div id="reviewItems" aria-live="polite"></div>
       <p class="check-final">提出前に診療録と照合してください。病名・処置・手術・リハビリテーションなど、レセプトの内容と食い違いがないかも確かめてください。</p>
@@ -865,20 +873,20 @@
 
   /* 不足の種類と表示文を固定する。利用者の項目名から種類を推測しない。 */
   var MISSING_RULES = {
-    missing_evidence: { question: 1, text: '症状・所見・検査の入力がありません', shortText: '根拠欄が未入力。', scope: '症状・所見の欄',
+    missing_evidence: { thinText: '入力が短い、または書式・数字が足りないため、根拠として数えていません。', question: 1, text: '症状・所見・検査の入力がありません', shortText: '根拠欄が未入力。', scope: '症状・所見の欄',
       fix: '診療録にある具体的な事実を入力してください。' },
-    missing_onset: { question: 1, text: '発症時刻・来院までの経過の入力がありません', shortText: '発症・来院経過が未入力。', scope: '発症・来院の欄',
+    missing_onset: { thinText: '発症・来院の入力に時刻（数字）がないか、短すぎます。', question: 1, text: '発症時刻・来院までの経過の入力がありません', shortText: '発症・来院経過が未入力。', scope: '発症・来院の欄',
       fields: '発症時刻（最終健常確認時刻）・来院時刻・発症から来院まで・発作の持続時間など',
       fix: '救命救急入院料・救急医療管理加算では、発症（最終健常確認）時刻と来院時刻を書くと、超急性期・急性期の緊急性が伝わります。' },
     missing_charge: { question: 2, text: '高額になった項目が選ばれていません', shortText: '項目が未選択。', scope: '高額項目の選択欄', fields: '高額になった項目',
       fix: '説明する項目を選ぶか、下書きに具体的に記載してください。' },
-    missing_reason: { question: 2, text: '理由が入力されていません', shortText: '理由が未入力。', scope: '理由の欄', fields: '必要だった理由、自分の定型文、補足。治療反応・経過の定型文は除く',
+    missing_reason: { thinText: '理由の補足が短すぎます（10文字未満）。', question: 2, text: '理由が入力されていません', shortText: '理由が未入力。', scope: '理由の欄', fields: '必要だった理由、自分の定型文、補足。治療反応・経過の定型文は除く',
       fix: '実際の状態に合う理由を選ぶか、補足してください。' },
-    missing_quantity: { question: 3, text: '量・期間・回数が入力されていません', shortText: '量・期間等が未入力。', scope: '量・期間の欄', fields: '同項目の量・期間・回数',
+    missing_quantity: { thinText: '量・期間・回数に数字がありません。', question: 3, text: '量・期間・回数が入力されていません', shortText: '量・期間等が未入力。', scope: '量・期間の欄', fields: '同項目の量・期間・回数',
       fix: '診療録で確認し、あてはまる量・期間・回数を入力してください。' },
-    missing_course: { question: 3, text: '経過・治療反応の入力がありません', shortText: '経過が未入力。', scope: '経過・転帰の欄、期間の理由欄', fields: '入院後の経過と治療、転帰の記載、高額項目の治療反応・経過の定型文、その量・期間・回数が必要だった理由',
+    missing_course: { thinText: '経過の入力が短すぎます（10文字未満）。', question: 3, text: '経過・治療反応の入力がありません', shortText: '経過が未入力。', scope: '経過・転帰の欄、期間の理由欄', fields: '入院後の経過と治療、転帰の記載、高額項目の治療反応・経過の定型文、その量・期間・回数が必要だった理由',
       fix: '治療後の変化や、継続・終了を判断した事実を補ってください。' },
-    missing_outcome: { question: 3, text: '転帰の入力がありません', shortText: '転帰が未入力。', scope: '転帰の欄', fields: '基本情報の転帰、転帰の定型文・自分の定型文・補足',
+    missing_outcome: { thinText: '転帰の入力が短すぎます（10文字未満）。', question: 3, text: '転帰の入力がありません', shortText: '転帰が未入力。', scope: '転帰の欄', fields: '基本情報の転帰、転帰の定型文・自分の定型文・補足',
       fix: '退院・転院・入院継続など、現時点の転帰を記載してください。' }
   };
 
@@ -1224,17 +1232,20 @@
     for (var i = 0; i < list.length; i++) {
       var ch = list[i];
       if (on.indexOf(ch.id) < 0 || (ch.reasons && !inFor(ch.f, dz))) continue;
-      var body = '', course = '', ids = checkedValues('rs_' + ch.id);
+      var body = '', course = '', ids = checkedValues('rs_' + ch.id), chosen = false;
       for (var j = 0; ch.reasons && j < ch.reasons.length; j++) {
         var r = ch.reasons[j];
         if (ids.indexOf(r.id) >= 0 && inFor(r.f, dz)) {
           if (r.role === 'course') course += r.text;
-          else body += r.text;
+          else { body += r.text; chosen = true; }
         }
       }
       if (ch.indicator && val('chi_' + ch.id)) body += sentence('入院時の状態を示す指標は' + stripPeriod(val('chi_' + ch.id)) + 'であった');
-      body += myText('charge:' + ch.id) + freeText('chf_' + ch.id);
-      out.push({ id: ch.id, name: ch.name, reason: body, course: course, mgmt: !!ch.mgmt, emergency: !!ch.emergency,
+      var mine = myText('charge:' + ch.id);
+      body += mine + freeText('chf_' + ch.id);
+      /* 理由として数える：定型文を選んだ、指標に数字がある、補足が10文字以上 */
+      var reasonOk = chosen || !!mine || enoughText(val('chf_' + ch.id)) || (!!ch.indicator && hasNum(val('chi_' + ch.id)));
+      out.push({ id: ch.id, name: ch.name, reason: body, course: course, mgmt: !!ch.mgmt, emergency: !!ch.emergency, reasonOk: reasonOk,
         detail: val('chd_' + ch.id), quantityReason: val('chq_' + ch.id) });
     }
     return out;
@@ -1261,6 +1272,68 @@
     text += myText('admission') + val('admFree');
     labels.push('入院時の自分の定型文・補足');
     return { text: text, labels: labels.join('、') };
+  }
+
+  /* ================= 入力の中身の簡単な確認 =================
+     過不足チェックが「入力あり」と数えるための最低限の条件。文として成り立つか、
+     内容が正しいかは判定できない（説明欄に明記）。 */
+  var MIN_FREE = 10; /* 自由記載は、空白・記号を除いて10文字以上で数える */
+  function toHalf(v) {
+    return String(v || '').replace(/[０-９Ａ-Ｚａ-ｚ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); });
+  }
+  function meaningful(v) { return trim(v).replace(/[\s　、。,.．・:：;；\-‐ー－~～〜()（）「」『』【】\[\]\/／!！?？]/g, ''); }
+  function enoughText(v) { return meaningful(v).length >= MIN_FREE; }
+  function hasNum(v) { return /[0-9０-９一二三四五六七八九十百]/.test(v || ''); }
+  /* JCS：0、I-1〜3、II-10/20/30、III-100/200/300（R・I・A の付記可） */
+  function jcsOk(v) {
+    var t = toHalf(v).toUpperCase().replace(/[\s　]/g, '').replace(/^JCS/, '')
+      .replace(/Ⅲ/g, 'III').replace(/Ⅱ/g, 'II').replace(/Ⅰ/g, 'I').replace(/[‐ー－−]/g, '-')
+      .replace(/(\d)[-・,、]?[RIA]{1,3}$/, '$1');
+    if (t === '0' || t === '清明') return true;
+    return /^(?:(?:I-?)?[123]|(?:II-?)?(?:10|20|30)|(?:III-?)?(?:100|200|300))$/.test(t);
+  }
+  /* GCS：E1-4 V1-5（T・Aも可） M1-6、または合計3〜15 */
+  function gcsOk(v) {
+    var t = toHalf(v).toUpperCase().replace(/[\s　,、・]/g, '').replace(/^GCS/, '');
+    if (/^E[1-4]V(?:[1-5]|T|A)M[1-6](?:\(?(?:[3-9]|1[0-5])点?\)?)?$/.test(t)) return true;
+    var n = /^(\d{1,2})点?$/.exec(t);
+    return !!n && +n[1] >= 3 && +n[1] <= 15;
+  }
+  /* 欄ごとの確認：数値の欄は数字、時刻の欄は数字か10文字以上、それ以外の自由記載は10文字以上 */
+  var NUM_KEYS = ['mmt', 'mmt2', 'vital', 'csf', 'lab', 'o2', 'vc', 'mrs'];
+  var TIME_KEYS = ['lkw', 'arrive', 'onset', 'start', 'dur', 'cluster'];
+  function inputProblem(f, v) {
+    if (!v) return '';
+    if (f.k === 'jcs') return jcsOk(v) ? '' : 'format';
+    if (f.k === 'gcs') return gcsOk(v) ? '' : 'format';
+    if (f.num) return /^\d+$/.test(toHalf(v)) && (f.k.indexOf('nihss') < 0 || +toHalf(v) <= 42) ? '' : 'format';
+    if (NUM_KEYS.indexOf(f.k) >= 0) return hasNum(v) ? '' : 'nonum';
+    if (TIME_KEYS.indexOf(f.k) >= 0) return hasNum(v) || enoughText(v) ? '' : 'short';
+    if (!f.tpl) return '';
+    return enoughText(v) ? '' : 'short';
+  }
+  /* 欄に中身のある入力があるか。raw は何か入っているか（短すぎて数えなかった場合の表示に使う） */
+  function fieldState(dz, sec, f) {
+    var name = fieldName(dz, sec, f.k);
+    if (f.t === 'input') { var v = val(name); return { raw: !!v, ok: !!v && !!f.tpl && !inputProblem(f, v) }; }
+    if (f.t === 'select') return { raw: false, ok: false };
+    var t = fieldText(dz, sec, f);
+    return { raw: !!t, ok: !!t };
+  }
+  function groupState(sec, table, pred, extraFree) {
+    var dz = currentDz(), fields = table[dz] || [], st = { raw: false, ok: false };
+    for (var i = 0; i < fields.length; i++) {
+      if (pred && !pred(fields[i])) continue;
+      var r = fieldState(dz, sec, fields[i]);
+      if (r.raw) st.raw = true;
+      if (r.ok) st.ok = true;
+    }
+    for (i = 0; extraFree && i < extraFree.length; i++) {
+      var v = val(extraFree[i]);
+      if (v) st.raw = true;
+      if (enoughText(v)) st.ok = true;
+    }
+    return st;
   }
 
   function courseInput(list) {
@@ -1390,19 +1463,43 @@
       return out;
     }
     var outNames = names(OUT, 'out').concat(['outFree']);
+    /* 1文字だけの入力などで不足が消えないよう、中身のある入力だけを数える（thin：何か入っているが数えなかった） */
+    function thin(raw) { var last = findings[findings.length - 1]; if (raw && last) last.thin = true; }
     var evidence = admissionEvidence();
-    if (!evidence.text) addMissing('missing_evidence', null, evidence.labels,
-      names(ADM, 'adm', function (f) { return (EVIDENCE_KEYS[dz] || []).indexOf(f.k) >= 0; }).concat(['admFree']));
+    var ev = groupState('adm', ADM, function (f) { return (EVIDENCE_KEYS[dz] || []).indexOf(f.k) >= 0; }, ['admFree']);
+    if (myText('admission')) ev.ok = true;
+    if (!ev.ok) {
+      addMissing('missing_evidence', null, evidence.labels,
+        names(ADM, 'adm', function (f) { return (EVIDENCE_KEYS[dz] || []).indexOf(f.k) >= 0; }).concat(['admFree']));
+      thin(ev.raw);
+    }
     if (!list.length) addMissing('missing_charge', null, null, ['charges']);
     for (i = 0; i < list.length; i++) {
       var ch = list[i];
-      if (!trim(ch.reason)) addMissing('missing_reason', ch, null, ['rs_' + ch.id, 'chf_' + ch.id]);
-      if (!ch.detail) addMissing('missing_quantity', ch, null, ['chd_' + ch.id]);
+      if (!ch.reasonOk) { addMissing('missing_reason', ch, null, ['rs_' + ch.id, 'chf_' + ch.id]); thin(!!trim(ch.reason)); }
+      if (!hasNum(ch.detail)) { addMissing('missing_quantity', ch, null, ['chd_' + ch.id]); thin(!!ch.detail); }
     }
-    var course = courseInput(list);
-    var outcome = sectionText('out', OUT) + myText('outcome') + val('outFree');
-    if (!course && !outcome) addMissing('missing_course', null, null, names(COURSE, 'course').concat(['courseFree'], outNames));
-    if (!outcome && !val('dispo')) addMissing('missing_outcome', null, null, ['dispo'].concat(outNames));
+    var cs = groupState('course', COURSE, null, ['courseFree']);
+    if (myText('course')) cs.ok = true;
+    for (i = 0; i < list.length; i++) {
+      if (list[i].course || enoughText(list[i].quantityReason)) cs.ok = true;
+      if (list[i].quantityReason) cs.raw = true;
+    }
+    var os = groupState('out', OUT, null, ['outFree']);
+    if (myText('outcome')) os.ok = true;
+    if (!cs.ok && !os.ok) { addMissing('missing_course', null, null, names(COURSE, 'course').concat(['courseFree'], outNames)); thin(cs.raw || os.raw); }
+    if (!os.ok && !val('dispo')) { addMissing('missing_outcome', null, null, ['dispo'].concat(outNames)); thin(os.raw); }
+
+    /* 書式の確認：JCS・GCS・NIHSS などが決まった形になっているか */
+    var allAdm = ADM[dz] || [];
+    for (i = 0; i < allAdm.length; i++) {
+      if (allAdm[i].t !== 'input') continue;
+      var fv = val(fieldName(dz, 'adm', allAdm[i].k)), pr = inputProblem(allAdm[i], fv);
+      if (pr === 'format') add('書式の確認', '「' + allAdm[i].label + '」の「' + fv + '」は、決まった書き方になっていません。',
+        allAdm[i].k === 'jcs' ? 'JCSは 0、I-1〜3、II-10/20/30、III-100/200/300 のように書いてください（R・I・A の付記可）。' :
+        allAdm[i].k === 'gcs' ? 'GCSは E2V3M5 のように書くか、合計点（3〜15）で書いてください。' : '数値で入力してください（NIHSSは0〜42）。',
+        1, 'bad_format', [fieldName(dz, 'adm', allAdm[i].k)]);
+    }
 
     /* 医事担当者の資料で示された注意点（文字列と選択だけで確認する） */
     var emergency = false, kyukan = false;
@@ -1410,8 +1507,11 @@
       if (list[i].emergency) emergency = true;
       if (list[i].id === 'kyukan') kyukan = true;
     }
-    if (emergency && hasGroup(ADM, 'onset') && !sectionText('adm', ADM, 'onset')) addMissing('missing_onset', null, null,
-      names(ADM, 'adm', function (f) { return f.g === 'onset'; }));
+    var on = groupState('adm', ADM, function (f) { return f.g === 'onset'; });
+    if (emergency && hasGroup(ADM, 'onset') && !on.ok) {
+      addMissing('missing_onset', null, null, names(ADM, 'adm', function (f) { return f.g === 'onset'; }));
+      thin(on.raw);
+    }
     var body = text.replace(/^(?:【症状詳記】|傷病名：|年齢・性別：|入院期間：|転帰：|請求点数：).*$/mg, '');
     var examAdm = /(?:MRI|ＭＲＩ|CT|脳波|髄液|検査|精査)[^。\n]{0,8}(?:のため|目的で?|目的の)(?:に)?(?:緊急)?入院|(?:精査|検査)入院/.exec(body);
     if (examAdm) add('請求時の注意', '「' + examAdm[0] + '」は検査目的の入院とみなされるおそれがあります。',
@@ -1477,7 +1577,7 @@
   /* 完成文を再解析せず、種類・対象名・確認範囲の別データから表示する。 */
   function reviewDisplay(finding) {
     var rule = Object.prototype.hasOwnProperty.call(MISSING_RULES, finding.type) ? MISSING_RULES[finding.type] : null;
-    return { message: rule ? '問い' + rule.question + '：' + rule.shortText : finding.message,
+    return { message: rule ? '問い' + rule.question + '：' + (finding.thin ? rule.thinText || '入力が短すぎるため、入力ありと数えていません。' : rule.shortText) : finding.message,
       scope: finding.checkedScope, item: finding.targetName };
   }
 
@@ -1544,7 +1644,7 @@
     }
     $('reviewSummary').innerHTML = '<ul class="review-summary">' + summary + '</ul>';
     $('reviewSummaryNote').textContent = counts[0] + counts[1] + counts[2] === 0 ?
-      '機械的に分かる範囲で不足なし。提出前に診療録と照合してください。' : '入力欄の不足の一覧です。左の色の付いた欄（橙：不足、黄：確認）を入力すると、指摘が消えます。';
+      '入力欄はすべて埋まっています。文の中身までは判定していないので、提出前に読み直し、診療録と照合してください。' : '入力欄の不足の一覧です。左の色の付いた欄（橙：不足、黄：確認）を入力すると、指摘が消えます。';
     $('reviewMode').textContent = manual ? '手直し中：空欄の指摘は入力欄に基づきます。本文で補った内容と照合してください。本文の表現チェックも更新します。' :
       '指摘は見直しの手がかりです。記載の十分さを保証するものではありません。';
     for (var i = 0; i < findings.length; i++) {
@@ -2043,6 +2143,38 @@
     resetAll(); setChecked('charge', []); setChecked('dz', ['stroke']); onDzChange();
     $('dx').value = '脳梗塞の疑い'; render();
     check(/flag-check/.test(flagged('dx')), '色：確認の指摘で傷病名欄に色が付かない');
+    resetAll();
+
+    /* 1文字だけの入力では不足が消えない。書式の確認 */
+    function finding(type) { var a = reviewFindings(txt()); for (var x = 0; x < a.length; x++) { if (a[x].type === type) return a[x]; } return null; }
+    resetAll(); setChecked('charge', []); setChecked('dz', ['stroke']); onDzChange();
+    $('admFree').value = 'あ';
+    check(finding('missing_evidence') && finding('missing_evidence').thin, '中身：1文字の補足で根拠の不足が消える');
+    $('admFree').value = '右片麻痺と失語が急に出現した';
+    check(!finding('missing_evidence'), '中身：10文字以上の補足で根拠の不足が消えない');
+    $('chd_scu').value = 'あ';
+    check(finding('missing_quantity') && finding('missing_quantity').targetId === 'scu' && finding('missing_quantity').thin, '中身：数字のない量・期間で不足が消える');
+    $('chd_scu').value = '5日間';
+    var fq = reviewFindings(txt()), leftScu = false;
+    for (i = 0; i < fq.length; i++) { if (fq[i].type === 'missing_quantity' && fq[i].targetId === 'scu') leftScu = true; }
+    check(!leftScu, '中身：数字のある量・期間で不足が消えない');
+    $('chf_scu').value = 'あ';
+    var fr = reviewFindings(txt()), reasonScu = null;
+    for (i = 0; i < fr.length; i++) { if (fr[i].type === 'missing_reason' && fr[i].targetId === 'scu') reasonScu = fr[i]; }
+    check(reasonScu && reasonScu.thin, '中身：1文字の理由で不足が消える');
+    $('courseFree').value = 'あ';
+    check(finding('missing_course') && finding('missing_course').thin, '中身：1文字の経過で不足が消える');
+    var jcsName = fieldName('stroke', 'adm', 'jcs'), gcsName = fieldName('stroke', 'adm', 'gcs');
+    var okJ = ['0', 'I-3', 'II-10', 'JCS Ⅲ-200R', '３', 'III-100-I', '20'], badJ = ['あ', '15', 'II-3', '400'];
+    for (i = 0; i < okJ.length; i++) check(jcsOk(okJ[i]), '書式：JCS「' + okJ[i] + '」を誤りと判定');
+    for (i = 0; i < badJ.length; i++) check(!jcsOk(badJ[i]), '書式：JCS「' + badJ[i] + '」を正しいと判定');
+    var okG = ['E2V3M5', 'e4 v5 m6', 'E1VTM1', '14', '3点'], badG = ['E5V3M5', '16', 'あ'];
+    for (i = 0; i < okG.length; i++) check(gcsOk(okG[i]), '書式：GCS「' + okG[i] + '」を誤りと判定');
+    for (i = 0; i < badG.length; i++) check(!gcsOk(badG[i]), '書式：GCS「' + badG[i] + '」を正しいと判定');
+    $(jcsName).value = 'あ';
+    check(!!finding('bad_format'), '書式：JCSの誤りが指摘されない');
+    $(jcsName).value = 'II-10'; $(gcsName).value = 'E2V3M5';
+    check(!finding('bad_format'), '書式：正しいJCS・GCSで指摘される');
     resetAll();
 
     /* 自分の定型文：登録・疾患での絞り込み・書き出し形式・読み込み */
