@@ -61,6 +61,11 @@ RE_SW_PROTOCOL_GUARDED = re.compile(
     r"\s*&&\s*'serviceWorker'\s*in\s*navigator\s*\).*?</script>", re.S)
 
 
+# 全ツール共通のカルテ用コピー文「詳細版／簡潔版」切り替え（2026-12〜）。選んだ版だけを
+# localStorage の ics-copy-mode に保存する。入力内容は保存しない。トップ・README に明記。
+RE_COPYMODE = re.compile(r'<script id="ics-copymode">.*?</script>', re.S)
+
+
 def strip_noise(text):
     """検査対象を「ブラウザが実際に解釈する実体」だけにする。
 
@@ -70,6 +75,7 @@ def strip_noise(text):
     """
     text = RE_COMMENT.sub("", text)
     text = RE_SW_PROTOCOL_GUARDED.sub("", text)
+    text = RE_COPYMODE.sub("", text)
     return text
 
 
