@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v473';
+const CACHE_NAME = 'ddx-tools-v474';
 const ASSETS = [
   './infographics/hsv-encephalitis/v1/index.html',
   './infographics/hsv-encephalitis/v1/completed.png',
@@ -750,6 +750,7 @@ const ASSETS = [
   './infographics/what-is-happiness/index.html',
   './infographics/no-stool-low-intake-orders/index.html',
   './infographics/anger-paraphrase-100/index.html',
+  './infographics/iic-lpd-treatment-decision/index.html',
   './handouts/index.html',
   './handouts/stroke-secondary-prevention/index.html',
   './handouts/parkinson-rehab-guidance/index.html',
