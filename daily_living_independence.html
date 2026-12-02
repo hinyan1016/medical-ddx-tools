@@ -29,6 +29,79 @@
 @media print{@page{margin:14mm}body{background:white;color:black;font-size:10pt}header,#ics-globalnav,.skip,.jump-links,.notice,#assessment,.actions,.no-print,details,#reference,#sources,#resultIntro,.footer{display:none!important}.container{max-width:none;padding:0}.card{border:0;box-shadow:none;padding:0;margin:0 0 15px}.print-only{display:block}#results{display:block!important}.result-box{break-inside:avoid;background:white}.summary-text{border:0;background:white;padding:0;font-size:10pt;white-space:pre-wrap}#resultCards{display:none}.sources{font-size:8pt}.sources a::after{content:" (" attr(href) ")";overflow-wrap:anywhere}.sources h2{font-size:11pt}#copyStatus,#manualWrap{display:none!important}}
 </style>
 <style id="ics-base">/* 全ツール共通の基本スタイル（:where で詳細度0にし、各ツール固有の指定を優先） */html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","游ゴシック","Meiryo",system-ui,sans-serif}:where(button,input,select,textarea){font-family:inherit}:where(img,svg,video,canvas){max-width:100%}:where(input[type=checkbox],input[type=radio]){width:18px;height:18px;accent-color:#1f6fd1;vertical-align:middle;cursor:pointer}:where(button,select,summary,label){cursor:pointer}:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid #1f6fd1;outline-offset:2px}@media (pointer:coarse){:where(button,select,input[type=text],input[type=number],input[type=search],input[type=date]):where(:not(table *)){min-height:40px}}#ics-footer{display:block;position:static;width:auto;max-width:none;margin:40px 0 0;padding:0;background:#fff;border:0;border-top:1px solid #e2e8ef;border-radius:0;box-shadow:none;color:#5b6b7b;font-size:12.5px;line-height:1.8;text-align:left}#ics-footer .ics-footer-in{max-width:1040px;margin:0 auto;padding:18px 16px 28px}#ics-footer nav{position:static;background:none;padding:0;border:0;justify-content:flex-start;display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:8px}#ics-footer nav a{color:#1a5276;text-decoration:none;font-weight:600}#ics-footer nav a:hover{text-decoration:underline}#ics-footer p{margin:0;padding:0;text-align:left}@media print{#ics-footer{display:none!important}}</style>
+<style id="ics-copymode-style">.ics-copymode{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0;font-size:13px;line-height:1.5;color:#3d4b59}.ics-copymode .ics-cm-label{font-weight:700}.ics-copymode .ics-cm-seg{display:inline-flex;border:1px solid #9fb3c8;border-radius:8px;overflow:hidden;background:#fff}.ics-copymode .ics-cm-seg button{appearance:none;border:0;margin:0;padding:5px 14px;min-height:32px;background:#fff;color:#1a5276;font:inherit;font-weight:700;cursor:pointer;box-shadow:none;width:auto}.ics-copymode .ics-cm-seg button+button{border-left:1px solid #9fb3c8}.ics-copymode .ics-cm-seg button[aria-pressed="true"]{background:#1a5276;color:#fff}.ics-copymode .ics-cm-note{font-size:12px;color:#5b6b7b}@media print{.ics-copymode{display:none!important}}</style>
+<script id="ics-copymode">/* 全ツール共通：カルテ用コピー文の「詳細版／簡潔版」切り替え。
+   コピー文の各行のうち、行頭が \u0001 の行は詳細版だけ、\u0002 の行は簡潔版だけに出す。
+   ICSCopy.full(文字列) で詳細版だけの行、ICSCopy.brief(文字列) で簡潔版だけの行を作る。
+   ICSCopy.set(要素, 文字列) で表示し、切り替え時に自動で書き直す。ICSCopy.format(文字列) で現在の版に整形する。
+   切り替えボタンは <div class="ics-copymode"></div> に自動で入る。選択は localStorage（ics-copy-mode）に全ツール共通で保存。 */
+(function(){
+  var KEY='ics-copy-mode', F='\u0001', B='\u0002', mode='full', regs=[], subs=[];
+  try { if (localStorage.getItem(KEY) === 'brief') mode = 'brief'; } catch (e) {}
+  function mark(s, ch){ var a = String(s == null ? '' : s).split('\n'); for (var i = 0; i < a.length; i++) a[i] = ch + a[i]; return a.join('\n'); }
+  function format(raw, m){
+    m = m || mode;
+    var a = String(raw == null ? '' : raw).split('\n'), out = [], i, l, c;
+    for (i = 0; i < a.length; i++) {
+      l = a[i]; c = l.charAt(0);
+      if (c === F) { if (m === 'full') out.push(l.slice(1)); }
+      else if (c === B) { if (m === 'brief') out.push(l.slice(1)); }
+      else out.push(l);
+    }
+    var s = out.join('\n');
+    if (m === 'brief') s = s.replace(/\n[ \t　]*\n(?:[ \t　]*\n)+/g, '\n\n').replace(/^\s*\n/, '').replace(/\s+$/, '');
+    return s;
+  }
+  function cur(el){ return (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') ? el.value : el.textContent; }
+  function paint(el){
+    var t = format(el.__icsRaw);
+    if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') el.value = t; else el.textContent = t;
+    el.__icsLast = cur(el);
+    return t;
+  }
+  function set(el, raw){
+    if (!el) return format(raw);
+    el.__icsRaw = String(raw == null ? '' : raw);
+    if (regs.indexOf(el) < 0) regs.push(el);
+    return paint(el);
+  }
+  function syncToggles(){
+    var bs = document.querySelectorAll('.ics-copymode button[data-mode]');
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', bs[i].getAttribute('data-mode') === mode ? 'true' : 'false');
+  }
+  function setMode(m){
+    mode = (m === 'brief') ? 'brief' : 'full';
+    try { localStorage.setItem(KEY, mode); } catch (e) {}
+    /* 他の処理で書き換えられた・手で編集された欄は上書きしない */
+    for (var i = 0; i < regs.length; i++) if (cur(regs[i]) === regs[i].__icsLast) paint(regs[i]);
+    syncToggles();
+    for (var j = 0; j < subs.length; j++) { try { subs[j](mode); } catch (e) {} }
+  }
+  function mount(root){
+    var ps = (root || document).querySelectorAll('.ics-copymode:not([data-ready])');
+    for (var i = 0; i < ps.length; i++) {
+      var p = ps[i];
+      p.setAttribute('data-ready', '1');
+      p.innerHTML = '<span class="ics-cm-label">カルテ用の文面</span><span class="ics-cm-seg" role="group" aria-label="カルテ用の文面">' +
+        '<button type="button" data-mode="full">詳細版</button><button type="button" data-mode="brief">簡潔版</button></span>' +
+        '<span class="ics-cm-note">簡潔版は参考文献・出典・解説を省きます</span>';
+      p.addEventListener('click', function(e){ var b = e.target.closest ? e.target.closest('button[data-mode]') : null; if (b) setMode(b.getAttribute('data-mode')); });
+    }
+    syncToggles();
+  }
+  window.ICSCopy = {
+    full: function(s){ return mark(s, F); },
+    brief: function(s){ return mark(s, B); },
+    format: format, set: set, mount: mount, setMode: setMode,
+    mode: function(){ return mode; },
+    onChange: function(fn){ subs.push(fn); }
+  };
+  function start(){
+    mount();
+    if (window.MutationObserver) new MutationObserver(function(){ if (document.querySelector('.ics-copymode:not([data-ready])')) mount(); }).observe(document.body, {childList:true, subtree:true});
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();</script>
 </head>
 <body>
 <a class="skip" href="#assessment">入力へ移動</a>
@@ -57,7 +130,7 @@
 <div id="cognitiveQuestions"></div></section>
 <section class="card" aria-labelledby="noteHeading"><h2 id="noteHeading">評価の根拠にするメモ <span class="small">任意</span></h2><p class="small">具体例・頻度・日中と夜間の違い・介助内容・普段との変化を記録できます。氏名など個人を特定する情報は記入しないでください。</p><label class="label" for="notes">確認した生活状況・迷っている点</label><textarea id="notes" maxlength="1200" placeholder="例：近所への外出は家族が付き添う。日中は食卓で過ごす。週に2回、夜間の着替えに手助けが必要。" spellcheck="false" aria-describedby="noteLimit"></textarea><p class="small" id="noteLimit">1200文字まで。メモは判定条件には使いません。</p><div class="actions"><button type="submit" class="button primary">回答に対応する区分を確認</button><button type="button" id="resetButton" class="button quiet">すべてリセット</button></div><p class="small">片方だけの確認も可能です。未回答・不明な項目がある評価は保留します。</p><p class="status" id="editStatus" role="status" aria-live="polite"></p></section>
 </form>
-<section class="card" id="results" aria-labelledby="resultHeading" tabindex="-1"><h2 id="resultHeading">確認結果・記録用メモ</h2><p id="resultIntro" class="small">必要な項目を選び、「回答に対応する区分を確認」を押してください。現時点では区分を表示していません。</p><h3 class="print-only">日常生活自立度 判定支援ツール</h3><div id="resultCards"></div><div id="reportWrap" hidden><p class="small no-print">以下の内容を確認してからコピー・印刷してください。参考区分であり、正式評価ではありません。</p><div id="report" class="summary-text"></div><div class="actions"><button type="button" id="copyButton" class="button">記録をコピー</button><button type="button" id="printButton" class="button">記録を印刷</button></div><p class="status" id="copyStatus" role="status" aria-live="polite"></p><div id="manualWrap" hidden><label for="manualCopy" class="label">コピーできない場合は、次の内容を選択して手動でコピーしてください</label><textarea id="manualCopy" class="manual-copy" readonly></textarea></div></div></section>
+<section class="card" id="results" aria-labelledby="resultHeading" tabindex="-1"><h2 id="resultHeading">確認結果・記録用メモ</h2><p id="resultIntro" class="small">必要な項目を選び、「回答に対応する区分を確認」を押してください。現時点では区分を表示していません。</p><h3 class="print-only">日常生活自立度 判定支援ツール</h3><div id="resultCards"></div><div id="reportWrap" hidden><p class="small no-print">以下の内容を確認してからコピー・印刷してください。参考区分であり、正式評価ではありません。</p><div class="ics-copymode no-print"></div><div id="report" class="summary-text"></div><div class="actions"><button type="button" id="copyButton" class="button">記録をコピー</button><button type="button" id="printButton" class="button">記録を印刷</button></div><p class="status" id="copyStatus" role="status" aria-live="polite"></p><div id="manualWrap" hidden><label for="manualCopy" class="label">コピーできない場合は、次の内容を選択して手動でコピーしてください</label><textarea id="manualCopy" class="manual-copy" readonly></textarea></div></div></section>
 <section class="card" id="reference"><h2>迷うときの基準の早見表</h2><p class="small">いずれも公的基準の要約です。単一の症状だけで決めず、上位ランクの状態像も合わせて確認してください。</p>
 <details><summary>障害高齢者の自立度：自立・J・A・B・C</summary><div class="table-wrap"><table><caption>障害高齢者の日常生活自立度（要約）</caption><thead><tr><th scope="col">区分</th><th scope="col">生活の状態と細分類</th></tr></thead><tbody>
 <tr><td>自立</td><td>障害等を有しない。障害があっても生活が自立している場合はJの基準を確認。</td></tr><tr><td>J1 / J2</td><td>何らかの障害等はあるが日常生活はほぼ自立し、独力で外出する。J1：交通機関等を利用して外出。J2：隣近所へなら外出。</td></tr><tr><td>A1 / A2</td><td>屋内生活は概ね自立し、介助なしには外出しない。A1：介助で外出し、日中はほとんど離床。A2：外出が少なく日中も寝たり起きたり。留意事項では離床時間の方が長く、介助者がいても外出はまれ。</td></tr><tr><td>B1 / B2</td><td>屋内で何らかの介助が必要で、日中もベッド上が主体だが座位を保つ。B1：介助なしに車いす等へ移乗し、食事・排泄は離床して行う。B2：介助で車いす等へ移乗し、食事または排泄にも援助を要する。座位に至る介助の有無も確認。</td></tr><tr><td>C1 / C2</td><td>1日中ベッド上で過ごし、食事・排泄・着替えのすべてで全面的な介助を要する。C1：自力で寝返りをうつ。C2：自力では寝返りもうたない。経管栄養の有無は判定条件ではない。</td></tr></tbody></table></div><p class="small">Bの車いすは一般のいすやポータブルトイレ等に読み替えられます。夜間のみのおむつ使用だけでは、Bの排泄介助ありとは扱いません。天候や入院などの環境だけで外出しない場合は、それだけでAと決めません。外出が少ない理由や、日中の離床状況などが混在する場合は無理に細分類せず具体的に記録します。</p></details>
@@ -107,10 +180,10 @@ function assessPhysical(a){if(!a.physicalBase)return pending('生活状態が未
 function assessCognitive(a){if(!a.cognitivePresence)return pending('認知症の有無が未回答です。');if(!a.cognitiveContext)return pending('本人の様子や家族・支援者からの情報を確認してください。');if(a.cognitivePresence==='unknown')return pending('認知症の有無が未確認です。未診断・疑いを「自立」とは扱いません。医療者に確認してください。');if(a.cognitivePresence==='no')return {rank:'self',message:'認知症を有しないことが確認されている場合の選択肢です。身体の自立度とは別の評価です。'};if(!a.cognitiveMedical||a.cognitiveMedical==='unknown')return pending('専門医療を必要とする状態か、医療者への確認が必要です。');if(a.cognitiveMedical==='yes')return result('M');if(!a.cognitiveSupport||a.cognitiveSupport==='unknown')return pending('認知症による生活への支障と支援の必要性を確認してください。');if(a.cognitiveSupport==='I'||a.cognitiveSupport==='IV')return result(a.cognitiveSupport);var v=a['cognitive'+a.cognitiveSupport];if(!v||v==='unknown')return pending('場所または主な時間帯が未確認です。IIIbは単に夜にも介助があることではありません。');return result(v);}
 function rankName(r){return r==='self'?'自立':r;}
 function card(title,r){var box=el('div','result-box'+(r.rank?'':' pending'));box.appendChild(el('h3','',title));box.appendChild(el('div','rank',r.rank?'参考区分：'+rankName(r.rank):'評価保留'));box.appendChild(el('p','',r.message));box.appendChild(el('p','small',r.rank?'回答と基準の対応を示す参考情報です。医師・調査員等が生活状況を確認して最終評価してください。':'未回答・不明な内容から区分を推測しません。'));if(r.rank==='M')box.appendChild(el('p','', '医療者への相談を優先してください。急な変化や自傷他害の危険がある場合は、安全確保・受診を優先します。'));byId('resultCards').appendChild(box);}
-function makeReport(a,p,c){var lines=['日常生活自立度 確認メモ（参考情報）','正式評価・要介護度判定・認知症診断を代替しません。',''];[['障害高齢者の日常生活自立度',p],['認知症高齢者の日常生活自立度',c]].forEach(function(x){lines.push(x[0]+': '+(x[1].rank?'参考区分 '+rankName(x[1].rank):'評価保留'));lines.push(x[1].message);lines.push('');});lines.push('確認した回答:');lines.push('・日頃の生活状態の把握: '+(a.physicalContext?'確認済み':'未確認'));lines.push('・本人・支援者等の情報: '+(a.cognitiveContext?'確認済み':'未確認'));var show=visible(a);groups.forEach(function(g){if(show[g])lines.push('・'+schema[g].title+' '+(labels[g+':'+a[g]]||'未回答'));});lines.push('','生活状況・確認事項:');lines.push(byId('notes').value.trim()||'記載なし');lines.push('','最終評価は医師・調査員等へ確認してください。','基準: 厚生労働省 日常生活自立度（冊子155-157頁）','https://www.mhlw.go.jp/file/06-Seisakujouhou-12300000-Roukenkyoku/0000077382.pdf','参考記事: https://blog.ichisouzo-lab.com/entry/2025/10/08/021153','基準照合日: 2026-10-15');return lines.join('\n');}
+function makeReport(a,p,c){var lines=['日常生活自立度 確認メモ（参考情報）',ICSCopy.full('正式評価・要介護度判定・認知症診断を代替しません。'),''];[['障害高齢者の日常生活自立度',p],['認知症高齢者の日常生活自立度',c]].forEach(function(x){lines.push(x[0]+': '+(x[1].rank?'参考区分 '+rankName(x[1].rank):'評価保留'));lines.push(x[1].rank?ICSCopy.full(x[1].message):x[1].message);lines.push('');});lines.push('確認した回答:');lines.push('・日頃の生活状態の把握: '+(a.physicalContext?'確認済み':'未確認'));lines.push('・本人・支援者等の情報: '+(a.cognitiveContext?'確認済み':'未確認'));var show=visible(a);groups.forEach(function(g){if(show[g])lines.push('・'+schema[g].title+' '+(labels[g+':'+a[g]]||'未回答'));});lines.push('','生活状況・確認事項:');lines.push(byId('notes').value.trim()||'記載なし');lines.push('',ICSCopy.full('最終評価は医師・調査員等へ確認してください。'),ICSCopy.full('基準: 厚生労働省 日常生活自立度（冊子155-157頁）'),ICSCopy.full('https://www.mhlw.go.jp/file/06-Seisakujouhou-12300000-Roukenkyoku/0000077382.pdf'),ICSCopy.full('参考記事: https://blog.ichisouzo-lab.com/entry/2025/10/08/021153'),ICSCopy.full('基準照合日: 2026-10-15'));return lines.join('\n');}
 byId('assessment').addEventListener('change',function(e){window.independenceDirty=true;var name=e.target.name;var children={physicalBase:['physicalJ','physicalA','physicalB','physicalC'],cognitivePresence:['cognitiveMedical','cognitiveSupport','cognitiveII','cognitiveIII'],cognitiveMedical:['cognitiveSupport','cognitiveII','cognitiveIII'],cognitiveSupport:['cognitiveII','cognitiveIII']};if(children[name])children[name].forEach(clear);syncBranches();invalidate();});
 byId('notes').addEventListener('input',function(){window.independenceDirty=true;invalidate();});
-byId('assessment').addEventListener('submit',function(e){e.preventDefault();state=read();var p=assessPhysical(state),c=assessCognitive(state);byId('resultCards').textContent='';card('障害高齢者の自立度',p);card('認知症高齢者の自立度',c);byId('report').textContent=makeReport(state,p,c);byId('reportWrap').hidden=false;byId('resultIntro').hidden=true;byId('editStatus').textContent='確認結果を表示しました。未確認の評価は保留しています。';checked=true;byId('results').focus();});
+byId('assessment').addEventListener('submit',function(e){e.preventDefault();state=read();var p=assessPhysical(state),c=assessCognitive(state);byId('resultCards').textContent='';card('障害高齢者の自立度',p);card('認知症高齢者の自立度',c);ICSCopy.set(byId('report'),makeReport(state,p,c));byId('reportWrap').hidden=false;byId('resultIntro').hidden=true;byId('editStatus').textContent='確認結果を表示しました。未確認の評価は保留しています。';checked=true;byId('results').focus();});
 function reset(){byId('assessment').reset();syncBranches();invalidate();window.independenceDirty=false;byId('editStatus').textContent='入力・メモ・確認結果を消去しました。';byId('resultIntro').textContent='必要な項目を選び、「回答に対応する区分を確認」を押してください。現時点では区分を表示していません。';}
 byId('resetButton').addEventListener('click',function(){reset();byId('physicalContext').focus();});
 function manual(text){byId('manualWrap').hidden=false;byId('manualCopy').value=text;byId('manualCopy').focus();byId('manualCopy').select();byId('copyStatus').textContent='自動コピーを利用できません。表示した内容を手動でコピーしてください。';}
