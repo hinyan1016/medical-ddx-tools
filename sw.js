@@ -1,5 +1,8 @@
-const CACHE_NAME = 'ddx-tools-v483';
+const CACHE_NAME = 'ddx-tools-v484';
 const ASSETS = [
+  './infographics/antidepressant-selection-guide/index.html',
+  './infographics/diuretic-selection-guide/index.html',
+  './infographics/safe-prescribing-adr-interaction/index.html',
   './infographics/hsv-encephalitis/v1/index.html',
   './infographics/hsv-encephalitis/v1/completed.png',
   './infographics/arb-prescribing-guide/v2/index.html',
