@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v472';
+const CACHE_NAME = 'ddx-tools-v476';
 const ASSETS = [
   './infographics/hsv-encephalitis/v1/index.html',
   './infographics/hsv-encephalitis/v1/completed.png',
@@ -606,6 +606,7 @@ const ASSETS = [
   './nad_calculator.html',
   './ivig_calculator.html',
   './spikes_explainer.html',
+  './paraphrase_quiz.html',
   './stroke_ic_note.html',
   './news2_calculator.html',
   './bfcrs_calculator.html',
@@ -748,6 +749,8 @@ const ASSETS = [
   './infographics/type2-diabetes-lifestyle-guidance/index.html',
   './infographics/what-is-happiness/index.html',
   './infographics/no-stool-low-intake-orders/index.html',
+  './infographics/anger-paraphrase-100/index.html',
+  './infographics/iic-lpd-treatment-decision/index.html',
   './handouts/index.html',
   './handouts/stroke-secondary-prevention/index.html',
   './handouts/parkinson-rehab-guidance/index.html',
