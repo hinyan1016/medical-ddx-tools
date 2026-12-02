@@ -178,6 +178,79 @@
   footer a { color: var(--mid); text-decoration: none; }
 </style>
 <style id="ics-base">/* 全ツール共通の基本スタイル（:where で詳細度0にし、各ツール固有の指定を優先） */html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","游ゴシック","Meiryo",system-ui,sans-serif}:where(button,input,select,textarea){font-family:inherit}:where(img,svg,video,canvas){max-width:100%}:where(input[type=checkbox],input[type=radio]){width:18px;height:18px;accent-color:#1f6fd1;vertical-align:middle;cursor:pointer}:where(button,select,summary,label){cursor:pointer}:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid #1f6fd1;outline-offset:2px}@media (pointer:coarse){:where(button,select,input[type=text],input[type=number],input[type=search],input[type=date]):where(:not(table *)){min-height:40px}}#ics-footer{display:block;position:static;width:auto;max-width:none;margin:40px 0 0;padding:0;background:#fff;border:0;border-top:1px solid #e2e8ef;border-radius:0;box-shadow:none;color:#5b6b7b;font-size:12.5px;line-height:1.8;text-align:left}#ics-footer .ics-footer-in{max-width:1040px;margin:0 auto;padding:18px 16px 28px}#ics-footer nav{position:static;background:none;padding:0;border:0;justify-content:flex-start;display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:8px}#ics-footer nav a{color:#1a5276;text-decoration:none;font-weight:600}#ics-footer nav a:hover{text-decoration:underline}#ics-footer p{margin:0;padding:0;text-align:left}@media print{#ics-footer{display:none!important}}</style>
+<style id="ics-copymode-style">.ics-copymode{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0;font-size:13px;line-height:1.5;color:#3d4b59}.ics-copymode .ics-cm-label{font-weight:700}.ics-copymode .ics-cm-seg{display:inline-flex;border:1px solid #9fb3c8;border-radius:8px;overflow:hidden;background:#fff}.ics-copymode .ics-cm-seg button{appearance:none;border:0;margin:0;padding:5px 14px;min-height:32px;background:#fff;color:#1a5276;font:inherit;font-weight:700;cursor:pointer;box-shadow:none;width:auto}.ics-copymode .ics-cm-seg button+button{border-left:1px solid #9fb3c8}.ics-copymode .ics-cm-seg button[aria-pressed="true"]{background:#1a5276;color:#fff}.ics-copymode .ics-cm-note{font-size:12px;color:#5b6b7b}@media print{.ics-copymode{display:none!important}}</style>
+<script id="ics-copymode">/* 全ツール共通：カルテ用コピー文の「詳細版／簡潔版」切り替え。
+   コピー文の各行のうち、行頭が \u0001 の行は詳細版だけ、\u0002 の行は簡潔版だけに出す。
+   ICSCopy.full(文字列) で詳細版だけの行、ICSCopy.brief(文字列) で簡潔版だけの行を作る。
+   ICSCopy.set(要素, 文字列) で表示し、切り替え時に自動で書き直す。ICSCopy.format(文字列) で現在の版に整形する。
+   切り替えボタンは <div class="ics-copymode"></div> に自動で入る。選択は localStorage（ics-copy-mode）に全ツール共通で保存。 */
+(function(){
+  var KEY='ics-copy-mode', F='\u0001', B='\u0002', mode='full', regs=[], subs=[];
+  try { if (localStorage.getItem(KEY) === 'brief') mode = 'brief'; } catch (e) {}
+  function mark(s, ch){ var a = String(s == null ? '' : s).split('\n'); for (var i = 0; i < a.length; i++) a[i] = ch + a[i]; return a.join('\n'); }
+  function format(raw, m){
+    m = m || mode;
+    var a = String(raw == null ? '' : raw).split('\n'), out = [], i, l, c;
+    for (i = 0; i < a.length; i++) {
+      l = a[i]; c = l.charAt(0);
+      if (c === F) { if (m === 'full') out.push(l.slice(1)); }
+      else if (c === B) { if (m === 'brief') out.push(l.slice(1)); }
+      else out.push(l);
+    }
+    var s = out.join('\n');
+    if (m === 'brief') s = s.replace(/\n[ \t　]*\n(?:[ \t　]*\n)+/g, '\n\n').replace(/^\s*\n/, '').replace(/\s+$/, '');
+    return s;
+  }
+  function cur(el){ return (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') ? el.value : el.textContent; }
+  function paint(el){
+    var t = format(el.__icsRaw);
+    if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') el.value = t; else el.textContent = t;
+    el.__icsLast = cur(el);
+    return t;
+  }
+  function set(el, raw){
+    if (!el) return format(raw);
+    el.__icsRaw = String(raw == null ? '' : raw);
+    if (regs.indexOf(el) < 0) regs.push(el);
+    return paint(el);
+  }
+  function syncToggles(){
+    var bs = document.querySelectorAll('.ics-copymode button[data-mode]');
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', bs[i].getAttribute('data-mode') === mode ? 'true' : 'false');
+  }
+  function setMode(m){
+    mode = (m === 'brief') ? 'brief' : 'full';
+    try { localStorage.setItem(KEY, mode); } catch (e) {}
+    /* 他の処理で書き換えられた・手で編集された欄は上書きしない */
+    for (var i = 0; i < regs.length; i++) if (cur(regs[i]) === regs[i].__icsLast) paint(regs[i]);
+    syncToggles();
+    for (var j = 0; j < subs.length; j++) { try { subs[j](mode); } catch (e) {} }
+  }
+  function mount(root){
+    var ps = (root || document).querySelectorAll('.ics-copymode:not([data-ready])');
+    for (var i = 0; i < ps.length; i++) {
+      var p = ps[i];
+      p.setAttribute('data-ready', '1');
+      p.innerHTML = '<span class="ics-cm-label">カルテ用の文面</span><span class="ics-cm-seg" role="group" aria-label="カルテ用の文面">' +
+        '<button type="button" data-mode="full">詳細版</button><button type="button" data-mode="brief">簡潔版</button></span>' +
+        '<span class="ics-cm-note">簡潔版は参考文献・出典・解説を省きます</span>';
+      p.addEventListener('click', function(e){ var b = e.target.closest ? e.target.closest('button[data-mode]') : null; if (b) setMode(b.getAttribute('data-mode')); });
+    }
+    syncToggles();
+  }
+  window.ICSCopy = {
+    full: function(s){ return mark(s, F); },
+    brief: function(s){ return mark(s, B); },
+    format: format, set: set, mount: mount, setMode: setMode,
+    mode: function(){ return mode; },
+    onChange: function(fn){ subs.push(fn); }
+  };
+  function start(){
+    mount();
+    if (window.MutationObserver) new MutationObserver(function(){ if (document.querySelector('.ics-copymode:not([data-ready])')) mount(); }).observe(document.body, {childList:true, subtree:true});
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();</script>
 </head>
 <body>
 <nav id="ics-globalnav" style="background:#15324E;font-family:'Yu Gothic','游ゴシック','Segoe UI',sans-serif;font-size:14px;line-height:1.4;">
@@ -234,6 +307,7 @@
   <div class="card">
     <div class="card-header">📋 記録用サマリ（コピー可）</div>
     <div class="card-body">
+      <div class="ics-copymode"></div>
       <div class="template-box" id="summaryBox"></div>
       <div class="btn-row">
         <button class="copy-btn" id="copyBtn" type="button">📋 クリップボードにコピー</button>
@@ -449,7 +523,7 @@
     } else {
       L.push('合計：' + total + ' / 13 点（旧SeLECT換算 ' + orig + ' / 9 点）');
       L.push('原著の遅発発作リスク：1年 ' + RISK1[total][0] + '%（' + RISK1[total][1] + '）・5年 ' + RISK5[total][0] + '%（' + RISK5[total][1] + '）');
-      L.push('出典：Sinka 2023（JAMA Neurol）図2・SeLECT 2.0の予測値');
+      L.push(ICSCopy.full('出典：Sinka 2023（JAMA Neurol）図2・SeLECT 2.0の予測値'));
     }
     return L.join('\n');
   }
@@ -473,8 +547,7 @@
     buildRiskTable(complete ? total : -1);
     renderWarnings(buildWarnings(total, missing, isSE));
     var box = document.getElementById('summaryBox');
-    box.textContent = buildSummary(total, orig, missing);
-    box.dataset.plain = box.textContent;
+    ICSCopy.set(box, buildSummary(total, orig, missing));
   }
 
   // ---- イベント ----
@@ -499,7 +572,7 @@
   document.getElementById('copyBtn').addEventListener('click', function(){
     var btn = this;
     var box = document.getElementById('summaryBox');
-    var text = box.dataset.plain || box.textContent;
+    var text = box.textContent;
     text = text.replace(/[～〜–]/g, '-');
     function done(){
       btn.textContent = '✓ コピー完了'; btn.classList.add('copied');
