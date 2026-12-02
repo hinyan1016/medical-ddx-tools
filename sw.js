@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v481';
+const CACHE_NAME = 'ddx-tools-v482';
 const ASSETS = [
   './infographics/hsv-encephalitis/v1/index.html',
   './infographics/hsv-encephalitis/v1/completed.png',

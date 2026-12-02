@@ -180,6 +180,24 @@
   .review-summary .state { display:block; font-weight:700; }
   .review-summary .needs-more { color:#922B21; }
   .review-summary .no-missing { color:#186A3B; }
+  /* 過不足チェックで指摘された入力欄（赤：足りない、黄：確認したい） */
+  .flag-miss { outline:2px solid #E67E22; outline-offset:3px; border-radius:8px; background:#FEF5E7; }
+  .flag-check { outline:2px dashed #C9A227; outline-offset:3px; border-radius:8px; background:#FEF9E7; }
+  .flag-tag { display:inline-block; margin-left:6px; padding:0 6px; border-radius:9px; font-size:0.75em; font-weight:700; vertical-align:middle; }
+  .flag-tag.tag-miss { background:#E67E22; color:#fff; }
+  .flag-tag.tag-check { background:#F7DC6F; color:#5D4A00; }
+  .charge.has-flag { border-color:#E67E22; }
+  .panel.panel-miss > h2::after, .panel.panel-check > h2::after { display:inline-block; margin-left:8px; padding:1px 8px; border-radius:10px; font-size:0.62em; vertical-align:middle; }
+  .panel.panel-miss > h2::after { content:'要補足'; background:#E67E22; color:#fff; }
+  .panel.panel-check:not(.panel-miss) > h2::after { content:'要確認'; background:#F7DC6F; color:#5D4A00; }
+  .flash { animation: flagflash 1.6s ease-out 1; }
+  @keyframes flagflash { 0%, 40% { box-shadow:0 0 0 6px rgba(230,126,34,0.45); } 100% { box-shadow:0 0 0 0 rgba(230,126,34,0); } }
+  .review .jump { display:inline-block; margin-top:4px; padding:3px 10px; border:1px solid var(--primary); border-radius:6px; background:#fff; color:var(--primary); font-size:0.95em; font-weight:700; cursor:pointer; }
+  .review .jump:hover { background:#EBF5FB; }
+  .review-summary button.q-jump { all:unset; display:block; width:100%; cursor:pointer; }
+  .review-summary button.q-jump:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
+  .review .legend { font-size:0.95em; }
+  .review .legend .sw { display:inline-block; width:0.9em; height:0.9em; border-radius:3px; vertical-align:-1px; margin-right:3px; }
   .format-row { margin-bottom:10px; font-size:0.88em; }
   .format-row select { margin-top:4px; }
   .ai-tools { border-top:1px solid var(--line); padding-top:12px; margin:8px 0 12px; }
@@ -267,7 +285,7 @@
       <div class="field"><label for="discharge">退院日 <span class="hint">（入院中は空欄）</span></label><input type="date" id="discharge"></div>
     </div>
     <div class="row">
-      <div class="field"><label for="dispo">転帰</label>
+      <div class="field" data-fk="dispo"><label for="dispo">転帰</label>
         <select id="dispo">
           <option value="">（指定しない）</option>
           <option value="home">自宅へ退院</option>
@@ -279,7 +297,7 @@
         </select></div>
       <div class="field"><label for="points">請求点数 <span class="hint">（任意）</span></label><input type="number" id="points" min="0" inputmode="numeric" placeholder="例：92345"></div>
     </div>
-    <div class="field">
+    <div class="field" data-fk="dx">
       <label for="dx">傷病名 <span class="hint" id="dxAuto"></span></label>
       <input type="text" id="dx" placeholder="空欄なら選んだ内容から自動で入ります">
     </div>
@@ -294,7 +312,7 @@
     <h2>3. 入院時の状態</h2>
     <div id="admBoxes"></div>
     <div class="my" data-sec="admission"></div>
-    <div class="field">
+    <div class="field" data-fk="admFree">
       <label for="admFree">補足 <span class="hint">（任意・そのまま本文に入ります）</span></label>
       <textarea id="admFree" rows="2"></textarea>
     </div>
@@ -305,7 +323,7 @@
     <h2>4. 入院後の経過と治療</h2>
     <div id="courseBoxes"></div>
     <div class="my" data-sec="course"></div>
-    <div class="field">
+    <div class="field" data-fk="courseFree">
       <label for="courseFree">補足 <span class="hint">（任意）</span></label>
       <textarea id="courseFree" rows="2"></textarea>
     </div>
@@ -315,7 +333,7 @@
   <div class="panel">
     <h2>5. 高額になった項目と、その必要性</h2>
     <p class="sub">点数が高くなった原因の項目を選ぶと、必要だった理由の定型文が出ます。理由は、実際にあてはまるものだけを選んでください。</p>
-    <div id="charges"></div>
+    <div id="charges" data-fk="charges"></div>
     <div class="my" style="margin-top:10px;">
       <div class="my-title">＋ 項目を自分で追加する</div>
       <div class="myadd">
@@ -331,7 +349,7 @@
     <p class="sub">2. で選んだ転帰の一文は、自動で最後に入ります。</p>
     <div id="outBoxes"></div>
     <div class="my" data-sec="outcome"></div>
-    <div class="field">
+    <div class="field" data-fk="outFree">
       <label for="outFree">補足 <span class="hint">（任意）</span></label>
       <textarea id="outFree" rows="2"></textarea>
     </div>
@@ -903,13 +921,15 @@
   /* ================= 画面の組み立て ================= */
 
   function fieldName(dz, sec, k) { return dz + '_' + sec + '_' + k; }
+  /* 過不足チェックが欄を指し示すための目印 */
+  function fk(name) { return ' data-fk="' + esc(name) + '"'; }
 
   function fieldHtml(dz, sec, f) {
     var name = fieldName(dz, sec, f.k), h = '', i;
     if (f.t === 'radio' || f.t === 'phr' || f.t === 'list') {
       var type = f.t === 'radio' ? 'radio' : 'checkbox';
       var stack = f.t === 'phr' ? ' stack' : '';
-      h += '<div class="field"><span class="label">' + f.label + '</span><div class="chips' + stack + '">';
+      h += '<div class="field"' + fk(name) + '><span class="label">' + f.label + '</span><div class="chips' + stack + '">';
       for (i = 0; i < f.items.length; i++) {
         var it = f.items[i];
         if (typeof it === 'string') h += chipHtml(type, name, it, esc(it), false);
@@ -917,19 +937,19 @@
       }
       h += '</div></div>';
     } else if (f.t === 'input') {
-      h += '<div class="field"><label for="' + name + '">' + f.label + ' <span class="hint">（任意）</span></label>';
+      h += '<div class="field"' + fk(name) + '><label for="' + name + '">' + f.label + ' <span class="hint">（任意）</span></label>';
       if (f.area) h += '<textarea id="' + name + '" rows="3" placeholder="' + esc(f.ph || '') + '"></textarea>';
       else h += '<input type="' + (f.num ? 'number' : 'text') + '" id="' + name + '"' + (f.num ? ' inputmode="numeric" min="0"' : '') +
         ' placeholder="' + esc(f.ph || '') + '">';
       h += '</div>';
     } else if (f.t === 'select') {
-      h += '<div class="field"><label for="' + name + '">' + f.label + '</label><select id="' + name + '">';
+      h += '<div class="field"' + fk(name) + '><label for="' + name + '">' + f.label + '</label><select id="' + name + '">';
       for (i = 0; i < f.options.length; i++) {
         h += '<option value="' + esc(f.options[i]) + '">' + (f.options[i] ? esc(f.options[i]) : '（指定しない）') + '</option>';
       }
       h += '</select></div>';
     } else if (f.t === 'adrop') {
-      h += '<div class="field"><span class="label">A-DROP <span class="hint">（あてはまる項目を選ぶと点数が入ります。年齢と性別を入れると A は自動で選ばれます）</span></span><div class="chips stack">';
+      h += '<div class="field"' + fk(name) + '><span class="label">A-DROP <span class="hint">（あてはまる項目を選ぶと点数が入ります。年齢と性別を入れると A は自動で選ばれます）</span></span><div class="chips stack">';
       for (i = 0; i < ADROP.length; i++) h += chipHtml('checkbox', name, ADROP[i].id, esc(ADROP[i].label), false);
       h += '</div></div>';
     }
@@ -1013,23 +1033,23 @@
     var h = '<div class="charge-head">' + chipHtml('checkbox', 'charge', ch.id, esc(ch.name) + (custom ? ' <span class="tag-mine">（自分で追加）</span>' : ''), false);
     if (custom) h += '<button type="button" class="del" data-delcharge="' + ch.id + '" title="この項目を削除">×</button>';
     h += '</div><div class="charge-body">' + (ch.note ? '<p class="note" style="margin:0 0 8px;">' + esc(ch.note) + '</p>' : '') +
-      (ch.indicator ? '<div class="field"><label for="chi_' + ch.id + '">' + esc(ch.indicator) + ' <span class="hint">（数値で）</span></label>' +
+      (ch.indicator ? '<div class="field"' + fk('chi_' + ch.id) + '><label for="chi_' + ch.id + '">' + esc(ch.indicator) + ' <span class="hint">（数値で）</span></label>' +
         '<input type="text" id="chi_' + ch.id + '" placeholder="' + esc(ch.indicatorPh || '') + '"></div>' : '') +
-      '<div class="field"><label for="chd_' + ch.id + '">量・期間・回数 <span class="hint">（あてはまるもの）</span></label>' +
+      '<div class="field"' + fk('chd_' + ch.id) + '><label for="chd_' + ch.id + '">量・期間・回数 <span class="hint">（あてはまるもの）</span></label>' +
       '<input type="text" id="chd_' + ch.id + '" placeholder="例：10月1日から10月10日まで10日間"></div>' +
-      '<div class="field"><label for="chq_' + ch.id + '">その量・期間・回数が必要だった理由 <span class="hint">（任意）</span></label>' +
+      '<div class="field"' + fk('chq_' + ch.id) + '><label for="chq_' + ch.id + '">その量・期間・回数が必要だった理由 <span class="hint">（任意）</span></label>' +
       '<input type="text" id="chq_' + ch.id + '" placeholder="診療録にある、継続や終了の判断に関わる事実"></div>';
     if (ch.reasons && ch.reasons.length) {
-      h += '<div class="reason-label">必要だった理由・治療反応 <span class="hint">（治療反応・経過の文は問い3へ）</span></div><div class="chips stack">';
+      h += '<div' + fk('rs_' + ch.id) + '><div class="reason-label">必要だった理由・治療反応 <span class="hint">（治療反応・経過の文は問い3へ）</span></div><div class="chips stack">';
       for (var i = 0; i < ch.reasons.length; i++) {
         var r = ch.reasons[i];
         h += '<span class="reason" data-f="' + r.f.join(' ') + '">' + chipHtml('checkbox', 'rs_' + ch.id, r.id,
           (r.role === 'course' ? '【治療反応・経過】' : '') + esc(r.text), false) + '</span>';
       }
-      h += '</div>';
+      h += '</div></div>';
     }
     h += '<div class="my" data-sec="charge:' + ch.id + '" style="margin-top:10px;"></div>' +
-      '<div class="field"><label for="chf_' + ch.id + '">補足 <span class="hint">（任意）</span></label>' +
+      '<div class="field"' + fk('chf_' + ch.id) + '><label for="chf_' + ch.id + '">補足 <span class="hint">（任意）</span></label>' +
       '<input type="text" id="chf_' + ch.id + '" placeholder="自由記載"></div></div>';
     return h;
   }
@@ -1220,16 +1240,19 @@
     return out;
   }
 
+  /* 問い1の根拠として確認する入院時の欄 */
+  var EVIDENCE_KEYS = {
+    stroke: ['nihss', 'jcs', 'gcs', 'mmt', 'sym', 'vital', 'find', 'img'],
+    se: ['sztype', 'dur', 'cluster', 'jcs', 'gcs', 'state', 'vital'],
+    mening: ['jcs', 'gcs', 'sym', 'vital', 'csf', 'img'],
+    gbs: ['mmt', 'vc', 'state', 'vital'],
+    asp: ['sx', 'adrop', 'o2', 'img', 'lab', 'vital'],
+    generic: ['state']
+  };
+
   /* 根拠の有無ではなく、本文に使う症状・所見・検査欄に入力があるかを確認する。 */
   function admissionEvidence() {
-    var dz = currentDz(), keys = {
-      stroke: ['nihss', 'jcs', 'gcs', 'mmt', 'sym', 'vital', 'find', 'img'],
-      se: ['sztype', 'dur', 'cluster', 'jcs', 'gcs', 'state', 'vital'],
-      mening: ['jcs', 'gcs', 'sym', 'vital', 'csf', 'img'],
-      gbs: ['mmt', 'vc', 'state', 'vital'],
-      asp: ['sx', 'adrop', 'o2', 'img', 'lab', 'vital'],
-      generic: ['state']
-    }, fields = ADM[dz] || [], text = '', labels = [];
+    var dz = currentDz(), keys = EVIDENCE_KEYS, fields = ADM[dz] || [], text = '', labels = [];
     for (var i = 0; i < fields.length; i++) {
       if ((keys[dz] || []).indexOf(fields[i].k) < 0) continue;
       text += fieldText(dz, 'adm', fields[i]);
@@ -1348,30 +1371,38 @@
   /* 空欄と文字列だけを確認する。医学的妥当性を判定する規則ではない。 */
   function reviewFindings(text) {
     var findings = [], dz = currentDz(), list = selectedCharges(), i;
-    function add(kind, message, fix, question, type) {
+    /* targets：指摘を解消するために入力する欄（data-fk の名前）。画面で色を付け、移動先にする。 */
+    function add(kind, message, fix, question, type, targets) {
       findings.push({ kind: kind, type: type, message: message, fix: fix, question: question || 0,
-        targetId: '', targetName: '', checkedScope: '', checkedFields: '' });
+        targetId: '', targetName: '', checkedScope: '', checkedFields: '', targets: targets || [] });
     }
-    function addMissing(type, target, fields) {
+    function addMissing(type, target, fields, targets) {
       var rule = MISSING_RULES[type], name = target ? target.name : '', checked = fields || rule.fields;
-      findings.push({ kind: '足りない', type: type, question: rule.question,
+      findings.push({ kind: '足りない', type: type, question: rule.question, targets: targets || [],
         targetId: target ? target.id : '', targetName: name, checkedScope: rule.scope, checkedFields: checked,
         /* 詳細文は記録・既存検査用。表示の種類や対象の抽出には使わない。 */
         message: '問い' + rule.question + '：' + (target ? '「' + name + '」の' : '') + rule.text + '（確認欄：' + checked + '）。',
         fix: rule.fix });
     }
+    function names(table, sec, pred) {
+      var fields = table[dz] || [], out = [];
+      for (var x = 0; x < fields.length; x++) { if (!pred || pred(fields[x])) out.push(fieldName(dz, sec, fields[x].k)); }
+      return out;
+    }
+    var outNames = names(OUT, 'out').concat(['outFree']);
     var evidence = admissionEvidence();
-    if (!evidence.text) addMissing('missing_evidence', null, evidence.labels);
-    if (!list.length) addMissing('missing_charge');
+    if (!evidence.text) addMissing('missing_evidence', null, evidence.labels,
+      names(ADM, 'adm', function (f) { return (EVIDENCE_KEYS[dz] || []).indexOf(f.k) >= 0; }).concat(['admFree']));
+    if (!list.length) addMissing('missing_charge', null, null, ['charges']);
     for (i = 0; i < list.length; i++) {
       var ch = list[i];
-      if (!trim(ch.reason)) addMissing('missing_reason', ch);
-      if (!ch.detail) addMissing('missing_quantity', ch);
+      if (!trim(ch.reason)) addMissing('missing_reason', ch, null, ['rs_' + ch.id, 'chf_' + ch.id]);
+      if (!ch.detail) addMissing('missing_quantity', ch, null, ['chd_' + ch.id]);
     }
     var course = courseInput(list);
     var outcome = sectionText('out', OUT) + myText('outcome') + val('outFree');
-    if (!course && !outcome) addMissing('missing_course');
-    if (!outcome && !val('dispo')) addMissing('missing_outcome');
+    if (!course && !outcome) addMissing('missing_course', null, null, names(COURSE, 'course').concat(['courseFree'], outNames));
+    if (!outcome && !val('dispo')) addMissing('missing_outcome', null, null, ['dispo'].concat(outNames));
 
     /* 医事担当者の資料で示された注意点（文字列と選択だけで確認する） */
     var emergency = false, kyukan = false;
@@ -1379,17 +1410,19 @@
       if (list[i].emergency) emergency = true;
       if (list[i].id === 'kyukan') kyukan = true;
     }
-    if (emergency && hasGroup(ADM, 'onset') && !sectionText('adm', ADM, 'onset')) addMissing('missing_onset');
+    if (emergency && hasGroup(ADM, 'onset') && !sectionText('adm', ADM, 'onset')) addMissing('missing_onset', null, null,
+      names(ADM, 'adm', function (f) { return f.g === 'onset'; }));
     var body = text.replace(/^(?:【症状詳記】|傷病名：|年齢・性別：|入院期間：|転帰：|請求点数：).*$/mg, '');
     var examAdm = /(?:MRI|ＭＲＩ|CT|脳波|髄液|検査|精査)[^。\n]{0,8}(?:のため|目的で?|目的の)(?:に)?(?:緊急)?入院|(?:精査|検査)入院/.exec(body);
     if (examAdm) add('請求時の注意', '「' + examAdm[0] + '」は検査目的の入院とみなされるおそれがあります。',
-      '「急性期治療および厳重な経過観察・急変時対応のため入院し、緊急でMRI（脳波）を行った」のように、入院の理由を治療と管理で書いてください。', 2, 'exam_admission');
+      '「急性期治療および厳重な経過観察・急変時対応のため入院し、緊急でMRI（脳波）を行った」のように、入院の理由を治療と管理で書いてください。', 2, 'exam_admission', ['note']);
     if (/疑い/.test(val('dx') || autoDx())) add('請求時の注意', '傷病名が「疑い」のままです。',
-      '疑い病名のまま退院・月をまたぐ場合は、臨床的に除外できていない理由と、治療を続ける必要性を一言添えてください。', 1, 'suspected_dx');
+      '疑い病名のまま退院・月をまたぐ場合は、臨床的に除外できていない理由と、治療を続ける必要性を一言添えてください。', 1, 'suspected_dx', ['dx', 'courseFree']);
     if (kyukan && /JCS\s*(?:I|Ⅰ)?\s*[-ｰ－]?\s*[123](?![0-9０-９])/.test(body)) add('請求時の注意', '意識障害がJCS 1桁です。',
-      '軽度の意識障害だけで救急医療管理加算1の「意識障害又は昏睡」とすると、加算2への減額や査定の対象になりやすいとされます。神経脱落症状、バイタルの異常、切迫した合併症のリスクなどを併記してください。', 1, 'jcs_single_digit');
+      '軽度の意識障害だけで救急医療管理加算1の「意識障害又は昏睡」とすると、加算2への減額や査定の対象になりやすいとされます。神経脱落症状、バイタルの異常、切迫した合併症のリスクなどを併記してください。', 1, 'jcs_single_digit',
+      names(ADM, 'adm', function (f) { return f.k === 'sym' || f.k === 'mmt' || f.k === 'vital' || f.g === 'risk'; }).concat(['chi_kyukan']));
     if (emergency && /経過観察(?:とした|を行った|のため)|点滴加療|点滴のみ/.test(body)) add('請求時の注意', '「経過観察」「点滴加療」だけと読める表現があります。',
-      '一般病棟での保存的な加療と区別がつかず、救命救急入院料・救急医療管理加算が査定されやすい書き方です。来院時の数値と、行った緊急処置・管理を具体的に書いてください。', 2, 'observation_only');
+      '一般病棟での保存的な加療と区別がつかず、救命救急入院料・救急医療管理加算が査定されやすい書き方です。来院時の数値と、行った緊急処置・管理を具体的に書いてください。', 2, 'observation_only', ['note']);
 
     /* メタ情報・見出しを除き、同じ文と結論だけの短い表現を探す。 */
     var lines = text.replace(/\r/g, '').split('\n'), paragraphs = [], block = '', seen = {}, repeated = [], weak = [];
@@ -1435,9 +1468,9 @@
         if (weakPattern.test(s) && rest.length < 12 && !concretePattern.test(nearby) && weak.indexOf(s) < 0) weak.push(s);
       }
     }
-    for (i = 0; i < weak.length && i < 3; i++) add('弱い表現の候補', '「' + weak[i] + '」は結論だけの表現かもしれません。', '近くに具体的な所見・理由があるか確認し、なければ補うか省いてください。', 0, 'weak_phrase');
-    for (i = 0; i < repeated.length && i < 3; i++) add('重複', '「' + repeated[i] + '」が繰り返されています。', '同じ理由なら一か所にまとめてください。', 0, 'duplicate');
-    if (text.replace(/\s/g, '').length > 2400) add('長さの確認', '本文が長めです。', '3つの問いの説明に必要な事実を残し、重複や関係の薄い経過を整理してください。公的な字数上限の判定ではありません。', 0, 'long_text');
+    for (i = 0; i < weak.length && i < 3; i++) add('弱い表現の候補', '「' + weak[i] + '」は結論だけの表現かもしれません。', '近くに具体的な所見・理由があるか確認し、なければ補うか省いてください。', 0, 'weak_phrase', ['note']);
+    for (i = 0; i < repeated.length && i < 3; i++) add('重複', '「' + repeated[i] + '」が繰り返されています。', '同じ理由なら一か所にまとめてください。', 0, 'duplicate', ['note']);
+    if (text.replace(/\s/g, '').length > 2400) add('長さの確認', '本文が長めです。', '3つの問いの説明に必要な事実を残し、重複や関係の薄い経過を整理してください。公的な字数上限の判定ではありません。', 0, 'long_text', ['note']);
     return findings;
   }
 
@@ -1448,20 +1481,70 @@
       scope: finding.checkedScope, item: finding.targetName };
   }
 
+  var lastFindings = [];
+
+  /* 指摘された欄に色を付ける。下書き（note）は常に見えているので色を付けず、移動先にだけ使う。 */
+  function targetEl(name) { return name === 'note' ? $('note') : document.querySelector('[data-fk="' + name + '"]'); }
+  function flagFields(findings) {
+    var old = document.querySelectorAll('.flag-miss, .flag-check, .panel-miss, .panel-check, .has-flag'), i, j;
+    for (i = 0; i < old.length; i++) old[i].classList.remove('flag-miss', 'flag-check', 'panel-miss', 'panel-check', 'has-flag');
+    var tags = document.querySelectorAll('.flag-tag');
+    for (i = 0; i < tags.length; i++) tags[i].parentNode.removeChild(tags[i]);
+    for (i = 0; i < findings.length; i++) {
+      var miss = findings[i].kind === '足りない';
+      for (j = 0; j < findings[i].targets.length; j++) {
+        var el = targetEl(findings[i].targets[j]);
+        if (!el || el.id === 'note' || el.classList.contains('flag-miss')) continue;
+        el.classList.remove('flag-check');
+        el.classList.add(miss ? 'flag-miss' : 'flag-check');
+        var label = el.querySelector(':scope > label, :scope > .label, :scope > .reason-label');
+        if (label) {
+          var tag = label.querySelector('.flag-tag');
+          if (!tag) { tag = document.createElement('span'); label.appendChild(tag); }
+          tag.className = 'flag-tag ' + (miss ? 'tag-miss' : 'tag-check');
+          tag.textContent = !miss ? '確認' : findings[i].targets.length > 1 ? 'いずれかを入力' : '未入力';
+        }
+        var host = el.closest('.charge');
+        if (host) host.classList.add('has-flag');
+        var panel = el.closest('.panel');
+        if (panel) panel.classList.add(miss ? 'panel-miss' : 'panel-check');
+      }
+    }
+  }
+
+  /* 指摘の欄へ移動し、最初の入力欄にカーソルを置く */
+  function jumpTo(finding) {
+    var el = null;
+    for (var i = 0; i < finding.targets.length && !el; i++) {
+      var c = targetEl(finding.targets[i]);
+      if (c && c.offsetParent !== null) el = c;
+    }
+    if (!el) return;
+    if (el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    var focusEl = /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) ? el : el.querySelector('input:not([type=hidden]), textarea, select');
+    if (focusEl) { try { focusEl.focus({ preventScroll: true }); } catch (e) { focusEl.focus(); } }
+    el.classList.remove('flash');
+    void el.offsetWidth;
+    el.classList.add('flash');
+  }
+
   function updateReview() {
     var findings = reviewFindings($('note').value), h = '';
+    lastFindings = findings;
+    flagFields(findings);
     var counts = [0, 0, 0], labels = ['診断・重症度', '必要性', '量・期間・経過'], summary = '';
     for (var q = 0; q < findings.length; q++) {
       if (findings[q].kind === '足りない' && findings[q].question >= 1 && findings[q].question <= 3) counts[findings[q].question - 1]++;
     }
     for (q = 0; q < labels.length; q++) {
-      summary += '<li><b>問い' + (q + 1) + ' ' + labels[q] + '</b><span class="state ' +
+      var inner = '<b>問い' + (q + 1) + ' ' + labels[q] + '</b><span class="state ' +
         (counts[q] ? 'needs-more' : 'no-missing') + '">' +
-        (counts[q] ? '要補足（' + counts[q] + '件）' : '入力欄の不足なし') + '</span></li>';
+        (counts[q] ? '要補足（' + counts[q] + '件）▶ 入力欄へ' : '入力欄の不足なし') + '</span>';
+      summary += '<li>' + (counts[q] ? '<button type="button" class="q-jump" data-q="' + (q + 1) + '">' + inner + '</button>' : inner) + '</li>';
     }
     $('reviewSummary').innerHTML = '<ul class="review-summary">' + summary + '</ul>';
     $('reviewSummaryNote').textContent = counts[0] + counts[1] + counts[2] === 0 ?
-      '機械的に分かる範囲で不足なし。提出前に診療録と照合してください。' : '入力欄の不足の一覧です。詳しい指摘と直し方は下に表示します。';
+      '機械的に分かる範囲で不足なし。提出前に診療録と照合してください。' : '入力欄の不足の一覧です。左の色の付いた欄（橙：不足、黄：確認）を入力すると、指摘が消えます。';
     $('reviewMode').textContent = manual ? '手直し中：空欄の指摘は入力欄に基づきます。本文で補った内容と照合してください。本文の表現チェックも更新します。' :
       '指摘は見直しの手がかりです。記載の十分さを保証するものではありません。';
     for (var i = 0; i < findings.length; i++) {
@@ -1469,7 +1552,9 @@
       h += '<li><b>' + esc(f.kind) + '</b>：' + esc(display.message) +
         (display.item ? '<span class="checked-fields">対象：' + esc(display.item) + '</span>' : '') +
         (display.scope ? '<span class="checked-fields">確認：' + esc(display.scope) + '</span>' : '') +
-        '<span class="fix">' + esc(f.fix) + '</span></li>';
+        '<span class="fix">' + esc(f.fix) + '</span>' +
+        (f.targets.length ? '<button type="button" class="jump" data-jump="' + i + '">' +
+          (f.targets[0] === 'note' ? '下書きの本文へ' : '入力する欄へ移動') + '</button>' : '') + '</li>';
     }
     $('reviewItems').innerHTML = h ? '<ul>' + h + '</ul>' : '<p>機械的なチェックでは指摘がありません。</p>';
     /* 表示済みの指示文に、前の下書きを残さない。 */
@@ -1773,6 +1858,15 @@
     manual = false;
     render();
   });
+  document.querySelector('.review').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-jump], [data-q]') : null;
+    if (!b) return;
+    if (b.hasAttribute('data-jump')) { var f = lastFindings[+b.getAttribute('data-jump')]; if (f) jumpTo(f); return; }
+    var q = +b.getAttribute('data-q');
+    for (var i = 0; i < lastFindings.length; i++) {
+      if (lastFindings[i].kind === '足りない' && lastFindings[i].question === q) { jumpTo(lastFindings[i]); return; }
+    }
+  });
   $('btnSave').addEventListener('click', saveTxt);
   $('btnCopy').addEventListener('click', copyNote);
   $('btnAiPolish').addEventListener('click', function () { copyText(buildAiPrompt(false), '文章を整える指示文をコピーしました。'); });
@@ -1923,6 +2017,33 @@
     check(types().indexOf('suspected_dx') >= 0, '注意：疑い病名が出ない');
     resetAll();
     check(types().indexOf('exam_admission') < 0 && types().indexOf('suspected_dx') < 0, '注意：初期状態で出る');
+
+    /* 不足の欄に色を付け、入力すると消える。指摘から欄へ移動できる */
+    function flagged(name) { var el = document.querySelector('[data-fk="' + name + '"]'); return el ? el.className : 'なし'; }
+    resetAll(); setChecked('charge', []); setChecked('dz', ['stroke']); onDzChange(); render();
+    var nihssFk = fieldName('stroke', 'adm', 'nihss');
+    check(/flag-miss/.test(flagged(nihssFk)), '色：根拠欄に色が付かない');
+    check(/panel-miss/.test(document.querySelector('[data-fk="' + nihssFk + '"]').closest('.panel').className), '色：入院時の状態のパネルに印が付かない');
+    check(/flag-miss/.test(flagged('chd_scu')), '色：量・期間の欄に色が付かない');
+    check(!/flag-/.test(flagged('chd_kyumei')), '色：選んでいない項目に色が付く');
+    $(nihssFk).value = '8'; render();
+    check(!/flag-miss/.test(flagged(nihssFk)), '色：入力しても根拠欄の色が消えない');
+    $('chd_scu').value = '10月1日から5日間'; render();
+    check(!/flag-miss/.test(flagged('chd_scu')), '色：入力しても量・期間の色が消えない');
+    var jumpBtn = document.querySelector('#reviewItems [data-jump]');
+    check(!!jumpBtn, '移動：指摘に移動のボタンがない');
+    if (jumpBtn) {
+      var jf = lastFindings[+jumpBtn.getAttribute('data-jump')];
+      jumpBtn.click();
+      var tEl = targetEl(jf.targets[0]);
+      check(tEl && (tEl === document.activeElement || tEl.contains(document.activeElement)), '移動：該当の欄に移らない');
+    }
+    var qBtn = document.querySelector('#reviewSummary [data-q]');
+    check(!!qBtn, '移動：問いの要補足から移動できない');
+    resetAll(); setChecked('charge', []); setChecked('dz', ['stroke']); onDzChange();
+    $('dx').value = '脳梗塞の疑い'; render();
+    check(/flag-check/.test(flagged('dx')), '色：確認の指摘で傷病名欄に色が付かない');
+    resetAll();
 
     /* 自分の定型文：登録・疾患での絞り込み・書き出し形式・読み込み */
     resetAll(); setChecked('dz', ['stroke']); onDzChange();
