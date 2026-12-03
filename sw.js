@@ -1,5 +1,11 @@
-const CACHE_NAME = 'ddx-tools-v501';
+const CACHE_NAME = 'ddx-tools-v502';
 const ASSETS = [
+  './infographics/work-fatigue-evidence-based-recovery/v1/embed.html',
+  './infographics/work-fatigue-evidence-based-recovery/v1/index.html',
+  './infographics/game-microtransaction-science-strategies/v1/embed.html',
+  './infographics/game-microtransaction-science-strategies/v1/index.html',
+  './infographics/negative-ions-science-evidence-truth/v1/embed.html',
+  './infographics/negative-ions-science-evidence-truth/v1/index.html',
   './infographics/kosa-asian-dust-health-effects/v1/embed.html',
   './infographics/kosa-asian-dust-health-effects/v1/index.html',
   './infographics/mens-uv-sunscreen-protection-guide/v1/embed.html',
