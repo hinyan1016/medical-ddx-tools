@@ -1,5 +1,14 @@
-const CACHE_NAME = 'ddx-tools-v493';
+const CACHE_NAME = 'ddx-tools-v494';
 const ASSETS = [
+  './infographics/dementia-care-insurance-facility-guide/v1/embed.html',
+  './infographics/dementia-care-insurance-facility-guide/v1/index.html',
+  './infographics/drug-shortage-neurology-4-realities-guide/v1/embed.html',
+  './infographics/drug-shortage-neurology-4-realities-guide/v1/index.html',
+  './infographics/frozen-shoulder-nonpharmacologic-guide/v1/embed.html',
+  './infographics/frozen-shoulder-nonpharmacologic-guide/v1/index.html',
+  './infographics/microglia-overview-b121/index.html',
+  './infographics/morning-hand-numbness-b121/index.html',
+  './infographics/numbness-where-to-go-b121/index.html',
   './infographics/emergency-contraception-otc-norlevo/index.html',
   './infographics/v180i-gcjd-overview/index.html',
   './infographics/sleep-alzheimer-evidence/index.html',
