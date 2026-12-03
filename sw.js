@@ -1,5 +1,15 @@
-const CACHE_NAME = 'ddx-tools-v487';
+const CACHE_NAME = 'ddx-tools-v488';
 const ASSETS = [
+  './infographics/precision-personalized-nutrition-guide/v1/embed.html',
+  './infographics/precision-personalized-nutrition-guide/v1/index.html',
+  './infographics/stroke-antiplatelet-ppi-pitfalls-guide/v1/embed.html',
+  './infographics/stroke-antiplatelet-ppi-pitfalls-guide/v1/index.html',
+  './infographics/stroke-dysphagia-unrepresented/index.html',
+  './infographics/tokuho-functional-foods-guide/v1/embed.html',
+  './infographics/tokuho-functional-foods-guide/v1/index.html',
+  './infographics/pancreatic-cancer-japan-overview/index.html',
+  './infographics/elderly-fuo-approach/index.html',
+  './infographics/presepsin-evidence-review/index.html',
   './infographics/elderly-sarcopenia-protein-safety-guide/v1/embed.html',
   './infographics/elderly-sarcopenia-protein-safety-guide/v1/index.html',
   './infographics/headache-history-b120/index.html',
