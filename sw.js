@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v510';
+const CACHE_NAME = 'ddx-tools-v511';
 const ASSETS = [
   './infographics/work-fatigue-evidence-based-recovery/v1/embed.html',
   './infographics/work-fatigue-evidence-based-recovery/v1/index.html',
@@ -1050,7 +1050,10 @@ const ASSETS = [
   './infographics/parkinsons-levodopa-gut-absorption/v1/embed.html',
   './infographics/parkinsons-levodopa-gut-absorption/v1/index.html',
   './infographics/neurology-outpatient-10-myths/v1/embed.html',
-  './infographics/neurology-outpatient-10-myths/v1/index.html'
+  './infographics/neurology-outpatient-10-myths/v1/index.html',
+  './infographics/volkmann-contracture-b122/index.html',
+  './infographics/orthostatic-dysregulation-b122/index.html',
+  './infographics/dysphagia-without-dysarthria-b122/index.html',
 ];
 
 // Install: cache all assets, skip waiting to activate immediately
