@@ -1,5 +1,8 @@
-const CACHE_NAME = 'ddx-tools-v489';
+const CACHE_NAME = 'ddx-tools-v490';
 const ASSETS = [
+  './infographics/medical-law-basics-residents/index.html',
+  './infographics/disability-pension-ltc-over65/index.html',
+  './infographics/neuro-intractable-disease-severity/index.html',
   './infographics/zoster-csf-pleocytosis/index.html',
   './infographics/elderly-zoster-neurologic-complications/index.html',
   './infographics/zoster-neurologic-overview/index.html',
