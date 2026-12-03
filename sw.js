@@ -1,5 +1,8 @@
-const CACHE_NAME = 'ddx-tools-v485';
+const CACHE_NAME = 'ddx-tools-v486';
 const ASSETS = [
+  './infographics/migraine-preventives-non-cgrp/index.html',
+  './infographics/migraine-preventives-overview/index.html',
+  './infographics/drug-induced-aseptic-meningitis-public/index.html',
   './infographics/antidepressant-selection-guide/index.html',
   './infographics/diuretic-selection-guide/index.html',
   './infographics/safe-prescribing-adr-interaction/index.html',
