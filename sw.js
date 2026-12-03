@@ -1,5 +1,8 @@
-const CACHE_NAME = 'ddx-tools-v490';
+const CACHE_NAME = 'ddx-tools-v493';
 const ASSETS = [
+  './infographics/emergency-contraception-otc-norlevo/index.html',
+  './infographics/v180i-gcjd-overview/index.html',
+  './infographics/sleep-alzheimer-evidence/index.html',
   './infographics/medical-law-basics-residents/index.html',
   './infographics/disability-pension-ltc-over65/index.html',
   './infographics/neuro-intractable-disease-severity/index.html',
