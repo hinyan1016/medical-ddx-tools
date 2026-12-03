@@ -1,5 +1,17 @@
-const CACHE_NAME = 'ddx-tools-v486';
+const CACHE_NAME = 'ddx-tools-v487';
 const ASSETS = [
+  './infographics/elderly-sarcopenia-protein-safety-guide/v1/embed.html',
+  './infographics/elderly-sarcopenia-protein-safety-guide/v1/index.html',
+  './infographics/headache-history-b120/index.html',
+  './infographics/nst-bedside-assessment-guide/v1/embed.html',
+  './infographics/nst-bedside-assessment-guide/v1/index.html',
+  './infographics/nst-enteral-nutrition-overview-guide/v1/embed.html',
+  './infographics/nst-enteral-nutrition-overview-guide/v1/index.html',
+  './infographics/tension-type-headache-b120/index.html',
+  './infographics/visual-aura-without-headache-b120/index.html',
+  './infographics/polymyalgia-rheumatica-overview/index.html',
+  './infographics/giant-cell-arteritis-overview/index.html',
+  './infographics/takotsubo-syndrome-internal-medicine/index.html',
   './infographics/migraine-preventives-non-cgrp/index.html',
   './infographics/migraine-preventives-overview/index.html',
   './infographics/drug-induced-aseptic-meningitis-public/index.html',
