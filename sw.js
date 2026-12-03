@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v504';
+const CACHE_NAME = 'ddx-tools-v505';
 const ASSETS = [
   './infographics/work-fatigue-evidence-based-recovery/v1/embed.html',
   './infographics/work-fatigue-evidence-based-recovery/v1/index.html',
@@ -1034,7 +1034,10 @@ const ASSETS = [
   './infographics/pd-yahr2-depression-certificate-reference-repair-20261204/index.html',
   './infographics/dementia-basic-act-reference-repair-20261204/index.html',
   './infographics/korea-dementia-drug-guideline-reference-repair-20261204/index.html',
-  './infographics/new-drugs-2025-retrospective-reference-repair-20261204/index.html'
+  './infographics/new-drugs-2025-retrospective-reference-repair-20261204/index.html',
+  './infographics/neuro-unnecessary-prescriptions-reference-repair-20261204/index.html',
+  './infographics/neuro-unnecessary-tests-reference-repair-20261204/index.html',
+  './infographics/drug-repositioning-reference-repair-20261204/index.html'
 ];
 
 // Install: cache all assets, skip waiting to activate immediately
