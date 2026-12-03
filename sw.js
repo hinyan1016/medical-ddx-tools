@@ -1,5 +1,11 @@
-const CACHE_NAME = 'ddx-tools-v500';
+const CACHE_NAME = 'ddx-tools-v501';
 const ASSETS = [
+  './infographics/kosa-asian-dust-health-effects/v1/embed.html',
+  './infographics/kosa-asian-dust-health-effects/v1/index.html',
+  './infographics/mens-uv-sunscreen-protection-guide/v1/embed.html',
+  './infographics/mens-uv-sunscreen-protection-guide/v1/index.html',
+  './infographics/pfas-pollen-food-allergy-guide/v1/embed.html',
+  './infographics/pfas-pollen-food-allergy-guide/v1/index.html',
   './infographics/tsc-overview-evidence/index.html',
   './infographics/edaravone-stroke-evidence/index.html',
   './infographics/isaacs-syndrome-overview/index.html',
