@@ -1,5 +1,8 @@
-const CACHE_NAME = 'ddx-tools-v488';
+const CACHE_NAME = 'ddx-tools-v489';
 const ASSETS = [
+  './infographics/zoster-csf-pleocytosis/index.html',
+  './infographics/elderly-zoster-neurologic-complications/index.html',
+  './infographics/zoster-neurologic-overview/index.html',
   './infographics/precision-personalized-nutrition-guide/v1/embed.html',
   './infographics/precision-personalized-nutrition-guide/v1/index.html',
   './infographics/stroke-antiplatelet-ppi-pitfalls-guide/v1/embed.html',
