@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v507';
+const CACHE_NAME = 'ddx-tools-v508';
 const ASSETS = [
   './infographics/work-fatigue-evidence-based-recovery/v1/embed.html',
   './infographics/work-fatigue-evidence-based-recovery/v1/index.html',
@@ -341,6 +341,7 @@ const ASSETS = [
   './infographics/male-menopause-loh-reference-repair-20261029/detail.png',
   './infographics/male-menopause-loh-reference-repair-20261029/index.html',
   './infographics/male-menopause-loh-reference-repair-20261029/infographic.png',
+  './general_exam_helper.html',
   './neuro_exam_helper.html',
   './infographics/neuro-exam-helper/index.html',
   './infographics/neuro-exam-helper/infographic.png',
