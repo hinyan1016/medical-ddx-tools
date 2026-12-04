@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v518';
+const CACHE_NAME = 'ddx-tools-v519';
 const ASSETS = [
   './infographics/work-fatigue-evidence-based-recovery/v1/embed.html',
   './infographics/work-fatigue-evidence-based-recovery/v1/index.html',
