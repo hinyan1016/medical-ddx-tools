@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v514';
+const CACHE_NAME = 'ddx-tools-v515';
 const ASSETS = [
   './infographics/work-fatigue-evidence-based-recovery/v1/embed.html',
   './infographics/work-fatigue-evidence-based-recovery/v1/index.html',
@@ -1056,6 +1056,9 @@ const ASSETS = [
   './infographics/dysphagia-without-dysarthria-b122/index.html',
   './infographics/asymptomatic-wpw-syndrome/index.html',
   './infographics/neuro-exam-ebpd-reference-repair-20261204/index.html',
+  './infographics/b128-stroke-tia-emergency/index.html',
+  './infographics/b128-tia-clinical-assessment/index.html',
+  './infographics/b128-stroke-secondary-prevention/index.html',
 ];
 
 // Install: cache all assets, skip waiting to activate immediately
