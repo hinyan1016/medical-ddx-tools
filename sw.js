@@ -1,5 +1,8 @@
-const CACHE_NAME = 'ddx-tools-v529';
+const CACHE_NAME = 'ddx-tools-v530';
 const ASSETS = [
+  './infographics/b141-transient-global-amnesia/index.html',
+  './infographics/b141-cerebellar-infarction-prognosis/index.html',
+  './infographics/b141-glp1ra-stroke-evidence/index.html',
   './infographics/b140-mogad-antibody-relapse/index.html',
   './infographics/b140-cidp-nerve-biopsy/index.html',
   './infographics/b140-mcdonald-criteria-2024/index.html',
