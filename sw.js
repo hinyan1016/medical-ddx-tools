@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v548';
+const CACHE_NAME = 'ddx-tools-v549';
 const ASSETS = [
   './infographics/b155-metabolic-pre-lifestyle/index.html',
   './infographics/b155-post-gastrectomy-nutrition/index.html',
