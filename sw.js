@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v554';
+const CACHE_NAME = 'ddx-tools-v555';
 const ASSETS = [
   './infographics/b160-healthcare-sns-guidelines/index.html',
   './infographics/b160-plain-japanese-medical-terms/index.html',
@@ -45,6 +45,9 @@ const ASSETS = [
   './infographics/b158-ai-diagnostic-support/index.html',
   './infographics/b158-clinician-ai-workflow/index.html',
   './infographics/b158-hospital-admission-handoff/index.html',
+  './infographics/b161-global-neurology/index.html',
+  './infographics/b161-self-support-psychiatric-care/index.html',
+  './infographics/b161-shiga-hospital-statistics/index.html',
   './infographics/b143-neuralgic-amyotrophy-pts/index.html',
   './infographics/b143-radial-nerve-palsy/index.html',
   './infographics/b143-polyneuropathy-blood-workup/index.html',
