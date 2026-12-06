@@ -1,5 +1,7 @@
-const CACHE_NAME = 'ddx-tools-v550';
+const CACHE_NAME = 'ddx-tools-v551';
 const ASSETS = [
+  './infographics/b153-tinnitus-cbt/index.html',
+  './infographics/b153-tinnitus-overview/index.html',
   './infographics/b155-metabolic-pre-lifestyle/index.html',
   './infographics/b155-post-gastrectomy-nutrition/index.html',
   './infographics/b155-male-loh-syndrome/index.html',
