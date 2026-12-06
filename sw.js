@@ -1,5 +1,8 @@
-const CACHE_NAME = 'ddx-tools-v557';
+const CACHE_NAME = 'ddx-tools-v558';
 const ASSETS = [
+  './infographics/b163-adlerian-psychology-separation-of-tasks/index.html',
+  './infographics/b163-psychological-resilience-donkanryoku/index.html',
+  './infographics/b163-ikigai-scientific-guide/index.html',
   './infographics/b159-work-style-reform/',
   './infographics/b159-work-style-reform/index.html',
   './infographics/b159-work-style-reform/infographic.png',
