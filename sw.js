@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v546';
+const CACHE_NAME = 'ddx-tools-v547';
 const ASSETS = [
   './infographics/b152-dementia-prevention-lifestyle/index.html',
   './infographics/b152-smartphone-cognitive-aging/index.html',
@@ -25,6 +25,9 @@ const ASSETS = [
   './infographics/b151-infectious-disease-2025-week37/index.html',
   './infographics/b151-climate-change-healthcare/index.html',
   './infographics/b151-infectious-disease-2025-week17/index.html',
+  './infographics/b154-thyroid-eye-disease/index.html',
+  './infographics/b154-hemifacial-spasm/index.html',
+  './infographics/b154-prader-willi-syndrome/index.html',
   './infographics/b143-neuralgic-amyotrophy-pts/index.html',
   './infographics/b143-radial-nerve-palsy/index.html',
   './infographics/b143-polyneuropathy-blood-workup/index.html',
