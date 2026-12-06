@@ -1,5 +1,14 @@
-const CACHE_NAME = 'ddx-tools-v555';
+const CACHE_NAME = 'ddx-tools-v556';
 const ASSETS = [
+  './infographics/b159-work-style-reform/',
+  './infographics/b159-work-style-reform/index.html',
+  './infographics/b159-work-style-reform/infographic.png',
+  './infographics/b159-praise-safety2/',
+  './infographics/b159-praise-safety2/index.html',
+  './infographics/b159-praise-safety2/infographic.png',
+  './infographics/b159-medical-safety-activities/',
+  './infographics/b159-medical-safety-activities/index.html',
+  './infographics/b159-medical-safety-activities/infographic.png',
   './infographics/b160-healthcare-sns-guidelines/index.html',
   './infographics/b160-plain-japanese-medical-terms/index.html',
   './infographics/b160-regional-neurology-liaison/index.html',
