@@ -1,5 +1,8 @@
-const CACHE_NAME = 'ddx-tools-v534';
+const CACHE_NAME = 'ddx-tools-v535';
 const ASSETS = [
+  './infographics/b143-neuralgic-amyotrophy-pts/index.html',
+  './infographics/b143-radial-nerve-palsy/index.html',
+  './infographics/b143-polyneuropathy-blood-workup/index.html',
   './slides/eeg-birds/index.html',
   './infographics/b144-frailty-sarcopenia/index.html',
   './infographics/b144-older-adult-memory-dementia/index.html',
