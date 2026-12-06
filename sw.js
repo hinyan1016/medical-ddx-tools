@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v544';
+const CACHE_NAME = 'ddx-tools-v545';
 const ASSETS = [
   './infographics/b150-influenza-2025dec-overview/index.html',
   './infographics/b150-covid19-2025jun-overview/index.html',
@@ -19,6 +19,9 @@ const ASSETS = [
   './infographics/b149-dnar-chronic-end-of-life/index.html',
   './infographics/b149-disability-medical-assistance/index.html',
   './infographics/b149-advance-care-planning/index.html',
+  './infographics/b151-infectious-disease-2025-week37/index.html',
+  './infographics/b151-climate-change-healthcare/index.html',
+  './infographics/b151-infectious-disease-2025-week17/index.html',
   './infographics/b143-neuralgic-amyotrophy-pts/index.html',
   './infographics/b143-radial-nerve-palsy/index.html',
   './infographics/b143-polyneuropathy-blood-workup/index.html',
