@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v552';
+const CACHE_NAME = 'ddx-tools-v553';
 const ASSETS = [
   './infographics/b157-japan-ai-medical-interview/index.html',
   './infographics/b157-precision-medicine-genomics/index.html',
@@ -39,6 +39,9 @@ const ASSETS = [
   './infographics/b156-epigenetic-clocks/index.html',
   './infographics/b156-early-life-famine-diabetes/index.html',
   './infographics/b156-oral-gaba-evidence/index.html',
+  './infographics/b158-ai-diagnostic-support/index.html',
+  './infographics/b158-clinician-ai-workflow/index.html',
+  './infographics/b158-hospital-admission-handoff/index.html',
   './infographics/b143-neuralgic-amyotrophy-pts/index.html',
   './infographics/b143-radial-nerve-palsy/index.html',
   './infographics/b143-polyneuropathy-blood-workup/index.html',
