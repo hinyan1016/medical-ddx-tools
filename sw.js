@@ -1,6 +1,9 @@
-const CACHE_NAME = 'ddx-tools-v533';
+const CACHE_NAME = 'ddx-tools-v534';
 const ASSETS = [
   './slides/eeg-birds/index.html',
+  './infographics/b144-frailty-sarcopenia/index.html',
+  './infographics/b144-older-adult-memory-dementia/index.html',
+  './infographics/b144-normal-pressure-hydrocephalus/index.html',
   './infographics/b142-fshd-overview/index.html',
   './infographics/b142-ocular-myasthenia-gravis/index.html',
   './infographics/b142-als-nutrition-gastrostomy/index.html',
