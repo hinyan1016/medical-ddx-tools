@@ -1,5 +1,8 @@
-const CACHE_NAME = 'ddx-tools-v547';
+const CACHE_NAME = 'ddx-tools-v548';
 const ASSETS = [
+  './infographics/b155-metabolic-pre-lifestyle/index.html',
+  './infographics/b155-post-gastrectomy-nutrition/index.html',
+  './infographics/b155-male-loh-syndrome/index.html',
   './infographics/b152-dementia-prevention-lifestyle/index.html',
   './infographics/b152-smartphone-cognitive-aging/index.html',
   './infographics/b152-subcortical-frailty/index.html',
