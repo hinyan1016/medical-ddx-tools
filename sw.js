@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v549';
+const CACHE_NAME = 'ddx-tools-v550';
 const ASSETS = [
   './infographics/b155-metabolic-pre-lifestyle/index.html',
   './infographics/b155-post-gastrectomy-nutrition/index.html',
@@ -31,6 +31,9 @@ const ASSETS = [
   './infographics/b154-thyroid-eye-disease/index.html',
   './infographics/b154-hemifacial-spasm/index.html',
   './infographics/b154-prader-willi-syndrome/index.html',
+  './infographics/b156-epigenetic-clocks/index.html',
+  './infographics/b156-early-life-famine-diabetes/index.html',
+  './infographics/b156-oral-gaba-evidence/index.html',
   './infographics/b143-neuralgic-amyotrophy-pts/index.html',
   './infographics/b143-radial-nerve-palsy/index.html',
   './infographics/b143-polyneuropathy-blood-workup/index.html',
