@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v556';
+const CACHE_NAME = 'ddx-tools-v557';
 const ASSETS = [
   './infographics/b159-work-style-reform/',
   './infographics/b159-work-style-reform/index.html',
@@ -57,6 +57,9 @@ const ASSETS = [
   './infographics/b161-global-neurology/index.html',
   './infographics/b161-self-support-psychiatric-care/index.html',
   './infographics/b161-shiga-hospital-statistics/index.html',
+  './infographics/b162-sexual-orientation-and-clinical-care/index.html',
+  './infographics/b162-body-image-mental-health/index.html',
+  './infographics/b162-workplace-transfer-stress/index.html',
   './infographics/b143-neuralgic-amyotrophy-pts/index.html',
   './infographics/b143-radial-nerve-palsy/index.html',
   './infographics/b143-polyneuropathy-blood-workup/index.html',
