@@ -1,5 +1,8 @@
-const CACHE_NAME = 'ddx-tools-v535';
+const CACHE_NAME = 'ddx-tools-v536';
 const ASSETS = [
+  './infographics/b146-erythropoietin-anemia-erythrocytosis/index.html',
+  './infographics/b146-hepatic-encephalopathy-imaging/index.html',
+  './infographics/b146-elevated-bun-differential/index.html',
   './infographics/b143-neuralgic-amyotrophy-pts/index.html',
   './infographics/b143-radial-nerve-palsy/index.html',
   './infographics/b143-polyneuropathy-blood-workup/index.html',
