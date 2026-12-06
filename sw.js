@@ -1,5 +1,8 @@
-const CACHE_NAME = 'ddx-tools-v538';
+const CACHE_NAME = 'ddx-tools-v539';
 const ASSETS = [
+  './infographics/b147-secondary-hypertension-workup/index.html',
+  './infographics/b147-intractable-hiccups-workup/index.html',
+  './infographics/b147-hayfever-vs-common-cold/index.html',
   './infographics/b145-scd-rehabilitation/index.html',
   './infographics/b145-pd-weight-loss-hypoglycemia/index.html',
   './infographics/b145-opll/index.html',
