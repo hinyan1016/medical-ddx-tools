@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v542';
+const CACHE_NAME = 'ddx-tools-v543';
 const ASSETS = [
   './infographics/sentei-ryoyo/index.html',
   './infographics/b147-secondary-hypertension-workup/index.html',
