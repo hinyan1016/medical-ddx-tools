@@ -1,5 +1,8 @@
-const CACHE_NAME = 'ddx-tools-v537';
+const CACHE_NAME = 'ddx-tools-v538';
 const ASSETS = [
+  './infographics/b145-scd-rehabilitation/index.html',
+  './infographics/b145-pd-weight-loss-hypoglycemia/index.html',
+  './infographics/b145-opll/index.html',
   './infographics/b146-erythropoietin-anemia-erythrocytosis/index.html',
   './infographics/b146-hepatic-encephalopathy-imaging/index.html',
   './infographics/b146-elevated-bun-differential/index.html',
