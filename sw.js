@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v545';
+const CACHE_NAME = 'ddx-tools-v546';
 const ASSETS = [
   './infographics/b152-dementia-prevention-lifestyle/index.html',
   './infographics/b152-smartphone-cognitive-aging/index.html',
