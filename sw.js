@@ -1,5 +1,8 @@
 const CACHE_NAME = 'ddx-tools-v545';
 const ASSETS = [
+  './infographics/b152-dementia-prevention-lifestyle/index.html',
+  './infographics/b152-smartphone-cognitive-aging/index.html',
+  './infographics/b152-subcortical-frailty/index.html',
   './infographics/b150-influenza-2025dec-overview/index.html',
   './infographics/b150-covid19-2025jun-overview/index.html',
   './infographics/b150-influenza-2026jan-overview/index.html',
