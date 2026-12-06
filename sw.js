@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v540';
+const CACHE_NAME = 'ddx-tools-v541';
 const ASSETS = [
   './infographics/b147-secondary-hypertension-workup/index.html',
   './infographics/b147-intractable-hiccups-workup/index.html',
@@ -12,6 +12,9 @@ const ASSETS = [
   './infographics/b148-postdural-puncture-headache/index.html',
   './infographics/b148-akathisia-restless-legs/index.html',
   './infographics/b148-occipital-neuralgia-daily-care/index.html',
+  './infographics/b149-dnar-chronic-end-of-life/index.html',
+  './infographics/b149-disability-medical-assistance/index.html',
+  './infographics/b149-advance-care-planning/index.html',
   './infographics/b143-neuralgic-amyotrophy-pts/index.html',
   './infographics/b143-radial-nerve-palsy/index.html',
   './infographics/b143-polyneuropathy-blood-workup/index.html',
