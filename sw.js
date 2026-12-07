@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v560';
+const CACHE_NAME = 'ddx-tools-v561';
 const ASSETS = [
   './infographics/b165-medical-laser-hair-removal/index.html',
   './infographics/b164-molecular-biology-20years/index.html',
