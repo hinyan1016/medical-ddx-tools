@@ -1,5 +1,7 @@
-const CACHE_NAME = 'ddx-tools-v567';
+const CACHE_NAME = 'ddx-tools-v568';
 const ASSETS = [
+  './infographics/minor-stroke-dapt-vs-ivt/index.html',
+  './infographics/minor-stroke-dapt-vs-ivt/infographic.png',
   './infographics/b170-phishing-email-check/index.html',
   './infographics/b170-projection-mapping/index.html',
   './infographics/b170-youtube-feature-202603/index.html',
