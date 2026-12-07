@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v568';
+const CACHE_NAME = 'ddx-tools-v569';
 const ASSETS = [
   './infographics/minor-stroke-dapt-vs-ivt/index.html',
   './infographics/minor-stroke-dapt-vs-ivt/infographic.png',
