@@ -1,5 +1,8 @@
-const CACHE_NAME = 'ddx-tools-v558';
+const CACHE_NAME = 'ddx-tools-v559';
 const ASSETS = [
+  './infographics/b165-medical-laser-hair-removal/index.html',
+  './infographics/b165-crispr-cas9/index.html',
+  './infographics/b165-base-prime-editing/index.html',
   './infographics/b163-adlerian-psychology-separation-of-tasks/index.html',
   './infographics/b163-psychological-resilience-donkanryoku/index.html',
   './infographics/b163-ikigai-scientific-guide/index.html',
