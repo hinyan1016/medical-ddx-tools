@@ -1,5 +1,8 @@
-const CACHE_NAME = 'ddx-tools-v564';
+const CACHE_NAME = 'ddx-tools-v565';
 const ASSETS = [
+  './infographics/b169-japanese-voice-typing/index.html',
+  './infographics/b169-typeless-privacy/index.html',
+  './infographics/b169-gemini-notebook-audio/index.html',
   './infographics/b168-presentation-fonts/index.html',
   './infographics/b168-taigendome-or-sentence/index.html',
   './infographics/b168-readable-slides-checklist/index.html',
