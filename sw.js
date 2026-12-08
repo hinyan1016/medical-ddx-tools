@@ -1,5 +1,7 @@
-const CACHE_NAME = 'ddx-tools-v574';
+const CACHE_NAME = 'ddx-tools-v575';
 const ASSETS = [
+  './infographics/offlabel-sedation-insurance/index.html',
+  './infographics/offlabel-sedation-insurance/infographic.png',
   './infographics/disaster-insulin-type1/index.html',
   './infographics/disaster-insulin-type1/infographic.png',
   './infographics/fondayo-20261208/index.html',
