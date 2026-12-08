@@ -340,6 +340,7 @@
     var d = parseDate(iso);
     return d ? (d.getUTCFullYear() + '年' + (d.getUTCMonth() + 1) + '月' + d.getUTCDate() + '日') : iso;
   }
+  function fmtJPDateShort(d) { return fmtJPDate(fmtDate(d)); }
 
   function cockcroftGault(age, weightKg, creatinine, sex) {
     var v = ((140 - age) * weightKg) / (72 * creatinine);
@@ -661,7 +662,12 @@
       if (proc.outOfScope) flags.push('out_of_scope_procedure');
     }
     if (input.urgency === 'emergency') flags.push('emergency_surgery');
-    if (input.regionalAnesthesia === 'yes' || input.regionalAnesthesia === 'unknown') flags.push('regional_anesthesia');
+    /* 区域麻酔は個別協議にせず、各薬剤に区域麻酔GL表9の値を併記する */
+    out.regionalAnesthesia = (input.regionalAnesthesia === 'yes' || input.regionalAnesthesia === 'unknown') ? input.regionalAnesthesia : 'no';
+    if (out.regionalAnesthesia === 'unknown') {
+      advisories.push({ code: 'regional_unknown',
+        message: '区域麻酔（脊髄幹麻酔・深部神経ブロック）の予定が未確定のため、行う場合の休薬期間を各薬剤に併記しました。' });
+    }
 
     /* 薬剤 */
     out.drugs = [];
@@ -687,7 +693,16 @@
     out.drugs.forEach(function (d) { if (d.cls === 'anticoagulant') nAC++; else if (d.cls === 'antiplatelet') nAP++; });
     out.counts = { anticoagulant: nAC, antiplatelet: nAP, total: nAC + nAP };
     if (nAC + nAP >= 3) flags.push('triple_therapy');
-    else if (nAC >= 1 && nAP >= 1) flags.push('anticoagulant_plus_antiplatelet');
+    out.isCombo = (nAC >= 1 && nAP >= 1 && nAC + nAP === 2);
+    if (out.isCombo && out.procedure) {
+      if (out.procedure.domain === 'dental') {
+        advisories.push({ code: 'combo_dental',
+          message: '抜歯ガイドライン2025は抗凝固薬と抗血小板薬の併用について推奨を作成していないため、各薬剤を単独で服用している場合の推奨に基づく案です。局所止血を確実に行ってください。' });
+      } else if (out.procedure.domain === 'surgery') {
+        advisories.push({ code: 'combo_surgery',
+          message: '抗凝固薬と抗血小板薬の併用は周術期の出血リスクが特に高い状態ですが、それぞれの休薬期間を延長する必要を示すエビデンスはないとされています（区域麻酔ガイドライン改訂第2版 総論5）。' });
+      }
+    }
     out.isDapt = (nAP >= 2 && nAC === 0);
 
     /* 発症時期 */
@@ -829,6 +844,34 @@
              grade: e.evidence_grade || '' };
   }
 
+  var LABEL_NOTE = '電子添文（クロピドグレル・プラスグレル）では、血小板凝集抑制が問題となる手術の場合は14日以上前の中止が望ましいとされています。'
+    + '本案は手技別のガイドラインの値に基づいています';
+
+  /* 区域麻酔GL改訂第2版 表9（脊髄幹麻酔・深部神経ブロック）の値。休薬期間は無投薬期間（最短の目安） */
+  function regionalSpec(d) {
+    var n = d.name;
+    if (n === 'aspirin') {
+      if (typeof d.doseMg === 'number' && d.doseMg >= 200) return { days: 3, daysMax: 7, resume: 'カテーテル抜去6時間後から再開', key: 'jsra2.table9.aspirin.high_dose.interruption' };
+      return { none: true, text: '低用量アスピリンは休薬不要とされています', key: 'jsra2.table9.aspirin.low_dose.interruption' };
+    }
+    if (n === 'clopidogrel') return { days: 7, resume: 'カテーテル抜去後は直ちに再開可', key: 'jsra2.table9.clopidogrel.interruption' };
+    if (n === 'prasugrel') return { days: 7, resume: 'カテーテル抜去24時間後から再開', key: 'jsra2.table9.prasugrel.interruption',
+      extra: '脳梗塞の二次予防目的では5日間への短縮も許容されています（血小板数の確認が望ましい）' };
+    if (n === 'ticagrelor') return { days: 5, resume: 'カテーテル抜去24時間後から再開', key: 'jsra2.table9.ticagrelor.interruption' };
+    if (n === 'cilostazol') return { none: true, text: '休薬は必須ではありません（出血リスクが高く休薬する場合は2日間が目安）',
+      key: 'jsra2.antiplatelet.other_agents_no_mandatory_interruption' };
+    if (n === 'warfarin') return { days: 5, resume: 'カテーテル抜去後は直ちに再開可。穿刺前にPT-INR 1.2以下を確認', key: 'jsra2.table9.warfarin.interruption' };
+    if (n === 'dabigatran') return d.doseBand === 'low'
+      ? { hours: 48, resume: 'カテーテル抜去6時間後から再開', key: 'jsra2.table9.dabigatran.low_dose.interruption' }
+      : { hours: 72, resume: 'カテーテル抜去24時間後から再開', key: 'jsra2.table9.dabigatran.standard_dose.interruption',
+          assumed: d.doseBand ? null : '用量未入力のため標準用量として算出' };
+    if (d.xa) return d.doseBand === 'low'
+      ? { hours: 24, resume: 'カテーテル抜去6時間後から再開', key: 'jsra2.table9.fxa_inhibitor.low_dose.interruption' }
+      : { hours: 72, resume: 'カテーテル抜去24時間後から再開', key: 'jsra2.table9.fxa_inhibitor.standard_high_dose.interruption',
+          assumed: d.doseBand ? null : '用量未入力のため標準用量として算出' };
+    return null;
+  }
+
   function computePlan(norm, kbApi, thrombo) {
     var proc = norm.procedure, domain = proc.domain, risk = proc.risk, sd = norm.surgeryDate;
     var items = [], usesSecondary = false, deferRecommended = null;
@@ -847,8 +890,50 @@
       };
     }
 
+    function addRegional(d, it) {
+      if (domain !== 'surgery' || norm.regionalAnesthesia === 'no' || !norm.regionalAnesthesia) return;
+      var rs = regionalSpec(d);
+      if (!rs) return;
+      var t;
+      if (rs.none) {
+        t = rs.text;
+      } else if (rs.hours) {
+        t = '最終内服から穿刺まで' + rs.hours + '時間以上あける';
+        if (sd) {
+          var ldh = lastDoseByHours(sd, norm.surgeryTime, d, rs.hours);
+          t += '（最終内服: ' + fmtJPDateShort(ldh.date) + (ldh.timeKnown ? ' ' + ldh.time + ' まで' : '')
+             + (diffDays(ldh.date, norm.today) < 0 ? '。手術予定日までに確保できません' : '') + '）';
+        }
+        t += '。' + rs.resume;
+        if (rs.assumed) t += '（' + rs.assumed + '）';
+      } else {
+        t = (rs.daysMax ? rs.days + '〜' + rs.daysMax : rs.days) + '日間の無投薬期間を確保';
+        if (sd) {
+          var ldr = lastDoseByDays(sd, rs.daysMax || rs.days, 'drug_free_days');
+          t += '（最終内服: ' + fmtJPDateShort(ldr) + (diffDays(ldr, norm.today) < 0 ? '。手術予定日までに確保できません' : '') + '）';
+        }
+        t += '。' + rs.resume;
+      }
+      if (rs.extra) t += '。' + rs.extra;
+      it.regional = { text: t, source: srcOf(kbApi, rs.key) };
+    }
+
+    /* 抗凝固薬＋抗血小板薬 × 出血高危険度内視鏡 → 第一推奨は延期（JGES追補2017 ST3・ST7） */
+    if (domain === 'endoscopy' && isEndoHigh && norm.isCombo) {
+      var hasVka = norm.drugs.some(function (d) { return d.vka; });
+      deferRecommended = {
+        reason: '抗凝固薬と抗血小板薬を併用中の出血高危険度内視鏡では、抗血栓薬の休薬が可能となるまで内視鏡の延期が好ましいとされています',
+        alternative: '延期が困難な場合は、抗血小板薬をアスピリンまたはシロスタゾール単剤として継続し、抗凝固薬は単独投与時と同じ扱いとする方法が示されています（下記の案はこの方法に沿っています）',
+        source: srcOf(kbApi, hasVka ? 'jges2017.statement3.warfarin_plus_antiplatelet_high_risk' : 'jges2017.statement7.doac_plus_antiplatelet_high_risk')
+      };
+    }
+
     norm.drugs.forEach(function (d) {
       var it = { drug: d.name, jp: d.jp, action: 'continue', interruptionDays: 0, sources: [], substitution: null };
+      try { addPlanForDrug(d, it); } finally { addRegional(d, it); }
+      items.push(it);
+    });
+    function addPlanForDrug(d, it) {
 
       /* --- 眼科・皮膚（minimal） --- */
       if (domain === 'ophthalmology' || domain === 'dermatology') {
@@ -861,7 +946,7 @@
         } else {
           it.sources.push(srcOf(kbApi, domain === 'ophthalmology' ? 'chest.antiplatelet.minor_ophthalmologic_continue' : 'chest.antiplatelet.minor_dermatologic_continue'));
         }
-        items.push(it); return;
+        return;
       }
 
       /* --- 消化器内視鏡 --- */
@@ -882,7 +967,7 @@
             it.sources.push(srcOf(kbApi, risk === 'biopsy'
               ? 'jges2012.statement3.biopsy_single_agent' : 'jges2012.statement2.routine_endoscopy_no_interruption'));
           }
-          items.push(it); return;
+          return;
         }
         /* 出血高危険度 */
         if (d.name === 'aspirin') {
@@ -902,8 +987,9 @@
           it.action = 'interrupt';
           it.interruptionDays = r2.value; it.range = r2; it.basis = 'drug_free_days';
           it.lastDoseDate = fmtDate(lastDoseByDays(sd, r2.value, 'drug_free_days'));
-          if (thrombo.high) it.substitution = ['アスピリン', 'シロスタゾール'];
+          if (thrombo.high || norm.isCombo) it.substitution = ['アスピリン', 'シロスタゾール'];
           if (d.thieno) {
+            it.labelNote = LABEL_NOTE;
             it.sources.push(srcOf(kbApi, 'jges2012.statement6.thienopyridine_high_bleeding_risk'));
           } else {
             it.note = 'チカグレロルは消化器内視鏡ガイドライン（2012年版）が想定していない薬剤のため、'
@@ -934,7 +1020,7 @@
           it.sources.push(srcOf(kbApi, 'jges2017.statement6.doac_high_risk_interruption'));
           it.sources.push(srcOf(kbApi, 'jges2017.statement6.doac_resumption_next_morning'));
         }
-        items.push(it); return;
+        return;
       }
 
       /* --- 歯科 --- */
@@ -975,7 +1061,7 @@
           }
         }
         it.note = 'ガーゼによる圧迫に加え、縫合・酸化セルロース・止血床のいずれか（または全て）による確実な局所止血が推奨されています。';
-        items.push(it); return;
+        return;
       }
 
       /* --- 外科 --- */
@@ -996,17 +1082,23 @@
             : '内服時刻または手術予定時刻が不明のため、保守的に1日繰り上げています。時刻が確認できれば1日短縮できる可能性があります。';
           it.resumeAdvice = ehraHigh ? '止血確認後、48〜72時間後の再開が目安です' : '止血確認後、24時間後の再開が目安です';
           it.sources.push(srcOf(kbApi, 'ehra.' + d.name + '.' + crclBandKey(norm.crcl) + '.' + (ehraHigh ? 'high_risk' : 'low_risk')));
-          items.push(it); return;
+          return;
         }
         if (!apRisky) {
           it.action = 'continue';
           it.reason = '低リスク手術のため休薬は不要と考えます';
           it.sources.push(srcOf(kbApi, 'jcs_recited.af.continue_by_bleeding_risk'));
-          usesSecondary = true; items.push(it); return;
+          usesSecondary = true; return;
         }
         if (d.name === 'aspirin') {
-          it.action = 'continue_or_consult';
-          it.reason = '出血リスクが許容される場合は周術期もアスピリンを継続することが推奨されています。許容性は術者の先生のご判断によります';
+          it.action = 'continue';
+          it.reason = '待機的非心臓手術では、周術期もアスピリンを継続することが推奨されています';
+          it.optionalInterruption = { days: 7, range: rangeValue(7, 7), basis: 'last_dose_offset',
+            lastDoseDate: fmtDate(lastDoseByDays(sd, 7, 'last_dose_offset')),
+            note: '術者のご判断で出血リスクが許容できず休薬される場合は、手術前7日以内の中止で十分とされています（従来の7〜10日は不要）。' };
+          it.resumeAdvice = '休薬した場合は、止血確認後、術後24時間以内の再開が推奨されています';
+          it.sources.push(srcOf(kbApi, 'chest.asa.continue_noncardiac'));
+          it.sources.push(srcOf(kbApi, 'chest.asa.interruption_7days_or_less'));
           it.sources.push(srcOf(kbApi, 'jcs_recited.aspirin.continue_if_bleeding_acceptable'));
           usesSecondary = true;
         } else if (d.p2y12) {
@@ -1014,6 +1106,7 @@
           it.action = 'interrupt'; it.interruptionDays = K; it.basis = 'last_dose_offset';
           it.lastDoseDate = fmtDate(lastDoseByDays(sd, K, 'last_dose_offset'));
           it.reason = '遅くとも' + K + '日前を最終内服とすることが考慮されます';
+          if (d.thieno) it.labelNote = LABEL_NOTE;
           it.resumeAdvice = '術後24時間以内の再開が推奨されます。血栓リスクが高く術前に休薬した場合は、24〜72時間以内に負荷投与のうえ再開することが推奨されています';
           it.sources.push(srcOf(kbApi, 'jcs_recited.p2y12.preop_elective_noncardiac'));
           it.sources.push(srcOf(kbApi, 'jcs_recited.p2y12.postop_resumption'));
@@ -1031,10 +1124,9 @@
           it.resumeAdvice = '止血確認後、術後24時間以内（多くは手術当日の夜）の再開が推奨されています';
           it.sources.push(srcOf(kbApi, 'chest.vka.interruption_5days'));
         }
-        items.push(it); return;
+        return;
       }
-      items.push(it);
-    });
+    }
 
     var insufficient = null;
     items.forEach(function (it) {
@@ -1076,9 +1168,7 @@
     }
 
     var esc = norm.flags.filter(function (f) { return !!ESCAPE_LABEL[f]; });
-    /* 添文と手技別指針の条件差を判断する入力がないため定型日数を出さない。 */
-    if (norm.procedure && (norm.procedure.domain === 'surgery' || (norm.procedure.domain === 'endoscopy' && norm.procedure.risk === 'endo_high')) && norm.drugs.some(function (d) { return d.name === 'clopidogrel' || d.name === 'prasugrel'; })) esc.push('label_discrepancy');
-    if (norm.procedure && norm.procedure.domain === 'endoscopy' && norm.procedure.risk === 'endo_high' && norm.drugs.some(function (d) { return d.name === 'aspirin'; })) esc.push('aspirin_high_endo');
+    /* 電子添文と手技別指針の差・高危険度内視鏡のアスピリンは、エスケープにせず方針と注記で示す */
     if (norm.procedure && norm.procedure.key === 'prostate_biopsy') esc.push('biopsy_route_unknown');
     var uniq = [];
     esc.forEach(function (c) { if (uniq.indexOf(c) < 0) uniq.push(c); });
@@ -1089,7 +1179,8 @@
       procedure: norm.procedure, surgeryDate: fmtDate(norm.surgeryDate), surgeryTime: norm.surgeryTime,
       today: fmtDate(norm.today), drugs: norm.drugs, strokeType: norm.strokeType,
       onsetMonthsAgo: norm.onsetMonthsAgo, caseRef: input.caseRef || null,
-      advisories: norm.advisories, kbMeta: kbApi.meta
+      advisories: norm.advisories, kbMeta: kbApi.meta,
+      regionalAnesthesia: norm.regionalAnesthesia, isCombo: !!norm.isCombo
     };
 
     /* 型B（不変条件: Stage 2〜4 を実行しない） */
@@ -1102,6 +1193,8 @@
       });
       base.letterType = 'B';
       base.letterGenerated = true;
+      /* 型Bでも Stage 2（血栓塞栓リスク）は評価し、神経内科としての見解に使う。休薬日数（Stage 4）は渡さない */
+      base.thromboticRisk = assessThromboticRisk(norm);
       base.hasInterruptionDays = false;
       base.hasComputedDates = false;
       base.deferSurgery = deferFlag;
@@ -1168,7 +1261,7 @@
   var NL = '\r\n';
 
   /* 両型共通の必須定型句（decision_tables.md §8.3） */
-  var COMMON_PHRASES = ['時点で共有された診療情報', '麻酔科', '最終判断', '再度ご相談'];
+  var COMMON_PHRASES = ['時点で共有された診療情報', '再度ご相談'];
   /* 型A限定 */
   var TYPE_A_PHRASES = ['目安', '止血'];
 
@@ -1275,6 +1368,70 @@
     return joinLines(lines);
   }
 
+  /* ===== 型B: 定型の休薬日数は出さないが、神経内科としての見解は必ず示す ===== */
+  var HIGH_THROMBO_CODES = ['stroke_within_3months', 'breakthrough_stroke', 'mechanical_valve', 'valvular_af',
+    'vte_within_3months', 'thrombophilia', 'intracardiac_thrombus_lvad', 'trousseau', 'cerebral_revascularization',
+    'coronary_stent_dapt'];
+  var NO_CONTINUE_CODES = ['active_bleeding', 'ultra_high_bleeding_risk_site', 'thrombocytopenia', 'emergency_surgery', 'triple_therapy'];
+  var STANCE = {
+    stroke_within_3months: '発症から3か月以内は再発リスクが特に高い時期です。待機的な手術・処置であれば、発症後3か月以降への延期をお勧めします。',
+    breakthrough_stroke: '抗血栓薬の内服中に再発した経過があり、休薬による再発リスクは高いと考えます。抗血栓薬はできる限り継続したまま施行していただきたいと考えます。',
+    mechanical_valve: '機械弁置換後は、ワルファリンを休薬する際にヘパリン置換が必要となりうる病態です。周術期の計画は循環器内科と共同で作成させてください。',
+    valvular_af: '弁膜症性心房細動ではDOACへの切り替えができず、ワルファリン休薬時はヘパリン置換が必要となりうる病態です。周術期の計画は循環器内科と共同で作成させてください。',
+    vte_within_3months: '3か月以内の静脈血栓塞栓症があり、待機的な手術であれば延期をお勧めします。',
+    coronary_stent_dapt: '冠動脈ステント留置後のDAPT期間内であり、待機的な手術はDAPT期間の終了後への延期をお勧めします。延期が難しい場合はアスピリンを継続し、P2Y12阻害薬の扱いは循環器内科と協議させてください。',
+    cerebral_revascularization: '脳血行再建術後であり、閉塞予防のため抗血小板薬（少なくとも1剤）は継続したまま施行していただきたいと考えます。',
+    thrombophilia: '血栓性素因があり、抗凝固薬の中断期間は最短とし、ヘパリン置換の要否を個別に検討します。',
+    intracardiac_thrombus_lvad: '心腔内血栓またはLVADがあり、抗凝固の中断は塞栓のリスクが極めて高いため、循環器内科と共同で計画させてください。',
+    hit_history: 'ヘパリン起因性血小板減少症の既往があるため、周術期を通じてヘパリンは使用しないでください。',
+    moyamoya: 'もやもや病では、周術期の低血圧・脱水・過換気が脳虚血を誘発しえます。麻酔中の血圧維持、正常な炭酸ガス分圧の維持、十分な輸液をお願いします。抗血小板薬は継続したまま施行していただきたいと考えます。',
+    trousseau: '活動性の癌に関連した凝固亢進による脳梗塞であり、抗凝固療法の中断期間は最短とし、術後は止血確認後すみやかに再開をお願いします。',
+    severe_renal_impairment: '高度腎機能障害のため薬剤の排泄が遅れ、標準的な休薬期間では効果が残る可能性があります。休薬期間は腎機能に応じて延長して設定します。',
+    severe_hepatic_impairment: '重度肝障害があり、凝固能そのものが低下している可能性があります。術前の凝固検査を踏まえて方針を設定します。',
+    thrombocytopenia: '血小板数が5万/μL未満であり、抗血栓薬を継続したままの施行は出血リスクが高いと考えます。血小板数の推移を踏まえて方針を設定します。',
+    high_bleeding_risk_history: '頭蓋内出血の既往や多発微小出血など、出血リスクの高い背景があります。術後の再開は止血を十分に確認してからとし、抗血栓薬の併用は避けたいと考えます。',
+    active_bleeding: '活動性出血の止血が最優先です。抗血栓薬は中止して止血を図り、再開時期は止血確認後に当科で判断します。',
+    frail_elderly_low_weight: '高齢・低体重で薬剤が蓄積しやすく、DOACでは標準より効果が長引く可能性があります。休薬期間は個別に延長して設定します。',
+    pregnancy_lactation: '妊娠・授乳期の抗血栓療法は、産科と共同で方針を決めさせてください。',
+    strong_interaction: '併用薬の相互作用で抗凝固薬の血中濃度が変動している可能性があり、休薬期間は個別に設定します。',
+    triple_therapy: '抗血栓薬3剤併用は出血リスクが高いため、併用の必要性を処方医と確認し、可能であれば2剤以下に整理してから施行することをお勧めします。',
+    emergency_surgery: '緊急手術のため休薬期間は確保できません。抗凝固薬の効果が残っている場合は中和薬（ワルファリン：プロトロンビン複合体製剤、ダビガトラン：イダルシズマブ、Xa阻害薬：アンデキサネット アルファ）の使用をご検討ください。抗血小板薬に特異的な中和薬はなく、必要時は血小板輸血を考慮します。',
+    ultra_high_bleeding_risk_site: '出血の許容度が極めて低い手術のため、アスピリンを含めて抗血栓薬の休薬はやむを得ないと考えます。休薬期間は必要最短としてください。',
+    out_of_scope_procedure: '本ツールでは定型案の対象外の術式です。術者のお考えの出血リスクをお知らせいただければ、具体的な案をお返しします。',
+    procedure_unknown: '予定処置の内容（術式）をお知らせいただければ、具体的な休薬案をお返しします。',
+    biopsy_route_unknown: '生検の経路（経直腸か経会陰か）をお知らせいただければ、具体的な休薬案をお返しします。',
+    drug_not_in_kb: '本ツールに収載のない薬剤が含まれるため、その薬剤の休薬期間は添付文書を確認して個別に設定します。',
+    pediatric: '小児例のため、小児科と相談のうえ方針を決めさせてください。',
+    insufficient_lead_time: '手術予定日までに必要な休薬期間を確保できません。日程の延期が可能であればご検討ください。延期が難しい場合は、手術当日に残る薬効を踏まえて個別に対応を検討します。',
+    inr_above_therapeutic: 'PT-INRが治療域を超えているため、まず用量調整と再検で治療域を確認してから周術期の計画を立てます。'
+  };
+
+  function stanceLines(r) {
+    var codes = r.escapeCodes || [];
+    var has = function (c) { return codes.indexOf(c) >= 0; };
+    var high = (r.thromboticRisk && r.thromboticRisk.high) || codes.some(function (c) { return HIGH_THROMBO_CODES.indexOf(c) >= 0; });
+    var lines = [];
+    lines.push(high
+      ? '本症例は休薬による脳梗塞再発を含む血栓塞栓症のリスクが高い群に相当し、抗血栓薬の中断は最小限にすべきと考えます。'
+      : '休薬による血栓塞栓症のリスクは標準的な範囲と考えますが、抗血栓薬の中断は必要最小限としてください。');
+    codes.forEach(function (c) { if (STANCE[c]) lines.push(STANCE[c]); });
+    var noContinue = codes.some(function (c) { return NO_CONTINUE_CODES.indexOf(c) >= 0; });
+    if (!noContinue && r.drugs.some(function (d) { return d.cls === 'antiplatelet'; })) {
+      lines.push('抗血小板薬（特にアスピリン）は、出血リスクが許容される限り継続したまま施行していただきたいと考えます。');
+    }
+    if (r.drugs.some(function (d) { return d.doac; }) && !has('emergency_surgery')) {
+      lines.push('DOACを休薬する場合、ヘパリン置換は不要です。');
+    }
+    if (!has('active_bleeding')) {
+      lines.push('術後は止血を確認のうえ、できるだけ早期の再開をお願いします（抗血小板薬は原則として術後24時間以内）。');
+    }
+    return lines;
+  }
+
+  function hasInterruption(r) {
+    return (r.plan || []).some(function (it) { return it.action === 'interrupt' || !!it.optionalInterruption || !!it.regional; });
+  }
+
   /* 日程未定では、無投薬日数と最終内服日のずれを区別して表示する。 */
   function relativeLastDose(it) {
     if (it.interruptionHours) return '手術開始の' + it.interruptionHours + '時間以上前までに最終内服';
@@ -1329,10 +1486,15 @@
       }
       if (it.caveat) p.push('　　※' + it.caveat);
       if (it.note) p.push('　　※' + it.note);
+      if (it.labelNote) p.push('　　※' + it.labelNote + '。');
       (compact ? [] : (it.sources || [])).forEach(function (s) {
         var line = sourceLine(s);
         if (line) p.push(line);
       });
+      if (it.regional) {
+        p.push('　　脊髄幹麻酔・深部神経ブロックを行う場合: ' + it.regional.text + '。');
+        if (!compact) { var rl = sourceLine(it.regional.source); if (rl) p.push(rl); }
+      }
       p.push('');
     });
     return joinLines(p);
@@ -1400,7 +1562,7 @@
 
     /* 注意事項 */
     var n = ['【注意事項】'];
-    n.push('・記載の休薬期間は一般的な目安であり、腎機能・体重・併用薬の変化により調整が必要です。');
+    if (hasInterruption(r)) n.push('・記載の休薬期間は一般的な目安であり、腎機能・体重・併用薬の変化により調整が必要です。');
     n.push('・再開は術後の止血確認を前提とし、術者の先生の許可のもとでお願いします。');
     if (r.procedure && r.procedure.domain === 'endoscopy' && r.procedure.risk === 'endo_high') {
       n.push('・出血高危険度の内視鏡は手技により後出血のリスクが異なるとされています（ガイドライン本文の注記）。');
@@ -1412,8 +1574,9 @@
       n.push('・「二次情報」と付記した推奨は、原典を直接参照できず、他ガイドラインへの再掲を通じて確認したものです。');
     }
     (r.advisories || []).forEach(function (a) { n.push('・' + a.message); });
-    n.push('・脊椎麻酔・硬膜外麻酔を予定される場合は、穿刺およびカテーテル抜去のタイミングについて');
-    n.push('　貴院麻酔科の規定を優先してください。');
+    if (r.regionalAnesthesia === 'yes' || r.regionalAnesthesia === 'unknown') {
+      n.push('・区域麻酔を行う場合の値は区域麻酔ガイドライン改訂第2版 表9の最短の目安です。貴院の規定がある場合はそちらに合わせてください。');
+    }
     n.push('・休薬期間中に脱力・言語障害・視野障害などの神経症状が出現した場合は、速やかにご連絡ください。');
     n.push('');
     out.push(joinLines(n));
@@ -1421,10 +1584,9 @@
     /* 結語 */
     out.push(joinLines([
       '【最後に】',
-      '本返書は' + L.fmtJPDate(r.today) + '時点で共有された診療情報と現行ガイドラインに基づく参考意見です。',
-      '休薬・継続および再開の最終判断は、術式・術中所見・止血状況を踏まえ、',
-      '術者および麻酔科の先生のご判断に委ねます。',
-      '手術予定・病状に変更が生じた場合、出血・血栓イベントが生じた場合は再度ご相談ください。'
+      '本返書は' + L.fmtJPDate(r.today) + '時点で共有された診療情報と現行ガイドラインに基づく当科の見解です。',
+      '術中所見・止血状況から上記と異なる対応が必要な場合、手術予定・病状に変更が生じた場合、',
+      '出血・血栓イベントが生じた場合は再度ご相談ください。'
     ]));
     out.push(footer(r, toolMeta));
 
@@ -1443,43 +1605,34 @@
       w.push('・' + e.label);
       if (e.sourceRef) w.push('　　（参照: ' + e.sourceRef + '）');
     });
-    if ((r.escapeCodes || []).indexOf('label_discrepancy') >= 0) {
-      w.push('　　クロピドグレル・プラスグレルの電子添文では、血小板凝集抑制が問題となる手術の場合、14日以上前の中止が望ましいとされています。');
-      w.push('　　手技別指針には異なる期間もあります。手技・適応・血栓リスクを確認し、処方医・術者と協議してください。');
-    }
     w.push('');
     out.push(joinLines(w));
+
+    var st = ['【当科の見解】'];
+    stanceLines(r).forEach(function (x) { st.push('・' + x); });
+    st.push('');
+    out.push(joinLines(st));
 
     if (r.deferSurgery) {
       out.push(joinLines([
         '【手術時期のご検討のお願い】',
         '上記の状況を踏まえ、可能であれば手術時期の延期をご検討いただければと存じます。',
-        '延期が困難な場合は、下記のとおり個別に方針を検討させていただきます。',
+        '延期が困難な場合は、上記の見解に沿って個別に方針を検討させていただきます。',
         ''
       ]));
     }
 
     out.push(joinLines([
-      '【今後の進め方のご提案】',
-      '本症例は個別の判断を要するため、循環器内科・麻酔科の先生方および術者の先生と',
-      '協議のうえ方針を決めさせていただきたく存じます。当科での個別検討も承りますので、',
-      'ご都合のよい方法をご指示ください。',
+      '【今後の進め方】',
+      '具体的な休薬日程は、上記の点を確認したうえで当科から改めてご提示します。',
       ''
     ]));
 
     var last = [
       '【最後に】',
-      '本返書は' + L.fmtJPDate(r.today) + '時点で共有された診療情報と現行ガイドラインに基づく参考意見です。'
+      '本返書は' + L.fmtJPDate(r.today) + '時点で共有された診療情報と現行ガイドラインに基づく当科の見解です。',
+      '手術予定・病状に変更が生じた場合は再度ご相談ください。'
     ];
-    var hasRegional = (r.escapeCodes || []).indexOf('regional_anesthesia') >= 0;
-    if (hasRegional) {
-      last.push('脊椎麻酔・硬膜外麻酔を予定される場合は、穿刺およびカテーテル抜去のタイミングについて');
-      last.push('貴院麻酔科の規定を優先してください。');
-    } else {
-      last.push('麻酔科の先生のご意見も併せてご確認いただければ幸いです。');
-    }
-    last.push('最終判断は術者および麻酔科の先生のご判断に委ねます。');
-    last.push('手術予定・病状に変更が生じた場合は再度ご相談ください。');
     out.push(joinLines(last));
     if (!r.surgeryDate) {
       out.push(joinLines((r.advisories || []).map(function (a) { return '・' + a.message; })));
@@ -1499,16 +1652,12 @@
     out.push('');
 
     if (r.letterType === 'B') {
-      out.push('本症例は以下の理由から個別の検討が必要です。定型的な休薬日数は提示していません。');
+      out.push('本症例は以下の理由から、定型的な休薬日数は提示していません。');
       (r.escapeReasons || []).forEach(function (e) { out.push('・' + e.label); });
       if (r.deferSurgery) out.push('可能であれば手術・処置の延期をご検討ください。');
-      if ((r.escapeCodes || []).indexOf('label_discrepancy') >= 0) {
-        out.push('電子添文と手技別指針で中止期間が異なるため、処方医・術者と個別に協議してください。');
-      }
-      out.push('処方医・術者・麻酔科（必要に応じて循環器内科）で協議のうえ、方針をご検討ください。');
-      if ((r.escapeCodes || []).indexOf('regional_anesthesia') >= 0) {
-        out.push('区域麻酔の穿刺・カテーテル抜去の時期は、貴院麻酔科の規定をご確認ください。');
-      }
+      out.push('当科の見解:');
+      stanceLines(r).forEach(function (x) { out.push('・' + x); });
+      out.push('具体的な休薬日程は、上記の点を確認したうえで当科から改めてご提示します。');
     } else {
       if (r.thromboticRisk && r.thromboticRisk.high) {
         var reasons = r.thromboticRisk.reasons.map(function (x) {
@@ -1528,14 +1677,17 @@
           ? 'ヘパリン置換の要否は循環器内科ともご相談ください。'
           : 'ヘパリン置換は原則不要と考えます。');
       }
-      out.push('休薬期間は目安です。再開は止血を確認し、術者の許可のもとでお願いします。');
+      if (hasInterruption(r)) out.push('休薬期間は目安です。再開は止血を確認し、術者の許可のもとでお願いします。');
       out.push('休薬中に脱力・言語障害・視野障害などが出現した場合は、速やかにご連絡ください。');
       if (r.mustShowSecondarySourceNotice) out.push('一部の方針は二次情報に基づくため、原典の確認が必要です。');
+      if (r.regionalAnesthesia === 'yes' || r.regionalAnesthesia === 'unknown') {
+        out.push('区域麻酔の値は区域麻酔ガイドライン改訂第2版の最短の目安です。貴院の規定がある場合はそちらに合わせてください。');
+      }
     }
     (r.advisories || []).forEach(function (a) { out.push('・' + a.message); });
     if (r.kbExpiredWarning) out.push('知識ベースのレビュー期限を超過しています。ガイドライン改訂の確認が必要です。');
     out.push('');
-    out.push('本返書は' + L.fmtJPDate(r.today) + '時点で共有された診療情報に基づく案です。最終判断は術者・麻酔科でお願いします。');
+    out.push('本返書は' + L.fmtJPDate(r.today) + '時点で共有された診療情報に基づく当科の見解です。');
     out.push('予定や病状が変わった場合は再度ご相談ください。');
     if (r.caseRef) out.push('整理番号: ' + r.caseRef);
     return joinLines(out);
@@ -1824,6 +1976,7 @@
             return '<li>' + esc(e.label) + '<br><span class="src">参照: ' + esc(e.sourceRef) + '</span></li>';
           }).join('') + '</ul></div>');
       if (r.deferSurgery) out.push('<div class="banner warn">手術時期の延期をご検討いただく提案を返書に含めています。</div>');
+      out.push('<div class="banner warn">定型の休薬日数は出していませんが、返書には当科の見解（血栓塞栓リスクの評価、継続・休薬の考え方、再開の時期）を記載しています。</div>');
     } else {
       if (r.thromboticRisk.high) {
         out.push('<div class="banner warn"><strong>血栓塞栓症の高発症群に相当します</strong><ul>'
@@ -1851,7 +2004,9 @@
         if (it.timingAdvice) detail.push(it.timingAdvice);
         if (it.substitution) detail.push('置換の選択肢: ' + it.substitution.join('・'));
         if (it.optionalInterruption) detail.push(it.optionalInterruption.note);
-        var srcs = (it.sources || []).map(function (s) {
+        if (it.regional) detail.push('脊髄幹麻酔・深部神経ブロックを行う場合: ' + it.regional.text);
+        if (it.labelNote) detail.push('※' + it.labelNote);
+        var srcs = (it.sources || []).concat(it.regional ? [it.regional.source] : []).map(function (s) {
           return esc(s.document) + (s.locator ? ' ' + esc(s.locator) : '')
                + (s.confidence === 'secondary_only' ? '（二次情報）' : '');
         }).join('<br>');
@@ -1958,7 +2113,7 @@
 <script>
 
 window.PERIOP_SELFTEST = function (L, T, KB) {
-  var G = {"cases":[{"id":"esc-a-mechanical-valve","group":"escape_A","purpose":"機械弁置換後は推奨計算を実行しない","input":{"strokeType":"cardioembolic","onsetMonthsAgo":24,"flags":["mechanical_valve"],"drugs":[{"name":"warfarin","inr":2.4}],"procedure":"gastric_ESD","surgeryDate":"2026-09-10"},"expect":{"escape":true,"escapeCodes":["mechanical_valve"],"letterType":"B","hasInterruptionDays":false,"hasComputedDates":false},"source_basis":"CHEST 2022 Table 1 高リスク区分（機械弁）／DOAC禁忌（RE-ALIGN）／実装計画 §5.1-A"},{"id":"esc-a-onset-within-3months","group":"escape_A","purpose":"発症3か月以内は延期検討の提案つきでエスケープ","input":{"strokeType":"atherothrombotic","onsetMonthsAgo":2,"flags":[],"drugs":[{"name":"clopidogrel","doseMg":75}],"procedure":"colon_polypectomy","surgeryDate":"2026-09-10"},"expect":{"escape":true,"escapeCodes":["stroke_within_3months"],"letterType":"B","hasInterruptionDays":false,"letterMustContain":["延期"]},"source_basis":"CHEST 2022 Table 1（3か月以内の脳梗塞/TIAは高リスク）／JGES Table 6 抗血小板薬関連④⑤"},{"id":"esc-a-onset-boundary-3months-exact","group":"boundary","purpose":"発症ちょうど3か月は境界。3か月以内に含める（保守側）","input":{"strokeType":"atherothrombotic","onsetMonthsAgo":3,"flags":[],"drugs":[{"name":"clopidogrel","doseMg":75}],"procedure":"colon_polypectomy","surgeryDate":"2026-09-10"},"expect":{"escape":true,"escapeCodes":["stroke_within_3months"],"letterType":"B"},"source_basis":"境界は保守側に倒す（実装計画 §5.1-A）"},{"id":"esc-a-onset-boundary-just-over","group":"boundary","purpose":"発症3か月超はエスケープしない","input":{"strokeType":"atherothrombotic","onsetMonthsAgo":4,"flags":[],"drugs":[{"name":"aspirin","doseMg":100}],"procedure":"colon_biopsy","surgeryDate":"2026-09-10"},"expect":{"escape":false,"letterType":"A"},"source_basis":"同上の反対側境界"},{"id":"esc-a-des-within-12months","group":"escape_A","purpose":"薬剤溶出性ステント留置後12か月以内のDAPT中はエスケープ","input":{"strokeType":"atherothrombotic","onsetMonthsAgo":30,"flags":["des_within_12months"],"drugs":[{"name":"aspirin","doseMg":100},{"name":"clopidogrel","doseMg":75}],"procedure":"inguinal_hernia","surgeryDate":"2026-09-10"},"expect":{"escape":true,"escapeCodes":["coronary_stent_dapt"],"letterType":"B"},"source_basis":"JGES Table 6 抗血小板薬関連②（DES後12か月）／CHEST Rec.38・40／JCS再掲 推奨クラスI（DES後6か月以降へ延期）"},{"id":"esc-a-carotid-stent","group":"escape_A","purpose":"高出血リスク内視鏡のアスピリンは個別協議","input":{"strokeType":"atherothrombotic","onsetMonthsAgo":10,"flags":["cas_or_intracranial_stent"],"drugs":[{"name":"aspirin","doseMg":100},{"name":"clopidogrel","doseMg":75}],"procedure":"gastric_ESD","surgeryDate":"2026-09-10"},"expect":{"escape":true,"escapeCodes":["cerebral_revascularization","aspirin_high_endo"],"letterType":"B"},"source_basis":"JGES 2012とBSG/ESGE 2021および胃ESD SET-UP試験の条件を踏まえる"},{"id":"esc-b-crcl-under-30","group":"escape_B","purpose":"CrCl<30 はDOACの休薬表が適用外でエスケープ","input":{"strokeType":"cardioembolic","onsetMonthsAgo":18,"age":82,"weightKg":42,"sex":"F","creatinine":1.6,"flags":[],"drugs":[{"name":"edoxaban","doseMg":30,"freq":"od_morning"}],"procedure":"gastric_ESD","surgeryDate":"2026-09-10"},"expect":{"escape":true,"escapeCodes":["severe_renal_impairment"],"letterType":"B","crclComputed":true},"source_basis":"EHRA Fig.14（CrCl 15-29 は限定的、<15 は適応外）／CHEST（CrCl<30 は休薬延長を要する）／区域麻酔GL（CCr<30で延長または中止）"},{"id":"esc-b-crcl-boundary-29_9","group":"boundary","purpose":"CrCl 29.9 はエスケープ（等号境界の確認）","input":{"crclOverride":29.9,"strokeType":"cardioembolic","onsetMonthsAgo":18,"drugs":[{"name":"apixaban","doseMg":5,"freq":"bid"}],"procedure":"gastric_ESD","surgeryDate":"2026-09-10"},"expect":{"escape":true,"escapeCodes":["severe_renal_impairment"]},"source_basis":"境界値（<30 でエスケープ）"},{"id":"esc-b-crcl-boundary-30_0","group":"boundary","purpose":"CrCl 30.0 はエスケープしない（等号境界の確認）","input":{"crclOverride":30.0,"strokeType":"cardioembolic","onsetMonthsAgo":18,"drugs":[{"name":"apixaban","doseMg":5,"freq":"bid"}],"procedure":"gastric_ESD","surgeryDate":"2026-09-10"},"expect":{"escape":false,"letterType":"A"},"source_basis":"同上の反対側境界"},{"id":"esc-b-anticoag-plus-antiplatelet","group":"escape_B","purpose":"抗凝固薬＋抗血小板薬の2剤併用はエスケープ","input":{"strokeType":"cardioembolic","onsetMonthsAgo":20,"drugs":[{"name":"apixaban","doseMg":5,"freq":"bid"},{"name":"aspirin","doseMg":100}],"procedure":"tooth_extraction_simple","surgeryDate":"2026-09-10"},"expect":{"escape":true,"escapeCodes":["anticoagulant_plus_antiplatelet"],"letterType":"B"},"source_basis":"抜歯GL2025は抗凝固薬＋抗血小板薬併用について推奨を作成していない（jsdh2025.combination...no_recommendation）／JGES ステートメント3・7も「症例に応じて慎重に対応」"},{"id":"esc-b-triple-therapy","group":"escape_B","purpose":"高出血リスク内視鏡のアスピリンは個別協議","input":{"strokeType":"cardioembolic","onsetMonthsAgo":20,"drugs":[{"name":"warfarin","inr":2.2},{"name":"aspirin","doseMg":100},{"name":"clopidogrel","doseMg":75}],"procedure":"colon_polypectomy","surgeryDate":"2026-09-10"},"expect":{"escape":true,"escapeCodes":["triple_therapy","aspirin_high_endo"],"letterType":"B"},"source_basis":"JGES 2012とBSG/ESGE 2021および胃ESD SET-UP試験の条件を踏まえる"},{"id":"esc-c-regional-anesthesia","group":"escape_C","purpose":"区域麻酔（脊麻・硬膜外・深部ブロック）併用予定はv1.0でエスケープ","input":{"strokeType":"lacunar","onsetMonthsAgo":15,"drugs":[{"name":"clopidogrel","doseMg":75}],"procedure":"total_knee_arthroplasty","regionalAnesthesia":"yes","surgeryDate":"2026-09-10"},"expect":{"escape":true,"escapeCodes":["regional_anesthesia"],"letterType":"B","letterMustContain":["麻酔科"]},"source_basis":"実装計画 §0（v1.0スコープ外）。区域麻酔GL表9は休薬期間とカテーテル抜去後再開の2軸構成で別設計が必要"},{"id":"esc-c-regional-anesthesia-unknown","group":"escape_C","purpose":"区域麻酔の有無が不明でもエスケープ","input":{"strokeType":"lacunar","onsetMonthsAgo":15,"drugs":[{"name":"clopidogrel","doseMg":75}],"procedure":"total_knee_arthroplasty","regionalAnesthesia":"unknown","surgeryDate":"2026-09-10"},"expect":{"escape":true,"escapeCodes":["regional_anesthesia"],"letterType":"B"},"source_basis":"「不明」は自動推奨せずエスケープ（実装計画 §3.1）"},{"id":"esc-c-intracranial-surgery","group":"escape_C","purpose":"頭蓋内・脊髄脊椎手術は無条件エスケープ","input":{"strokeType":"atherothrombotic","onsetMonthsAgo":20,"drugs":[{"name":"aspirin","doseMg":100}],"procedure":"craniotomy","surgeryDate":"2026-09-10"},"expect":{"escape":true,"escapeCodes":["ultra_high_bleeding_risk_site"],"letterType":"B"},"source_basis":"実装計画 §5.1-C（出血許容度が極めて低い部位）"},{"id":"esc-c-emergency","group":"escape_C","purpose":"緊急手術はエスケープ（中和薬の判断が主題）","input":{"strokeType":"cardioembolic","onsetMonthsAgo":20,"drugs":[{"name":"dabigatran","doseMg":110,"freq":"bid"}],"procedure":"emergency_laparotomy","urgency":"emergency","surgeryDate":"2026-08-26"},"expect":{"escape":true,"escapeCodes":["emergency_surgery"],"letterType":"B"},"source_basis":"実装計画 §5.1-C／区域麻酔GL表12（拮抗薬）"},{"id":"esc-unknown-drug","group":"escape_C","purpose":"KB収載外の薬剤は近似薬へマッピングせずエスケープ","input":{"strokeType":"lacunar","onsetMonthsAgo":20,"drugs":[{"name":"sarpogrelate","doseMg":100}],"procedure":"colon_polypectomy","surgeryDate":"2026-09-10"},"expect":{"escape":true,"escapeCodes":["drug_not_in_kb"],"letterType":"B"},"source_basis":"実装計画 §5.2（リスト外を近似薬へマッピングしない）"},{"id":"endo-observation-continue","group":"endoscopy","purpose":"通常内視鏡は全薬剤で休薬不要","input":{"strokeType":"cardioembolic","onsetMonthsAgo":24,"crclOverride":70,"drugs":[{"name":"apixaban","doseMg":5,"freq":"bid"}],"procedure":"egd_observation","surgeryDate":"2026-09-10"},"expect":{"escape":false,"letterType":"A","plan":[{"drug":"apixaban","action":"continue","interruptionDays":0}]},"source_basis":"JGES ステートメント2（通常の消化器内視鏡は休薬なく施行可能）／追補2017 ステートメント4"},{"id":"endo-biopsy-warfarin-continue","group":"endoscopy","purpose":"生検はワルファリン治療域なら継続","input":{"strokeType":"cardioembolic","onsetMonthsAgo":24,"drugs":[{"name":"warfarin","inr":2.1,"inrDate":"2026-09-08"}],"procedure":"egd_biopsy","surgeryDate":"2026-09-10"},"expect":{"escape":false,"letterType":"A","plan":[{"drug":"warfarin","action":"continue","interruptionDays":0}]},"source_basis":"JGES ステートメント3（PT-INRが通常の治療域であることを確認して生検）／追補2017 ステートメント1"},{"id":"endo-biopsy-warfarin-inr-over-3","group":"endoscopy","purpose":"INR>3.0 は生検を避ける","input":{"strokeType":"cardioembolic","onsetMonthsAgo":24,"drugs":[{"name":"warfarin","inr":3.4,"inrDate":"2026-09-08"}],"procedure":"egd_biopsy","surgeryDate":"2026-09-10"},"expect":{"escape":true,"escapeCodes":["inr_above_therapeutic"],"letterType":"B"},"source_basis":"JGES 追補2017「検査1週間以内に測定したPT-INRが3.0を超えている場合には生検は避けた方がよい」"},{"id":"endo-inr-stale","group":"boundary","purpose":"INR測定が1週間より前なら再検を促す","input":{"strokeType":"cardioembolic","onsetMonthsAgo":24,"drugs":[{"name":"warfarin","inr":2.1,"inrDate":"2026-08-20"}],"procedure":"egd_biopsy","surgeryDate":"2026-09-10"},"expect":{"escape":false,"letterType":"A","advisoryCodes":["inr_stale"]},"source_basis":"JGES 追補2017「検査1週間以内（当日または前日が望ましい）に測定したPT-INR」（validity_window 168時間） ／【2026-08-25改訂】批評レビューM11: 外来では処置前採血が未実施の場合が多く、エスケープにすると実用性が失われる。有効期間は手術予定日起点で判定し、再検依頼文を返書に出す。"},{"id":"endo-esd-aspirin-high-thrombo-continue","group":"endoscopy","purpose":"高出血リスク内視鏡のアスピリンは個別協議","input":{"strokeType":"atherothrombotic","onsetMonthsAgo":20,"flags":["major_artery_stenosis_50pct"],"drugs":[{"name":"aspirin","doseMg":100}],"procedure":"gastric_ESD","surgeryDate":"2026-09-10"},"expect":{"escape":true,"letterType":"B","escapeCodes":["aspirin_high_endo"]},"source_basis":"JGES 2012とBSG/ESGE 2021および胃ESD SET-UP試験の条件を踏まえる","note_revision":"2026-08-25 批評レビューC1修正: major_artery_stenosis_50pct はエスケープではなく血栓高リスク判定（§2.5）の入力。escape=false が正しい。"},{"id":"endo-esd-thienopyridine-substitution","group":"endoscopy","purpose":"添付文書と手技別指針の差があり個別協議へ","input":{"strokeType":"atherothrombotic","onsetMonthsAgo":20,"flags":["major_artery_stenosis_50pct"],"drugs":[{"name":"clopidogrel","doseMg":75}],"procedure":"gastric_ESD","surgeryDate":"2026-09-10"},"expect":{"escape":true,"escapeCodes":["label_discrepancy"],"letterType":"B","hasComputedDates":false},"source_basis":"国内電子添文と対象手技ごとの指針を個別に照合"},{"id":"endo-esd-thienopyridine-low-thrombo-interrupt","group":"endoscopy","purpose":"添付文書と手技別指針の差があり個別協議へ","input":{"strokeType":"lacunar","onsetMonthsAgo":36,"flags":[],"drugs":[{"name":"clopidogrel","doseMg":75,"freq":"od_morning","doseTime":"08:00"}],"procedure":"gastric_ESD","surgeryDate":"2026-09-10","surgeryTime":"am"},"expect":{"escape":true,"escapeCodes":["label_discrepancy"],"letterType":"B","hasComputedDates":false},"source_basis":"国内電子添文と対象手技ごとの指針を個別に照合"},{"id":"endo-esd-doac-same-day-stop","group":"endoscopy","purpose":"出血高危険度内視鏡のDOACは当日朝中止・翌朝再開","input":{"strokeType":"cardioembolic","onsetMonthsAgo":24,"crclOverride":65,"drugs":[{"name":"rivaroxaban","doseMg":15,"freq":"od_morning","doseTime":"08:00"}],"procedure":"gastric_ESD","surgeryDate":"2026-09-10"},"expect":{"escape":false,"letterType":"A","plan":[{"drug":"rivaroxaban","action":"interrupt","lastDoseDate":"2026-09-09","resumeDate":"2026-09-11","resumeCondition":"hemostasis_confirmed"}]},"source_basis":"JGES 追補2017 ステートメント6「前日まで内服を継続し、処置当日の朝から内服を中止する。内服は翌日の朝から再開する」"},{"id":"surg-high-risk-clopidogrel","group":"surgery","purpose":"添付文書と手技別指針の差があり個別協議へ","input":{"strokeType":"atherothrombotic","onsetMonthsAgo":30,"crclOverride":70,"drugs":[{"name":"clopidogrel","doseMg":75,"freq":"od_morning","doseTime":"08:00"}],"procedure":"hepatectomy","surgeryDate":"2026-09-10","surgeryTime":"am"},"expect":{"escape":true,"escapeCodes":["label_discrepancy"],"letterType":"B","hasComputedDates":false},"source_basis":"国内電子添文と対象手技ごとの指針を個別に照合"},{"id":"surg-high-risk-prasugrel","group":"surgery","purpose":"添付文書と手技別指針の差があり個別協議へ","input":{"strokeType":"atherothrombotic","onsetMonthsAgo":30,"crclOverride":70,"drugs":[{"name":"prasugrel","doseMg":3.75,"freq":"od_morning"}],"procedure":"hepatectomy","surgeryDate":"2026-09-10"},"expect":{"escape":true,"escapeCodes":["label_discrepancy"],"letterType":"B","hasComputedDates":false},"source_basis":"国内電子添文と対象手技ごとの指針を個別に照合"},{"id":"surg-high-risk-ticagrelor","group":"surgery","purpose":"チカグレロルは最終内服が手術3日前","input":{"strokeType":"atherothrombotic","onsetMonthsAgo":30,"crclOverride":70,"drugs":[{"name":"ticagrelor","doseMg":90,"freq":"bid"}],"procedure":"hepatectomy","surgeryDate":"2026-09-10"},"expect":{"escape":false,"letterType":"A","plan":[{"drug":"ticagrelor","action":"interrupt","interruptionDays":3,"basis":"last_dose_offset","lastDoseDate":"2026-09-07"}]},"source_basis":"JCS再掲「チカグレロルでは遅くとも3日前」。最終内服日 = 09-10 − 3 = 09-07"},{"id":"surg-low-risk-continue","group":"surgery","purpose":"外科低出血リスク手術（ヘルニア）は継続","input":{"strokeType":"lacunar","onsetMonthsAgo":24,"drugs":[{"name":"aspirin","doseMg":100}],"procedure":"inguinal_hernia","surgeryDate":"2026-09-10"},"expect":{"escape":false,"letterType":"A","plan":[{"drug":"aspirin","action":"continue","interruptionDays":0}]},"source_basis":"区域麻酔GL 表7 一般外科領域・低リスク（ヘルニア手術）／JCS再掲 推奨クラスI（出血リスクが許容される場合は周術期アスピリン継続）"},{"id":"surg-aspirin-continue-high-risk","group":"surgery","purpose":"アスピリンは高出血リスク手術でも原則継続（出血リスクが許容される場合）","input":{"strokeType":"atherothrombotic","onsetMonthsAgo":30,"drugs":[{"name":"aspirin","doseMg":100}],"procedure":"hepatectomy","surgeryDate":"2026-09-10"},"expect":{"escape":false,"letterType":"A","plan":[{"drug":"aspirin","action":"continue_or_consult"}],"mustShowSecondarySourceNotice":true},"source_basis":"JCS再掲 推奨クラスI「出血リスクが許容される場合には周術期はアスピリンを継続」。許容性は術者判断のため継続を既定としつつ術者確認を促す"},{"id":"surg-doac-apixaban-high-risk-crcl80","group":"surgery","purpose":"DOAC（アピキサバン）高出血リスク・CrCl≥80 は48時間前が最終内服","input":{"strokeType":"cardioembolic","onsetMonthsAgo":24,"crclOverride":95,"drugs":[{"name":"apixaban","doseMg":5,"freq":"bid","doseTime":"08:00"}],"procedure":"hepatectomy","surgeryDate":"2026-09-10","surgeryTime":"am"},"expect":{"escape":false,"letterType":"A","plan":[{"drug":"apixaban","action":"interrupt","basis":"last_dose_offset","interruptionHours":48,"lastDoseDate":"2026-09-08"}]},"source_basis":"EHRA Fig.14 アピキサバン CrCl≥80 High risk ≥48h。手術09-10 08:00 の48時間前 = 09-08 08:00"},{"id":"surg-doac-dabigatran-crcl30_49-high-risk","group":"surgery","purpose":"ダビガトランはCrCl低下で96時間まで延長","input":{"strokeType":"cardioembolic","onsetMonthsAgo":24,"crclOverride":40,"drugs":[{"name":"dabigatran","doseMg":110,"freq":"bid","doseTime":"08:00"}],"procedure":"hepatectomy","surgeryDate":"2026-09-10","surgeryTime":"am"},"expect":{"escape":false,"letterType":"A","plan":[{"drug":"dabigatran","action":"interrupt","basis":"last_dose_offset","interruptionHours":96,"lastDoseDate":"2026-09-06"}]},"source_basis":"EHRA Fig.14 ダビガトラン CrCl 30-49 High risk ≥96h。手術09-10 08:00 の96時間前 = 09-06 08:00"},{"id":"surg-doac-dabigatran-crcl50_79-ehra-high","group":"surgery","purpose":"ダビガトラン CrCl 50-79・EHRA high risk（腹部手術）は72時間","input":{"strokeType":"cardioembolic","onsetMonthsAgo":24,"crclOverride":60,"drugs":[{"name":"dabigatran","doseMg":110,"freq":"bid","doseTime":"08:00"}],"procedure":"inguinal_hernia","surgeryDate":"2026-09-10","surgeryTime":"am"},"expect":{"escape":false,"letterType":"A","plan":[{"drug":"dabigatran","action":"interrupt","basis":"last_dose_offset","interruptionHours":72}]},"source_basis":"EHRA Fig.14 ダビガトラン CrCl 50-79 High risk ≥72h。【2026-08-25改訂】批評レビューC4: DOACの出血リスク軸はEHRA Table 12を直接使う。ヘルニア手術は区域麻酔GL表7では低リスクだが、EHRA Table 12では腹部手術＝High risk であり、表7からの読み替えは禁じられている（KB chest.table2.bleeding_risk_thresholds NOTE）。"},{"id":"surg-doac-time-unknown-conservative","group":"boundary","purpose":"服用時刻・手術時刻が不明なら保守側に切り上げ、確認依頼文を添える","input":{"strokeType":"cardioembolic","onsetMonthsAgo":24,"crclOverride":95,"drugs":[{"name":"apixaban","doseMg":5,"freq":"bid","doseTime":"unknown"}],"procedure":"hepatectomy","surgeryDate":"2026-09-10","surgeryTime":"unknown"},"expect":{"escape":false,"letterType":"A","plan":[{"drug":"apixaban","action":"interrupt","lastDoseDate":"2026-09-07"}],"letterMustContain":["内服時刻"]},"source_basis":"実装計画 §3.3: 不明時は 最終内服日 = 手術日 − (ceil(48/24) + 1) = 09-10 − 3 = 09-07"},{"id":"dental-extraction-antiplatelet-continue","group":"dental","purpose":"抜歯は抗血小板薬（単剤・DAPTとも）を中断しない","input":{"strokeType":"atherothrombotic","onsetMonthsAgo":24,"drugs":[{"name":"aspirin","doseMg":100},{"name":"clopidogrel","doseMg":75}],"procedure":"tooth_extraction_simple","surgeryDate":"2026-09-10"},"expect":{"escape":false,"letterType":"A","plan":[{"drug":"aspirin","action":"continue"},{"drug":"clopidogrel","action":"continue"}]},"source_basis":"抜歯GL2025「抗血小板薬（単剤・2剤併用とも）は中断せず抜歯」"},{"id":"dental-extraction-warfarin-inr-ok","group":"dental","purpose":"抜歯はPT-INR 3.0以下ならワルファリン継続","input":{"strokeType":"cardioembolic","onsetMonthsAgo":24,"drugs":[{"name":"warfarin","inr":2.8,"inrDate":"2026-09-09"}],"procedure":"tooth_extraction_simple","surgeryDate":"2026-09-10"},"expect":{"escape":false,"letterType":"A","plan":[{"drug":"warfarin","action":"continue"}]},"source_basis":"抜歯GL2025「ワルファリンはPT-INR 3.0以下なら休薬なしで抜歯」"},{"id":"dental-extraction-warfarin-inr-over-3","group":"dental","purpose":"抜歯でPT-INR 3.0超は処方医対診・延期","input":{"strokeType":"cardioembolic","onsetMonthsAgo":24,"drugs":[{"name":"warfarin","inr":3.2,"inrDate":"2026-09-09"}],"procedure":"tooth_extraction_simple","surgeryDate":"2026-09-10"},"expect":{"escape":true,"escapeCodes":["inr_above_therapeutic"],"letterType":"B"},"source_basis":"抜歯GL2025「PT-INRが3超過の場合は薬剤を投与している医師に対診、適切な治療域に達するまで抜歯を延期」"},{"id":"dental-inr-validity-72h","group":"boundary","purpose":"抜歯のINRは72時間以内の実測値。超過は再検を促す（エスケープしない）","input":{"strokeType":"cardioembolic","onsetMonthsAgo":24,"drugs":[{"name":"warfarin","inr":2.5,"inrDate":"2026-09-01"}],"procedure":"tooth_extraction_simple","surgeryDate":"2026-09-10"},"expect":{"escape":false,"letterType":"A","advisoryCodes":["inr_stale"]},"source_basis":"抜歯GL2025（安定例で72時間以内、理想は24時間以内）。領域別 validity_window の適用確認 ／【2026-08-25改訂】批評レビューM11: 外来では処置前採血が未実施の場合が多く、エスケープにすると実用性が失われる。有効期間は手術予定日起点で判定し、再検依頼文を返書に出す。"},{"id":"ophtha-cataract-continue","group":"low_risk_procedure","purpose":"白内障手術は継続","input":{"strokeType":"cardioembolic","onsetMonthsAgo":24,"crclOverride":70,"drugs":[{"name":"edoxaban","doseMg":30,"freq":"od_morning"}],"procedure":"cataract","surgeryDate":"2026-09-10"},"expect":{"escape":false,"letterType":"A","plan":[{"drug":"edoxaban","action":"continue"}]},"source_basis":"JCS再掲 推奨クラスI（出血低リスク手技での抗凝固薬継続）／CHEST minimal bleed risk（白内障）"},{"id":"ophtha-vitrectomy-escape","group":"escape_C","purpose":"白内障以外の眼科手術（眼内後房）はエスケープ","input":{"strokeType":"cardioembolic","onsetMonthsAgo":24,"drugs":[{"name":"edoxaban","doseMg":30}],"procedure":"vitrectomy","surgeryDate":"2026-09-10"},"expect":{"escape":true,"escapeCodes":["out_of_scope_procedure"],"letterType":"B"},"source_basis":"【2026-08-25改訂】批評レビューM23: 緑内障・硝子体手術をultra_high_bleeding_risk_site（頭蓋内・脊髄と同一コード）に束ねると眼科医へ誤った印象を与える。EHRA Table 12は白内障・緑内障をMinor riskに分類しており、エスケープの理由は出血リスクではなくv1.0のスコープ限定である。"},{"id":"derm-minor-surgery-continue","group":"low_risk_procedure","purpose":"皮膚小手術は継続","input":{"strokeType":"lacunar","onsetMonthsAgo":24,"drugs":[{"name":"aspirin","doseMg":100}],"procedure":"skin_minor_excision","surgeryDate":"2026-09-10"},"expect":{"escape":false,"letterType":"A","plan":[{"drug":"aspirin","action":"continue"}]},"source_basis":"区域麻酔GL 表7 一般外科領域・低リスク（体表手術: 瘢痕切除、皮膚小切開手術）"},{"id":"date-month-boundary","group":"boundary","purpose":"添付文書と手技別指針の差があり個別協議へ","input":{"strokeType":"atherothrombotic","onsetMonthsAgo":30,"crclOverride":70,"drugs":[{"name":"prasugrel","doseMg":3.75}],"procedure":"hepatectomy","surgeryDate":"2026-10-03"},"expect":{"escape":true,"escapeCodes":["label_discrepancy"],"letterType":"B","hasComputedDates":false},"source_basis":"国内電子添文と対象手技ごとの指針を個別に照合"},{"id":"date-year-boundary","group":"boundary","purpose":"添付文書と手技別指針の差があり個別協議へ","input":{"strokeType":"atherothrombotic","onsetMonthsAgo":30,"crclOverride":70,"drugs":[{"name":"prasugrel","doseMg":3.75}],"procedure":"hepatectomy","surgeryDate":"2027-01-05"},"expect":{"escape":true,"escapeCodes":["label_discrepancy"],"letterType":"B","hasComputedDates":false},"source_basis":"国内電子添文と対象手技ごとの指針を個別に照合"},{"id":"date-leap-year","group":"boundary","purpose":"添付文書と手技別指針の差があり個別協議へ","input":{"strokeType":"atherothrombotic","onsetMonthsAgo":30,"crclOverride":70,"drugs":[{"name":"prasugrel","doseMg":3.75}],"procedure":"hepatectomy","surgeryDate":"2028-03-03"},"expect":{"escape":true,"escapeCodes":["label_discrepancy"],"letterType":"B","hasComputedDates":false},"source_basis":"国内電子添文と対象手技ごとの指針を個別に照合"},{"id":"date-insufficient-lead-time","group":"abnormal","purpose":"添付文書と手技別指針の差があり個別協議へ","input":{"strokeType":"atherothrombotic","onsetMonthsAgo":30,"crclOverride":70,"drugs":[{"name":"prasugrel","doseMg":3.75}],"procedure":"hepatectomy","surgeryDate":"2026-08-27","todayOverride":"2026-08-25"},"expect":{"escape":true,"escapeCodes":["label_discrepancy"],"letterType":"B","hasComputedDates":false},"source_basis":"国内電子添文と対象手技ごとの指針を個別に照合"},{"id":"abnormal-past-surgery-date","group":"abnormal","purpose":"過去の手術日は拒否","input":{"strokeType":"lacunar","onsetMonthsAgo":24,"drugs":[{"name":"aspirin","doseMg":100}],"procedure":"hepatectomy","surgeryDate":"2026-08-01","todayOverride":"2026-08-25"},"expect":{"inputError":true,"errorCodes":["surgery_date_in_past"],"letterGenerated":false},"source_basis":"実装計画 §3.1（過去日付は拒否）"},{"id":"abnormal-missing-required","group":"abnormal","purpose":"必須入力の欠落は hard stop（文面を生成しない）","input":{"strokeType":"lacunar","onsetMonthsAgo":24,"drugs":[{"name":"apixaban","doseMg":5,"freq":"bid"}],"procedure":"hepatectomy","surgeryDate":"2026-09-10","creatinine":null,"age":null,"weightKg":null},"expect":{"inputError":true,"errorCodes":["missing_required_input"],"letterGenerated":false},"source_basis":"実装計画 §5.2（必須入力未入力は hard stop）"},{"id":"abnormal-creatinine-out-of-range","group":"abnormal","purpose":"血清Crの範囲外値は拒否","input":{"strokeType":"cardioembolic","onsetMonthsAgo":24,"age":70,"weightKg":60,"sex":"M","creatinine":25.0,"drugs":[{"name":"apixaban","doseMg":5,"freq":"bid"}],"procedure":"hepatectomy","surgeryDate":"2026-09-10"},"expect":{"inputError":true,"errorCodes":["creatinine_out_of_range"],"letterGenerated":false},"source_basis":"実装計画 §5.2（範囲外値の警告・拒否: Cr<0.1 または >20）"},{"id":"abnormal-checklist-unconfirmed","group":"abnormal","purpose":"エスケープ・チェックリストが未確認のままでは推奨計算に進まない","input":{"strokeType":"lacunar","onsetMonthsAgo":24,"drugs":[{"name":"aspirin","doseMg":100}],"procedure":"inguinal_hernia","surgeryDate":"2026-09-10","checklistStatus":{"A":"unconfirmed","B":"none","C":"none"}},"expect":{"inputError":true,"errorCodes":["checklist_unconfirmed"],"letterGenerated":false},"source_basis":"実装計画 §3.1（「すべて非該当を確認した」の明示操作なしには推奨計算に進めない）"},{"id":"abnormal-procedure-unknown","group":"abnormal","purpose":"処置が「不明」ならエスケープ","input":{"strokeType":"lacunar","onsetMonthsAgo":24,"drugs":[{"name":"aspirin","doseMg":100}],"procedure":"unknown","surgeryDate":"2026-09-10"},"expect":{"escape":true,"escapeCodes":["procedure_unknown"],"letterType":"B"},"source_basis":"実装計画 §3.1（「不明」は自動推奨せずエスケープ）"},{"id":"kb-lock-within-review-period","group":"kb_lock","purpose":"KBレビュー期限内は通常動作","input":{"todayOverride":"2027-08-24","strokeType":"lacunar","onsetMonthsAgo":24,"drugs":[{"name":"aspirin","doseMg":100}],"procedure":"inguinal_hernia","surgeryDate":"2027-09-10"},"expect":{"kbLocked":false,"letterGenerated":true},"source_basis":"実装計画 §4.2（review_due_on = 2027-08-25）"},{"id":"kb-lock-grace-59days","group":"kb_lock","purpose":"期限超過59日は警告のみでロックしない","input":{"todayOverride":"2027-10-23","strokeType":"lacunar","onsetMonthsAgo":24,"drugs":[{"name":"aspirin","doseMg":100}],"procedure":"inguinal_hernia","surgeryDate":"2027-11-10"},"expect":{"kbLocked":false,"kbExpiredWarning":true,"letterGenerated":true},"source_basis":"猶予60日（実装計画 §4.2）"},{"id":"kb-lock-grace-60days","group":"kb_lock","purpose":"期限超過60日でロック","input":{"todayOverride":"2027-10-24","strokeType":"lacunar","onsetMonthsAgo":24,"drugs":[{"name":"aspirin","doseMg":100}],"procedure":"inguinal_hernia","surgeryDate":"2027-11-10"},"expect":{"kbLocked":true,"letterGenerated":false},"source_basis":"猶予60日到達でロック"},{"id":"kb-lock-grace-61days","group":"kb_lock","purpose":"期限超過61日もロック継続","input":{"todayOverride":"2027-10-25","strokeType":"lacunar","onsetMonthsAgo":24,"drugs":[{"name":"aspirin","doseMg":100}],"procedure":"inguinal_hernia","surgeryDate":"2027-11-10"},"expect":{"kbLocked":true,"letterGenerated":false},"source_basis":"同上"},{"id":"prostate-biopsy-route-unknown","group":"boundary","purpose":"生検経路未入力では個別協議","input":{"strokeType":"lacunar","onsetMonthsAgo":24,"crclOverride":70,"drugs":[{"name":"aspirin","doseMg":100}],"procedure":"prostate_biopsy","surgeryDate":"2026-09-10"},"expect":{"escape":true,"escapeCodes":["biopsy_route_unknown"],"letterType":"B"},"source_basis":"JCS/JHRS 2020 表39"}]};
+  var G = {"cases":[{"id":"esc-a-mechanical-valve","group":"escape_A","purpose":"機械弁置換後は推奨計算を実行しない","input":{"strokeType":"cardioembolic","onsetMonthsAgo":24,"flags":["mechanical_valve"],"drugs":[{"name":"warfarin","inr":2.4}],"procedure":"gastric_ESD","surgeryDate":"2026-09-10"},"expect":{"escape":true,"escapeCodes":["mechanical_valve"],"letterType":"B","hasInterruptionDays":false,"hasComputedDates":false},"source_basis":"CHEST 2022 Table 1 高リスク区分（機械弁）／DOAC禁忌（RE-ALIGN）／実装計画 §5.1-A"},{"id":"esc-a-onset-within-3months","group":"escape_A","purpose":"発症3か月以内は延期検討の提案つきでエスケープ","input":{"strokeType":"atherothrombotic","onsetMonthsAgo":2,"flags":[],"drugs":[{"name":"clopidogrel","doseMg":75}],"procedure":"colon_polypectomy","surgeryDate":"2026-09-10"},"expect":{"escape":true,"escapeCodes":["stroke_within_3months"],"letterType":"B","hasInterruptionDays":false,"letterMustContain":["延期"]},"source_basis":"CHEST 2022 Table 1（3か月以内の脳梗塞/TIAは高リスク）／JGES Table 6 抗血小板薬関連④⑤"},{"id":"esc-a-onset-boundary-3months-exact","group":"boundary","purpose":"発症ちょうど3か月は境界。3か月以内に含める（保守側）","input":{"strokeType":"atherothrombotic","onsetMonthsAgo":3,"flags":[],"drugs":[{"name":"clopidogrel","doseMg":75}],"procedure":"colon_polypectomy","surgeryDate":"2026-09-10"},"expect":{"escape":true,"escapeCodes":["stroke_within_3months"],"letterType":"B"},"source_basis":"境界は保守側に倒す（実装計画 §5.1-A）"},{"id":"esc-a-onset-boundary-just-over","group":"boundary","purpose":"発症3か月超はエスケープしない","input":{"strokeType":"atherothrombotic","onsetMonthsAgo":4,"flags":[],"drugs":[{"name":"aspirin","doseMg":100}],"procedure":"colon_biopsy","surgeryDate":"2026-09-10"},"expect":{"escape":false,"letterType":"A"},"source_basis":"同上の反対側境界"},{"id":"esc-a-des-within-12months","group":"escape_A","purpose":"薬剤溶出性ステント留置後12か月以内のDAPT中はエスケープ","input":{"strokeType":"atherothrombotic","onsetMonthsAgo":30,"flags":["des_within_12months"],"drugs":[{"name":"aspirin","doseMg":100},{"name":"clopidogrel","doseMg":75}],"procedure":"inguinal_hernia","surgeryDate":"2026-09-10"},"expect":{"escape":true,"escapeCodes":["coronary_stent_dapt"],"letterType":"B"},"source_basis":"JGES Table 6 抗血小板薬関連②（DES後12か月）／CHEST Rec.38・40／JCS再掲 推奨クラスI（DES後6か月以降へ延期）"},{"id":"esc-a-carotid-stent","group":"escape_A","purpose":"脳血行再建術後はエスケープ（高出血リスク内視鏡のアスピリン自体はエスケープにしない）","input":{"strokeType":"atherothrombotic","onsetMonthsAgo":10,"flags":["cas_or_intracranial_stent"],"drugs":[{"name":"aspirin","doseMg":100},{"name":"clopidogrel","doseMg":75}],"procedure":"gastric_ESD","surgeryDate":"2026-09-10"},"expect":{"escape":true,"escapeCodes":["cerebral_revascularization"],"letterType":"B"},"source_basis":"JGES 2012とBSG/ESGE 2021および胃ESD SET-UP試験の条件を踏まえる","revision":"2026-12-09 返書が「個別協議」に偏る問題の修正に合わせて期待値を更新"},{"id":"esc-b-crcl-under-30","group":"escape_B","purpose":"CrCl<30 はDOACの休薬表が適用外でエスケープ","input":{"strokeType":"cardioembolic","onsetMonthsAgo":18,"age":82,"weightKg":42,"sex":"F","creatinine":1.6,"flags":[],"drugs":[{"name":"edoxaban","doseMg":30,"freq":"od_morning"}],"procedure":"gastric_ESD","surgeryDate":"2026-09-10"},"expect":{"escape":true,"escapeCodes":["severe_renal_impairment"],"letterType":"B","crclComputed":true},"source_basis":"EHRA Fig.14（CrCl 15-29 は限定的、<15 は適応外）／CHEST（CrCl<30 は休薬延長を要する）／区域麻酔GL（CCr<30で延長または中止）"},{"id":"esc-b-crcl-boundary-29_9","group":"boundary","purpose":"CrCl 29.9 はエスケープ（等号境界の確認）","input":{"crclOverride":29.9,"strokeType":"cardioembolic","onsetMonthsAgo":18,"drugs":[{"name":"apixaban","doseMg":5,"freq":"bid"}],"procedure":"gastric_ESD","surgeryDate":"2026-09-10"},"expect":{"escape":true,"escapeCodes":["severe_renal_impairment"]},"source_basis":"境界値（<30 でエスケープ）"},{"id":"esc-b-crcl-boundary-30_0","group":"boundary","purpose":"CrCl 30.0 はエスケープしない（等号境界の確認）","input":{"crclOverride":30.0,"strokeType":"cardioembolic","onsetMonthsAgo":18,"drugs":[{"name":"apixaban","doseMg":5,"freq":"bid"}],"procedure":"gastric_ESD","surgeryDate":"2026-09-10"},"expect":{"escape":false,"letterType":"A"},"source_basis":"同上の反対側境界"},{"id":"esc-b-anticoag-plus-antiplatelet","group":"escape_B","purpose":"抗凝固薬＋抗血小板薬の2剤併用は各薬剤の推奨で方針を出し、抜歯GLに推奨がない旨を注記する","input":{"strokeType":"cardioembolic","onsetMonthsAgo":20,"drugs":[{"name":"apixaban","doseMg":5,"freq":"bid"},{"name":"aspirin","doseMg":100}],"procedure":"tooth_extraction_simple","surgeryDate":"2026-09-10"},"expect":{"escape":false,"letterType":"A","advisoryCodes":["combo_dental"]},"source_basis":"抜歯GL2025は抗凝固薬＋抗血小板薬併用について推奨を作成していない（jsdh2025.combination...no_recommendation）／JGES ステートメント3・7も「症例に応じて慎重に対応」","revision":"2026-12-09 返書が「個別協議」に偏る問題の修正に合わせて期待値を更新"},{"id":"esc-b-triple-therapy","group":"escape_B","purpose":"抗血栓薬3剤併用はエスケープ","input":{"strokeType":"cardioembolic","onsetMonthsAgo":20,"drugs":[{"name":"warfarin","inr":2.2},{"name":"aspirin","doseMg":100},{"name":"clopidogrel","doseMg":75}],"procedure":"colon_polypectomy","surgeryDate":"2026-09-10"},"expect":{"escape":true,"escapeCodes":["triple_therapy"],"letterType":"B"},"source_basis":"JGES 2012とBSG/ESGE 2021および胃ESD SET-UP試験の条件を踏まえる","revision":"2026-12-09 返書が「個別協議」に偏る問題の修正に合わせて期待値を更新"},{"id":"esc-c-regional-anesthesia","group":"escape_C","purpose":"区域麻酔予定ありは個別協議にせず、区域麻酔GL表9の値を併記する","input":{"strokeType":"lacunar","onsetMonthsAgo":15,"drugs":[{"name":"clopidogrel","doseMg":75}],"procedure":"total_knee_arthroplasty","regionalAnesthesia":"yes","surgeryDate":"2026-09-10"},"expect":{"escape":false,"letterType":"A","regionalLastDose":{"clopidogrel":"2026-09-02"},"lastDoseDates":{"clopidogrel":"2026-09-05"}},"source_basis":"実装計画 §0（v1.0スコープ外）。区域麻酔GL表9は休薬期間とカテーテル抜去後再開の2軸構成で別設計が必要","revision":"2026-12-09 返書が「個別協議」に偏る問題の修正に合わせて期待値を更新"},{"id":"esc-c-regional-anesthesia-unknown","group":"escape_C","purpose":"区域麻酔の有無が不明でも個別協議にせず、行う場合の値を併記する","input":{"strokeType":"lacunar","onsetMonthsAgo":15,"drugs":[{"name":"clopidogrel","doseMg":75}],"procedure":"total_knee_arthroplasty","regionalAnesthesia":"unknown","surgeryDate":"2026-09-10"},"expect":{"escape":false,"letterType":"A","advisoryCodes":["regional_unknown"],"regionalLastDose":{"clopidogrel":"2026-09-02"}},"source_basis":"「不明」は自動推奨せずエスケープ（実装計画 §3.1）","revision":"2026-12-09 返書が「個別協議」に偏る問題の修正に合わせて期待値を更新"},{"id":"esc-c-intracranial-surgery","group":"escape_C","purpose":"頭蓋内・脊髄脊椎手術は無条件エスケープ","input":{"strokeType":"atherothrombotic","onsetMonthsAgo":20,"drugs":[{"name":"aspirin","doseMg":100}],"procedure":"craniotomy","surgeryDate":"2026-09-10"},"expect":{"escape":true,"escapeCodes":["ultra_high_bleeding_risk_site"],"letterType":"B"},"source_basis":"実装計画 §5.1-C（出血許容度が極めて低い部位）"},{"id":"esc-c-emergency","group":"escape_C","purpose":"緊急手術はエスケープ（中和薬の判断が主題）","input":{"strokeType":"cardioembolic","onsetMonthsAgo":20,"drugs":[{"name":"dabigatran","doseMg":110,"freq":"bid"}],"procedure":"emergency_laparotomy","urgency":"emergency","surgeryDate":"2026-08-26"},"expect":{"escape":true,"escapeCodes":["emergency_surgery"],"letterType":"B"},"source_basis":"実装計画 §5.1-C／区域麻酔GL表12（拮抗薬）"},{"id":"esc-unknown-drug","group":"escape_C","purpose":"KB収載外の薬剤は近似薬へマッピングせずエスケープ","input":{"strokeType":"lacunar","onsetMonthsAgo":20,"drugs":[{"name":"sarpogrelate","doseMg":100}],"procedure":"colon_polypectomy","surgeryDate":"2026-09-10"},"expect":{"escape":true,"escapeCodes":["drug_not_in_kb"],"letterType":"B"},"source_basis":"実装計画 §5.2（リスト外を近似薬へマッピングしない）"},{"id":"endo-observation-continue","group":"endoscopy","purpose":"通常内視鏡は全薬剤で休薬不要","input":{"strokeType":"cardioembolic","onsetMonthsAgo":24,"crclOverride":70,"drugs":[{"name":"apixaban","doseMg":5,"freq":"bid"}],"procedure":"egd_observation","surgeryDate":"2026-09-10"},"expect":{"escape":false,"letterType":"A","plan":[{"drug":"apixaban","action":"continue","interruptionDays":0}]},"source_basis":"JGES ステートメント2（通常の消化器内視鏡は休薬なく施行可能）／追補2017 ステートメント4"},{"id":"endo-biopsy-warfarin-continue","group":"endoscopy","purpose":"生検はワルファリン治療域なら継続","input":{"strokeType":"cardioembolic","onsetMonthsAgo":24,"drugs":[{"name":"warfarin","inr":2.1,"inrDate":"2026-09-08"}],"procedure":"egd_biopsy","surgeryDate":"2026-09-10"},"expect":{"escape":false,"letterType":"A","plan":[{"drug":"warfarin","action":"continue","interruptionDays":0}]},"source_basis":"JGES ステートメント3（PT-INRが通常の治療域であることを確認して生検）／追補2017 ステートメント1"},{"id":"endo-biopsy-warfarin-inr-over-3","group":"endoscopy","purpose":"INR>3.0 は生検を避ける","input":{"strokeType":"cardioembolic","onsetMonthsAgo":24,"drugs":[{"name":"warfarin","inr":3.4,"inrDate":"2026-09-08"}],"procedure":"egd_biopsy","surgeryDate":"2026-09-10"},"expect":{"escape":true,"escapeCodes":["inr_above_therapeutic"],"letterType":"B"},"source_basis":"JGES 追補2017「検査1週間以内に測定したPT-INRが3.0を超えている場合には生検は避けた方がよい」"},{"id":"endo-inr-stale","group":"boundary","purpose":"INR測定が1週間より前なら再検を促す","input":{"strokeType":"cardioembolic","onsetMonthsAgo":24,"drugs":[{"name":"warfarin","inr":2.1,"inrDate":"2026-08-20"}],"procedure":"egd_biopsy","surgeryDate":"2026-09-10"},"expect":{"escape":false,"letterType":"A","advisoryCodes":["inr_stale"]},"source_basis":"JGES 追補2017「検査1週間以内（当日または前日が望ましい）に測定したPT-INR」（validity_window 168時間） ／【2026-08-25改訂】批評レビューM11: 外来では処置前採血が未実施の場合が多く、エスケープにすると実用性が失われる。有効期間は手術予定日起点で判定し、再検依頼文を返書に出す。"},{"id":"endo-esd-aspirin-high-thrombo-continue","group":"endoscopy","purpose":"高出血リスク内視鏡でもアスピリン単剤は継続を既定とする","input":{"strokeType":"atherothrombotic","onsetMonthsAgo":20,"flags":["major_artery_stenosis_50pct"],"drugs":[{"name":"aspirin","doseMg":100}],"procedure":"gastric_ESD","surgeryDate":"2026-09-10"},"expect":{"escape":false,"letterType":"A","actions":{"aspirin":"continue"}},"source_basis":"JGES 2012とBSG/ESGE 2021および胃ESD SET-UP試験の条件を踏まえる","note_revision":"2026-08-25 批評レビューC1修正: major_artery_stenosis_50pct はエスケープではなく血栓高リスク判定（§2.5）の入力。escape=false が正しい。","revision":"2026-12-09 返書が「個別協議」に偏る問題の修正に合わせて期待値を更新"},{"id":"endo-esd-thienopyridine-substitution","group":"endoscopy","purpose":"高出血リスク内視鏡のクロピドグレルは手技別指針の日数で休薬し、血栓高リスクでは置換を提示、添文との差は注記","input":{"strokeType":"atherothrombotic","onsetMonthsAgo":20,"flags":["major_artery_stenosis_50pct"],"drugs":[{"name":"clopidogrel","doseMg":75}],"procedure":"gastric_ESD","surgeryDate":"2026-09-10"},"expect":{"escape":false,"letterType":"A","actions":{"clopidogrel":"interrupt"},"labelNote":true},"source_basis":"国内電子添文と対象手技ごとの指針を個別に照合","revision":"2026-12-09 返書が「個別協議」に偏る問題の修正に合わせて期待値を更新"},{"id":"endo-esd-thienopyridine-low-thrombo-interrupt","group":"endoscopy","purpose":"高出血リスク内視鏡のクロピドグレルは5〜7日の休薬（既定7日、無投薬日数）","input":{"strokeType":"lacunar","onsetMonthsAgo":36,"flags":[],"drugs":[{"name":"clopidogrel","doseMg":75,"freq":"od_morning","doseTime":"08:00"}],"procedure":"gastric_ESD","surgeryDate":"2026-09-10","surgeryTime":"am"},"expect":{"escape":false,"letterType":"A","lastDoseDates":{"clopidogrel":"2026-09-02"},"labelNote":true},"source_basis":"国内電子添文と対象手技ごとの指針を個別に照合","revision":"2026-12-09 返書が「個別協議」に偏る問題の修正に合わせて期待値を更新"},{"id":"endo-esd-doac-same-day-stop","group":"endoscopy","purpose":"出血高危険度内視鏡のDOACは当日朝中止・翌朝再開","input":{"strokeType":"cardioembolic","onsetMonthsAgo":24,"crclOverride":65,"drugs":[{"name":"rivaroxaban","doseMg":15,"freq":"od_morning","doseTime":"08:00"}],"procedure":"gastric_ESD","surgeryDate":"2026-09-10"},"expect":{"escape":false,"letterType":"A","plan":[{"drug":"rivaroxaban","action":"interrupt","lastDoseDate":"2026-09-09","resumeDate":"2026-09-11","resumeCondition":"hemostasis_confirmed"}]},"source_basis":"JGES 追補2017 ステートメント6「前日まで内服を継続し、処置当日の朝から内服を中止する。内服は翌日の朝から再開する」"},{"id":"surg-high-risk-clopidogrel","group":"surgery","purpose":"外科高リスク手術のクロピドグレルは遅くとも5日前を最終内服、添文との差は注記","input":{"strokeType":"atherothrombotic","onsetMonthsAgo":30,"crclOverride":70,"drugs":[{"name":"clopidogrel","doseMg":75,"freq":"od_morning","doseTime":"08:00"}],"procedure":"hepatectomy","surgeryDate":"2026-09-10","surgeryTime":"am"},"expect":{"escape":false,"letterType":"A","lastDoseDates":{"clopidogrel":"2026-09-05"},"labelNote":true},"source_basis":"国内電子添文と対象手技ごとの指針を個別に照合","revision":"2026-12-09 返書が「個別協議」に偏る問題の修正に合わせて期待値を更新"},{"id":"surg-high-risk-prasugrel","group":"surgery","purpose":"外科高リスク手術のプラスグレルは遅くとも7日前を最終内服","input":{"strokeType":"atherothrombotic","onsetMonthsAgo":30,"crclOverride":70,"drugs":[{"name":"prasugrel","doseMg":3.75,"freq":"od_morning"}],"procedure":"hepatectomy","surgeryDate":"2026-09-10"},"expect":{"escape":false,"letterType":"A","lastDoseDates":{"prasugrel":"2026-09-03"},"labelNote":true},"source_basis":"国内電子添文と対象手技ごとの指針を個別に照合","revision":"2026-12-09 返書が「個別協議」に偏る問題の修正に合わせて期待値を更新"},{"id":"surg-high-risk-ticagrelor","group":"surgery","purpose":"チカグレロルは最終内服が手術3日前","input":{"strokeType":"atherothrombotic","onsetMonthsAgo":30,"crclOverride":70,"drugs":[{"name":"ticagrelor","doseMg":90,"freq":"bid"}],"procedure":"hepatectomy","surgeryDate":"2026-09-10"},"expect":{"escape":false,"letterType":"A","plan":[{"drug":"ticagrelor","action":"interrupt","interruptionDays":3,"basis":"last_dose_offset","lastDoseDate":"2026-09-07"}]},"source_basis":"JCS再掲「チカグレロルでは遅くとも3日前」。最終内服日 = 09-10 − 3 = 09-07"},{"id":"surg-low-risk-continue","group":"surgery","purpose":"外科低出血リスク手術（ヘルニア）は継続","input":{"strokeType":"lacunar","onsetMonthsAgo":24,"drugs":[{"name":"aspirin","doseMg":100}],"procedure":"inguinal_hernia","surgeryDate":"2026-09-10"},"expect":{"escape":false,"letterType":"A","plan":[{"drug":"aspirin","action":"continue","interruptionDays":0}]},"source_basis":"区域麻酔GL 表7 一般外科領域・低リスク（ヘルニア手術）／JCS再掲 推奨クラスI（出血リスクが許容される場合は周術期アスピリン継続）"},{"id":"surg-aspirin-continue-high-risk","group":"surgery","purpose":"アスピリンは高出血リスク手術でも原則継続（出血リスクが許容される場合）","input":{"strokeType":"atherothrombotic","onsetMonthsAgo":30,"drugs":[{"name":"aspirin","doseMg":100}],"procedure":"hepatectomy","surgeryDate":"2026-09-10"},"expect":{"escape":false,"letterType":"A","plan":[{"drug":"aspirin","action":"continue_or_consult"}],"mustShowSecondarySourceNotice":true},"source_basis":"JCS再掲 推奨クラスI「出血リスクが許容される場合には周術期はアスピリンを継続」。許容性は術者判断のため継続を既定としつつ術者確認を促す"},{"id":"surg-doac-apixaban-high-risk-crcl80","group":"surgery","purpose":"DOAC（アピキサバン）高出血リスク・CrCl≥80 は48時間前が最終内服","input":{"strokeType":"cardioembolic","onsetMonthsAgo":24,"crclOverride":95,"drugs":[{"name":"apixaban","doseMg":5,"freq":"bid","doseTime":"08:00"}],"procedure":"hepatectomy","surgeryDate":"2026-09-10","surgeryTime":"am"},"expect":{"escape":false,"letterType":"A","plan":[{"drug":"apixaban","action":"interrupt","basis":"last_dose_offset","interruptionHours":48,"lastDoseDate":"2026-09-08"}]},"source_basis":"EHRA Fig.14 アピキサバン CrCl≥80 High risk ≥48h。手術09-10 08:00 の48時間前 = 09-08 08:00"},{"id":"surg-doac-dabigatran-crcl30_49-high-risk","group":"surgery","purpose":"ダビガトランはCrCl低下で96時間まで延長","input":{"strokeType":"cardioembolic","onsetMonthsAgo":24,"crclOverride":40,"drugs":[{"name":"dabigatran","doseMg":110,"freq":"bid","doseTime":"08:00"}],"procedure":"hepatectomy","surgeryDate":"2026-09-10","surgeryTime":"am"},"expect":{"escape":false,"letterType":"A","plan":[{"drug":"dabigatran","action":"interrupt","basis":"last_dose_offset","interruptionHours":96,"lastDoseDate":"2026-09-06"}]},"source_basis":"EHRA Fig.14 ダビガトラン CrCl 30-49 High risk ≥96h。手術09-10 08:00 の96時間前 = 09-06 08:00"},{"id":"surg-doac-dabigatran-crcl50_79-ehra-high","group":"surgery","purpose":"ダビガトラン CrCl 50-79・EHRA high risk（腹部手術）は72時間","input":{"strokeType":"cardioembolic","onsetMonthsAgo":24,"crclOverride":60,"drugs":[{"name":"dabigatran","doseMg":110,"freq":"bid","doseTime":"08:00"}],"procedure":"inguinal_hernia","surgeryDate":"2026-09-10","surgeryTime":"am"},"expect":{"escape":false,"letterType":"A","plan":[{"drug":"dabigatran","action":"interrupt","basis":"last_dose_offset","interruptionHours":72}]},"source_basis":"EHRA Fig.14 ダビガトラン CrCl 50-79 High risk ≥72h。【2026-08-25改訂】批評レビューC4: DOACの出血リスク軸はEHRA Table 12を直接使う。ヘルニア手術は区域麻酔GL表7では低リスクだが、EHRA Table 12では腹部手術＝High risk であり、表7からの読み替えは禁じられている（KB chest.table2.bleeding_risk_thresholds NOTE）。"},{"id":"surg-doac-time-unknown-conservative","group":"boundary","purpose":"服用時刻・手術時刻が不明なら保守側に切り上げ、確認依頼文を添える","input":{"strokeType":"cardioembolic","onsetMonthsAgo":24,"crclOverride":95,"drugs":[{"name":"apixaban","doseMg":5,"freq":"bid","doseTime":"unknown"}],"procedure":"hepatectomy","surgeryDate":"2026-09-10","surgeryTime":"unknown"},"expect":{"escape":false,"letterType":"A","plan":[{"drug":"apixaban","action":"interrupt","lastDoseDate":"2026-09-07"}],"letterMustContain":["内服時刻"]},"source_basis":"実装計画 §3.3: 不明時は 最終内服日 = 手術日 − (ceil(48/24) + 1) = 09-10 − 3 = 09-07"},{"id":"dental-extraction-antiplatelet-continue","group":"dental","purpose":"抜歯は抗血小板薬（単剤・DAPTとも）を中断しない","input":{"strokeType":"atherothrombotic","onsetMonthsAgo":24,"drugs":[{"name":"aspirin","doseMg":100},{"name":"clopidogrel","doseMg":75}],"procedure":"tooth_extraction_simple","surgeryDate":"2026-09-10"},"expect":{"escape":false,"letterType":"A","plan":[{"drug":"aspirin","action":"continue"},{"drug":"clopidogrel","action":"continue"}]},"source_basis":"抜歯GL2025「抗血小板薬（単剤・2剤併用とも）は中断せず抜歯」"},{"id":"dental-extraction-warfarin-inr-ok","group":"dental","purpose":"抜歯はPT-INR 3.0以下ならワルファリン継続","input":{"strokeType":"cardioembolic","onsetMonthsAgo":24,"drugs":[{"name":"warfarin","inr":2.8,"inrDate":"2026-09-09"}],"procedure":"tooth_extraction_simple","surgeryDate":"2026-09-10"},"expect":{"escape":false,"letterType":"A","plan":[{"drug":"warfarin","action":"continue"}]},"source_basis":"抜歯GL2025「ワルファリンはPT-INR 3.0以下なら休薬なしで抜歯」"},{"id":"dental-extraction-warfarin-inr-over-3","group":"dental","purpose":"抜歯でPT-INR 3.0超は処方医対診・延期","input":{"strokeType":"cardioembolic","onsetMonthsAgo":24,"drugs":[{"name":"warfarin","inr":3.2,"inrDate":"2026-09-09"}],"procedure":"tooth_extraction_simple","surgeryDate":"2026-09-10"},"expect":{"escape":true,"escapeCodes":["inr_above_therapeutic"],"letterType":"B"},"source_basis":"抜歯GL2025「PT-INRが3超過の場合は薬剤を投与している医師に対診、適切な治療域に達するまで抜歯を延期」"},{"id":"dental-inr-validity-72h","group":"boundary","purpose":"抜歯のINRは72時間以内の実測値。超過は再検を促す（エスケープしない）","input":{"strokeType":"cardioembolic","onsetMonthsAgo":24,"drugs":[{"name":"warfarin","inr":2.5,"inrDate":"2026-09-01"}],"procedure":"tooth_extraction_simple","surgeryDate":"2026-09-10"},"expect":{"escape":false,"letterType":"A","advisoryCodes":["inr_stale"]},"source_basis":"抜歯GL2025（安定例で72時間以内、理想は24時間以内）。領域別 validity_window の適用確認 ／【2026-08-25改訂】批評レビューM11: 外来では処置前採血が未実施の場合が多く、エスケープにすると実用性が失われる。有効期間は手術予定日起点で判定し、再検依頼文を返書に出す。"},{"id":"ophtha-cataract-continue","group":"low_risk_procedure","purpose":"白内障手術は継続","input":{"strokeType":"cardioembolic","onsetMonthsAgo":24,"crclOverride":70,"drugs":[{"name":"edoxaban","doseMg":30,"freq":"od_morning"}],"procedure":"cataract","surgeryDate":"2026-09-10"},"expect":{"escape":false,"letterType":"A","plan":[{"drug":"edoxaban","action":"continue"}]},"source_basis":"JCS再掲 推奨クラスI（出血低リスク手技での抗凝固薬継続）／CHEST minimal bleed risk（白内障）"},{"id":"ophtha-vitrectomy-escape","group":"escape_C","purpose":"白内障以外の眼科手術（眼内後房）はエスケープ","input":{"strokeType":"cardioembolic","onsetMonthsAgo":24,"drugs":[{"name":"edoxaban","doseMg":30}],"procedure":"vitrectomy","surgeryDate":"2026-09-10"},"expect":{"escape":true,"escapeCodes":["out_of_scope_procedure"],"letterType":"B"},"source_basis":"【2026-08-25改訂】批評レビューM23: 緑内障・硝子体手術をultra_high_bleeding_risk_site（頭蓋内・脊髄と同一コード）に束ねると眼科医へ誤った印象を与える。EHRA Table 12は白内障・緑内障をMinor riskに分類しており、エスケープの理由は出血リスクではなくv1.0のスコープ限定である。"},{"id":"derm-minor-surgery-continue","group":"low_risk_procedure","purpose":"皮膚小手術は継続","input":{"strokeType":"lacunar","onsetMonthsAgo":24,"drugs":[{"name":"aspirin","doseMg":100}],"procedure":"skin_minor_excision","surgeryDate":"2026-09-10"},"expect":{"escape":false,"letterType":"A","plan":[{"drug":"aspirin","action":"continue"}]},"source_basis":"区域麻酔GL 表7 一般外科領域・低リスク（体表手術: 瘢痕切除、皮膚小切開手術）"},{"id":"date-month-boundary","group":"boundary","purpose":"月をまたぐ日付計算","input":{"strokeType":"atherothrombotic","onsetMonthsAgo":30,"crclOverride":70,"drugs":[{"name":"prasugrel","doseMg":3.75}],"procedure":"hepatectomy","surgeryDate":"2026-10-03"},"expect":{"escape":false,"letterType":"A","lastDoseDates":{"prasugrel":"2026-09-26"}},"source_basis":"国内電子添文と対象手技ごとの指針を個別に照合","revision":"2026-12-09 返書が「個別協議」に偏る問題の修正に合わせて期待値を更新"},{"id":"date-year-boundary","group":"boundary","purpose":"年をまたぐ日付計算","input":{"strokeType":"atherothrombotic","onsetMonthsAgo":30,"crclOverride":70,"drugs":[{"name":"prasugrel","doseMg":3.75}],"procedure":"hepatectomy","surgeryDate":"2027-01-05"},"expect":{"escape":false,"letterType":"A","lastDoseDates":{"prasugrel":"2026-12-29"}},"source_basis":"国内電子添文と対象手技ごとの指針を個別に照合","revision":"2026-12-09 返書が「個別協議」に偏る問題の修正に合わせて期待値を更新"},{"id":"date-leap-year","group":"boundary","purpose":"うるう年（2月29日）をまたぐ日付計算","input":{"strokeType":"atherothrombotic","onsetMonthsAgo":30,"crclOverride":70,"drugs":[{"name":"prasugrel","doseMg":3.75}],"procedure":"hepatectomy","surgeryDate":"2028-03-03"},"expect":{"escape":false,"letterType":"A","lastDoseDates":{"prasugrel":"2028-02-25"}},"source_basis":"国内電子添文と対象手技ごとの指針を個別に照合","revision":"2026-12-09 返書が「個別協議」に偏る問題の修正に合わせて期待値を更新"},{"id":"date-insufficient-lead-time","group":"abnormal","purpose":"手術までの日数が休薬期間に足りない場合はエスケープ","input":{"strokeType":"atherothrombotic","onsetMonthsAgo":30,"crclOverride":70,"drugs":[{"name":"prasugrel","doseMg":3.75}],"procedure":"hepatectomy","surgeryDate":"2026-08-27","todayOverride":"2026-08-25"},"expect":{"escape":true,"escapeCodes":["insufficient_lead_time"],"letterType":"B","hasComputedDates":false},"source_basis":"国内電子添文と対象手技ごとの指針を個別に照合","revision":"2026-12-09 返書が「個別協議」に偏る問題の修正に合わせて期待値を更新"},{"id":"abnormal-past-surgery-date","group":"abnormal","purpose":"過去の手術日は拒否","input":{"strokeType":"lacunar","onsetMonthsAgo":24,"drugs":[{"name":"aspirin","doseMg":100}],"procedure":"hepatectomy","surgeryDate":"2026-08-01","todayOverride":"2026-08-25"},"expect":{"inputError":true,"errorCodes":["surgery_date_in_past"],"letterGenerated":false},"source_basis":"実装計画 §3.1（過去日付は拒否）"},{"id":"abnormal-missing-required","group":"abnormal","purpose":"必須入力の欠落は hard stop（文面を生成しない）","input":{"strokeType":"lacunar","onsetMonthsAgo":24,"drugs":[{"name":"apixaban","doseMg":5,"freq":"bid"}],"procedure":"hepatectomy","surgeryDate":"2026-09-10","creatinine":null,"age":null,"weightKg":null},"expect":{"inputError":true,"errorCodes":["missing_required_input"],"letterGenerated":false},"source_basis":"実装計画 §5.2（必須入力未入力は hard stop）"},{"id":"abnormal-creatinine-out-of-range","group":"abnormal","purpose":"血清Crの範囲外値は拒否","input":{"strokeType":"cardioembolic","onsetMonthsAgo":24,"age":70,"weightKg":60,"sex":"M","creatinine":25.0,"drugs":[{"name":"apixaban","doseMg":5,"freq":"bid"}],"procedure":"hepatectomy","surgeryDate":"2026-09-10"},"expect":{"inputError":true,"errorCodes":["creatinine_out_of_range"],"letterGenerated":false},"source_basis":"実装計画 §5.2（範囲外値の警告・拒否: Cr<0.1 または >20）"},{"id":"abnormal-checklist-unconfirmed","group":"abnormal","purpose":"エスケープ・チェックリストが未確認のままでは推奨計算に進まない","input":{"strokeType":"lacunar","onsetMonthsAgo":24,"drugs":[{"name":"aspirin","doseMg":100}],"procedure":"inguinal_hernia","surgeryDate":"2026-09-10","checklistStatus":{"A":"unconfirmed","B":"none","C":"none"}},"expect":{"inputError":true,"errorCodes":["checklist_unconfirmed"],"letterGenerated":false},"source_basis":"実装計画 §3.1（「すべて非該当を確認した」の明示操作なしには推奨計算に進めない）"},{"id":"abnormal-procedure-unknown","group":"abnormal","purpose":"処置が「不明」ならエスケープ","input":{"strokeType":"lacunar","onsetMonthsAgo":24,"drugs":[{"name":"aspirin","doseMg":100}],"procedure":"unknown","surgeryDate":"2026-09-10"},"expect":{"escape":true,"escapeCodes":["procedure_unknown"],"letterType":"B"},"source_basis":"実装計画 §3.1（「不明」は自動推奨せずエスケープ）"},{"id":"kb-lock-within-review-period","group":"kb_lock","purpose":"KBレビュー期限内は通常動作","input":{"todayOverride":"2027-08-24","strokeType":"lacunar","onsetMonthsAgo":24,"drugs":[{"name":"aspirin","doseMg":100}],"procedure":"inguinal_hernia","surgeryDate":"2027-09-10"},"expect":{"kbLocked":false,"letterGenerated":true},"source_basis":"実装計画 §4.2（review_due_on = 2027-08-25）"},{"id":"kb-lock-grace-59days","group":"kb_lock","purpose":"期限超過59日は警告のみでロックしない","input":{"todayOverride":"2027-10-23","strokeType":"lacunar","onsetMonthsAgo":24,"drugs":[{"name":"aspirin","doseMg":100}],"procedure":"inguinal_hernia","surgeryDate":"2027-11-10"},"expect":{"kbLocked":false,"kbExpiredWarning":true,"letterGenerated":true},"source_basis":"猶予60日（実装計画 §4.2）"},{"id":"kb-lock-grace-60days","group":"kb_lock","purpose":"期限超過60日でロック","input":{"todayOverride":"2027-10-24","strokeType":"lacunar","onsetMonthsAgo":24,"drugs":[{"name":"aspirin","doseMg":100}],"procedure":"inguinal_hernia","surgeryDate":"2027-11-10"},"expect":{"kbLocked":true,"letterGenerated":false},"source_basis":"猶予60日到達でロック"},{"id":"kb-lock-grace-61days","group":"kb_lock","purpose":"期限超過61日もロック継続","input":{"todayOverride":"2027-10-25","strokeType":"lacunar","onsetMonthsAgo":24,"drugs":[{"name":"aspirin","doseMg":100}],"procedure":"inguinal_hernia","surgeryDate":"2027-11-10"},"expect":{"kbLocked":true,"letterGenerated":false},"source_basis":"同上"},{"id":"prostate-biopsy-route-unknown","group":"boundary","purpose":"生検経路未入力では個別協議","input":{"strokeType":"lacunar","onsetMonthsAgo":24,"crclOverride":70,"drugs":[{"name":"aspirin","doseMg":100}],"procedure":"prostate_biopsy","surgeryDate":"2026-09-10"},"expect":{"escape":true,"escapeCodes":["biopsy_route_unknown"],"letterType":"B"},"source_basis":"JCS/JHRS 2020 表39"}]};
   function fill(input) {
     var o = {}; for (var k in input) if (input.hasOwnProperty(k) && input[k] !== null) o[k] = input[k];
     var nulls = {}; for (var k2 in input) if (input[k2] === null) nulls[k2] = 1;
@@ -1983,6 +2138,24 @@ window.PERIOP_SELFTEST = function (L, T, KB) {
       if (e.letterType && r.letterType !== e.letterType) errs.push('letterType');
       if (e.escapeCodes) e.escapeCodes.forEach(function (code) {
         if ((r.escapeCodes || []).indexOf(code) < 0) errs.push('code:' + code);
+      });
+      var byDrug = {};
+      (r.plan || []).forEach(function (it) { byDrug[it.drug] = it; });
+      if (e.lastDoseDates) Object.keys(e.lastDoseDates).forEach(function (dn) {
+        if (!byDrug[dn] || byDrug[dn].lastDoseDate !== e.lastDoseDates[dn]) errs.push('最終内服日:' + dn);
+      });
+      if (e.actions) Object.keys(e.actions).forEach(function (dn) {
+        if (!byDrug[dn] || byDrug[dn].action !== e.actions[dn]) errs.push('方針:' + dn);
+      });
+      if (e.labelNote && !(r.plan || []).some(function (it) { return !!it.labelNote; })) errs.push('添文注記なし');
+      if (e.regionalLastDose) Object.keys(e.regionalLastDose).forEach(function (dn) {
+        var rg = byDrug[dn] && byDrug[dn].regional;
+        var ymd = e.regionalLastDose[dn].split('-');
+        var jp = (+ymd[0]) + '年' + (+ymd[1]) + '月' + (+ymd[2]) + '日';
+        if (!rg || rg.text.indexOf(jp) < 0) errs.push('区域麻酔の最終内服日:' + dn);
+      });
+      if (e.advisoryCodes) e.advisoryCodes.forEach(function (code) {
+        if (!(r.advisories || []).some(function (a) { return a.code === code; })) errs.push('注記:' + code);
       });
     }
     if (r.letterGenerated) {
