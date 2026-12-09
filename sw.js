@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v596';
+const CACHE_NAME = 'ddx-tools-v597';
 const ASSETS = [
   './infographics/b191-hemorrhagic-transformation-anticoagulation/index.html',
   './infographics/b191-hemorrhagic-transformation-anticoagulation/overview-v2.png',
