@@ -1,5 +1,12 @@
-const CACHE_NAME = 'ddx-tools-v595';
+const CACHE_NAME = 'ddx-tools-v596';
 const ASSETS = [
+  './infographics/b191-hemorrhagic-transformation-anticoagulation/index.html',
+  './infographics/b191-hemorrhagic-transformation-anticoagulation/overview-v2.png',
+  './infographics/b191-hemorrhagic-transformation-anticoagulation/lee-2022-figure1.png',
+  './infographics/b191-ictal-interictal-continuum/index.html',
+  './infographics/b191-ictal-interictal-continuum/overview.png',
+  './infographics/b191-motion-sickness/index.html',
+  './infographics/b191-motion-sickness/overview.png',
   './infographics/exam-helpers-general-neuro/index.html',
   './infographics/exam-helpers-general-neuro/infographic.png',
   './infographics/b190-lems-firdapse/index.html',
