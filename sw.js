@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v605';
+const CACHE_NAME = 'ddx-tools-v606';
 const ASSETS = [
   './infographics/b201-brivaracetam-guide/index.html',
   './infographics/b201-brivaracetam-guide/infographic.png',
@@ -481,6 +481,9 @@ const ASSETS = [
   './infographics/elderly-epilepsy/index.html',
   './infographics/ptau217-approval-future/index.html',
   './infographics/ptau217-approval-future/infographic.png',
+  './infographics/conscious-bilateral-convulsions/index.html',
+  './infographics/conscious-bilateral-convulsions/infographic.png',
+  './infographics/conscious-bilateral-convulsions/infographic.webp',
   './bilateral_facial_palsy.html',
   './infographics/alzheimer-genetics-data-2026/index.html',
   './infographics/alzheimer-genetics-nature-2026/index.html',
