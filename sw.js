@@ -1,5 +1,11 @@
-const CACHE_NAME = 'ddx-tools-v586';
+const CACHE_NAME = 'ddx-tools-v587';
 const ASSETS = [
+  './infographics/b188-asm-trauma-postoperative/index.html',
+  './infographics/b188-asm-trauma-postoperative/overview.png',
+  './infographics/b188-dapagliflozin-heart-failure/index.html',
+  './infographics/b188-dapagliflozin-heart-failure/overview.png',
+  './infographics/b188-iodine-spect-thyroid-block/index.html',
+  './infographics/b188-iodine-spect-thyroid-block/overview.png',
   './infographics/b187-akathisia-guide/index.html',
   './infographics/b187-akathisia-guide/infographic.png',
   './infographics/b187-elevidys-dmd-gene-therapy/index.html',
