@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v581';
+const CACHE_NAME = 'ddx-tools-v582';
 const ASSETS = [
   './infographics/b183-covid-treatment-prevention/index.html',
   './infographics/b183-covid-treatment-prevention/infographic.png',
@@ -1221,6 +1221,9 @@ const ASSETS = [
   './infographics/b182-aha-2026-ais-guideline/index.html',
   './infographics/b182-brivaracetam-guide/index.html',
   './infographics/b182-mg-fcrn-inhibitors/index.html',
+  './infographics/b184-medical-conference-slides/index.html',
+  './infographics/b184-bakune-evidence/index.html',
+  './infographics/b184-medical-license-sanctions/index.html',
 ];
 
 // Install: cache all assets, skip waiting to activate immediately
