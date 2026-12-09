@@ -1,5 +1,11 @@
-const CACHE_NAME = 'ddx-tools-v585';
+const CACHE_NAME = 'ddx-tools-v586';
 const ASSETS = [
+  './infographics/b187-akathisia-guide/index.html',
+  './infographics/b187-akathisia-guide/infographic.png',
+  './infographics/b187-elevidys-dmd-gene-therapy/index.html',
+  './infographics/b187-elevidys-dmd-gene-therapy/infographic.png',
+  './infographics/b187-carbazochrome-tranexamic-acid/index.html',
+  './infographics/b187-carbazochrome-tranexamic-acid/infographic.png',
   './infographics/b186-ward-nsvt/index.html',
   './infographics/b186-ward-nsvt/infographic.png',
   './infographics/b186-wais-versions/index.html',
