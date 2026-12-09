@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v604';
+const CACHE_NAME = 'ddx-tools-v605';
 const ASSETS = [
   './infographics/b201-brivaracetam-guide/index.html',
   './infographics/b201-brivaracetam-guide/infographic.png',
