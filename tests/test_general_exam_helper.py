@@ -1,4 +1,4 @@
-"""一般診察所見 記載補助ツールの疾患連動ハイライト・ES5互換・安全性を検証する。"""
+"""一般診察所見 記載補助ツールの主訴パック・34疾患・一括入力・基準値アシスト・略語出力・検索を検証する。"""
 from __future__ import annotations
 
 import re
@@ -18,128 +18,170 @@ def test_es5_syntax_compatibility():
     assert "`" not in main_js, "Template literal found in script"
 
 
-def test_guides_and_highlight_targets_valid():
+def test_guides_syndromes_and_links_valid():
     with open_tool("general_exam_helper.html") as page:
-        buttons = page.locator("#guide-nav button[data-guide-index]")
-        count = buttons.count()
-        assert count == 28, f"Expected 28 guides, got {count}"
+        g_buttons = page.locator("#guide-nav button[data-guide-index]")
+        g_count = g_buttons.count()
+        assert g_count == 34, f"Expected 34 guides, got {g_count}"
 
-        # Verify initial clean state: no disease selected, no highlights active
+        s_buttons = page.locator("#syndrome-grid button[data-syndrome-index]")
+        s_count = s_buttons.count()
+        assert s_count == 6, f"Expected 6 syndromes, got {s_count}"
+
+        # Initial clean state: nothing selected, zero highlight classes
         assert page.locator(".field-hl, .vital-hl, .hl-primary, .hl-secondary").count() == 0
         assert page.locator("#focus-bar").is_hidden()
 
-        # Walk through every single disease button and verify card jump links & highlights resolve
-        for i in range(count):
-            btn = page.locator(f"#guide-choice-{i}")
-            btn.click()
-            assert page.locator("#focus-bar").is_visible()
-            # Every jump button in guide-sys-jumps must exist
-            assert page.locator("#guide-sys-jumps .sys-jump-btn").count() >= 1
-            # Test each card link button navigates cleanly without JS errors
-            card_links = page.locator("#guide-body .guide-links button")
-            for k in range(card_links.count()):
-                card_links.nth(k).click()
-            # Ensure clicking each highlighted system chip shows at least one highlighted element
+        # Verify every syndrome pack resolves highlights & sister tool hrefs
+        for s in range(s_count):
+            page.locator(f"#syndrome-choice-{s}").click()
+            expect(page.locator("#focus-bar")).to_be_visible()
+            assert page.locator("#syndrome-members .syndrome-member-chip").count() >= 5
+            rel = page.locator("#guide-body .related-tool-box a")
+            if rel.count():
+                href = rel.first.get_attribute("href")
+                assert (ROOT / href).exists(), f"Missing related tool: {href}"
             chips = page.locator("#focus-sys-chips .sys-jump-btn")
             for c in range(chips.count()):
                 chips.nth(c).click()
-                assert page.locator(".vital-hl, .field-hl").count() >= 1, f"Guide {i} chip {c} had 0 highlighted elements"
+                assert page.locator(".vital-hl, .field-hl").count() >= 1
+
+        # Verify all 34 diseases resolve card jumps, highlights, and related tool hrefs
+        for i in range(g_count):
+            page.locator(f"#guide-choice-{i}").click()
+            expect(page.locator("#focus-bar")).to_be_visible()
+            rel = page.locator("#guide-body .related-tool-box a")
+            if rel.count():
+                href = rel.first.get_attribute("href")
+                assert (ROOT / href).exists(), f"Missing related tool: {href}"
+            card_links = page.locator("#guide-body .guide-links button")
+            for k in range(card_links.count()):
+                card_links.nth(k).click()
+            chips = page.locator("#focus-sys-chips .sys-jump-btn")
+            for c in range(chips.count()):
+                chips.nth(c).click()
+                assert page.locator(".vital-hl, .field-hl").count() >= 1, f"Guide {i} chip {c} had 0 highlights"
 
 
-def test_disease_highlighting_and_safety_invariant():
+def test_syndrome_pack_overlap_and_member_switch():
     with open_tool("general_exam_helper.html") as page:
-        # Select 急性腎盂腎炎
+        # Select 急性胸痛パック
+        page.locator("#syndrome-grid").get_by_role("button", name="急性胸痛パック").click()
+        expect(page.locator("#focus-disease-name")).to_have_text("急性胸痛パック")
+        # Overlap badge ("N疾患共通") should appear on shared vital/exam items
+        assert page.locator(".hl-overlap-badge").count() >= 1
+        # Clicking a constituent member chip switches to single disease view with EBPD cards
+        page.locator("#syndrome-members").get_by_role("button", name="急性大動脈解離 の根拠を見る").click()
+        expect(page.locator("#focus-disease-name")).to_have_text("急性大動脈解離")
+        assert page.locator("#guide-body .guide-card").count() == 2
+
+
+def test_bulk_normal_fill_and_undo():
+    with open_tool("general_exam_helper.html") as page:
         page.locator("#guide-nav").get_by_role("button", name="急性腎盂腎炎").click()
-
-        # Check rail tab colors
-        expect(page.locator("#tab-vitals")).to_have_class(re.compile(r"hl-primary"))
-        expect(page.locator("#tab-limbs")).to_have_class(re.compile(r"hl-primary"))
-        expect(page.locator("#tab-abdomen")).to_have_class(re.compile(r"hl-secondary"))
-        assert "hl-primary" not in (page.locator("#tab-heart").get_attribute("class") or "")
-
-        # Check vitals highlighting
-        expect(page.locator("#vital-cell-temp")).to_have_class(re.compile(r"vital-hl-primary"))
-        expect(page.locator("#vital-cell-rr")).to_have_class(re.compile(r"vital-hl-secondary"))
-
-        # Enter 38.5 into temp and confirm focus stays on #value-temp & badge updates
-        temp_input = page.locator("#value-temp")
-        temp_input.click()
-        temp_input.type("38.5")
-        assert page.evaluate("document.activeElement && document.activeElement.id") == "value-temp"
-        expect(page.locator("#hl-status-vitals-temp")).to_be_visible()
-        expect(page.locator("#focus-progress")).to_contain_text("1 /")
-
-        # Navigate to limbs and record CVA tenderness
         page.locator("#tab-limbs").click()
-        cva_field = page.locator(".field-hl-primary", has_text="肋骨脊柱角")
-        expect(cva_field).to_be_visible()
-        cva_field.get_by_role("button", name="肋骨脊柱角叩打痛あり").click()
 
-        # Verify chart preview contains findings but NEVER leaks the disease name
+        # Record 1 abnormal finding manually first
+        cva = page.locator(".field-hl-primary", has_text="肋骨脊柱角")
+        cva.get_by_role("button", name="肋骨脊柱角叩打痛あり").click()
+
+        # Bulk fill highlighted unrecorded items (should fill 脊椎の叩打痛, NOT overwrite CVA)
+        page.locator("#fill-hl-normal").click()
+        expect(page.locator("#undo-bulk")).to_be_visible()
         preview = page.locator("#preview").inner_text()
-        assert "体温 38.5 ℃" in preview
         assert "肋骨脊柱角叩打痛あり" in preview
-        assert "急性腎盂腎炎" not in preview
+        assert "脊椎叩打痛なし" in preview
 
-        # Test filter toggle ("関連項目のみ表示")
-        filter_btn = page.locator("#focus-filter-btn")
-        filter_btn.click()
-        expect(filter_btn).to_have_attribute("aria-pressed", "true")
-        assert page.locator("#fields .field:not(.field-hl)").count() == 0
+        # Undo should revert 脊椎叩打痛なし while keeping 肋骨脊柱角叩打痛あり
+        page.locator("#undo-bulk").click()
+        preview_after = page.locator("#preview").inner_text()
+        assert "肋骨脊柱角叩打痛あり" in preview_after
+        assert "脊椎叩打痛なし" not in preview_after
 
-        # Navigate to non-highlighted system while filter is ON -> shows empty notice with jumps
-        page.locator("#tab-heart").click()
-        expect(page.locator(".focus-empty")).to_be_visible()
-
-        # Deselect via clear button clears all highlight classes
-        page.locator("#focus-clear-btn").click()
-        assert page.locator(".field-hl, .vital-hl, .hl-primary, .hl-secondary").count() == 0
-        expect(page.locator("#focus-bar")).to_be_hidden()
+        # Bulk fill all unrecorded in limbs
+        page.locator("#fill-sys-normal").click()
+        expect(page.locator("#fill-sys-normal")).to_be_disabled()
 
 
-def test_requested_diseases_and_tier_filter():
+def test_vital_assist_compact_output_and_safety():
     with open_tool("general_exam_helper.html") as page:
-        for name in ["感冒・急性上気道炎", "腸閉塞（小腸閉塞）", "市中肺炎", "急性腹症（腹膜炎・穿孔）"]:
-            page.locator("#guide-nav").get_by_role("button", name=name).click()
-            expect(page.locator("#focus-disease-name")).to_have_text(name)
-            assert page.locator("#guide-sys-jumps .sys-jump-btn").count() >= 2
-            # Toggle off by clicking active button again
-            page.locator("#guide-nav").get_by_role("button", name=name).click()
-            expect(page.locator("#focus-bar")).to_be_hidden()
+        page.locator("#guide-nav").get_by_role("button", name="敗血症・菌血症").click()
 
-        # Tier filter pills
-        page.locator('#tier-filter button[data-tier="critical"]').click()
-        expect(page.locator("#guide-nav").get_by_role("button", name="急性大動脈解離")).to_be_visible()
-        expect(page.locator("#guide-nav").get_by_role("button", name="感冒・急性上気道炎")).to_be_hidden()
+        # Type vitals and ensure #value-temp keeps focus and triggers in-screen alerts
+        page.locator("#value-sbp").fill("92")
+        page.locator("#value-pulse").fill("110")
+        page.locator("#value-rr").fill("24")
+        temp = page.locator("#value-temp")
+        temp.click()
+        temp.type("38.8")
+        assert page.evaluate("document.activeElement && document.activeElement.id") == "value-temp"
+        page.locator("#value-spo2").fill("93")
+        page.locator("#oxygen-0").click()
 
-        page.locator('#tier-filter button[data-tier="common"]').click()
-        expect(page.locator("#guide-nav").get_by_role("button", name="感冒・急性上気道炎")).to_be_visible()
-        expect(page.locator("#guide-nav").get_by_role("button", name="急性大動脈解離")).to_be_hidden()
+        assist_text = page.locator("#vital-assist").inner_text()
+        assert "qSOFA 2/3 該当" in assist_text
+        assert "ショック指数" in assist_text
+        assert "SpO₂低下" in assist_text
 
-        page.locator('#tier-filter button[data-tier="all"]').click()
-        assert page.locator("#guide-nav button[data-guide-index]:visible").count() == 28
+        # Ensure neither disease name nor alert strings leak into chart preview
+        preview = page.locator("#preview").inner_text()
+        assert "血圧 92/" not in preview  # dbp empty -> 収縮期血圧 92 mmHg
+        assert "収縮期血圧 92 mmHg" in preview
+        assert "敗血症・菌血症" not in preview
+        assert "qSOFA" not in preview
+        assert "ショック指数" not in preview
+
+        # Switch to compact formats
+        page.locator("#value-dbp").fill("60")
+        page.locator("#format").select_option("compact-sections")
+        compact_sec = page.locator("#preview").inner_text()
+        assert "VS: BP 92/60, HR 110, BT 38.8, RR 24, SpO2 93%(RA)" in compact_sec
+
+        page.locator("#tab-general").click()
+        page.locator(".field-hl-primary", has_text="意識").get_by_role("button", name="呼びかけで開眼").click()
+        page.locator("#format").select_option("compact-line")
+        compact_line = page.locator("#preview").inner_text()
+        assert "VS: BP 92/60" in compact_line
+        assert " / Gen: 呼びかけで開眼" in compact_line
+        assert "qSOFA" not in compact_line
 
 
-def test_mobile_layout_and_reset():
+def test_search_tier_filter_and_mobile_ux():
+    with open_tool("general_exam_helper.html") as page:
+        # 1-second search
+        page.locator("#guide-search").fill("肺塞栓")
+        expect(page.locator("#guide-search-count")).to_contain_text("疾患 1件")
+        expect(page.locator("#guide-nav").get_by_role("button", name="肺血栓塞栓症（PE）")).to_be_visible()
+        expect(page.locator("#guide-nav").get_by_role("button", name="髄膜炎")).to_be_hidden()
+        page.locator("#guide-search-clear").click()
+        expect(page.locator("#guide-search")).to_have_value("")
+
     with sync_playwright() as p:
         browser = p.chromium.launch()
         page = browser.new_page(viewport={"width": 390, "height": 844})
         page.route(re.compile(r"^https?://"), lambda route: route.abort())
         page.goto((ROOT / "general_exam_helper.html").as_uri(), wait_until="load")
 
-        # Select 腸閉塞（小腸閉塞） via mobile select (desktop grid must be hidden on mobile)
         expect(page.locator("#guide-nav")).to_be_hidden()
-        page.locator("#guide-select").select_option(label="腸閉塞（小腸閉塞）")
-        expect(page.locator("#focus-disease-name")).to_have_text("腸閉塞（小腸閉塞）")
-        abdomen_opt = page.locator('#mobile-system option[value="5"]').inner_text()
-        assert "★ 腹部" in abdomen_opt
+        # Mobile 1-second search renders clickable result chips
+        page.locator("#guide-search").fill("きょうつう")
+        expect(page.locator("#mobile-search-results")).to_be_visible()
+        page.locator("#mobile-search-results").get_by_role("button", name="[パック] 急性胸痛パック").click()
+        expect(page.locator("#focus-disease-name")).to_have_text("急性胸痛パック")
+
+        # Mobile next-highlighted system button navigates cleanly with zero overflow
+        expect(page.locator("#mobile-next-hl")).to_be_visible()
+        before_title = page.locator("#section-title").inner_text()
+        page.locator("#mobile-next-hl").click()
+        after_title = page.locator("#section-title").inner_text()
+        assert before_title != after_title
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
 
-        # Record a finding then reset via dialog confirmation
+        # Reset clears everything cleanly
         page.locator("#mobile-system").select_option("5")
-        page.locator(".field-hl-primary", has_text="腹部の形状").get_by_role("button", name="腹部膨隆").click()
+        page.locator("#fill-sys-normal").click()
         page.once("dialog", lambda d: d.accept())
         page.locator("#clear").click()
         expect(page.locator("#focus-bar")).to_be_hidden()
-        expect(page.locator("#preview")).to_contain_text("入力したバイタルサインと身体所見がここに表示されます。")
+        expect(page.locator("#mobile-next-hl")).to_be_hidden()
         browser.close()

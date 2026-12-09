@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v590';
+const CACHE_NAME = 'ddx-tools-v591';
 const ASSETS = [
   './infographics/b188-asm-trauma-postoperative/index.html',
   './infographics/b188-asm-trauma-postoperative/overview.png',
