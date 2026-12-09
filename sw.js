@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v589';
+const CACHE_NAME = 'ddx-tools-v590';
 const ASSETS = [
   './infographics/b188-asm-trauma-postoperative/index.html',
   './infographics/b188-asm-trauma-postoperative/overview.png',
@@ -32,6 +32,9 @@ const ASSETS = [
   './infographics/offlabel-sedation-insurance/infographic.png',
   './infographics/stemirac-spinal-cord-injury/index.html',
   './infographics/stemirac-spinal-cord-injury/infographic.png',
+  './infographics/stemirac-spinal-cord-injury/fig1_flow.png',
+  './infographics/stemirac-spinal-cord-injury/fig2_ais.png',
+  './infographics/stemirac-spinal-cord-injury/fig3_background.png',
   './infographics/disaster-insulin-type1/index.html',
   './infographics/disaster-insulin-type1/infographic.png',
   './infographics/fondayo-20261208/index.html',
