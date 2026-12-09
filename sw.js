@@ -1,5 +1,11 @@
-const CACHE_NAME = 'ddx-tools-v602';
+const CACHE_NAME = 'ddx-tools-v603';
 const ASSETS = [
+  './infographics/b198-pd-dbs-fus/index.html',
+  './infographics/b198-pd-dbs-fus/infographic.png',
+  './infographics/b198-clonazepam-guide/index.html',
+  './infographics/b198-clonazepam-guide/infographic.png',
+  './infographics/b198-drug-induced-parkinsonism-lai/index.html',
+  './infographics/b198-drug-induced-parkinsonism-lai/infographic.png',
   './infographics/b193-upper-limb-disability-certificate/index.html',
   './infographics/b193-upper-limb-disability-certificate/infographic.png',
   './infographics/b193-vomiting-after-medication/index.html',
