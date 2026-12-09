@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v580';
+const CACHE_NAME = 'ddx-tools-v581';
 const ASSETS = [
   './infographics/b183-covid-treatment-prevention/index.html',
   './infographics/b183-covid-treatment-prevention/infographic.png',
