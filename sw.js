@@ -1,5 +1,12 @@
-const CACHE_NAME = 'ddx-tools-v597';
+const CACHE_NAME = 'ddx-tools-v598';
 const ASSETS = [
+  './infographics/b192-total-gastrectomy-ppi/index.html',
+  './infographics/b192-total-gastrectomy-ppi/infographic.png',
+  './infographics/b192-thrombectomy-indications/index.html',
+  './infographics/b192-thrombectomy-indications/infographic.png',
+  './infographics/b192-tolosa-hunt/index.html',
+  './infographics/b192-tolosa-hunt/infographic.png',
+  './infographics/b192-tolosa-hunt/mri-alshamlan2025-fig2.jpg',
   './infographics/b191-hemorrhagic-transformation-anticoagulation/index.html',
   './infographics/b191-hemorrhagic-transformation-anticoagulation/overview-v2.png',
   './infographics/b191-hemorrhagic-transformation-anticoagulation/lee-2022-figure1.png',
