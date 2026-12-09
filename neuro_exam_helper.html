@@ -2,16 +2,16 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<script>if('serviceWorker'in navigator){navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(reg){reg.update()})});navigator.serviceWorker.addEventListener('message',function(e){if(e.data&&e.data.type==='SW_UPDATED')window.location.reload()})}</script>
+<script>if(location.protocol==='https:'&&'serviceWorker'in navigator){navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(reg){reg.update().catch(function(){})})}).catch(function(){});navigator.serviceWorker.addEventListener('message',function(e){if(e.data&&e.data.type==='SW_UPDATED'&&!window.examRecordStarted)window.location.reload()})}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#15324e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>神経学的診察所見 記載補助ツール（EBPD対応）</title>
-<meta name="description" content="標準8系統の神経学的診察所見（学会用語集準拠）からEBPD（感度・特異度・尤度比に基づく高効率診察）セット、ワンクリック角度・部位指定、詳細MMT・腱反射マトリクス、所見間矛盾チェックまで対応し、カルテ貼付用テキストを即座に出力・コピーできる記載補助ツールです。マイ診察セット登録・単一HTML保存対応、外部送信ゼロ。">
+<meta name="description" content="6つの主訴パックと22の神経疾患の根拠から確認すべき診察項目を色分けハイライトし、画面内神経所見アシスト、標準8系統、EBPD高効率セット、詳細MMT・腱反射マトリクス、所見間矛盾チェック、日本語／英語・略語切替まで対応したカルテ記載補助ツールです。マイセット登録・単一HTML保存対応、外部送信ゼロ。">
 <meta property="og:title" content="神経学的診察所見 記載補助ツール（EBPD対応）">
-<meta property="og:description" content="標準8系統の神経学的診察所見（学会用語集準拠）からEBPD（感度・特異度・尤度比に基づく高効率診察）セット、ワンクリック角度・部位指定、詳細MMT・腱反射マトリクス、所見間矛盾チェックまで対応し、カルテ貼付用テキストを即座に出力・コピーできる記載補助ツールです。マイ診察セット登録・単一HTML保存対応、外部送信ゼロ。">
+<meta property="og:description" content="6つの主訴パックと22の神経疾患の根拠から確認すべき診察項目を色分けハイライトし、画面内神経所見アシスト、標準8系統、EBPD高効率セット、詳細MMT・腱反射マトリクス、所見間矛盾チェック、日本語／英語・略語切替まで対応したカルテ記載補助ツールです。マイセット登録・単一HTML保存対応、外部送信ゼロ。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tools.ichisouzo-lab.com/neuro_exam_helper.html">
 <meta property="og:image" content="https://tools.ichisouzo-lab.com/assets/og-tools.png">
@@ -55,6 +55,16 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   outline-offset: 2px;
 }
 [hidden] { display: none !important; }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
 
 /* Header */
 header {
@@ -630,6 +640,7 @@ main {
   gap: 6px;
   padding: 6px 0;
   border-bottom: 1px dashed #e2ecf2;
+  scroll-margin-top: 90px;
 }
 .sub-row:last-of-type {
   border-bottom: none;
@@ -1116,6 +1127,679 @@ footer {
   flex-shrink: 0;
 }
 
+/* Disease & Chief-Complaint Highlight Guide */
+.neuro-guide-section {
+  border-top: 3px solid var(--navy);
+}
+.guide-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 8px;
+}
+.guide-head h2 {
+  font-size: 16px;
+  margin: 0;
+  color: var(--navy);
+}
+.guide-head a {
+  font-size: 12.5px;
+  color: var(--teal);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.guide-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin: 6px 0;
+}
+.tier-filter, .hl-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.tier-pill {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid #9db4c5;
+  background: #fff;
+  color: var(--ink);
+}
+.tier-pill[aria-pressed="true"], .tier-pill[aria-pressed="true"]:hover {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #fff;
+}
+.hl-legend {
+  font-size: 12px;
+  color: var(--muted);
+}
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.legend-swatch {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  display: inline-block;
+  flex: none;
+}
+.legend-swatch.primary { background: #f7b955; border: 1px solid #c0620e; }
+.legend-swatch.secondary { background: #7bc3db; border: 1px solid #1b6f8a; }
+.legend-swatch.done { background: #47b27d; border: 1px solid #17724d; }
+
+.guide-search-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 6px;
+}
+.guide-search-box {
+  display: flex;
+  align-items: center;
+  flex: 1 1 260px;
+  min-width: 0;
+  border: 1.5px solid #9db4c5;
+  border-radius: 7px;
+  background: #fff;
+  padding-right: 6px;
+}
+.guide-search-box:focus-within {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 2px rgba(24, 111, 114, 0.14);
+}
+.guide-search-box input {
+  border: 0;
+  background: transparent;
+  padding: 6px 10px;
+  width: 100%;
+  min-width: 0;
+  outline: none;
+  font-size: 13px;
+  color: var(--ink);
+}
+.guide-search-clear {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 2px 6px;
+  font-size: 13px;
+  border-radius: 4px;
+}
+.guide-search-count {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.mobile-search-results {
+  display: none;
+}
+.syndrome-bar {
+  margin: 8px 0 10px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: #f4f8fb;
+  border: 1px solid #c9dae6;
+}
+.syndrome-bar-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--navy);
+  margin-bottom: 6px;
+}
+.syndrome-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.syndrome-btn {
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1.5px solid #9db4c5;
+  background: #fff;
+  color: var(--navy);
+}
+.syndrome-btn:hover {
+  background: var(--teal-pale);
+  border-color: var(--teal);
+}
+.syndrome-btn[aria-pressed="true"], .syndrome-btn[aria-pressed="true"]:hover {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #fff;
+}
+.guide-nav {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 12px;
+  align-items: start;
+  margin: 8px 0;
+}
+.guide-domain {
+  border-left: 2.5px solid #cbd8e1;
+  padding-left: 9px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.guide-domain strong {
+  width: 100%;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.guide-domain button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 7px;
+  border: 1px solid #b8cddb;
+  background: #fff;
+  color: var(--ink);
+}
+.guide-domain button:hover {
+  border-color: var(--teal);
+  background: var(--teal-pale);
+}
+.guide-domain button[aria-pressed="true"] {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: #fff;
+}
+.tier-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+  display: inline-block;
+}
+.tier-dot.common { background: #186f72; }
+.tier-dot.critical { background: #b93822; }
+.guide-domain button[aria-pressed="true"] .tier-dot { background: #fff; }
+.guide-small {
+  display: none;
+}
+.guide-idle {
+  margin: 8px 0 0;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #f5f9fb;
+  border: 1px dashed #b8cddb;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.guide-active-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 10px 0 6px;
+  padding: 8px 11px;
+  border-radius: 8px;
+  background: #f4f8fb;
+  border: 1px solid #c9dae6;
+}
+.guide-active-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--navy);
+}
+.tier-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.tier-badge.common { background: #e1f3ec; color: #115746; }
+.tier-badge.critical { background: #fdebe7; color: #9e2a17; }
+.guide-active-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+.progress-pill {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid #b8cddb;
+  color: var(--navy);
+}
+.guide-sys-jumps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin: 6px 0 8px;
+}
+.sys-jump-btn {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid #b8cddb;
+  background: #fff;
+  color: var(--navy);
+}
+.sys-jump-btn.primary { background: #fff6e5; border-color: #e0a95b; color: #6c3707; }
+.sys-jump-btn.primary:hover { background: #ffebca; border-color: #c0620e; }
+.sys-jump-btn.secondary { background: #eef7fa; border-color: #9ec9d9; color: #145066; }
+.sys-jump-btn.secondary:hover { background: #ddf0f7; border-color: #1b6f8a; }
+.sys-jump-btn.done { background: #eaf7f0; border-color: #7fc4a2; color: #0f4f36; }
+.sys-jump-btn.done:hover { background: #d9f1e4; border-color: #17724d; }
+.guide-scope {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin: 6px 0 8px;
+}
+.syndrome-members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 8px;
+}
+.syndrome-member-chip {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid #9db4c5;
+  background: #fff;
+  color: var(--navy);
+}
+.syndrome-member-chip:hover {
+  background: var(--teal-pale);
+  border-color: var(--teal);
+}
+.guide-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.guide-card {
+  padding: 10px 13px;
+  border: 1px solid #bfd7cf;
+  border-left: 4px solid #186f72;
+  border-radius: 8px;
+  background: #f5faf9;
+}
+.guide-card + .guide-card {
+  border-color: #e0d3bd;
+  border-left-color: #997638;
+  background: #fbf9f3;
+}
+.guide-card h3 {
+  font-size: 12px;
+  color: #125659;
+  margin: 0;
+}
+.guide-card + .guide-card h3 {
+  color: #6a5129;
+}
+.guide-card h4 {
+  font-size: 14.5px;
+  line-height: 1.4;
+  margin: 3px 0;
+  color: var(--navy);
+}
+.guide-metric {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #1e3a4c;
+  margin: 3px 0;
+}
+.guide-card p:not(.guide-metric) {
+  font-size: 12.5px;
+  margin: 4px 0 8px;
+}
+.guide-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.guide-links button {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 6px;
+  border: 1px solid #9db4c5;
+  background: #fff;
+  color: var(--navy);
+}
+.guide-links button:hover {
+  background: var(--teal-pale);
+  border-color: var(--teal);
+}
+.guide-limit {
+  font-size: 12px;
+  color: #7c3a03;
+  background: #fffaf0;
+  border-left: 3px solid var(--amber);
+  padding: 6px 10px;
+  border-radius: 5px;
+  margin: 8px 0 6px;
+}
+.related-tool-box {
+  margin: 8px 0 4px;
+  padding: 7px 11px;
+  border-radius: 7px;
+  background: #eef5f9;
+  border: 1px solid #c0d6e4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+}
+.related-tool-box a {
+  color: var(--teal);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.guide-ref {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 6px;
+}
+.guide-ref summary {
+  cursor: pointer;
+  color: var(--teal);
+  font-weight: 700;
+}
+.guide-ref p {
+  margin: 5px 0;
+}
+.guide-ref a {
+  display: inline-block;
+  margin: 2px 12px 2px 0;
+  color: var(--teal);
+}
+
+/* Focus Bar & Row Highlights */
+.focus-bar {
+  margin-bottom: 10px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: #f5faf8;
+  border: 1px solid #bdd8cf;
+  border-left: 4px solid #c0620e;
+  display: grid;
+  gap: 7px;
+}
+.focus-bar-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+}
+.focus-bar-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+}
+.focus-bar-title strong {
+  font-size: 13.5px;
+  color: var(--navy);
+}
+.focus-bar-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.focus-filter-btn[aria-pressed="true"], .focus-filter-btn[aria-pressed="true"]:hover {
+  background: #1b6f8a;
+  border-color: #1b6f8a;
+  color: #fff;
+}
+.focus-fill-btn {
+  background: #fff8eb;
+  border-color: #e0b66f;
+  color: #6c3b07;
+}
+.focus-fill-btn:hover:not(:disabled) {
+  background: #ffefd4;
+  border-color: #c0620e;
+}
+.focus-clear-link {
+  border: 0;
+  background: none;
+  padding: 2px 4px;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.focus-sys-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.focus-neuro-alerts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.sec-nav-btn.hl-primary { background: #fff6e5; border-color: #e5ba78; border-left: 4px solid #c0620e; color: #542904; }
+.sec-nav-btn.hl-secondary { background: #eef7fa; border-color: #9ec9d9; border-left: 4px solid #1b6f8a; color: #104457; }
+.sec-nav-btn.hl-done { background: #eaf7f0; border-color: #7fc4a2; border-left: 4px solid #17724d; color: #0f4f36; }
+.hl-nav-prog {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 0 5px;
+  border-radius: 999px;
+}
+.sec-nav-btn.hl-primary .hl-nav-prog { background: #fbe3bd; color: #7a3b04; }
+.sec-nav-btn.hl-secondary .hl-nav-prog { background: #d4ecf4; color: #114a5e; }
+.sec-nav-btn.hl-done .hl-nav-prog { background: #c8ebd8; color: #0e4f34; }
+
+.sub-row.row-hl {
+  padding: 8px 10px;
+  margin: 4px 0;
+  border-radius: 8px;
+  border: 1px solid transparent;
+}
+.sub-row.row-hl-primary {
+  background: #fffaf0;
+  border-color: #ecd1a3;
+  border-left: 5px solid #c0620e;
+}
+.sub-row.row-hl-secondary {
+  background: #f3f9fc;
+  border-color: #bddbe6;
+  border-left: 5px solid #1b6f8a;
+}
+.sub-row.row-hl.row-hl-done {
+  background: #f1faf4;
+  border-color: #9bd2b4;
+  border-left: 5px solid #17724d;
+}
+.detail-panel.row-hl-primary { border-color: #e0b26a; border-left: 5px solid #c0620e; }
+.detail-panel.row-hl-secondary { border-color: #8cc1d4; border-left: 5px solid #1b6f8a; }
+.detail-panel.row-hl-done { border-color: #7fc4a2; border-left: 5px solid #17724d; }
+
+.row-hl-meta {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 2px;
+}
+.hl-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  line-height: 1.4;
+}
+.hl-badge.primary { background: #fce0b3; color: #743704; }
+.hl-badge.secondary { background: #d4ecf4; color: #114a5e; }
+.hl-overlap-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #efe8fb;
+  color: #512c85;
+  line-height: 1.4;
+}
+.hl-done-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #cbead8;
+  color: #0e4f34;
+  line-height: 1.4;
+}
+.hl-cue {
+  font-size: 11.5px;
+  color: #3f5565;
+  line-height: 1.45;
+}
+.hl-matrix-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+}
+
+/* In-screen Neuro Clinical Assist */
+.neuro-assist {
+  background: #f5f9fc;
+  border: 1.5px solid #b9d2e2;
+  border-left: 4px solid var(--navy);
+  border-radius: 8px;
+  padding: 8px 11px;
+  margin-bottom: 9px;
+  display: grid;
+  gap: 6px;
+}
+.neuro-assist-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--navy);
+}
+.neuro-assist-head small {
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 11px;
+}
+.neuro-assist-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.assist-pill {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  line-height: 1.45;
+}
+.assist-pill.danger { background: #fdeceb; color: #981d18; border: 1px solid #efb4ae; }
+.assist-pill.warn { background: #fff4e2; color: #7a4005; border: 1px solid #ebd09b; }
+.assist-pill.info { background: #eaf4fb; color: #114a6d; border: 1px solid #b5d6ea; }
+.assist-pill.ok { background: #eaf7f0; color: #115438; border: 1px solid #9fd3b8; }
+
+.mobile-next-hl {
+  background: #fff6e5;
+  color: #6c3707;
+  border-color: #e0a95b;
+}
+
+@media (max-width: 1020px) {
+  .guide-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 740px) {
+  .guide-nav, .tier-filter, .syndrome-bar { display: none; }
+  .guide-small {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 7px 0;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--navy);
+  }
+  .guide-small select {
+    flex: 1;
+    min-width: 0;
+    padding: 5px 8px;
+    border: 1px solid #9db4c5;
+    border-radius: 6px;
+    background: #fff;
+  }
+  .mobile-search-results {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin: 5px 0 8px;
+  }
+  .mobile-search-results button {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 9px;
+    border-radius: 999px;
+    border: 1px solid #9db4c5;
+    background: #fff;
+    color: var(--navy);
+  }
+  .mobile-search-results button[aria-pressed="true"] {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: #fff;
+  }
+  .guide-pair { grid-template-columns: 1fr; gap: 8px; }
+}
+
 @media (max-width: 900px) {
   body { padding-bottom: 66px; }
   .workspace { grid-template-columns: 1fr; }
@@ -1148,9 +1832,10 @@ footer {
   <div class="header-inner">
     <div class="header-title">
       <h1>神経学的診察所見 記載補助ツール</h1>
-      <p>標準8系統＋EBPD高効率セット ／ ワンクリック詳細ピッカー ／ 詳細MMT・腱反射 ／ マイ診察セット保存 ／ 完全オフライン</p>
+      <p>6主訴パック・22疾患ハイライト ／ 画面内神経所見アシスト ／ 標準8系統＋EBPDセット ／ 詳細MMT・腱反射 ／ マイ診察セット保存 ／ 完全オフライン</p>
     </div>
     <div class="header-actions">
+      <a class="btn btn-header" href="general_exam_helper.html" data-web-only="true" title="バイタルサイン・全身の一般身体診察ツールへ切替" style="text-decoration:none;">🩺 一般診察ツールへ</a>
       <button type="button" class="btn btn-header" id="btn-save-standalone-html" title="現在登録しているマイ診察セットやマイ定型フレーズを埋め込んだHTMLファイルを保存します（USB移動・電子カルテ端末用）">💾 マイセット・登録フレーズ入りHTMLを保存</button>
       <button type="button" class="btn btn-header" id="btn-export-json" title="マイ診察セットとマイ定型フレーズをJSONファイルに書き出します">書き出し(.json)</button>
       <button type="button" class="btn btn-header" id="btn-import-json" title="JSONファイルを読み込みます">読み込み(.json)</button>
@@ -1190,6 +1875,42 @@ footer {
         📊 感度・特異度バッジ表示
       </label>
     </div>
+  </section>
+
+  <!-- 疑う神経疾患・主訴パックからの非破壊ハイライトガイド -->
+  <section class="card neuro-guide-section" id="neuro-guide-section" aria-labelledby="guide-heading">
+    <div class="guide-head">
+      <h2 id="guide-heading" tabindex="-1">🧭 疑う神経疾患・主訴から診察項目をハイライト</h2>
+      <a href="#sec-nav" id="skip-guide">通常の診察入力へ ↓</a>
+    </div>
+    <div class="guide-toolbar">
+      <div class="tier-filter" id="tier-filter" role="group" aria-label="疾患の分類絞り込み">
+        <button type="button" class="tier-pill" data-tier="all" aria-pressed="true">すべて（22）</button>
+        <button type="button" class="tier-pill" data-tier="common" aria-pressed="false">頻度の多い疾患</button>
+        <button type="button" class="tier-pill" data-tier="critical" aria-pressed="false">見逃せない重要鑑別</button>
+      </div>
+      <div class="hl-legend" aria-label="ハイライト色の説明">
+        <span class="legend-item"><span class="legend-swatch primary"></span>主要確認所見</span>
+        <span class="legend-item"><span class="legend-swatch secondary"></span>関連・鑑別所見</span>
+        <span class="legend-item"><span class="legend-swatch done"></span>記録済</span>
+      </div>
+    </div>
+    <div class="guide-search-row">
+      <label class="sr-only" for="guide-search">神経疾患・主訴を検索</label>
+      <div class="guide-search-box">
+        <input id="guide-search" type="search" autocomplete="off" placeholder="疾患・主訴を1秒検索（例：脳卒中、めまい、ギラン・バレー、しびれ、Babinski、ALS）">
+        <button type="button" id="guide-search-clear" class="guide-search-clear" hidden aria-label="検索語を消去">✕</button>
+      </div>
+      <span id="guide-search-count" class="guide-search-count"></span>
+    </div>
+    <div id="mobile-search-results" class="mobile-search-results" hidden></div>
+    <div id="syndrome-bar" class="syndrome-bar" role="group" aria-label="主訴パック（複数疾患を同時ハイライト）">
+      <span class="syndrome-bar-label">主訴パック（複数の重要鑑別を同時にハイライト ※診察所見は自動入力しません）</span>
+      <div id="syndrome-grid" class="syndrome-grid"></div>
+    </div>
+    <div class="guide-nav" id="guide-nav" role="group" aria-label="疑う神経疾患・病態"></div>
+    <label class="guide-small">疑う神経疾患・主訴<select id="guide-select"></select></label>
+    <div id="guide-body" aria-labelledby="guide-heading"></div>
   </section>
 
   <div class="workspace">
@@ -1379,6 +2100,24 @@ footer {
         </details>
       </section>
 
+      <!-- フォーカスバナー（主訴パック/疾患ハイライト中のみ表示） -->
+      <div id="focus-bar" class="focus-bar" hidden>
+        <div class="focus-bar-top">
+          <div class="focus-bar-title">
+            <span>フォーカス中：</span><strong id="focus-disease-name"></strong>
+            <span id="focus-progress" class="progress-pill"></span>
+          </div>
+          <div class="focus-bar-controls">
+            <button type="button" id="focus-fill-hl" class="btn btn-xs focus-fill-btn" hidden>ハイライト未入力を正常に</button>
+            <button type="button" id="focus-filter-btn" class="btn btn-secondary btn-xs focus-filter-btn" aria-pressed="false">関連項目のみ表示</button>
+            <button type="button" id="focus-clear-btn" class="focus-clear-link">解除</button>
+            <button type="button" id="guide-back-btn" class="focus-clear-link">↑ 疾患選択へ</button>
+          </div>
+        </div>
+        <div class="focus-sys-chips" id="focus-sys-chips" aria-label="注目する神経診察系統"></div>
+        <div class="focus-neuro-alerts" id="focus-neuro-alerts" hidden></div>
+      </div>
+
       <!-- 所見クイック検索バー -->
       <div class="quick-search-bar" id="quick-search-bar">
         <span style="font-size:13px; font-weight:700; color:var(--navy);">🔍 所見検索：</span>
@@ -1389,14 +2128,14 @@ footer {
 
       <!-- セクションジャンプナビ -->
       <nav class="sec-nav" id="sec-nav" aria-label="診察系統ジャンプ">
-        <button type="button" class="sec-nav-btn" data-jump="sec-mental">① 意識・高次脳 <span class="badge" id="badge-mental" hidden>0</span></button>
-        <button type="button" class="sec-nav-btn" data-jump="sec-cn">② 脳神経 <span class="badge" id="badge-cn" hidden>0</span></button>
-        <button type="button" class="sec-nav-btn" data-jump="sec-motor">③ 運動・MMT <span class="badge" id="badge-motor" hidden>0</span></button>
-        <button type="button" class="sec-nav-btn" data-jump="sec-reflex">④ 反射(腱反射/病的) <span class="badge" id="badge-reflex" hidden>0</span></button>
-        <button type="button" class="sec-nav-btn" data-jump="sec-sensory">⑤ 感覚系 <span class="badge" id="badge-sensory" hidden>0</span></button>
-        <button type="button" class="sec-nav-btn" data-jump="sec-coord">⑥ 協調運動 <span class="badge" id="badge-coord" hidden>0</span></button>
-        <button type="button" class="sec-nav-btn" data-jump="sec-gait">⑦ 起立・歩行 <span class="badge" id="badge-gait" hidden>0</span></button>
-        <button type="button" class="sec-nav-btn" data-jump="sec-mening">⑧ 髄膜・脊椎・自律 <span class="badge" id="badge-mening" hidden>0</span></button>
+        <button type="button" class="sec-nav-btn" data-sec-id="mental" data-jump="sec-mental">① 意識・高次脳 <span class="badge" id="badge-mental" hidden>0</span><span class="hl-nav-prog" id="hl-prog-mental" hidden></span></button>
+        <button type="button" class="sec-nav-btn" data-sec-id="cn" data-jump="sec-cn">② 脳神経 <span class="badge" id="badge-cn" hidden>0</span><span class="hl-nav-prog" id="hl-prog-cn" hidden></span></button>
+        <button type="button" class="sec-nav-btn" data-sec-id="motor" data-jump="sec-motor">③ 運動・MMT <span class="badge" id="badge-motor" hidden>0</span><span class="hl-nav-prog" id="hl-prog-motor" hidden></span></button>
+        <button type="button" class="sec-nav-btn" data-sec-id="reflex" data-jump="sec-reflex">④ 反射(腱反射/病的) <span class="badge" id="badge-reflex" hidden>0</span><span class="hl-nav-prog" id="hl-prog-reflex" hidden></span></button>
+        <button type="button" class="sec-nav-btn" data-sec-id="sensory" data-jump="sec-sensory">⑤ 感覚系 <span class="badge" id="badge-sensory" hidden>0</span><span class="hl-nav-prog" id="hl-prog-sensory" hidden></span></button>
+        <button type="button" class="sec-nav-btn" data-sec-id="coord" data-jump="sec-coord">⑥ 協調運動 <span class="badge" id="badge-coord" hidden>0</span><span class="hl-nav-prog" id="hl-prog-coord" hidden></span></button>
+        <button type="button" class="sec-nav-btn" data-sec-id="gait" data-jump="sec-gait">⑦ 起立・歩行 <span class="badge" id="badge-gait" hidden>0</span><span class="hl-nav-prog" id="hl-prog-gait" hidden></span></button>
+        <button type="button" class="sec-nav-btn" data-sec-id="mening" data-jump="sec-mening">⑧ 髄膜・脊椎・自律 <span class="badge" id="badge-mening" hidden>0</span><span class="hl-nav-prog" id="hl-prog-mening" hidden></span></button>
       </nav>
 
       <!-- 8系統の診察コンテナ（JSで描画） -->
@@ -1476,6 +2215,15 @@ footer {
         <ul id="contradiction-list" class="contradiction-list"></ul>
       </div>
 
+      <!-- 画面内神経所見アシスト（出力非混入） -->
+      <div id="neuro-assist" class="neuro-assist" hidden>
+        <div class="neuro-assist-head">
+          <span>🩺 神経所見アシスト（画面内確認用）</span>
+          <small>※カルテ文には出力されません</small>
+        </div>
+        <div id="neuro-assist-list" class="neuro-assist-list"></div>
+      </div>
+
       <!-- 陽性（異常）所見のハイライト確認ボックス -->
       <div id="abn-summary-box" class="abn-summary-box" hidden>
         <strong>⚠️ 選択中の陽性（異常）所見：</strong>
@@ -1529,6 +2277,7 @@ footer {
 <div class="floating-copy-bar" id="floating-copy-bar" aria-label="クイックコピーバー">
   <div class="floating-copy-info" id="floating-copy-info">選択 0 項目 ／ 0 行</div>
   <div class="floating-copy-actions">
+    <button type="button" class="btn btn-xs mobile-next-hl" id="btn-float-next-hl" hidden>次の確認系統 ›</button>
     <button type="button" class="btn btn-header btn-xs" id="btn-float-jump-editor">↓ 出力欄へ</button>
     <button type="button" class="btn btn-xs" id="btn-float-copy" style="background:#209498; border-color:#5eead4;">📋 カルテ用コピー</button>
   </div>
@@ -2682,6 +3431,904 @@ footer {
       openDtr: false
     }
   };
+
+  /* =======================================================================
+   * 3B. 疑う神経疾患・主訴パック ハイライトガイド（22疾患・6パック）
+   *     ※ ガイドは確認項目のハイライトのみ行い、診察所見の自動入力やカルテ混入は一切行わない
+   * ======================================================================= */
+  function hl(sec, target, level, note) {
+    return { sec: sec, target: target, level: level, note: note };
+  }
+
+  var NEURO_GUIDES = [
+    // 1. 脳血管・急性神経救急（4疾患）
+    {
+      domain: '脳血管・急性神経救急', name: '急性脳卒中（前方循環）', tier: 'critical',
+      keywords: 'のうそっちゅう 脳梗塞 脳出血 TIA 片麻痺 失語 構音障害 顔面麻痺 CPSS FAST BE-FAST',
+      relatedTool: { label: '脳梗塞 再灌流療法 適応判定ツール', href: 'stroke_reperfusion.html', note: 'rt-PA・血栓回収の適応判定へ' },
+      scope: '急性期脳卒中・TIA疑いの成人を対象とした系統的レビュー（Goldstein 2005）および軽度運動野病変の診察研究（Teitelbaum 2002 / Anderson 2005）。',
+      cards: [
+        {
+          role: '高感度スクリーニングと落とし穴',
+          name: 'CPSS/FAST 3徴＋上肢回内偏位試験',
+          metric: 'CPSS ≧1項目 LR+ 5.5 / 全陰性 LR 0.39｜回内偏位 感92.2%・特90.0%',
+          text: '顔面麻痺・上肢回内偏位・言語/構音障害を確認します。分節MMT（感度38.9%）が見逃す軽度麻痺を回内偏位（Teitelbaum 2002）で補えますが、盲検研究では感度22%（Anderson 2005）であり陰性でも否定できません。',
+          links: [['motor', 'mot_barre', '回内偏位・Barré'], ['cn', 'cn_face', '顔面麻痺(CN VII)'], ['mental', 'speech', '失語・構音障害']]
+        },
+        {
+          role: 'BE-FASTの拡張（視野・歩行）と皮質徴候',
+          name: '同名半盲・半側空間無視・急速タップ・意識評価',
+          metric: 'FAST非該当14.1%→歩行・視覚追加(BE-FAST)で4.4%に減少',
+          text: 'Aroorら（2017）の急性期脳梗塞736例で、FASTに当てはまらない14.1%に視覚障害や歩行ふらつきが含まれました。対座法視野・左半側空間無視・急速指タップも確認します。',
+          links: [['cn', 'cn_vision', '視野（対座法）'], ['mental', 'cortical', '高次脳（無視・失行）'], ['motor', 'mot_rapid_tap', '急速タップ']]
+        }
+      ],
+      limit: '身体所見が陰性でも急性脳卒中やTIAは除外できません。発症時刻（最終健常確認時刻）とバイタルを確認し、頭部CT/MRIへ速やかにつなぎます。',
+      evidence: 'Goldstein & Simel（2005・JAMA）：CPSS 3項目中いずれか陽性でLR+ 5.5、全陰性でLR 0.39。Teitelbaumら（2002）：CT確定病変例で回内偏位感度92.2%・特異度90.0%、指タップ感度73.3%・特異度87.5%。Andersonら（2005・盲検）：回内偏位感度22%・特異度100%。Aroorら（2017・Stroke）：FAST非該当14.1%がBE-FASTで4.4%へ減少。',
+      refs: [
+        ['Goldstein・Simel（2005）JAMA', 'https://doi.org/10.1001/jama.293.19.2391'],
+        ['Teitelbaum ら（2002）運動機能診察', 'https://doi.org/10.1017/s0317167100002201'],
+        ['Anderson ら（2005）盲検比較', 'https://doi.org/10.1136/jnnp.2004.043679'],
+        ['Aroor ら（2017）BE-FAST', 'https://doi.org/10.1161/STROKEAHA.116.015169']
+      ],
+      highlights: [
+        hl('mental', 'speech', 'primary', 'CPSS構成所見：失語・構音障害を確認'),
+        hl('cn', 'cn_face', 'primary', 'CPSS構成所見：前額温存の中枢性顔面麻痺を確認'),
+        hl('motor', 'mot_barre', 'primary', '回内偏位試験（感92.2%[Teitelbaum] / 特90-100%）'),
+        hl('motor', 'mot_mmt_summary', 'primary', '片麻痺・握力の左右差を評価'),
+        hl('mental', 'cortical', 'primary', '半側空間無視・失行・共同偏視の有無を確認'),
+        hl('cn', 'cn_vision', 'primary', 'BE-FASTのE：対座法で同名半盲を確認'),
+        hl('mental', 'consciousness', 'secondary', 'JCS・GCSで意識障害の有無を記録'),
+        hl('cn', 'cn_eom', 'secondary', '共同偏視や眼球運動障害を確認'),
+        hl('motor', 'mot_rapid_tap', 'secondary', '手指タップ感度73.3%で軽度巧緻障害を拾う'),
+        hl('reflex', 'ref_patho', 'secondary', 'Babinski徴候（特99%）※超急性期は陰性あり'),
+        hl('sensory', 'sens_sup', 'secondary', '半身感覚低下・感覚消去現象を確認'),
+        hl('gait', 'gait_pattern', 'secondary', 'BE-FASTのB：歩容・ふらつきを確認')
+      ]
+    },
+    {
+      domain: '脳血管・急性神経救急', name: '後方循環脳卒中（脳幹・小脳）', tier: 'critical',
+      keywords: 'こうほうじゅんかん 脳幹 脳梗塞 小脳 めまい 複視 眼振 HINTS Wallenberg',
+      relatedTool: { label: 'MNI脳血管支配領域 3Dアトラス', href: 'vascular-territory-atlas.html', note: '脳幹・小脳支配領域の血管解剖へ' },
+      scope: '持続性急性前庭症候群（AVS：めまい＋眼振＋嘔気＋歩行不安定）で脳卒中危険因子を有する成人を対象としたKattahら（2009：101例）およびNewman-Tokerら（2013：190例）。',
+      cards: [
+        {
+          role: 'AVSで早期MRIを超える感度を示す眼球運動診察',
+          name: 'HINTS / HINTS+（HIT・眼振・Skew＋新規難聴）',
+          metric: 'HINTS 脳卒中 感96.5-100% / HINTS+ 中枢病変 感99.2%・特97.0%・LR- 0.01',
+          text: '方向交代性/純垂直眼振、HIT正常（陰性：補正サッケードなし）、Skew偏倚、急性難聴のいずれか1つでもあれば中枢性を強く疑います。発症48時間以内の初回MRI-DWIは12-14.3%で偽陰性になり得ます。',
+          links: [['cn', 'cn_nyst', 'HINTS（眼振・HIT・Skew）'], ['cn', 'cn_lower', '聴力・球症状']]
+        },
+        {
+          role: '小脳・脳幹局在と歩行・体幹の評価',
+          name: '体幹失調・四肢失調・MLF/脳神経交叉性徴候',
+          metric: '重度体幹失調・構音障害・複視・嚥下障害で脳幹/小脳を警戒',
+          text: 'AVS以外の非前庭性症状（一側Horner・顔面/対側半身の温痛覚解離、INO、嚥下障害・嗄声、歩行不能な体幹失調）を組み合わせて確認します。',
+          links: [['coord', 'coord_trunk', '体幹失調'], ['coord', 'coord_limb', '四肢協調運動'], ['cn', 'cn_eom', '眼球運動(INO等)']]
+        }
+      ],
+      limit: 'HINTSは「持続性めまい＋自発眼振がある急性前庭症候群」で検証された手順であり、発作性めまい（BPPV等）にはそのまま適用できません。脳神経専門医等の診察による成績です。',
+      evidence: 'Kattahら（2009・Stroke、101例）：HINTS感度100%・特異度96%、初回MRI偽陰性12%。Newman-Tokerら（2013・Acad Emerg Med、190例）：ABCD2 ≧4は感度61.1%に留まるのに対し、HINTSは脳卒中に対し感度96.5%・特異度84.4%・LR- 0.04、中枢全般に対しHINTS+感度99.2%・特異度97.0%・LR- 0.01、48h以内MRI偽陰性14.3%。',
+      refs: [
+        ['Kattah ら（2009）Stroke', 'https://doi.org/10.1161/STROKEAHA.109.551234'],
+        ['Newman-Toker ら（2013）HINTS vs ABCD2', 'https://doi.org/10.1111/acem.12223'],
+        ['Aroor ら（2017）BE-FAST', 'https://doi.org/10.1161/STROKEAHA.116.015169']
+      ],
+      highlights: [
+        hl('cn', 'cn_nyst', 'primary', 'HINTS：方向交代性/垂直眼振・HIT陰性・Skew陽性に警戒'),
+        hl('cn', 'cn_eom', 'primary', 'MLF症候群(INO)・複視・注視制限を確認'),
+        hl('coord', 'coord_trunk', 'primary', '支えなしで座れない重度体幹失調は中枢を強く示唆'),
+        hl('coord', 'coord_limb', 'primary', 'FNF・HKS・反復拮抗運動で小脳半球失調を確認'),
+        hl('gait', 'gait_pattern', 'primary', '開脚失調歩行・継ぎ足歩行（BE-FASTのB）'),
+        hl('cn', 'cn_lower', 'primary', 'HINTS+新規難聴・カーテン徴候・嚥下障害(Wallenberg)'),
+        hl('cn', 'cn_vision', 'secondary', '後大脳動脈領域の視野欠損を確認'),
+        hl('cn', 'cn_pupil', 'secondary', 'Horner徴候・瞳孔径の左右差を確認'),
+        hl('cn', 'cn_face', 'secondary', '顔面感覚低下(V)や顔面麻痺を確認'),
+        hl('mental', 'speech', 'secondary', '小脳性（断綴性）構音障害・構音障害を確認'),
+        hl('sensory', 'sens_sup', 'secondary', '交叉性感覚障害（Wallenberg症候群）に注意')
+      ]
+    },
+    {
+      domain: '脳血管・急性神経救急', name: '急性髄膜炎', tier: 'critical',
+      keywords: 'ずいまくえん 髄膜炎 頭痛 発熱 項部硬直 Jolt Kernig Brudzinski 意識変容',
+      relatedTool: { label: '意識障害鑑別診断ツール', href: 'consciousness.html', note: '意識障害の全身鑑別（AIUEOTIPS）へ' },
+      scope: '成人市中細菌性髄膜炎696例の前向き調査（van de Beek 2004）および成人髄膜炎疑い例の身体診察精度研究（Thomas 2002 / Nakao 2014 / Iguchi 2020 Cochrane）。',
+      cards: [
+        {
+          role: '3徴と4徴候の捉え方（感度優先）',
+          name: '意識変容・見当識低下と項部硬直',
+          metric: '4徴候(発熱・頭痛・項部硬直・意識変容)≧2項目 95% / 古典3徴 44%',
+          text: '細菌性髄膜炎でも古典3徴が揃うのは44%です。軽度のJCS低下・見当識障害・項部硬直（感度13-30%）を丁寧に確認し、発熱や頭痛と合わせて評価します。',
+          links: [['mening', 'men_signs', '髄膜刺激徴候'], ['mental', 'consciousness', '意識レベル'], ['mental', 'orientation', '見当識・注意']]
+        },
+        {
+          role: '身体診察の重大な限界（陰性でも除外不可）',
+          name: 'Jolt accentuation と Kernig / Brudzinski 徴候',
+          metric: 'Kernig/Brudzinski 感2-5%・LR+≈1 / Jolt 統合感65.3%(追試感21%)',
+          text: 'Kernig・Brudzinskiは感度2-5%（LR+ 0.97）と乏しく、Joltも意識清明群で統合感度75.2%（追試21%）に留まります。陰性であっても腰椎穿刺を控える根拠にはなりません。',
+          links: [['mening', 'men_signs', 'Jolt/Kernig/Brudzinski'], ['cn', 'cn_pupil', '脳ヘルニア兆候確認']]
+        }
+      ],
+      limit: '【必須注意】身体診察すべてが陰性でも急性髄膜炎は除外できません。臨床的に疑う場合は速やかに血液培養・（必要に応じCT確認後）腰椎穿刺と経験的抗菌薬投与を行います。',
+      evidence: 'van de Beekら（2004・NEJM、696例）：古典3徴44%、4徴候のうち2項目以上95%。Thomasら（2002・Clin Infect Dis、297例）：項部硬直感度30%・LR+ 0.94、Kernig/Brudzinski感度5%・LR+ 0.97。Nakaoら（2014）：Jolt感度21%・特異度82%。Iguchiら（2020・Cochrane、9研究1,161人）：Jolt統合感度65.3%・特異度70.4%、意識清明群感度75.2%。',
+      refs: [
+        ['van de Beek ら（2004）NEJM', 'https://doi.org/10.1056/NEJMoa040845'],
+        ['Thomas ら（2002）Clin Infect Dis', 'https://doi.org/10.1086/340979'],
+        ['Nakao ら（2014）Am J Emerg Med', 'https://doi.org/10.1016/j.ajem.2013.09.012'],
+        ['Iguchi ら（2020）Cochrane レビュー', 'https://doi.org/10.1002/14651858.CD012824']
+      ],
+      highlights: [
+        hl('mening', 'men_signs', 'primary', '項部硬直・Jolt・Kernig/Brudzinski（※全陰性でも除外不可）'),
+        hl('mental', 'consciousness', 'primary', '4徴候の1つ：わずかな意識変容も見逃さない'),
+        hl('mental', 'orientation', 'primary', '軽度の見当識低下・不穏・注意障害を確認'),
+        hl('cn', 'cn_pupil', 'primary', '頭蓋内圧亢進・脳ヘルニア兆候（腰椎穿刺前の安全確認）'),
+        hl('cn', 'cn_vision', 'secondary', 'うっ血乳頭・視野異常の有無を確認'),
+        hl('cn', 'cn_eom', 'secondary', '外転神経麻痺など脳神経障害の併存を確認'),
+        hl('mental', 'speech', 'secondary', '失語・意識疎通の可否を確認'),
+        hl('motor', 'mot_barre', 'secondary', '脳膿瘍・静脈洞血栓症など局所巣症状の有無を確認')
+      ]
+    },
+    {
+      domain: '脳血管・急性神経救急', name: '頭蓋内圧亢進・脳ヘルニア警戒', tier: 'critical',
+      keywords: 'とうがいないあつ 頭蓋内圧亢進 脳ヘルニア 瞳孔不同 散瞳 うっ血乳頭 意識低下',
+      relatedTool: { label: '意識障害鑑別診断ツール', href: 'consciousness.html', note: '意識障害の初期対応・緊急評価へ' },
+      scope: '急性頭蓋内圧亢進およびテント切痕ヘルニア（鉤ヘルニア）等の切迫所見を確認するための系統的神経診察チェックリストです。',
+      cards: [
+        {
+          role: '切迫脳ヘルニアの緊急チェック（III・JCS/GCS）',
+          name: '意識レベルの推移と瞳孔径・対光反射の左右差',
+          metric: '片側散瞳＋対光反射消失＋意識低下は鉤ヘルニアの緊急サイン',
+          text: 'JCS/GCSの悪化と同時並行で、瞳孔径の実測（mm）・対光反射の迅速さ/左右差を確認します。一側動眼神経圧迫による散瞳は直ちに画像・脳神経外科対応を要します。',
+          links: [['mental', 'consciousness', 'JCS / GCS記録'], ['cn', 'cn_pupil', '瞳孔径・対光反射']]
+        },
+        {
+          role: 'その他の頭蓋内圧亢進所見と巣症状',
+          name: '眼底うっ血乳頭・外転神経麻痺と片麻痺/Babinski',
+          metric: '両側うっ血乳頭や偽局在徴候(外転制限)・片麻痺を確認',
+          text: '慢性・亜急性の頭蓋内圧亢進では直達鏡でのうっ血乳頭や外転神経麻痺（CN VIの牽引）が生じます。運動麻痺・病的反射と合わせて評価します。',
+          links: [['cn', 'cn_vision', 'うっ血乳頭'], ['cn', 'cn_eom', '外転制限(CN VI)']]
+        }
+      ],
+      limit: '急性の頭蓋内圧亢進では初期にうっ血乳頭が出現しないことも多く、瞳孔不同・意識低下・徐脈/高血圧（Cushing現象）を認めたら診察を急ぎ頭部CTへ向かいます。',
+      evidence: '標準神経診察学に基づく臨床評価指標です。進行する意識障害や瞳孔不同がある場合は腰椎穿刺を先行させず、直ちに頭部CTと減圧治療を検討します。',
+      refs: [],
+      highlights: [
+        hl('mental', 'consciousness', 'primary', 'JCSとGCS（E・V・M各要素）の経時的悪化を確認'),
+        hl('cn', 'cn_pupil', 'primary', '瞳孔径(mm)・瞳孔不同・対光反射消失（鉤ヘルニア警戒）'),
+        hl('cn', 'cn_vision', 'primary', '直達鏡でうっ血乳頭の有無を確認'),
+        hl('cn', 'cn_eom', 'primary', '外転制限（偽局在徴候）や動眼神経麻痺を確認'),
+        hl('motor', 'mot_mmt_summary', 'secondary', '片麻痺や除脳/除皮質硬直の徴候に留意'),
+        hl('reflex', 'ref_patho', 'secondary', 'Babinski徴候の有無を確認'),
+        hl('mening', 'men_signs', 'secondary', 'くも膜下出血や髄膜炎併存時のみ慎重評価（頸部強い屈曲に注意）')
+      ]
+    },
+
+    // 2. 脊髄・神経根（4疾患）
+    {
+      domain: '脊髄・神経根', name: '頸髄症（脊髄圧迫）', tier: 'critical',
+      keywords: 'けいずいしょう 頸髄症 脊髄症 巧緻運動 歩行障害 Hoffmann Babinski Cook',
+      relatedTool: { label: '神経障害部位推測ツール', href: 'nerve_localization.html', note: 'MMTから脊髄髄節レベルを推定' },
+      scope: '頸椎疾患249例における臨床クラスター診断研究（Cook 2010）および錐体路徴候（Babinski・足タップ）の診断精度研究（Isaza Jaramillo 2014 / Miller & Johnston 2005）。',
+      cards: [
+        {
+          role: 'クラスター評価によるRule-out / Rule-in（Cook 5項目）',
+          name: '歩容異常・Hoffmann・逆橈骨反射・Babinski（＋45歳超）',
+          metric: '5項目中 0項目 LR- 0.18 / 3項目以上陽性 LR+ 30.9（Cook 2010）',
+          text: 'Cookら（2010）の5項目［①歩容異常 ②Hoffmann ③逆橈骨反射 ④Babinski ⑤年齢45歳超］は、3項目以上で頸髄症を強く支持します（45歳超は年齢のみで1項目となるため0項目の除外は不可）。',
+          links: [['gait', 'gait_pattern', '歩容・継ぎ足歩行'], ['reflex', 'ref_patho', 'Babinski・Hoffmann'], ['reflex', 'ref_dtr_sum', '逆橈骨反射']]
+        },
+        {
+          role: '高感度手技での補完と障害高位の把握',
+          name: '急速指/足タップ・深部感覚・分節MMT・膀胱直腸障害',
+          metric: '足タップ UMN一致 85% (κ=0.73) vs Babinski 一致 56% (κ=0.30)',
+          text: 'Babinski単独の感度は約50.8%に留まるため、手指10秒テストや足タップ、母趾位置覚・下肢振動覚、C5–T1分節MMTと排尿障害を併せて確認します。',
+          links: [['motor', 'mot_rapid_tap', '急速指・足タップ'], ['sensory', 'sens_deep', '振動覚・位置覚'], ['mening', 'auton_signs', '膀胱直腸障害']]
+        }
+      ],
+      limit: '身体所見単独での診断確定や圧迫レベルの厳密な特定には限界があります。巧緻運動障害・痙性歩行・膀胱直腸障害があれば頸椎MRIで評価します。',
+      evidence: 'Cookら（2010・J Man Manip Ther、249例）：5項目クラスターで0項目陽性のLR- 0.18、≧3項目陽性のLR+ 30.9。Miller & Johnston（2005・Neurology、n=10）：足タップの一致85%（κ=0.73）、Babinski一致56%（κ=0.30）。Babinskiの感度50.8%・特異度99%・LR+ 51.8は既報（Isaza Jaramillo 2014）。',
+      refs: [
+        ['Cook ら（2010）頸髄症クラスター', 'https://doi.org/10.1179/106698110X12804993427045'],
+        ['Miller・Johnston（2005）足タップ', 'https://doi.org/10.1212/01.wnl.0000180608.76190.10']
+      ],
+      highlights: [
+        hl('gait', 'gait_pattern', 'primary', 'Cook 5項目：歩容異常（痙性/失調性/継ぎ足歩行困難）'),
+        hl('reflex', 'ref_patho', 'primary', 'Cook 5項目：Babinski徴候(特99%)・Hoffmann反射・クローヌス'),
+        hl('reflex', 'ref_dtr_sum', 'primary', 'Cook 5項目：逆橈骨反射(C5/6)と上下肢腱反射を確認'),
+        hl('motor', 'mot_rapid_tap', 'primary', '手指/足タップ（高感度UMN所見・巧緻障害）'),
+        hl('sensory', 'sens_deep', 'primary', '後索障害による下肢振動覚・母趾位置覚低下を確認'),
+        hl('motor', 'mot_tone', 'secondary', '下肢痙縮や手内在筋萎縮（myelopathy hand）を確認'),
+        hl('motor', 'mot_barre', 'secondary', '上肢Barré・下肢Mingazziniを確認'),
+        hl('sensory', 'sens_sup', 'secondary', '頸髄レベルの感覚障害・しびれ分布を確認'),
+        hl('mening', 'rad_signs', 'secondary', 'Spurling陽性なら頸椎神経根症合併も評価'),
+        hl('mening', 'auton_signs', 'secondary', '進行例の排尿・排便障害を確認'),
+        hl('motor', 'mmt_matrix', 'secondary', 'C5-T1および下肢の分節MMTを詳細記録')
+      ]
+    },
+    {
+      domain: '脊髄・神経根', name: '腰仙椎神経根症', tier: 'common',
+      keywords: 'ようせんつい 坐骨神経痛 椎間板ヘルニア SLR Lasegue Slump L4 L5 S1 踵歩き つま先歩き',
+      relatedTool: { label: '神経障害部位推測ツール', href: 'nerve_localization.html', note: 'MMTからL4/L5/S1髄節レベルを推定' },
+      scope: '腰部椎間板ヘルニアによる神経根症のCochraneレビュー（van der Windt 2010）およびSlump試験の前向き症例対照研究（Majlesi 2008）。',
+      cards: [
+        {
+          role: '第1段階：除外と誘発（SLR・Slump）',
+          name: '患側SLR（Lasègue）と座位Slump試験・FNST',
+          metric: '患側SLR 感92%(手術例)/52%(症例対照)｜Slump 感84%・特83%',
+          text: '患側SLR・座位Slumpで膝下への放散痛再現を確認します。大腿前面痛（L2–L4）には腹臥位の大腿神経伸展試験（FNST）を追加します。',
+          links: [['mening', 'rad_signs', 'SLR / Slump / FNST']]
+        },
+        {
+          role: '第2段階：特異的確認と髄節（L4/L5/S1）局在',
+          name: '交差SLR＋踵/つま先歩き・詳細MMT・PTR/ATR',
+          metric: '交差SLR 特異度 90%（感度 28%）＋髄節ごとの筋力・反射・感覚',
+          text: '健側挙上で患側に放散痛が出る交差SLR（特異度90%）は確定を後押しします。L4（PTR/TA）・L5（EHL/踵歩き）・S1（ATR/GC/つま先歩き）を対応づけて記録します。',
+          links: [['gait', 'gait_pattern', '踵歩き(L4/5)・つま先(S1)'], ['motor', 'mmt_matrix', '詳細MMT(TA/EHL/GC)'], ['reflex', 'dtr_matrix', '部位別腱反射(PTR/ATR)']]
+        }
+      ],
+      limit: '両側性症状、サドル部のしびれ、排尿/排便障害を伴う場合は単なる神経根症ではなく馬尾症候群として緊急MRIが必要です。',
+      evidence: 'van der Windtら（2010・Cochrane）：患側SLRは主に手術対象集団で感度92%・特異度28%、交差SLRは感度28%・特異度90%。Majlesiら（2008・J Clin Rheumatol、症例対照研究）：Slump試験感度84%・特異度83%、SLR感度52%・特異度89%。',
+      refs: [
+        ['van der Windt ら（2010）Cochrane レビュー', 'https://doi.org/10.1002/14651858.CD001350.pub4'],
+        ['Majlesi ら（2008）Slump vs SLR', 'https://doi.org/10.1097/RHU.0b013e31816b2f99']
+      ],
+      highlights: [
+        hl('mening', 'rad_signs', 'primary', '患側SLR(感92%[手術例])・Slump(感84%特83%)・交差SLR(特90%)・FNST'),
+        hl('gait', 'gait_pattern', 'primary', '踵歩き困難(L4/5)・つま先歩き困難(S1)・鶏歩/下垂足'),
+        hl('motor', 'mmt_matrix', 'primary', 'Quadriceps(L2-4)・TA(L4-5)・EHL(L5)・GC(S1-2)を記録'),
+        hl('reflex', 'dtr_matrix', 'primary', 'PTR(L4)・ATR(S1)の左右差を記録'),
+        hl('sensory', 'sens_sup', 'primary', 'L4・L5・S1デルマトームに一致した感覚低下を記録'),
+        hl('motor', 'mot_mmt_summary', 'secondary', '下垂足や片側下肢筋力低下の有無を評価'),
+        hl('reflex', 'ref_dtr_sum', 'secondary', '腱反射の左右差要約を確認'),
+        hl('mening', 'auton_signs', 'secondary', '膀胱直腸障害がないか（馬尾症候群除外）必ず確認')
+      ]
+    },
+    {
+      domain: '脊髄・神経根', name: '頸椎神経根症', tier: 'common',
+      keywords: 'けいついしんけいこんしょう 頸椎症 神経根症 上肢放散痛 しびれ Spurling C5 C6 C7 C8',
+      relatedTool: { label: '神経障害部位推測ツール', href: 'nerve_localization.html', note: '上肢MMTからC5〜T1神経根レベルを推定' },
+      scope: '頸部誘発試験の系統的レビュー（Rubinstein 2007：6研究）に基づく頸椎神経根症のベッドサイド診察評価です。',
+      cards: [
+        {
+          role: '特異度が高い誘発手技',
+          name: 'Spurlingテストと上肢放散痛の評価',
+          metric: 'Spurling：低〜中等度感度・高特異度（Rubinstein 2007 SR）',
+          text: '頸部を患側へ側屈・後屈させ軸圧を加え、上肢デルマトームへの放散痛再現を確認します。脊髄圧迫所見（下肢腱反射亢進・病的反射）がないことを併せて確認します。',
+          links: [['mening', 'rad_signs', 'Spurlingテスト'], ['sensory', 'sens_sup', 'デルマトーム(C5-C8)']]
+        },
+        {
+          role: '責任髄節（C5〜C8）の同定',
+          name: '上肢分節MMTと上肢腱反射（BSR/BRR/TSR）',
+          metric: 'C5:Deltoid/BSR・C6:Biceps/BRR・C7:Triceps/TSR・C8:手指筋',
+          text: '三角筋・上腕二頭筋・手関節背屈・上腕三頭筋・手指内在筋の詳細MMTと、BSR/BRR/TSRの低下を左右比較して髄節を特定します。',
+          links: [['motor', 'mmt_matrix', '上肢詳細MMT'], ['reflex', 'dtr_matrix', 'BSR/BRR/TSR']]
+        }
+      ],
+      limit: '誘発試験の研究には参照基準や症例選択の偏りが多く、プライマリケアでの単独精度には限界があります。手根管・肘部管など末梢絞扼性障害も鑑別します。',
+      evidence: 'Rubinsteinら（2007・Eur Spine J、6研究の系統的レビュー）：Spurlingテスト・頸部牽引試験・Valsalva手技は一般に低〜中等度感度かつ高特異度を示すと整理されています。',
+      refs: [
+        ['Rubinstein ら（2007）頸部誘発試験SR', 'https://pubmed.ncbi.nlm.nih.gov/17013656/']
+      ],
+      highlights: [
+        hl('mening', 'rad_signs', 'primary', 'SpurlingテストとTinel/Phalen（末梢絞扼鑑別）を確認'),
+        hl('sensory', 'sens_sup', 'primary', 'C5・C6・C7・C8デルマトームのしびれ・感覚低下を記録'),
+        hl('motor', 'mmt_matrix', 'primary', 'Deltoid(C5)・Biceps(C5-6)・Wrist ext(C6-7)・Triceps(C7)・DIO/APB(C8-T1)'),
+        hl('reflex', 'dtr_matrix', 'primary', 'BSR(C5-6)・BRR(C6)・TSR(C7)の減弱・逆転を確認'),
+        hl('reflex', 'ref_patho', 'secondary', '病的反射（Babinski/Hoffmann）陰性で頸髄症と区別'),
+        hl('motor', 'mot_tone', 'secondary', '下肢痙縮や手内在筋萎縮の有無を確認'),
+        hl('motor', 'mot_mmt_summary', 'secondary', '握力左右差を記録')
+      ]
+    },
+    {
+      domain: '脊髄・神経根', name: '脊髄横断障害・馬尾症候群', tier: 'critical',
+      keywords: 'せきずいおうだん ばびしょうこうぐん 馬尾症候群 脊髄炎 対麻痺 膀胱直腸障害 サドル麻痺 感覚レベル',
+      relatedTool: { label: 'NeuroFind｜脳神経内科の検査ナビ', href: 'neuro_test_navigator.html', note: '急性脊髄・神経救急の検査選択へ' },
+      scope: 'MRI確定馬尾症候群を対象とした系統的レビュー（Fairbank 2011：4研究、有病率14–48%）に基づく急性脊髄・馬尾障害の評価指針です。',
+      cards: [
+        {
+          role: '緊急MRIの判断に直結する局在所見',
+          name: '髄節性感覚レベル・対麻痺と膀胱直腸障害',
+          metric: '単一の病歴・身体所見単独では馬尾症候群の診断/除外精度が不十分',
+          text: '体幹の髄節性感覚レベル、両下肢の急速な筋力低下、排尿困難・尿閉・サドル部の感覚低下を同時に評価します。疑えば直ちに全脊髄MRIへ進みます。',
+          links: [['sensory', 'sens_sup', '髄節性感覚レベル'], ['mening', 'auton_signs', '膀胱直腸障害'], ['motor', 'mot_mmt_summary', '対麻痺・下肢MMT']]
+        },
+        {
+          role: '上位運動ニューロン vs 下位/馬尾病変の鑑別',
+          name: '下肢腱反射・Babinski徴候と両側SLR',
+          metric: '脊髄炎/圧迫（Babinski・反射亢進 ※脊髄ショック期除く）vs 馬尾（反射消失）',
+          text: '上位の脊髄圧迫・脊髄炎では病的反射や下肢痙縮が出現し（急性期脊髄ショックでは反射消失し得ます）、馬尾障害では下肢弛緩性麻痺・腱反射消失が目立ちます。',
+          links: [['reflex', 'ref_dtr_sum', '下肢腱反射'], ['reflex', 'ref_patho', 'Babinski徴候']]
+        }
+      ],
+      limit: 'Fairbankら（2011）のレビューでも、サドル麻痺・肛門括約筋緊張低下・膀胱機能異常はいずれも単独のLRが低く、所見が不揃いでも緊急MRIを遅らせてはなりません。',
+      evidence: 'Fairbankら（2011・Evid Based Spine Care J、4研究の系統的レビュー）：MRI確定馬尾症候群（有病率14–48%）に対し、単独で高い感度・特異度を示す症候はなく、すべての尤度比が低いと結論付けられました。',
+      refs: [
+        ['Fairbank ら（2011）馬尾症候群SR', 'https://doi.org/10.1055/s-0031-1274754']
+      ],
+      highlights: [
+        hl('sensory', 'sens_sup', 'primary', '体幹の感覚レベル（例：Th4/Th10）やサドル部の感覚低下を確認'),
+        hl('mening', 'auton_signs', 'primary', '排尿障害・尿閉・高度便秘を必ず確認'),
+        hl('motor', 'mot_mmt_summary', 'primary', '両下肢の対麻痺・急性進行を確認'),
+        hl('reflex', 'ref_dtr_sum', 'primary', '腱反射消失（馬尾/脊髄ショック）か亢進かを確認'),
+        hl('reflex', 'ref_patho', 'primary', 'Babinski徴候の有無で脊髄病変と馬尾病変を見分ける'),
+        hl('sensory', 'sens_deep', 'secondary', '下肢振動覚・位置覚（後索障害）を確認'),
+        hl('gait', 'gait_pattern', 'secondary', '歩行可否・車椅子レベルを記録'),
+        hl('mening', 'rad_signs', 'secondary', '両側性坐骨神経痛（SLR）の有無を確認'),
+        hl('motor', 'mmt_matrix', 'secondary', '腸腰筋〜足趾まで下肢MMTの詳細を記録'),
+        hl('reflex', 'dtr_matrix', 'secondary', 'PTR/ATR左右の消失・亢進を記録')
+      ]
+    },
+
+    // 3. 末梢神経・神経筋接合部・筋（5疾患）
+    {
+      domain: '末梢神経・筋接合部・筋', name: 'ギラン・バレー症候群（GBS）', tier: 'critical',
+      keywords: 'ぎらんばれー GBS ギラン・バレー症候群 脱力 四肢麻痺 腱反射消失 顔面麻痺 嚥下 呼吸',
+      relatedTool: { label: 'ポリニューロパチー 鑑別・検査ツール', href: 'polyneuropathy_workup.html', note: '急性〜慢性ニューロパチーの検査方針へ' },
+      scope: '成人GBS 494例におけるBrighton診断基準検証研究（Fokke 2014・Brain）に基づく急性免疫性ニューロパチーの診察項目です。',
+      cards: [
+        {
+          role: '診断の中核となる2大所見（494例データ）',
+          name: '両側性四肢筋力低下と腱反射の減弱・消失',
+          metric: '両側筋力低下 100%（下肢限局6%・上肢限局1%）/ 初回腱反射減弱・消失 91%',
+          text: '両側対称性・遠位優位または近位を含む四肢筋力低下と、四肢腱反射の低下/消失（経過中全例だが2%で上肢反射残存）を確認します。',
+          links: [['motor', 'mot_mmt_summary', '四肢筋力低下'], ['reflex', 'ref_dtr_sum', '腱反射減弱/消失'], ['motor', 'mmt_matrix', '詳細MMT記録']]
+        },
+        {
+          role: '呼吸不全・球麻痺・自律神経不安定（ICU警戒）',
+          name: '嚥下障害・顔面麻痺・頸部屈筋低下と起立性循環変動',
+          metric: '2週以内に80%・4週以内に97%が極期（初日CSF蛋白上昇は49%）',
+          text: '頸部屈曲（横隔膜と並行しやすい）、両側/片側顔面神経麻痺、嚥下障害・嗄声・開鼻声、不整脈/起立性低血圧、Fisher症候群では眼球運動障害・運動失調を確認します。',
+          links: [['cn', 'cn_lower', '嚥下・球症状'], ['cn', 'cn_face', '顔面麻痺'], ['mening', 'auton_signs', '自律神経症状']]
+        }
+      ],
+      limit: '発症初日は腱反射が残存（9%）したり髄液蛋白が正常（51%）であったりします。呼吸筋麻痺の進行は頸部筋力低下や会話途切れ、肺活量低下で早めに察知します。',
+      evidence: 'Fokkeら（2014・Brain、成人GBS 494例）：全例が両側四肢筋力低下（下肢限局6%、上肢限局1%）、初診時腱反射減弱・消失91%（上肢正常残存2%）、極期到達は2週以内80%・4週以内97%。初期髄液蛋白上昇は初日49%→2週後88%。',
+      refs: [
+        ['Fokke ら（2014）Brain（Brighton検証）', 'https://doi.org/10.1093/brain/awt285']
+      ],
+      highlights: [
+        hl('motor', 'mot_mmt_summary', 'primary', '両側四肢筋力低下（Fokke 2014：100%）と握力'),
+        hl('reflex', 'ref_dtr_sum', 'primary', '腱反射減弱・消失（初回91%で低下/消失）'),
+        hl('motor', 'mmt_matrix', 'primary', '頸部屈曲（呼吸筋相関）と近位・遠位MMTを連続評価'),
+        hl('reflex', 'dtr_matrix', 'primary', '上下肢のBSR/PTR/ATR消失・減弱を記録'),
+        hl('cn', 'cn_lower', 'primary', '嚥下障害・嗄声・咽頭反射低下（挿管判断に重要）'),
+        hl('cn', 'cn_face', 'secondary', '両側/片側性末梢性顔面麻痺の有無を確認'),
+        hl('cn', 'cn_eom', 'secondary', '外眼筋麻痺（Fisher症候群鑑別）を確認'),
+        hl('sensory', 'sens_sup', 'secondary', '手袋靴下型の異常感覚の有無を確認'),
+        hl('sensory', 'sens_deep', 'secondary', '振動覚・位置覚低下（運動感覚型/Fisher）を確認'),
+        hl('gait', 'gait_pattern', 'secondary', '失調性歩行・歩行不能（Brighton重症度）を確認'),
+        hl('mening', 'auton_signs', 'secondary', '自律神経障害（起立性低血圧・排尿障害・イレウス）')
+      ]
+    },
+    {
+      domain: '末梢神経・筋接合部・筋', name: '重症筋無力症（MG）', tier: 'critical',
+      keywords: 'じゅうしょうきんむりょくしょう MG 眼瞼下垂 複視 易疲労性 日内変動 球症状 クリーゼ',
+      relatedTool: { label: '成人の複視｜初診時の鑑別支援', href: 'diplopia-differential.html', note: '複視・眼瞼下垂の鑑別診断へ' },
+      scope: 'MG診断に関する臨床症状・簡易ベッドサイド検査の系統的レビュー（Scherer 2005・JAMA、15研究）に基づく診察ガイドです。',
+      cards: [
+        {
+          role: '特異度が高く診断を押し上げる眼・顔面・発話所見',
+          name: '眼瞼下垂・複視（瞳孔正常）・Peek徴候・持続発話',
+          metric: 'Peek徴候 LR+ 30.0 / 持続発話で構音不明瞭 LR+ 4.5 / アイス試験 LR+ 24.0',
+          text: '非対称性の眼瞼下垂や変動性複視を確認します。動眼神経麻痺と異なり瞳孔径・対光反射は正常です。上方注視負荷や開鼻声、眼輪筋のPeek徴候を確認します。',
+          links: [['cn', 'cn_pupil', '瞳孔正常＋眼瞼下垂'], ['cn', 'cn_eom', '複視・眼球運動'], ['mental', 'speech', '開鼻声・構音']]
+        },
+        {
+          role: '易疲労性と全身・球・呼吸評価（クリーゼ予防）',
+          name: '反復運動での易疲労性・嚥下障害・頸部/近位筋力',
+          metric: 'アイスパック陰性 LR- 0.16 / 睡眠試験 陽性 LR+ 53.0・陰性 LR- 0.01',
+          text: '筋力低下は反復・持続負荷で増悪し休息で回復します。嚥下障害（食物口腔内残留やむせ）・頸部屈筋/伸筋低下（垂れ頭）があればクリーゼ切迫を警戒します。',
+          links: [['motor', 'mot_mmt_summary', '易疲労性・日内変動'], ['cn', 'cn_lower', '嚥下障害・咀嚼'], ['motor', 'mmt_matrix', '頸部・近位筋MMT']]
+        }
+      ],
+      limit: '身体所見の陰性（特にPeek徴候や発話異常なし）ではMGを除外できません。研究集団は有病率が高く、抗AChR/抗MuSK抗体や反復刺激・単線維筋電図で確認します。',
+      evidence: 'Schererら（2005・JAMA、15研究）：持続発話での構音不明瞭LR+ 4.5（95% CI 1.2–17.0）、Peek徴候LR+ 30.0（3.2–278.0）、アイスパック試験LR+ 24.0（8.5–67.0）・LR- 0.16（0.09–0.27）、睡眠試験LR+ 53.0・LR- 0.01。',
+      refs: [
+        ['Scherer ら（2005）JAMA', 'https://doi.org/10.1001/jama.293.15.1906']
+      ],
+      highlights: [
+        hl('cn', 'cn_pupil', 'primary', '眼瞼下垂（上方注視負荷・左右差）と瞳孔径/対光反射正常の確認'),
+        hl('cn', 'cn_eom', 'primary', '変動する複視・非神経支配域パターンの眼球運動制限'),
+        hl('motor', 'mot_mmt_summary', 'primary', '持続負荷での易疲労性・日内変動と握力を確認'),
+        hl('cn', 'cn_lower', 'primary', '嚥下障害・むせ・嗄声（クリーゼ切迫徴候）を確認'),
+        hl('mental', 'speech', 'primary', '会話持続による構音不明瞭（LR+ 4.5）・開鼻声を確認'),
+        hl('cn', 'cn_face', 'secondary', '咬筋疲労・閉眼筋力低下（Peek徴候 LR+ 30.0）を確認'),
+        hl('motor', 'mmt_matrix', 'secondary', '頸部屈伸・三角筋・腸腰筋の筋力を記録'),
+        hl('reflex', 'ref_dtr_sum', 'secondary', '腱反射が正常に保たれることを確認（GBS等との鑑別）')
+      ]
+    },
+    {
+      domain: '末梢神経・筋接合部・筋', name: '末梢性多発ニューロパチー', tier: 'common',
+      keywords: 'まっしょうしんけい ポリニューロパチー 末梢神経障害 しびれ 手袋靴下型 振動覚 アキレス腱反射',
+      relatedTool: { label: '感覚性ポリニューロパチー 鑑別診断ツール', href: 'sensory_polyneuropathy.html', note: 'しびれの原因・検査精査アプローチへ' },
+      scope: '遠位対称性多発ニューロパチー（DSP）のAAN/AAEM/AAPMR研究定義コンセンサス（England 2005・Neurology）に基づく標準診察評価です。',
+      cards: [
+        {
+          role: '症状単独より診断的価値が高い他覚所見の組み合わせ',
+          name: '手袋靴下型の表在感覚低下・振動覚低下・両アキレス腱反射消失',
+          metric: '複数徴候（遠位感覚低下＋ATR低下/消失）＋神経伝導検査が最精度',
+          text: 'しびれの自覚症状単独は精度が低く、複数の他覚所見（両側遠位優位の触覚/痛覚低下、内果振動覚低下、両側ATR減弱・消失）を組み合わせて評価します。',
+          links: [['sensory', 'sens_sup', '手袋靴下型感覚低下'], ['sensory', 'sens_deep', '内果振動覚(秒)'], ['reflex', 'ref_dtr_sum', '両ATR消失']]
+        },
+        {
+          role: '遠位筋萎縮・歩行障害・自律神経の評価',
+          name: '手内在筋/下腿遠位萎縮・下垂足・Romberg徴候・起立性低血圧',
+          metric: '大径線維障害で振動覚低下・Romberg陽性／小径線維で自律神経/痛覚',
+          text: '進行例や運動感覚型では下垂足（鶏歩）・手内在筋萎縮・遠位MMT低下が見られます。糖尿病性やアミロイドーシスでは起立性低血圧も確認します。',
+          links: [['motor', 'mot_tone', '遠位筋萎縮'], ['gait', 'gait_stance', 'Romberg徴候'], ['mening', 'auton_signs', '起立性低血圧']]
+        }
+      ],
+      limit: '純粋小径線維ニューロパチーでは深部腱反射・振動覚・通常の神経伝導検査が正常のことがあります。左右非対称や急速進行例は血管炎やCIDP・GBSを鑑別します。',
+      evidence: 'Englandら（2005・Neurology、AAN/AAEM/AAPMRレポート）：症状単独は遠位対称性多発ニューロパチーの予測精度が低く、他覚所見のほうが優れ、複数の症状＋複数徴候＋電気生理異常の組み合わせで診断精度が最も高いと整理されています。',
+      refs: [
+        ['England ら（2005）Neurology（DSP定義）', 'https://doi.org/10.1212/01.WNL.0000149522.32823.EA']
+      ],
+      highlights: [
+        hl('sensory', 'sens_sup', 'primary', '四肢遠位優位（手袋靴下型）の感覚低下・足底しびれ'),
+        hl('sensory', 'sens_deep', 'primary', '128Hz音叉 内果振動覚の持続秒数を左右比較して記録'),
+        hl('reflex', 'ref_dtr_sum', 'primary', '両側アキレス腱反射(ATR)消失・遠位優位減弱を確認'),
+        hl('reflex', 'dtr_matrix', 'primary', 'PTR vs ATRの遠位勾配（length-dependent）を記録'),
+        hl('motor', 'mot_tone', 'primary', '下腿・手内在筋の遠位筋萎縮や線維束性収縮を確認'),
+        hl('motor', 'mot_mmt_summary', 'secondary', '遠位筋優位の筋力低下と握力を評価'),
+        hl('motor', 'mmt_matrix', 'secondary', 'TA・EHL・GC・DIO/APBの遠位筋MMTを記録'),
+        hl('gait', 'gait_stance', 'secondary', '大径線維障害によるRomberg陽性（感覚性失調）'),
+        hl('gait', 'gait_pattern', 'secondary', '鶏歩（下垂足）や踵歩き困難を確認'),
+        hl('mening', 'auton_signs', 'secondary', '小径・自律神経線維障害（起立性低血圧・高度便秘）')
+      ]
+    },
+    {
+      domain: '末梢神経・筋接合部・筋', name: '絞扼性ニューロパチー（手根管・肘部管）', tier: 'common',
+      keywords: 'こうやくせい 手根管症候群 肘部管症候群 正中神経 尺骨神経 Tinel Phalen Froment 母指',
+      relatedTool: { label: '神経障害部位推測ツール', href: 'nerve_localization.html', note: '正中・尺骨・橈骨神経の支配筋判定へ' },
+      scope: '手根管症候群（CTS）12研究の系統的レビュー（D\'Arcy & McGee 2000・JAMA）に基づく上肢末梢絞扼神経障害の診察評価です。',
+      cards: [
+        {
+          role: 'CTSで有用性の高い3つの要素（D\'Arcy & McGee 2000）',
+          name: '正中神経領域の痛覚低下＋短母指外転筋(APB)低下＋手症状図',
+          metric: '正中領域痛覚低下 LR+ 3.1 / APB筋力低下 LR+ 1.8 (正常 LR- 0.5)',
+          text: '母指〜環指橈側の痛覚低下、短母指外転筋（APB：手掌に垂直方向の母指外転）の筋力低下と母指球萎縮を評価します。Tinel/Phalen単独はレビュー上LRが低く補助所見と位置付けます。',
+          links: [['motor', 'mmt_matrix', 'APB / DIO 詳細MMT'], ['sensory', 'sens_sup', '正中/尺骨領域感覚'], ['mening', 'rad_signs', 'Tinel/Phalen/Spurling']]
+        },
+        {
+          role: '尺骨神経（肘部管/Guyon管）と頸椎症の切り分け',
+          name: 'Froment徴候・背側骨間筋(DIO)萎縮とSpurling比較',
+          metric: '尺骨神経（環指尺側・小指＋DIO/Froment）vs C6-C8神経根症',
+          text: '紙を母指と示指で挟むFroment徴候や第一背側骨間筋萎縮を確認します。前腕〜頸部からの放散痛や腱反射低下があれば頸椎神経根症を鑑別します。',
+          links: [['motor', 'mot_tone', 'Froment徴候・萎縮'], ['mening', 'rad_signs', 'Spurling陰性確認']]
+        }
+      ],
+      limit: '単発性神経伝導検査と臨床所見には解離し得る領域があり、重症度評価や手術適応判断には神経伝導検査と超音波を併用します。',
+      evidence: 'D\'Arcy & McGee（2000・JAMA、12研究の系統的レビュー）：電気生理学的CTSに対し、正中神経領域の痛覚低下 LR+ 3.1（95% CI 2.0–5.1）、Katz手図典型/疑い LR+ 2.4・非典型 LR- 0.2、母指外転筋力低下 LR+ 1.8・正常 LR- 0.5。夜間しびれ・Tinel・Phalen・母指球萎縮はほとんど診断的価値を増さないとされました。',
+      refs: [
+        ['D\'Arcy・McGee（2000）JAMA（CTS）', 'https://doi.org/10.1001/jama.283.23.3110']
+      ],
+      highlights: [
+        hl('mening', 'rad_signs', 'primary', 'Tinel・Phalen（参考）とSpurling陰性（頸椎神経根との鑑別）'),
+        hl('sensory', 'sens_sup', 'primary', '正中神経領域（LR+ 3.1）・尺骨神経領域（環/小指）の痛覚低下'),
+        hl('motor', 'mot_tone', 'primary', 'Froment徴候（尺骨神経）・母指球/骨間筋萎縮を確認'),
+        hl('motor', 'mmt_matrix', 'primary', 'APB（母指外転 LR+ 1.8）・DIOの個別MMTを記録'),
+        hl('motor', 'mot_mmt_summary', 'secondary', '握力や遠位筋力低下の有無を評価'),
+        hl('reflex', 'ref_dtr_sum', 'secondary', '上肢腱反射正常を確認（C6/C7神経根症との区別）')
+      ]
+    },
+    {
+      domain: '末梢神経・筋接合部・筋', name: '筋疾患（ミオパチー）', tier: 'common',
+      keywords: 'きんしっかん ミオパチー 筋炎 近位筋 筋力低下 Gowers 動揺性歩行 ミオトニア 筋把握痛',
+      relatedTool: { label: 'NeuroFind｜脳神経内科の検査ナビ', href: 'neuro_test_navigator.html', note: '高CK血症・筋疾患の検査アルゴリズムへ' },
+      scope: '炎症性筋疾患（筋炎）・筋ジストロフィー・筋緊張性ジストロフィー等を含む近位筋・骨格筋疾患の系統的ベッドサイド診察です。',
+      cards: [
+        {
+          role: '筋原性障害に特徴的な筋力分布と機能サイン',
+          name: '近位筋優位低下（頸部・三角筋・腸腰筋）とGowers・椅子起立困難',
+          metric: '頸部屈曲・三角筋・腸腰筋の左右対称性低下と動揺性歩行',
+          text: '腕を上げる・階段を昇る・椅子から手をつかずに立つ動作を評価します。頸部屈筋の低下や近位筋の左右対称性低下、Trendelenburg・動揺性歩行を確認します。',
+          links: [['motor', 'mot_mmt_summary', '近位筋・Gowers徴候'], ['motor', 'mmt_matrix', '頸部・三角筋・腸腰筋'], ['gait', 'gait_stance', '椅子起立']]
+        },
+        {
+          role: '筋炎・筋緊張性疾患・感覚温存の鑑別',
+          name: '筋把握痛・ミオトニアと感覚・腱反射の保持',
+          metric: '感覚正常・腱反射は筋萎縮に比例して保たれやすい（神経障害と対比）',
+          text: '筋把握痛（筋炎・横紋筋融解）や把握/叩打ミオトニアを確認し、嚥下障害（皮膚筋炎・封入体筋炎の球筋障害）と、感覚障害がないことを確かめます。',
+          links: [['motor', 'mot_tone', '筋把握痛・ミオトニア'], ['cn', 'cn_lower', '嚥下障害確認'], ['sensory', 'sens_sup', '感覚正常確認']]
+        }
+      ],
+      limit: '重症例や進行例・封入体筋炎（大腿四頭筋や深指屈筋優位）では腱反射が低下したり非典型分布を示します。CK・筋電図・筋MRI・自己抗体で精査します。',
+      evidence: '標準神経診察に基づく運動系・感覚系の局在診断原則です。',
+      refs: [],
+      highlights: [
+        hl('motor', 'mot_mmt_summary', 'primary', '近位筋優位筋力低下・Gowers徴候・易疲労性との鑑別'),
+        hl('motor', 'mmt_matrix', 'primary', '頸部屈曲/伸展・Deltoid・Iliopsoas・Quadricepsを記録'),
+        hl('motor', 'mot_tone', 'primary', '筋把握痛・把握/叩打ミオトニア・近位筋萎縮を確認'),
+        hl('gait', 'gait_stance', 'primary', '手を使わない椅子起立の可否を確認'),
+        hl('gait', 'gait_pattern', 'primary', '動揺性歩行(waddling gait)・Trendelenburg徴候を確認'),
+        hl('cn', 'cn_lower', 'secondary', '筋炎・OPMD等での嚥下障害を確認'),
+        hl('reflex', 'ref_dtr_sum', 'secondary', '腱反射が著明に低下しすぎていないか（ニューロパチー鑑別）'),
+        hl('sensory', 'sens_sup', 'secondary', '表在感覚異常がないことを確認')
+      ]
+    },
+
+    // 4. 変性・運動異常・歩行（5疾患）
+    {
+      domain: '変性・運動異常・歩行', name: 'パーキンソン病・症候群', tier: 'common',
+      keywords: 'ぱーきんそん パーキンソン病 PD 振戦 筋強剛 無動 寡動 小刻み歩行 眉間反射 姿勢反射',
+      relatedTool: { label: '振戦 鑑別診断ツール', href: 'tremor.html', note: '安静時/姿勢時振戦とパーキンソニズムの鑑別へ' },
+      scope: 'MDS臨床診断基準（Postuma 2015・Mov Disord）およびJAMA Rational Clinical Examination（Rao 2003：6研究）に基づくパーキンソニズム診察です。',
+      cards: [
+        {
+          role: 'MDS診断基準の中核徴候（Rao 2003・Postuma 2015）',
+          name: '無動（指タップの速度低下・振幅漸減）＋安静時振戦/筋強剛',
+          metric: '筋強剛＋無動の病歴 LR+ 4.5 (LR- 0.12) / 眉間反射 LR+ 4.5 (LR- 0.13)',
+          text: 'MDS基準では無動（bradykinesia：速度低下＋反復での振幅漸減）が必須で、加えて安静時振戦または歯車様筋強剛を確認します。仮面様顔貌・小声・Myerson徴候も有用です。',
+          links: [['motor', 'mot_invol', '無動・安静時振戦'], ['motor', 'mot_tone', '歯車様筋強剛'], ['cn', 'cn_face', '仮面様顔貌']]
+        },
+        {
+          role: '歩行・姿勢反射と非典型パーキンソン症候群（赤旗）',
+          name: '小刻み歩行・腕振り減少・Pull test＋眼球上下・自律神経',
+          metric: '椅子起立困難 LR+ 1.9–5.2 / 継ぎ足歩行困難 LR+ 2.9 / 小刻み歩行歴 LR+ 3.3–15',
+          text: '歩き始めのすくみ足・腕振り左右差・Pull test陽性を評価します。早期の重度姿勢反射障害・垂直性注視制限（PSP）、早期重度起立性低血圧（MSA）、小脳失調は赤旗として見ます。',
+          links: [['gait', 'gait_pattern', '小刻み・すくみ足'], ['gait', 'gait_stance', 'Pull test・前傾'], ['cn', 'cn_eom', '上下注視制限(赤旗)']]
+        }
+      ],
+      limit: '身体診察のみでは特発性PDと薬剤性パーキンソニズム・MSA・PSPの初期鑑別は困難です。内服薬歴（ドパミン遮断薬）の確認とレボドパ反応性・画像評価を組み合わせます。',
+      evidence: 'Postumaら（2015・Mov Disord）：MDS基準のコアはBradykinesia＋安静時振戦または筋強剛。Raoら（2003・JAMA、6研究）：筋強剛+無動の病歴LR+ 4.5・LR- 0.12、眉間反射LR+ 4.5・LR- 0.13、タンデム歩行困難LR+ 2.9・LR- 0.32、椅子起立困難LR+ 1.9–5.2、小刻み歩行歴LR+ 3.3–15。',
+      refs: [
+        ['Postuma ら（2015）MDS診断基準', 'https://doi.org/10.1002/mds.26424'],
+        ['Rao ら（2003）JAMA（パーキンソン病）', 'https://doi.org/10.1001/jama.289.3.347']
+      ],
+      highlights: [
+        hl('motor', 'mot_invol', 'primary', '指タップの速度低下・振幅漸減（無動）と片側優位安静時振戦'),
+        hl('motor', 'mot_tone', 'primary', '手関節/頸部の歯車様・鉛管様筋強剛（左右差）'),
+        hl('gait', 'gait_stance', 'primary', 'Pull test（後方突進）・前傾姿勢・椅子起立を確認'),
+        hl('gait', 'gait_pattern', 'primary', '小刻み歩行・腕振り減少・すくみ足・継ぎ足(LR+ 2.9)'),
+        hl('cn', 'cn_face', 'primary', '仮面様顔貌（瞬目減少）を確認'),
+        hl('mental', 'speech', 'secondary', '小声（hypophonia）の有無を確認'),
+        hl('cn', 'cn_vision', 'secondary', '視力・嗅覚低下(I)の有無を確認'),
+        hl('cn', 'cn_eom', 'secondary', '垂直性注視制限（PSP赤旗サイン）を確認'),
+        hl('reflex', 'ref_patho', 'secondary', '眉間反射 Myerson徴候（LR+ 4.5）・Babinski(MSA等鑑別)'),
+        hl('mening', 'auton_signs', 'secondary', '起立性低血圧・高度便秘・排尿障害（PD非運動/MSA鑑別）')
+      ]
+    },
+    {
+      domain: '変性・運動異常・歩行', name: '筋萎縮性側索硬化症（ALS）', tier: 'critical',
+      keywords: 'きんいしゅくせい ALS 運動ニューロン 線維束性収縮 舌萎縮 Split hand 球麻痺 UMN LMN',
+      relatedTool: { label: 'NeuroFind｜脳神経内科の検査ナビ', href: 'neuro_test_navigator.html', note: '運動ニューロン疾患の精査・鑑別ステップへ' },
+      scope: 'ALS Gold Coast診断基準コンセンサス（Shefner 2020）およびSplit hand徴候レビュー（Eisen & Kuwabara 2012）に基づく4領域（球・頸・胸・腰仙）評価です。',
+      cards: [
+        {
+          role: '同一領域での上位＋下位運動ニューロン徴候の共存',
+          name: '萎縮した筋での腱反射亢進・病的反射＋Split hand徴候',
+          metric: 'Gold Coast基準：同一領域のUMN＋LMN徴候（または2領域のLMN徴候）',
+          text: '手内在筋では小指球(ADM)に比べ母指球(APB)・第一背側骨間筋(FDI)が選択的に萎縮するSplit hand徴候（Eisen & Kuwabara 2012）を確認します。萎縮筋の腱反射が保たれる/亢進していればUMN＋LMN共存を強く示唆します。',
+          links: [['motor', 'mot_tone', 'Split hand・線維束性収縮'], ['reflex', 'ref_dtr_sum', '腱反射亢進'], ['reflex', 'ref_patho', 'Babinski・Hoffmann']]
+        },
+        {
+          role: '球領域の評価と陰性であるべき所見（他疾患除外）',
+          name: '舌萎縮・線維束性収縮・下顎反射亢進＋感覚/眼球正常',
+          metric: '原則として外眼筋麻痺・他覚的感覚障害・膀胱直腸障害を欠く',
+          text: '安静時の舌辺縁の萎縮・線維束性収縮、強制泣き笑い（偽性球麻痺）、下顎反射亢進、構音・嚥下障害を確認します。感覚障害や眼球運動障害があれば多発ニューロパチーやMG等を疑います。',
+          links: [['cn', 'cn_lower', '舌萎縮・球症状'], ['sensory', 'sens_sup', '感覚障害欠如確認'], ['cn', 'cn_eom', '眼球運動正常確認']]
+        }
+      ],
+      limit: '身体診察の所見のみでは確定できず、頸髄症・多巣性運動ニューロパチー（MMN）・封入体筋炎・重症筋無力症などを針筋電図・神経伝導検査・MRIで確実に除外する必要があります。',
+      evidence: 'Shefnerら（2020・Clin Neurophysiol）：Gold Coast基準として進行性運動障害、同一身体領域のUMN＋LMN徴候または少なくとも2領域のLMN徴候、他疾患除外を規定。Eisen & Kuwabara（2012・JNNP）：APB/FDI優位の解離性萎縮（split hand）はALSに特異度が高いと整理されています。',
+      refs: [
+        ['Shefner ら（2020）Gold Coast基準', 'https://doi.org/10.1016/j.clinph.2020.04.005'],
+        ['Eisen・Kuwabara（2012）Split hand', 'https://doi.org/10.1136/jnnp-2011-301456']
+      ],
+      highlights: [
+        hl('motor', 'mot_tone', 'primary', 'Split hand徴候・線維束性収縮（部位選択）・筋萎縮を確認'),
+        hl('cn', 'cn_lower', 'primary', '舌萎縮・舌線維束性収縮・強制泣き笑い・嚥下障害（球領域）'),
+        hl('reflex', 'ref_dtr_sum', 'primary', '萎縮した四肢筋で腱反射亢進〜保たれる点を確認'),
+        hl('reflex', 'ref_patho', 'primary', 'Babinski徴候・Hoffmann反射・足クローヌスを確認'),
+        hl('motor', 'mmt_matrix', 'primary', '頸部・上下肢のLMN筋力分布を15筋で詳細記録'),
+        hl('mental', 'speech', 'secondary', '構音障害・開鼻声を確認'),
+        hl('cn', 'cn_face', 'secondary', '下顎反射(jaw jerk)亢進（球領域UMN徴候）を確認'),
+        hl('reflex', 'dtr_matrix', 'secondary', '下顎反射と四肢各部位のDTRを記録'),
+        hl('sensory', 'sens_sup', 'secondary', '感覚障害がないことを確認（頸髄症/PNとの鑑別）'),
+        hl('cn', 'cn_eom', 'secondary', '眼球運動が正常に保たれることを確認')
+      ]
+    },
+    {
+      domain: '変性・運動異常・歩行', name: '正常圧水頭症（iNPH）', tier: 'common',
+      keywords: 'せいじょうあつすいとうしょう iNPH 水頭症 歩行障害 認知症 尿失禁 開脚 すくみ足',
+      relatedTool: { label: '歩行障害・協調運動障害 鑑別診断ツール', href: 'gait_ataxia.html', note: '開脚・小刻み・失調歩行のパターン鑑別へ' },
+      scope: '日本正常圧水頭症学会 特発性正常圧水頭症診療ガイドライン第3版（Nakajima 2021）に基づく3徴候（歩行・認知・排尿）の診察評価です。',
+      cards: [
+        {
+          role: '最も早期・高頻度に出現する中核症状',
+          name: '開脚・小刻み・すり足・すくみ足（磁力様歩行）',
+          metric: '歩行障害：小歩・開脚・すり足・方向転換時の不安定/すくみ足',
+          text: 'iNPHの歩行は外転開脚気味で小刻み・すり足となり、方向転換時（ターン時）に歩数が増えたりすくみ足が目立つのが特徴です。パーキンソン病と異なり腕振りは比較的保たれます。',
+          links: [['gait', 'gait_pattern', '歩行様式・すくみ足'], ['gait', 'gait_stance', '椅子起立・姿勢']]
+        },
+        {
+          role: '3徴（認知・排尿）と類似疾患の除外',
+          name: '見当識/注意・遂行機能低下＋切迫性尿失禁・排尿障害',
+          metric: '3徴を把握しつつパーキンソン病・頸髄症・血管性認知症を鑑別',
+          text: '前頭葉優位の注意/遂行機能低下や見当識低下と、過活動膀胱・排尿障害を確認します。四肢の強い歯車様筋強剛や病的反射・髄節レベルがないかも点検します。',
+          links: [['mental', 'orientation', '見当識・注意障害'], ['mening', 'auton_signs', '排尿障害'], ['motor', 'mot_tone', '筋強剛(鑑別)']]
+        }
+      ],
+      limit: '3徴は高齢者でパーキンソン病・変形性関節症・血管性認知症でも重なります。頭部CT/MRIのDESH所見とタップテスト反応性で評価します。',
+      evidence: 'Nakajimaら（2021・Neurol Med Chir、iNPH診療ガイドライン第3版）：高齢者における歩行障害・認知障害・尿失禁の3徴と、小歩・開脚・すり足歩行の臨床評価および画像（DESH）・タップテストによる診断指針を提示しています。',
+      refs: [
+        ['Nakajima ら（2021）iNPHガイドライン第3版', 'https://pubmed.ncbi.nlm.nih.gov/33455998/']
+      ],
+      highlights: [
+        hl('gait', 'gait_pattern', 'primary', '開脚歩行・小刻み歩行・すくみ足（方向転換時）・継ぎ足'),
+        hl('gait', 'gait_stance', 'primary', 'Pull test・椅子起立・Romberg（感覚性との区別）を確認'),
+        hl('mental', 'orientation', 'primary', '見当識低下・注意障害・保続（前頭葉症状）を確認'),
+        hl('mening', 'auton_signs', 'primary', '排尿障害（切迫性尿失禁・頻尿）を確認'),
+        hl('motor', 'mot_tone', 'secondary', '下肢筋強剛や痙縮がないか（PD/頸髄症鑑別）確認'),
+        hl('motor', 'mot_invol', 'secondary', '安静時振戦・無動（PDとの鑑別）を確認'),
+        hl('reflex', 'ref_patho', 'secondary', 'Babinski徴候・把握反射の有無を確認')
+      ]
+    },
+    {
+      domain: '変性・運動異常・歩行', name: '小脳失調症', tier: 'common',
+      keywords: 'しょうのうしっちょう 小脳 運動失調 FNF HKS 測定障害 構音障害 開脚歩行 体幹失調',
+      relatedTool: { label: '歩行障害・協調運動障害 鑑別診断ツール', href: 'gait_ataxia.html', note: '小脳性・感覚性・前頭葉性歩行障害の鑑別へ' },
+      scope: '急性（小脳梗塞・出血・Wernicke脳症・中毒）から慢性（脊髄小脳変性症・MSA-C）までの小脳障害を捉える系統的神経診察です。',
+      cards: [
+        {
+          role: '小脳半球 vs 虫部（正中）の局在評価',
+          name: 'FNF/HKS・反復拮抗運動障害（半球）と体幹失調（虫部）',
+          metric: '閉眼でなく開眼時から動揺・測定障害が出るのが小脳性の原則',
+          text: 'FNFの企図振戦・測定障害、HKSの運動分解、手回内回外試験の拙劣さ（半球）と、座位/立位での体幹動揺・開脚歩行・継ぎ足不能（虫部）を分けて記録します。',
+          links: [['coord', 'coord_limb', 'FNF/HKS/反復拮抗'], ['coord', 'coord_trunk', '体幹失調'], ['gait', 'gait_pattern', '開脚・継ぎ足歩行']]
+        },
+        {
+          role: '眼球運動・構音障害と感覚性失調との対比',
+          name: '注視眼振・saccadic pursuit・断綴性構音とRomberg',
+          metric: 'Romberg徴候は小脳性ではなく深部感覚/前庭障害で閉眼増悪する',
+          text: '階段状滑動性追従（saccadic pursuit）や注視方向性眼振、爆発性・断綴性構音障害、筋緊張低下を確認し、深部感覚（振動覚・位置覚）正常と対比します。',
+          links: [['cn', 'cn_nyst', '眼振'], ['cn', 'cn_eom', 'saccadic pursuit'], ['mental', 'speech', '小脳性構音障害']]
+        }
+      ],
+      limit: 'Wernicke脳症（眼球運動障害＋失調＋意識障害）や急性小脳卒中では時間単位の対応が必要です。高齢者の継ぎ足歩行障害単独では偽陽性もあります。',
+      evidence: '標準神経診察学に基づく小脳系（半球・虫部・前庭小脳）の局在および感覚性失調（後索）との鑑別原則です。',
+      refs: [],
+      highlights: [
+        hl('coord', 'coord_limb', 'primary', 'FNF(測定障害/企図振戦)・HKS(運動分解)・反復拮抗運動障害'),
+        hl('coord', 'coord_trunk', 'primary', '体幹失調（開眼座位・立位での動揺）を確認'),
+        hl('gait', 'gait_pattern', 'primary', '開脚失調歩行(wide-based)と継ぎ足歩行を確認'),
+        hl('gait', 'gait_stance', 'primary', '開眼時から不安定か閉眼増悪（Romberg陽性）かを区別'),
+        hl('cn', 'cn_nyst', 'primary', '注視眼振・方向交代性眼振の有無を確認'),
+        hl('cn', 'cn_eom', 'secondary', '階段状滑動性追従(saccadic pursuit)・saccade測定障害'),
+        hl('mental', 'speech', 'secondary', '小脳性（爆発性・断綴性）構音障害を確認'),
+        hl('motor', 'mot_tone', 'secondary', '筋緊張低下(hypotonia)の有無を確認'),
+        hl('sensory', 'sens_deep', 'secondary', '深部感覚（感覚性失調の除外）を確認')
+      ]
+    },
+    {
+      domain: '変性・運動異常・歩行', name: '本態性振戦', tier: 'common',
+      keywords: 'ほんたいせいしんせん 本態性振戦 振戦 震え 手の震え 姿勢時 動作時 ET',
+      relatedTool: { label: '振戦 鑑別診断ツール', href: 'tremor.html', note: '姿勢時/安静時振戦の系統的鑑別（MDS分類）へ' },
+      scope: 'MDS振戦分類コンセンサスステートメント（Bhatia 2018・Mov Disord）に基づく両側上肢動作時振戦の評価とET plus/他疾患の切り分けです。',
+      cards: [
+        {
+          role: 'Axis 1 振戦の誘発条件と分布（Bhatia 2018）',
+          name: '姿勢時・動作時振戦の確認と安静時振戦との区別',
+          metric: '両側上肢の姿勢時/動作時振戦（3年以上持続が典型、他徴候欠如）',
+          text: '両上肢前方挙上（姿勢時）や指鼻指・コップ保持（動作時/運動時）での規則的振戦を記録し、安静時のpill-rolling振戦と区別します。',
+          links: [['motor', 'mot_invol', '姿勢時・動作時振戦'], ['coord', 'coord_limb', 'FNF(動作時)評価']]
+        },
+        {
+          role: 'パーキンソン病・小脳疾患・ET plusの鑑別確認',
+          name: '無動・筋強剛・継ぎ足歩行（soft signs）の除外確認',
+          metric: 'パーキンソニズム（無動＋筋強剛）がなければPDから遠ざかる',
+          text: '指タップでの速度低下・振幅漸減（無動）や歯車様筋強剛、仮面様顔貌がないことを確かめます。軽度の継ぎ足歩行不安定等を伴う場合はET plusとして整理します。',
+          links: [['motor', 'mot_tone', '筋強剛(-)確認'], ['gait', 'gait_pattern', '継ぎ足歩行確認']]
+        }
+      ],
+      limit: '薬物性振戦（バルプロ酸・リチウム・β刺激薬等）、甲状腺機能亢進症、アルコール離脱、Wilson病（若年者）は身体診察と血液検査で必ず鑑別します。',
+      evidence: 'Bhatiaら（2018・Mov Disord、MDS振戦タスクフォースコンセンサス）：振戦を臨床症候（Axis 1：安静時・姿勢時・動作時等の誘発条件と分布）と病因（Axis 2）の2軸で分類し、軟性神経徴候（継ぎ足歩行障害など）を伴う例をET plusとして明確化しました。',
+      refs: [
+        ['Bhatia ら（2018）MDS振戦分類', 'https://pubmed.ncbi.nlm.nih.gov/29193359/']
+      ],
+      highlights: [
+        hl('motor', 'mot_invol', 'primary', '両側姿勢時・動作時振戦の有無と、無動/安静時振戦(-）を確認'),
+        hl('motor', 'mot_tone', 'primary', '歯車様筋強剛（およびFroment負荷時の偽筋強剛との区別）を確認'),
+        hl('coord', 'coord_limb', 'primary', 'FNFでの動作時振戦（企図性増悪や測定障害の有無）を確認'),
+        hl('gait', 'gait_pattern', 'secondary', '継ぎ足歩行の軽度不安定（ET plus）の有無を確認'),
+        hl('cn', 'cn_face', 'secondary', '仮面様顔貌がないこと（パーキンソニズム除外）を確認'),
+        hl('mental', 'speech', 'secondary', '音声振戦や小声の有無を確認')
+      ]
+    },
+
+    // 5. 脳神経・平衡・機能性（4疾患）
+    {
+      domain: '脳神経・平衡・機能性', name: '末梢性前庭障害（前庭神経炎等）', tier: 'common',
+      keywords: 'ぜんていしんけいえん めまい 回転性めまい HIT 眼振 末梢性めまい HINTS',
+      relatedTool: { label: '前庭神経炎 鑑別診断ツール', href: 'vestibular_neuritis.html', note: '急性持続性めまいの末梢 vs 中枢鑑別へ' },
+      scope: '急性前庭症候群（AVS）の系統的レビュー（Tarnutzer 2011・CMAJ）およびHINTS/HINTS+研究（Kattah 2009 / Newman-Toker 2013）に基づく末梢性めまい評価です。',
+      cards: [
+        {
+          role: '末梢性（前庭神経炎）に揃う3つのHINTS所見',
+          name: '一方向性水平眼振＋患側HIT陽性（補正サッケード）＋Skew陰性',
+          metric: '末梢パターンが1つでも崩れれば中枢性（HINTS+感99.2%・特97.0%）',
+          text: '患側への急速頭部回旋で代償性キャッチアップサッケードが出る（HIT陽性）、方向固定の一方向性水平眼振、Skew deviation陰性の3点がすべて揃うことを確認します。',
+          links: [['cn', 'cn_nyst', 'HIT陽性・一方向性眼振・Skew(-)'], ['cn', 'cn_lower', '新規難聴(-)確認']]
+        },
+        {
+          role: 'AICA梗塞の除外（HINTS+）と体幹失調・立位歩行',
+          name: '新規難聴なし（＋重度体幹失調・他脳神経徴候なし）',
+          metric: '急性片側難聴（HINTS+）や支えなし座位不能は中枢（AICA等）警戒',
+          text: '新規の片側聴力低下（内耳動脈/AICA領域梗塞）がないか、また開眼座位での体幹保持・起立が可能かを評価します。聴力低下合併時は突発性難聴またはAICA梗塞を鑑別します。',
+          links: [['coord', 'coord_trunk', '体幹失調(-)確認'], ['gait', 'gait_stance', '起立・立位保持']]
+        }
+      ],
+      limit: 'HITの判定は臨床経験により精度が左右されます。血管危険因子が多い例、新規難聴例、独力座位不能例では「末梢性らしい」だけで脳梗塞を除外しないでください。',
+      evidence: 'Tarnutzerら（2011・CMAJ）のAVS系統的レビューおよびKattahら（2009）、Newman-Tokerら（2013）により、一方向性眼振＋異常HIT＋Skew陰性＋新規難聴なしの組み合わせで末梢性を支持し、1項目でも中枢パターンがあれば高い感度（96.5–99.2%）で脳卒中・中枢病変を捉え得ることが示されています。',
+      refs: [
+        ['Tarnutzer ら（2011）CMAJ（AVS診断SR）', 'https://doi.org/10.1503/cmaj.100174'],
+        ['Newman-Toker ら（2013）HINTS+', 'https://doi.org/10.1111/acem.12223']
+      ],
+      highlights: [
+        hl('cn', 'cn_nyst', 'primary', '一方向性水平眼振・患側HIT陽性(catch-up saccade)・Skew(-)を確認'),
+        hl('cn', 'cn_lower', 'primary', 'HINTS+：急性片側難聴や球症状がないことを確認'),
+        hl('coord', 'coord_trunk', 'primary', '支えなし座位が保てるか（重度体幹失調なら中枢警戒）'),
+        hl('gait', 'gait_stance', 'primary', '立位保持とRomberg方向（患側偏倚傾向）を確認'),
+        hl('cn', 'cn_eom', 'secondary', '複視や垂直/回旋制限がないことを確認'),
+        hl('coord', 'coord_limb', 'secondary', 'FNF・HKSに小脳性測定障害がないことを確認'),
+        hl('gait', 'gait_pattern', 'secondary', 'ふらつきの程度・独歩可否を確認'),
+        hl('cn', 'cn_face', 'secondary', '顔面感覚・顔面筋（AICA/脳幹徴候除外）を確認')
+      ]
+    },
+    {
+      domain: '脳神経・平衡・機能性', name: '末梢性顔面神経麻痺（Bell麻痺等）', tier: 'common',
+      keywords: 'がんめんしんけいまひ Bell麻痺 ベル麻痺 ハント症候群 顔面麻痺 閉眼 前額',
+      relatedTool: { label: '顔面神経麻痺｜鑑別と評価', href: 'facial_palsy_assessment.html', note: '中枢性 vs 末梢性・Ramsay Hunt鑑別へ' },
+      scope: 'AAO-HNS Bell麻痺診療ガイドライン（Baugh 2013）に基づく特発性片側顔面神経麻痺の除外・評価プロセスです。',
+      cards: [
+        {
+          role: '中枢性（脳卒中）との決定的な切り分け',
+          name: '前額しわ寄せ低下・閉眼不全を含む同側全枝麻痺の観察',
+          metric: '末梢性（前額＋上下顔面すべて低下）vs 中枢性（前額しわ寄せ温存）',
+          text: '眉上げ（前額しわ寄せ）、閉眼（睫毛徴候・兎眼による角膜保護評価）、口角・鼻唇溝を確認します。前額が保たれて口角中心に麻痺があれば中枢性（脳卒中）として対応します。',
+          links: [['cn', 'cn_face', '末梢性/中枢性顔面麻痺']]
+        },
+        {
+          role: 'Ramsay Hunt症候群・脳幹病変など二次性の除外',
+          name: '聴力低下・眼振・他の脳神経障害・上肢回内偏位がないか',
+          metric: '耳介水疱・難聴/めまい（Hunt）やVI/V障害・片麻痺（脳幹）を除外',
+          text: 'Bell麻痺は除外診断であるため、CN VIII（難聴・めまい・眼振）、CN V（顔面感覚）、CN VI（外転制限）、四肢麻痺（Barré）がないことを確認します。',
+          links: [['cn', 'cn_lower', '聴力・球症状'], ['cn', 'cn_nyst', '眼振確認'], ['motor', 'mot_barre', '四肢Barré確認']]
+        }
+      ],
+      limit: 'ゆっくり進行する麻痺、2週間以上の進行持続、再発性、または両側性（ギラン・バレー症候群・サルコイドーシス・ライム病等）は非典型的であり精査が必要です。',
+      evidence: 'Baughら（2013・Otolaryngol Head Neck Surg、AAO-HNS診療ガイドライン）：Bell麻痺は急性発症の片側末梢性顔面神経麻痺で、詳細な病歴と脳神経・四肢の身体診察により中枢性疾患・感染症・腫瘍等の他原因を除外することが推奨されています。',
+      refs: [
+        ['Baugh ら（2013）Bell麻痺ガイドライン', 'https://doi.org/10.1177/0194599813505967']
+      ],
+      highlights: [
+        hl('cn', 'cn_face', 'primary', '前額しわ寄せ・閉眼不全（末梢性）と顔面感覚(V)正常を確認'),
+        hl('cn', 'cn_lower', 'primary', '聴力低下・球症状(-)（Ramsay Hunt・脳幹病変の除外）'),
+        hl('cn', 'cn_nyst', 'primary', '眼振(-)（内耳/VZV/脳幹障害の鑑別）'),
+        hl('cn', 'cn_eom', 'secondary', '外転制限(CN VI：Foville/Millard-Gubler症候群等)がないか'),
+        hl('cn', 'cn_pupil', 'secondary', '瞳孔・角膜保護（閉眼不全時の露出予防確認）'),
+        hl('motor', 'mot_barre', 'secondary', '対側または同側の四肢麻痺がないことを確認'),
+        hl('mental', 'speech', 'secondary', '構音（口唇閉鎖不全による軽度変化と失語等の区別）')
+      ]
+    },
+    {
+      domain: '脳神経・平衡・機能性', name: '深部感覚障害・後索病変', tier: 'common',
+      keywords: 'しんぶかんかく 後索 Romberg 振動覚 位置覚 感覚性失調 継ぎ足歩行 B12 脊髄癆',
+      relatedTool: { label: '感覚性ポリニューロパチー 鑑別診断ツール', href: 'sensory_polyneuropathy.html', note: '後索障害・感覚性ニューロパチーの鑑別へ' },
+      scope: '128Hz音叉振動覚・母趾位置覚・Romberg/Sharpened Romberg・タンデム歩行を組み合わせた後索・大径感覚線維障害のベッドサイド評価です。',
+      cards: [
+        {
+          role: '軽度の平衡障害を拾い上げる診察',
+          name: '128Hz音叉振動覚・継ぎ足歩行・Sharpened Romberg',
+          metric: '遠位内果の振動覚秒数＋継ぎ足歩行のふらつき（高齢者偽陽性に留意）',
+          text: '128Hz音叉を両側内果（必要に応じて手指）に当て消退までの秒数を測ります。継ぎ足歩行や閉眼タンデム立位（Sharpened Romberg）は軽微な深部感覚障害に鋭敏です。',
+          links: [['sensory', 'sens_deep', '振動覚・関節位置覚'], ['gait', 'gait_pattern', '継ぎ足歩行'], ['gait', 'gait_stance', 'Sharpened Romberg']]
+        },
+        {
+          role: '小脳性失調との明確な鑑別点',
+          name: '母趾関節位置覚＋古典的Romberg徴候（閉眼で動揺急増）',
+          metric: '開眼安定→閉眼で著明動揺は後索/大径線維または前庭障害',
+          text: '開眼時は安定しているが閉眼すると倒れそうになるRomberg陽性所見と、母趾の微小な他動上下運動の正答率（位置覚）を記録します。小脳性では開眼時から動揺します。',
+          links: [['gait', 'gait_stance', '古典的Romberg徴候'], ['coord', 'coord_limb', 'FNF/HKS(閉眼増悪)']]
+        }
+      ],
+      limit: 'ビタミンB12欠乏症（亜急性連合性脊髄変性症）・銅欠乏症・傍腫瘍性感覚性ニューロパチーなど治療可能な原因を見逃さないよう、血算・ビタミン値・電気生理検査を進めます。',
+      evidence: '標準神経診察学および本ツール内EBPD整理に基づく大径感覚線維・後索路の局在診断原則です。',
+      refs: [],
+      highlights: [
+        hl('sensory', 'sens_deep', 'primary', '128Hz内果振動覚(秒)と母趾関節位置覚低下を確認'),
+        hl('gait', 'gait_stance', 'primary', '古典的Romberg（閉眼増悪）とSharpened Rombergを確認'),
+        hl('gait', 'gait_pattern', 'primary', '継ぎ足歩行の不安定・暗所での歩行増悪を確認'),
+        hl('sensory', 'sens_sup', 'secondary', '表在感覚との解離（解離性感覚障害）の有無を確認'),
+        hl('reflex', 'ref_dtr_sum', 'secondary', 'アキレス腱反射消失(PN合併) vs 亢進(亜急性連合性脊髄変性)'),
+        hl('reflex', 'ref_patho', 'secondary', 'Babinski徴候の有無（ビタミンB12欠乏等の後索＋側索合併）'),
+        hl('coord', 'coord_limb', 'secondary', '開眼時と閉眼時のHKS/FNF精度差（感覚性失調）')
+      ]
+    },
+    {
+      domain: '脳神経・平衡・機能性', name: '機能性神経障害（FND）', tier: 'common',
+      keywords: 'きのうせいしんけいしょうがい FND 転換性障害 解離性 Hoover 陽性徴候 entrainment give-way',
+      relatedTool: { label: 'NeuroFind｜脳神経内科の検査ナビ', href: 'neuro_test_navigator.html', note: '機能性症状の除外検査計画へ' },
+      scope: '急性脳卒中疑い例におけるHoover徴候検証（McWhirter 2011）および機能性神経症状の陽性徴候14種レビュー（Daum 2014）に基づく評価指針です。',
+      cards: [
+        {
+          role: '除外診断ではなく「陽性徴候」で捉える',
+          name: 'Hoover徴候・股関節外転徴候・Entrainment・Give-way',
+          metric: 'Hoover 特異度 100%・感度 63% (McWhirter 2011) / 14徴候 特異度 92-100%',
+          text: '対側股関節屈曲抵抗時の不随意伸展力正常化（Hoover徴候）、股関節外転徴候、振戦の対側リズム引き込み（entrainment）・注意転換減弱、断続的脱力（give-way）を客観的に記録します。',
+          links: [['motor', 'mot_fnd', 'FND陽性徴候'], ['motor', 'mot_invol', '振戦・注意転換'], ['gait', 'gait_pattern', '歩容の整合性']]
+        },
+        {
+          role: '器質的疾患との合併・見逃し防止の同時確認',
+          name: '腱反射・Babinski徴候・回内偏位・表在感覚',
+          metric: '陽性徴候は器質疾患との併存例もあり、他覚所見の全点検が必須',
+          text: 'McWhirterら（2011）やDaumら（2014）の検討でもサンプル数は限定的で盲検化されていない研究が多く、器質的徴候（反射左右差・Babinski・典型的感覚分布）を必ず併せて確認します。',
+          links: [['reflex', 'ref_dtr_sum', '腱反射確認'], ['reflex', 'ref_patho', 'Babinski確認'], ['motor', 'mot_barre', '回内偏位(Barré)']]
+        }
+      ],
+      limit: '機能性徴候は痛みによる筋力発揮抑制や、器質的疾患との合併（overlay）でも生じ得ます。単一の陽性徴候のみで急性の画像・検査評価を省略しないでください。',
+      evidence: 'McWhirterら（2011・J Psychosom Res、脳卒中疑い337例・機能性8例）：下肢脱力に対するHoover徴候の特異度100%・感度63%。Daumら（2014・JNNP、11研究）：14種の陽性徴候は総じて感度8–100%・特異度92–100%と高特異度だがクラスIIIエビデンス中心でした。',
+      refs: [
+        ['McWhirter ら（2011）Hoover徴候', 'https://doi.org/10.1016/j.jpsychores.2011.09.003'],
+        ['Daum ら（2014）JNNP（陽性徴候SR）', 'https://doi.org/10.1136/jnnp-2012-304607']
+      ],
+      highlights: [
+        hl('motor', 'mot_fnd', 'primary', 'Hoover徴候(特100%)・股関節外転徴候・Give-way・Entrainment'),
+        hl('motor', 'mot_mmt_summary', 'primary', '自動筋力と他動作中の機能発揮の乖離を観察'),
+        hl('motor', 'mot_invol', 'primary', '振戦の周波数可変性・注意転換での消失を確認'),
+        hl('gait', 'gait_pattern', 'primary', '引きずり歩行（dragging gait）・不整合な姿勢安定を確認'),
+        hl('reflex', 'ref_dtr_sum', 'secondary', '腱反射の正常・左右対称性を確認'),
+        hl('reflex', 'ref_patho', 'secondary', 'Babinski徴候陰性を確認'),
+        hl('motor', 'mot_barre', 'secondary', '回内なしで単純下垂するなど回内偏位パターンを確認'),
+        hl('sensory', 'sens_sup', 'secondary', '正中線ちょうどでの境界や解剖学的分布との乖離を確認')
+      ]
+    }
+  ];
+
+  var NEURO_SYNDROMES = [
+    {
+      name: '急性片麻痺・構音障害パック',
+      keywords: 'かたまひ こうおんしょうがい しつご 脳卒中 CPSS FAST ヘルニア FND',
+      tip: '前方循環・後方循環脳卒中、切迫脳ヘルニア、機能性脱力の鑑別に必要な所見を同時にハイライトします。',
+      guideNames: ['急性脳卒中（前方循環）', '後方循環脳卒中（脳幹・小脳）', '頭蓋内圧亢進・脳ヘルニア警戒', '機能性神経障害（FND）'],
+      relatedTool: { label: '脳梗塞 再灌流療法 適応判定ツール', href: 'stroke_reperfusion.html', note: '急性脳梗塞の再灌流適応評価へ' }
+    },
+    {
+      name: '急性めまい・ふらつきパック',
+      keywords: 'めまい ふらつき HINTS 小脳 前庭 脳幹 脳梗塞 Romberg',
+      tip: '後方循環脳卒中（HINTS+）、末梢性前庭障害、小脳失調、深部感覚障害を横断してハイライトします。',
+      guideNames: ['後方循環脳卒中（脳幹・小脳）', '末梢性前庭障害（前庭神経炎等）', '小脳失調症', '深部感覚障害・後索病変'],
+      relatedTool: { label: 'めまい鑑別診断ツール', href: 'vertigo.html', note: 'めまいの系統的鑑別診断へ' }
+    },
+    {
+      name: '四肢脱力・しびれパック',
+      keywords: 'だつりょく しびれ ギランバレー 頸髄症 神経根症 馬尾 多発ニューロパチー MG ALS',
+      tip: '上位 vs 下位運動ニューロン・神経筋接合部・脊髄/馬尾の局在を一気に切り分ける診察セットです。',
+      guideNames: ['ギラン・バレー症候群（GBS）', '頸髄症（脊髄圧迫）', '腰仙椎神経根症', '脊髄横断障害・馬尾症候群', '末梢性多発ニューロパチー', '重症筋無力症（MG）', '筋萎縮性側索硬化症（ALS）'],
+      relatedTool: { label: 'ポリニューロパチー 鑑別・検査ツール', href: 'polyneuropathy_workup.html', note: 'しびれ・脱力の検査・局在診断へ' }
+    },
+    {
+      name: '頭痛・発熱・意識変容パック',
+      keywords: 'ずつう 頭痛 発熱 意識障害 髄膜炎 脳ヘルニア 脳卒中 Jolt',
+      tip: '急性髄膜炎、頭蓋内圧亢進・脳ヘルニア、脳卒中の緊急警戒所見をまとめてハイライトします。',
+      guideNames: ['急性髄膜炎', '頭蓋内圧亢進・脳ヘルニア警戒', '急性脳卒中（前方循環）', '後方循環脳卒中（脳幹・小脳）'],
+      relatedTool: { label: '頭痛鑑別診断ツール', href: 'headache.html', note: '二次性頭痛・緊急疾患の鑑別へ' }
+    },
+    {
+      name: 'ふるえ・歩行障害パック',
+      keywords: 'ふるえ しんせん ほこうしょうがい パーキンソン 本態性振戦 NPH 小脳 頸髄症',
+      tip: 'パーキンソン病、本態性振戦、正常圧水頭症（iNPH）、小脳失調、頸髄症の鑑別ポイントを網羅します。',
+      guideNames: ['パーキンソン病・症候群', '本態性振戦', '正常圧水頭症（iNPH）', '小脳失調症', '頸髄症（脊髄圧迫）'],
+      relatedTool: { label: '歩行障害・協調運動障害 鑑別診断ツール', href: 'gait_ataxia.html', note: '歩行・平衡障害の鑑別診断へ' }
+    },
+    {
+      name: '顔面麻痺・複視パック',
+      keywords: 'がんめんまひ ふくし ベル麻痺 Bell 脳卒中 重症筋無力症 MG INO 眼瞼下垂',
+      tip: '末梢性顔面神経麻痺（Bell麻痺）、脳幹/大脳脳卒中、重症筋無力症（MG）の鑑別所見をハイライトします。',
+      guideNames: ['末梢性顔面神経麻痺（Bell麻痺等）', '急性脳卒中（前方循環）', '後方循環脳卒中（脳幹・小脳）', '重症筋無力症（MG）'],
+      relatedTool: { label: '顔面神経麻痺｜鑑別と評価', href: 'facial_palsy_assessment.html', note: '中枢性 vs 末梢性・Bell/Hunt鑑別へ' }
+    }
+  ];
   /* =======================================================================
    * 4. アプリケーション状態 (State)
    * ======================================================================= */
@@ -2691,6 +4338,10 @@ footer {
     showAbnHeader: false,
     showEbpdBadges: true,
     activePreset: '',
+    activeGuide: { type: 'none', index: -1 },
+    guideTier: 'all',
+    guideSearch: '',
+    onlyHighlighted: false,
     searchQuery: '',
     selectedChips: {},      // { chipId: true }
     chipParams: {},         // { chipId: { P1: '45', P2: '...' } }
@@ -2805,6 +4456,12 @@ footer {
         var rowEl = document.createElement('div');
         rowEl.className = 'sub-row';
         rowEl.id = 'sub-row-' + row.id;
+
+        var hlMeta = document.createElement('div');
+        hlMeta.className = 'row-hl-meta';
+        hlMeta.id = 'hl-meta-' + row.id;
+        hlMeta.hidden = true;
+        rowEl.appendChild(hlMeta);
 
         var lbl = document.createElement('div');
         lbl.className = 'sub-label';
@@ -3073,6 +4730,10 @@ footer {
     sumInner.className = 'detail-summary-inner';
     var sumTitle = document.createElement('span');
     sumTitle.textContent = '🦾 詳細MMTマトリクス（主要15筋・左右個別選択）';
+    var sumBadges = document.createElement('span');
+    sumBadges.className = 'hl-matrix-badges';
+    sumBadges.id = 'hl-badge-mmt_matrix';
+    sumTitle.appendChild(sumBadges);
     var sumHint = document.createElement('span');
     sumHint.className = 'detail-summary-hint';
     sumHint.textContent = 'クリック／タップで開閉';
@@ -3083,6 +4744,13 @@ footer {
 
     var body = document.createElement('div');
     body.className = 'detail-body';
+
+    var mmtMeta = document.createElement('div');
+    mmtMeta.className = 'row-hl-meta';
+    mmtMeta.id = 'hl-meta-mmt_matrix';
+    mmtMeta.hidden = true;
+    mmtMeta.style.marginBottom = '8px';
+    body.appendChild(mmtMeta);
 
     var toolbar = document.createElement('div');
     toolbar.className = 'matrix-toolbar';
@@ -3298,6 +4966,10 @@ footer {
     sumInner.className = 'detail-summary-inner';
     var sumTitle = document.createElement('span');
     sumTitle.textContent = '🔨 部位別・左右別 腱反射マトリクス（BSR / BRR / TSR / PTR / ATR）';
+    var sumBadges = document.createElement('span');
+    sumBadges.className = 'hl-matrix-badges';
+    sumBadges.id = 'hl-badge-dtr_matrix';
+    sumTitle.appendChild(sumBadges);
     var sumHint = document.createElement('span');
     sumHint.className = 'detail-summary-hint';
     sumHint.textContent = 'クリック／タップで開閉';
@@ -3308,6 +4980,13 @@ footer {
 
     var body = document.createElement('div');
     body.className = 'detail-body';
+
+    var dtrMeta = document.createElement('div');
+    dtrMeta.className = 'row-hl-meta';
+    dtrMeta.id = 'hl-meta-dtr_matrix';
+    dtrMeta.hidden = true;
+    dtrMeta.style.marginBottom = '8px';
+    body.appendChild(dtrMeta);
 
     var toolbar = document.createElement('div');
     toolbar.className = 'matrix-toolbar';
@@ -3874,11 +5553,1083 @@ footer {
     }
     pushUndo();
     resetPatientState();
+    state.activeGuide = { type: 'none', index: -1 };
+    state.onlyHighlighted = false;
     updatePresetButtonHighlights();
     renderEbpdPearl('');
+    renderNeuroGuideState();
     renderExamSections();
     syncToEditor(true);
     showToast('すべての選択をクリアしました。');
+  }
+
+  /* =======================================================================
+   * 7B. 疑う疾患・主訴パック ハイライトエンジン ＆ 画面内神経所見アシスト
+   * ======================================================================= */
+  function guideSelectionHasActive() {
+    return state.activeGuide && state.activeGuide.type !== 'none' && state.activeGuide.index >= 0;
+  }
+
+  function findNeuroGuideIndexByName(name) {
+    for (var i = 0; i < NEURO_GUIDES.length; i++) {
+      if (NEURO_GUIDES[i].name === name) return i;
+    }
+    return -1;
+  }
+
+  function findNeuroSectionById(secId) {
+    for (var i = 0; i < EXAM_SECTIONS.length; i++) {
+      if (EXAM_SECTIONS[i].id === secId) return EXAM_SECTIONS[i];
+    }
+    return null;
+  }
+
+  function findNeuroRowById(secId, rowId) {
+    var sec = findNeuroSectionById(secId);
+    if (!sec) return null;
+    for (var r = 0; r < sec.rows.length; r++) {
+      if (sec.rows[r].id === rowId) return sec.rows[r];
+    }
+    return null;
+  }
+
+  function activeGuideName() {
+    if (state.activeGuide.type === 'syndrome' && NEURO_SYNDROMES[state.activeGuide.index]) {
+      return NEURO_SYNDROMES[state.activeGuide.index].name;
+    }
+    if (state.activeGuide.type === 'guide' && NEURO_GUIDES[state.activeGuide.index]) {
+      return NEURO_GUIDES[state.activeGuide.index].name;
+    }
+    return '';
+  }
+
+  function activeGuideContextNames() {
+    if (state.activeGuide.type === 'syndrome' && NEURO_SYNDROMES[state.activeGuide.index]) {
+      return NEURO_SYNDROMES[state.activeGuide.index].guideNames.slice();
+    }
+    if (state.activeGuide.type === 'guide' && NEURO_GUIDES[state.activeGuide.index]) {
+      return [NEURO_GUIDES[state.activeGuide.index].name];
+    }
+    return [];
+  }
+
+  function activeNeuroHighlightMap() {
+    var map = { list: [], bySec: {}, byKey: {} };
+    if (state.activeGuide.type === 'guide') {
+      var g = NEURO_GUIDES[state.activeGuide.index];
+      if (!g) return map;
+      var hls = g.highlights || [];
+      for (var i = 0; i < hls.length; i++) {
+        var item = hls[i];
+        var entry = { sec: item.sec, target: item.target, level: item.level, note: item.note, diseases: [g.name], overlapCount: 1 };
+        map.list.push(entry);
+        if (!map.bySec[entry.sec]) map.bySec[entry.sec] = [];
+        map.bySec[entry.sec].push(entry);
+        map.byKey[entry.sec + ':' + entry.target] = entry;
+      }
+      return map;
+    }
+    if (state.activeGuide.type === 'syndrome') {
+      var syn = NEURO_SYNDROMES[state.activeGuide.index];
+      if (!syn) return map;
+      for (var gi = 0; gi < syn.guideNames.length; gi++) {
+        var gIdx = findNeuroGuideIndexByName(syn.guideNames[gi]);
+        if (gIdx < 0) continue;
+        var g2 = NEURO_GUIDES[gIdx];
+        var gHls = g2.highlights || [];
+        for (var hi = 0; hi < gHls.length; hi++) {
+          var h = gHls[hi];
+          var k = h.sec + ':' + h.target;
+          var ex = map.byKey[k];
+          if (!ex) {
+            ex = { sec: h.sec, target: h.target, level: h.level, note: h.note, diseases: [g2.name], overlapCount: 1 };
+            map.list.push(ex);
+            if (!map.bySec[ex.sec]) map.bySec[ex.sec] = [];
+            map.bySec[ex.sec].push(ex);
+            map.byKey[k] = ex;
+          } else {
+            if (h.level === 'primary' && ex.level !== 'primary') {
+              ex.level = 'primary';
+              ex.note = h.note;
+            }
+            if (ex.diseases.indexOf(g2.name) < 0) {
+              ex.diseases.push(g2.name);
+              ex.overlapCount = ex.diseases.length;
+            }
+          }
+        }
+      }
+      for (var mi = 0; mi < map.list.length; mi++) {
+        var ent = map.list[mi];
+        if (ent.overlapCount >= 2) {
+          ent.note = '【' + ent.overlapCount + '疾患共通】' + ent.diseases.join('・') + ' — ' + ent.note;
+        } else {
+          ent.note = ent.diseases[0] + '：' + ent.note;
+        }
+      }
+    }
+    return map;
+  }
+
+  function isNeuroTargetFilled(secId, target) {
+    if (target === 'mmt_matrix') {
+      for (var i = 0; i < MMT_MUSCLES.length; i++) {
+        var mv = state.mmtValues[MMT_MUSCLES[i].id];
+        if (mv && (mv.R || mv.L || mv.S)) return true;
+      }
+      return false;
+    }
+    if (target === 'dtr_matrix') {
+      for (var j = 0; j < DTR_SITES.length; j++) {
+        var dv = state.dtrValues[DTR_SITES[j].id];
+        if (dv && (dv.R || dv.L || dv.S)) return true;
+      }
+      return false;
+    }
+    var row = findNeuroRowById(secId, target);
+    if (!row) return false;
+    for (var c = 0; c < row.chips.length; c++) {
+      if (state.selectedChips[row.chips[c].id]) return true;
+    }
+    if (row.hasGcsWidget && state.gcsCustomEnabled) return true;
+    if (row.hasPupilWidget && (state.pupilR || state.pupilL)) return true;
+    if (row.hasGripWidget && ((state.gripR || '').replace(/^\s+|\s+$/g, '') || (state.gripL || '').replace(/^\s+|\s+$/g, ''))) return true;
+    if (row.hasVibWidget && ((state.vibR || '').replace(/^\s+|\s+$/g, '') || (state.vibL || '').replace(/^\s+|\s+$/g, ''))) return true;
+    return false;
+  }
+
+  function neuroHighlightSummary(hlMap) {
+    var total = hlMap.list.length;
+    var done = 0;
+    var bySec = {};
+    for (var s = 0; s < EXAM_SECTIONS.length; s++) {
+      var sec = EXAM_SECTIONS[s];
+      var items = hlMap.bySec[sec.id] || [];
+      if (!items.length) continue;
+      var sDone = 0;
+      var hasPrimary = false;
+      for (var i = 0; i < items.length; i++) {
+        if (items[i].level === 'primary') hasPrimary = true;
+        if (isNeuroTargetFilled(sec.id, items[i].target)) {
+          sDone++;
+          done++;
+        }
+      }
+      bySec[sec.id] = { total: items.length, done: sDone, hasPrimary: hasPrimary };
+    }
+    return { total: total, done: done, bySec: bySec };
+  }
+
+  function countUnfilledNormalizableRows(hlMap) {
+    if (!guideSelectionHasActive()) return 0;
+    var cnt = 0;
+    for (var i = 0; i < hlMap.list.length; i++) {
+      var item = hlMap.list[i];
+      if (item.target === 'mmt_matrix' || item.target === 'dtr_matrix') continue;
+      var row = findNeuroRowById(item.sec, item.target);
+      if (!row) continue;
+      if (rowHasNormalFillCandidate(row) && hasUnfilledNormalSlots(row)) cnt++;
+    }
+    return cnt;
+  }
+
+  function rowHasNormalFillCandidate(row) {
+    if (row.id === 'mot_rapid_tap' || row.id === 'rad_signs') return true;
+    for (var c = 0; c < row.chips.length; c++) {
+      if (row.chips[c].isNormal) return true;
+    }
+    return false;
+  }
+
+  function hasUnfilledNormalSlots(row) {
+    if (row.id === 'mot_rapid_tap' || row.id === 'rad_signs') {
+      for (var c = 0; c < row.chips.length; c++) {
+        if (state.selectedChips[row.chips[c].id]) return false;
+      }
+      return true;
+    }
+    var filledSlots = {};
+    for (var i = 0; i < row.chips.length; i++) {
+      if (state.selectedChips[row.chips[i].id]) filledSlots[row.chips[i].slot] = true;
+    }
+    for (var j = 0; j < row.chips.length; j++) {
+      var ch = row.chips[j];
+      if (!ch.isNormal || filledSlots[ch.slot]) continue;
+      if (ch.id === 'mot_mmt_ok' && mmtHasWeakness()) continue;
+      if (ch.id === 'ref_dtr_ok' && dtrHasAbn()) continue;
+      return true;
+    }
+    return false;
+  }
+
+  function bulkFillHighlightedNormal() {
+    if (!guideSelectionHasActive()) return;
+    var hlMap = activeNeuroHighlightMap();
+    var added = 0;
+    pushUndo();
+    for (var i = 0; i < hlMap.list.length; i++) {
+      var item = hlMap.list[i];
+      if (item.target === 'mmt_matrix' || item.target === 'dtr_matrix') continue;
+      var row = findNeuroRowById(item.sec, item.target);
+      if (!row) continue;
+      if (row.id === 'mot_rapid_tap') {
+        var anyTap = false;
+        for (var t = 0; t < row.chips.length; t++) {
+          if (state.selectedChips[row.chips[t].id]) anyTap = true;
+        }
+        if (!anyTap) {
+          state.selectedChips['mot_tap_ok'] = true;
+          added++;
+        }
+        continue;
+      }
+      if (row.id === 'rad_signs') {
+        var anyRad = false;
+        for (var r = 0; r < row.chips.length; r++) {
+          if (state.selectedChips[row.chips[r].id]) anyRad = true;
+        }
+        if (!anyRad) {
+          state.selectedChips['rad_ok'] = true;
+          added++;
+        }
+        continue;
+      }
+      var filledSlots = {};
+      for (var c = 0; c < row.chips.length; c++) {
+        if (state.selectedChips[row.chips[c].id]) filledSlots[row.chips[c].slot] = true;
+      }
+      for (var c2 = 0; c2 < row.chips.length; c2++) {
+        var ch = row.chips[c2];
+        if (!ch.isNormal || filledSlots[ch.slot]) continue;
+        if (ch.id === 'mot_mmt_ok' && mmtHasWeakness()) continue;
+        if (ch.id === 'ref_dtr_ok' && dtrHasAbn()) continue;
+        state.selectedChips[ch.id] = true;
+        filledSlots[ch.slot] = true;
+        added++;
+      }
+    }
+    if (added === 0) {
+      if (state.undoStack.length > 0) state.undoStack.pop();
+      el('btn-undo').disabled = state.undoStack.length === 0;
+      showToast('ハイライト項目に未入力の標準正常チップはありません。', true);
+      return;
+    }
+    updateSectionVisuals();
+    syncToEditor(true);
+    showToast('ハイライト中の未入力項目に標準正常所見（' + added + ' 項目）をセットしました（「↩ 戻す」で取消可）。');
+  }
+
+  function jumpToNeuroTarget(secId, target) {
+    var sec = findNeuroSectionById(secId);
+    if (!sec) return;
+    if (target === 'mmt_matrix') {
+      var mmtPanel = el('mmt-detail-panel');
+      if (mmtPanel) {
+        mmtPanel.open = true;
+        mmtPanel.scrollIntoView({ block: 'center' });
+      }
+      return;
+    }
+    if (target === 'dtr_matrix') {
+      var dtrPanel = el('dtr-detail-panel');
+      if (dtrPanel) {
+        dtrPanel.open = true;
+        dtrPanel.scrollIntoView({ block: 'center' });
+      }
+      return;
+    }
+    var rowEl = el('sub-row-' + target);
+    if (rowEl && !rowEl.hidden) {
+      rowEl.scrollIntoView({ block: 'center' });
+      return;
+    }
+    var secEl = el(sec.navId);
+    if (secEl) secEl.scrollIntoView({ block: 'start' });
+  }
+
+  function populateMetaBadges(metaEl, hlItem, done) {
+    metaEl.innerHTML = '';
+    if (!hlItem) {
+      metaEl.hidden = true;
+      return;
+    }
+    metaEl.hidden = false;
+    var b = document.createElement('span');
+    b.className = 'hl-badge ' + hlItem.level;
+    b.textContent = hlItem.level === 'primary' ? '主要確認' : '関連・鑑別';
+    metaEl.appendChild(b);
+
+    if (hlItem.overlapCount && hlItem.overlapCount >= 2) {
+      var ob = document.createElement('span');
+      ob.className = 'hl-overlap-badge';
+      ob.textContent = hlItem.overlapCount + '疾患共通';
+      metaEl.appendChild(ob);
+    }
+
+    if (done) {
+      var db = document.createElement('span');
+      db.className = 'hl-done-badge';
+      db.textContent = '✓ 記録済';
+      metaEl.appendChild(db);
+    }
+
+    if (hlItem.note) {
+      var cue = document.createElement('span');
+      cue.className = 'hl-cue';
+      cue.textContent = hlItem.note;
+      metaEl.appendChild(cue);
+    }
+  }
+
+  function buildSecJumpChips(container, hlMap, summary) {
+    if (!container) return;
+    container.innerHTML = '';
+    for (var s = 0; s < EXAM_SECTIONS.length; s++) {
+      var sec = EXAM_SECTIONS[s];
+      var stat = summary.bySec[sec.id];
+      if (!stat) continue;
+      var cls = 'sys-jump-btn ' + (stat.done === stat.total ? 'done' : (stat.hasPrimary ? 'primary' : 'secondary'));
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = cls;
+      btn.textContent = sec.num + ' ' + sec.bracketLabel.hybrid + ' ' + stat.done + '/' + stat.total;
+      btn.setAttribute('data-jump-sec', sec.id);
+      btn.addEventListener('click', function () {
+        var sId = this.getAttribute('data-jump-sec');
+        var secObj = findNeuroSectionById(sId);
+        if (!secObj) return;
+        var items = (activeNeuroHighlightMap().bySec[sId] || []);
+        if (items.length > 0) jumpToNeuroTarget(sId, items[0].target);
+        else {
+          var secEl = el(secObj.navId);
+          if (secEl) secEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+      container.appendChild(btn);
+    }
+  }
+
+  function syncFocusAndHighlights() {
+    var hasActive = guideSelectionHasActive();
+    var hlMap = activeNeuroHighlightMap();
+    var summary = neuroHighlightSummary(hlMap);
+    var q = (state.searchQuery || '').replace(/^\s+|\s+$/g, '');
+
+    for (var s = 0; s < EXAM_SECTIONS.length; s++) {
+      var sec = EXAM_SECTIONS[s];
+      var secStat = summary.bySec[sec.id];
+
+      // Section Nav button highlights & progress
+      var navBtn = document.querySelector('.sec-nav-btn[data-sec-id="' + sec.id + '"]');
+      var progEl = el('hl-prog-' + sec.id);
+      if (navBtn) {
+        navBtn.classList.remove('hl-primary', 'hl-secondary', 'hl-done');
+        if (hasActive && secStat) {
+          var secDoneAll = secStat.done === secStat.total;
+          navBtn.classList.add(secDoneAll ? 'hl-done' : (secStat.hasPrimary ? 'hl-primary' : 'hl-secondary'));
+          if (progEl) {
+            progEl.hidden = false;
+            progEl.textContent = (secDoneAll ? '✓ ' : '') + secStat.done + '/' + secStat.total;
+          }
+        } else if (progEl) {
+          progEl.hidden = true;
+          progEl.textContent = '';
+        }
+      }
+
+      // Rows inside section
+      var visibleInSec = 0;
+      for (var r = 0; r < sec.rows.length; r++) {
+        var row = sec.rows[r];
+        var rowEl = el('sub-row-' + row.id);
+        var metaEl = el('hl-meta-' + row.id);
+        var hlItem = hasActive ? hlMap.byKey[sec.id + ':' + row.id] : null;
+        var rowDone = !!(hlItem && isNeuroTargetFilled(sec.id, row.id));
+
+        if (rowEl) {
+          rowEl.classList.remove('row-hl', 'row-hl-primary', 'row-hl-secondary', 'row-hl-done');
+          if (hlItem) {
+            rowEl.classList.add('row-hl', 'row-hl-' + hlItem.level);
+            if (rowDone) rowEl.classList.add('row-hl-done');
+          }
+          if (q === '' && hasActive && state.onlyHighlighted) {
+            rowEl.hidden = !hlItem;
+          } else if (q === '') {
+            rowEl.hidden = false;
+          }
+          if (!rowEl.hidden) visibleInSec++;
+        }
+        if (metaEl) populateMetaBadges(metaEl, hlItem, rowDone);
+      }
+
+      // Matrix panels
+      if (sec.hasMmtMatrix) {
+        var mmtPanel = el('mmt-detail-panel');
+        var mmtHl = hasActive ? hlMap.byKey['motor:mmt_matrix'] : null;
+        var mmtDone = !!(mmtHl && isNeuroTargetFilled('motor', 'mmt_matrix'));
+        if (mmtPanel) {
+          mmtPanel.classList.remove('row-hl-primary', 'row-hl-secondary', 'row-hl-done');
+          if (mmtHl) {
+            mmtPanel.classList.add('row-hl-' + mmtHl.level);
+            if (mmtDone) mmtPanel.classList.add('row-hl-done');
+          }
+          mmtPanel.hidden = (q === '' && hasActive && state.onlyHighlighted && !mmtHl);
+          if (!mmtPanel.hidden) visibleInSec++;
+        }
+        var mmtBadges = el('hl-badge-mmt_matrix');
+        if (mmtBadges) {
+          mmtBadges.innerHTML = '';
+          if (mmtHl) {
+            var mb1 = document.createElement('span');
+            mb1.className = 'hl-badge ' + mmtHl.level;
+            mb1.textContent = mmtHl.level === 'primary' ? '主要確認' : '関連・鑑別';
+            mmtBadges.appendChild(mb1);
+            if (mmtHl.overlapCount >= 2) {
+              var mbO = document.createElement('span');
+              mbO.className = 'hl-overlap-badge';
+              mbO.textContent = mmtHl.overlapCount + '疾患共通';
+              mmtBadges.appendChild(mbO);
+            }
+            if (mmtDone) {
+              var mbD = document.createElement('span');
+              mbD.className = 'hl-done-badge';
+              mbD.textContent = '✓ 記録済';
+              mmtBadges.appendChild(mbD);
+            }
+          }
+        }
+        var mmtMeta = el('hl-meta-mmt_matrix');
+        if (mmtMeta) populateMetaBadges(mmtMeta, mmtHl, mmtDone);
+      }
+
+      if (sec.hasDtrMatrix) {
+        var dtrPanel = el('dtr-detail-panel');
+        var dtrHl = hasActive ? hlMap.byKey['reflex:dtr_matrix'] : null;
+        var dtrDone = !!(dtrHl && isNeuroTargetFilled('reflex', 'dtr_matrix'));
+        if (dtrPanel) {
+          dtrPanel.classList.remove('row-hl-primary', 'row-hl-secondary', 'row-hl-done');
+          if (dtrHl) {
+            dtrPanel.classList.add('row-hl-' + dtrHl.level);
+            if (dtrDone) dtrPanel.classList.add('row-hl-done');
+          }
+          dtrPanel.hidden = (q === '' && hasActive && state.onlyHighlighted && !dtrHl);
+          if (!dtrPanel.hidden) visibleInSec++;
+        }
+        var dtrBadges = el('hl-badge-dtr_matrix');
+        if (dtrBadges) {
+          dtrBadges.innerHTML = '';
+          if (dtrHl) {
+            var db1 = document.createElement('span');
+            db1.className = 'hl-badge ' + dtrHl.level;
+            db1.textContent = dtrHl.level === 'primary' ? '主要確認' : '関連・鑑別';
+            dtrBadges.appendChild(db1);
+            if (dtrHl.overlapCount >= 2) {
+              var dbO = document.createElement('span');
+              dbO.className = 'hl-overlap-badge';
+              dbO.textContent = dtrHl.overlapCount + '疾患共通';
+              dtrBadges.appendChild(dbO);
+            }
+            if (dtrDone) {
+              var dbD = document.createElement('span');
+              dbD.className = 'hl-done-badge';
+              dbD.textContent = '✓ 記録済';
+              dtrBadges.appendChild(dbD);
+            }
+          }
+        }
+        var dtrMeta = el('hl-meta-dtr_matrix');
+        if (dtrMeta) populateMetaBadges(dtrMeta, dtrHl, dtrDone);
+      }
+
+      var secEl = el(sec.navId);
+      if (secEl && q === '') {
+        secEl.hidden = (hasActive && state.onlyHighlighted && visibleInSec === 0);
+      }
+    }
+
+    // Focus Bar & Guide Header Progress
+    var focusBar = el('focus-bar');
+    if (focusBar) {
+      if (!hasActive) {
+        focusBar.hidden = true;
+      } else {
+        focusBar.hidden = false;
+        el('focus-disease-name').textContent = activeGuideName();
+        var progText = '確認済 ' + summary.done + ' / ' + summary.total + ' 項目';
+        el('focus-progress').textContent = progText;
+        el('focus-filter-btn').setAttribute('aria-pressed', String(state.onlyHighlighted));
+
+        var fillCnt = countUnfilledNormalizableRows(hlMap);
+        var fillBtn = el('focus-fill-hl');
+        if (fillBtn) {
+          if (fillCnt > 0) {
+            fillBtn.hidden = false;
+            fillBtn.textContent = 'ハイライト未入力を正常に（' + fillCnt + '）';
+          } else {
+            fillBtn.hidden = true;
+          }
+        }
+        buildSecJumpChips(el('focus-sys-chips'), hlMap, summary);
+        var gProg = el('guide-progress');
+        if (gProg) gProg.textContent = progText;
+        buildSecJumpChips(el('guide-sys-jumps'), hlMap, summary);
+      }
+    }
+
+    // Mobile Next Highlight button
+    var hlSecCount = 0;
+    for (var k = 0; k < EXAM_SECTIONS.length; k++) {
+      if (summary.bySec[EXAM_SECTIONS[k].id]) hlSecCount++;
+    }
+    var floatNextBtn = el('btn-float-next-hl');
+    if (floatNextBtn) {
+      floatNextBtn.hidden = !hasActive || hlSecCount < 2;
+    }
+  }
+
+  function computeNeuroAlerts() {
+    var alerts = [];
+    var sel = state.selectedChips || {};
+
+    // 1. GCS custom score
+    if (state.gcsCustomEnabled) {
+      if (state.gcsV === 'T') {
+        alerts.push({ level: 'info', text: 'GCS E' + state.gcsE + 'VT M' + state.gcsM + '（挿管/気管切開）' });
+      } else {
+        var gcsTotal = Number(state.gcsE) + Number(state.gcsV) + Number(state.gcsM);
+        if (gcsTotal <= 8) {
+          alerts.push({ level: 'danger', text: 'GCS 合計 ' + gcsTotal + '/15（≦8：重度意識障害・気道確保評価）' });
+        } else if (gcsTotal < 15) {
+          alerts.push({ level: 'warn', text: 'GCS 合計 ' + gcsTotal + '/15（E' + state.gcsE + 'V' + state.gcsV + 'M' + state.gcsM + '）' });
+        }
+      }
+    }
+
+    // 2. Pupil asymmetry / size
+    if (state.pupilR && state.pupilL) {
+      var pr = parseFloat(state.pupilR);
+      var pl = parseFloat(state.pupilL);
+      var diff = Math.abs(pr - pl);
+      if (diff >= 1.0) {
+        alerts.push({ level: 'danger', text: '瞳孔不同 ' + diff.toFixed(1) + ' mm（R' + state.pupilR + '/L' + state.pupilL + ' mm：脳ヘルニア・CN III警戒）' });
+      } else if (diff >= 0.5) {
+        alerts.push({ level: 'warn', text: '軽度瞳孔左右差（R' + state.pupilR + '/L' + state.pupilL + ' mm）' });
+      }
+      if (pr >= 5.5 || pl >= 5.5) {
+        alerts.push({ level: 'warn', text: '散瞳傾向（≧5.5 mm）' });
+      } else if (pr <= 2.0 && pl <= 2.0) {
+        alerts.push({ level: 'info', text: '両側縮瞳（≦2.0 mm）' });
+      }
+    }
+
+    // 3. CPSS / FAST count
+    var cpssFace = !!(sel['cn_vii_r_c'] || sel['cn_vii_l_c'] || sel['cn_vii_r_p'] || sel['cn_vii_l_p']);
+    var cpssArm = !!(sel['mot_barre_r'] || sel['mot_barre_l'] || sel['mot_hemi_r'] || sel['mot_hemi_l']);
+    var cpssSpeech = !!(sel['m_aph_motor'] || sel['m_aph_sens'] || sel['m_aph_total'] || sel['m_aph_anomia'] || sel['m_dys_mild'] || sel['m_dys_mod'] || sel['m_dys_scan']);
+    var cpssCnt = (cpssFace ? 1 : 0) + (cpssArm ? 1 : 0) + (cpssSpeech ? 1 : 0);
+    if (cpssCnt >= 1) {
+      alerts.push({
+        level: cpssCnt >= 2 ? 'danger' : 'warn',
+        text: 'CPSS 3徴候中 ' + cpssCnt + ' 項目陽性（≧1項目で急性脳卒中 LR+ 5.5）'
+      });
+    }
+
+    // 4. HINTS central pattern
+    if (sel['cn_nyst_dir'] || sel['cn_nyst_vert'] || sel['cn_skew_yes'] ||
+        (sel['cn_hit_neg'] && (sel['cn_nyst_r'] || sel['cn_nyst_l'] || sel['cn_nyst_dir'] || sel['cn_nyst_vert']))) {
+      alerts.push({ level: 'danger', text: 'HINTS 中枢サイン該当（後方循環脳卒中を強く警戒）' });
+    }
+
+    // 5. Cook cervical myelopathy physical items
+    var cookGait = !!(sel['g_wide'] || sel['g_spastic'] || sel['g_tandem_abn'] || sel['g_wheel']);
+    var cookHoff = !!sel['ref_hoff_bil'];
+    var cookInv = !!sel['ref_inv_sup_pos'];
+    var cookBab = !!(sel['ref_bab_r'] || sel['ref_bab_l'] || sel['ref_bab_bil']);
+    var cookPhys = (cookGait ? 1 : 0) + (cookHoff ? 1 : 0) + (cookInv ? 1 : 0) + (cookBab ? 1 : 0);
+    var ctx = activeGuideContextNames();
+    if (cookPhys >= 3) {
+      alerts.push({ level: 'warn', text: 'Cook頸髄症：身体 ' + cookPhys + '/4 項目陽性（＋45歳超で ≧3項目 LR+ 30.9）' });
+    } else if (cookPhys >= 1 && ctx.indexOf('頸髄症（脊髄圧迫）') >= 0) {
+      alerts.push({ level: 'info', text: 'Cook頸髄症：身体 ' + cookPhys + '/4 項目陽性（45歳超と合算評価）' });
+    }
+
+    // 6. Meningeal signs warning
+    var anyMenPos = !!(sel['men_neck_pos'] || sel['men_kernig_pos'] || sel['men_brudz_pos'] || sel['men_jolt_pos']);
+    if (anyMenPos) {
+      alerts.push({ level: 'warn', text: '髄膜刺激徴候 陽性あり（髄膜炎・くも膜下出血評価）' });
+    } else if (sel['men_ok'] && ctx.indexOf('急性髄膜炎') >= 0) {
+      alerts.push({ level: 'warn', text: '髄膜刺激徴候陰性でも急性髄膜炎は除外不可（疑えば腰椎穿刺検討）' });
+    }
+
+    // 7. Vibration sense drop (<10s)
+    var vr = (state.vibR || '').replace(/^\s+|\s+$/g, '');
+    var vl = (state.vibL || '').replace(/^\s+|\s+$/g, '');
+    if ((vr && !isNaN(Number(vr)) && Number(vr) < 10) || (vl && !isNaN(Number(vl)) && Number(vl) < 10)) {
+      alerts.push({ level: 'info', text: '下肢振動覚10秒未満（右' + (vr || '-') + '秒 / 左' + (vl || '-') + '秒：深部感覚低下目安）' });
+    }
+
+    return alerts;
+  }
+
+  function renderNeuroAlerts() {
+    var alerts = computeNeuroAlerts();
+    var box = el('neuro-assist');
+    var list = el('neuro-assist-list');
+    if (box && list) {
+      list.innerHTML = '';
+      if (alerts.length > 0) {
+        for (var i = 0; i < alerts.length; i++) {
+          var sp = document.createElement('span');
+          sp.className = 'assist-pill ' + alerts[i].level;
+          sp.textContent = alerts[i].text;
+          list.appendChild(sp);
+        }
+        box.hidden = false;
+      } else {
+        box.hidden = true;
+      }
+    }
+    var focusAlerts = el('focus-neuro-alerts');
+    if (focusAlerts) {
+      focusAlerts.innerHTML = '';
+      if (guideSelectionHasActive() && alerts.length > 0) {
+        for (var j = 0; j < alerts.length; j++) {
+          var fp = document.createElement('span');
+          fp.className = 'assist-pill ' + alerts[j].level;
+          fp.textContent = alerts[j].text;
+          focusAlerts.appendChild(fp);
+        }
+        focusAlerts.hidden = false;
+      } else {
+        focusAlerts.hidden = true;
+      }
+    }
+  }
+
+  function appendGuideRelatedToolBox(parent, rel) {
+    if (!rel || !el('ics-globalnav')) return;
+    var box = document.createElement('div');
+    box.className = 'related-tool-box';
+    box.setAttribute('data-web-only', 'true');
+    var sp = document.createElement('span');
+    sp.textContent = '関連ツール：' + rel.note;
+    var link = document.createElement('a');
+    link.href = rel.href;
+    link.textContent = rel.label + ' を開く ↗';
+    box.appendChild(sp);
+    box.appendChild(link);
+    parent.appendChild(box);
+  }
+
+  function selectNeuroGuide(type, index) {
+    if (type === 'none' || index < 0 || (state.activeGuide.type === type && state.activeGuide.index === index)) {
+      state.activeGuide = { type: 'none', index: -1 };
+      state.onlyHighlighted = false;
+    } else if (type === 'syndrome' && NEURO_SYNDROMES[index]) {
+      state.activeGuide = { type: 'syndrome', index: index };
+    } else if (type === 'guide' && NEURO_GUIDES[index]) {
+      state.activeGuide = { type: 'guide', index: index };
+    } else {
+      state.activeGuide = { type: 'none', index: -1 };
+      state.onlyHighlighted = false;
+    }
+    renderNeuroGuideState();
+    updateSectionVisuals();
+    renderNeuroAlerts();
+  }
+
+  function renderNeuroGuideNav() {
+    var sel = el('guide-select');
+    var synGrid = el('syndrome-grid');
+    var gNav = el('guide-nav');
+    if (!sel || !synGrid || !gNav) return;
+
+    sel.innerHTML = '';
+    synGrid.innerHTML = '';
+    gNav.innerHTML = '';
+
+    var noneOpt = document.createElement('option');
+    noneOpt.value = 'none';
+    noneOpt.textContent = '指定なし（通常の神経診察）';
+    sel.appendChild(noneOpt);
+
+    var synGroup = document.createElement('optgroup');
+    synGroup.label = '主訴パック（複数疾患同時ハイライト）';
+    sel.appendChild(synGroup);
+
+    for (var s = 0; s < NEURO_SYNDROMES.length; s++) {
+      var syn = NEURO_SYNDROMES[s];
+      var sBtn = document.createElement('button');
+      sBtn.type = 'button';
+      sBtn.className = 'syndrome-btn';
+      sBtn.id = 'syndrome-choice-' + s;
+      sBtn.textContent = syn.name;
+      sBtn.setAttribute('data-syndrome-index', String(s));
+      sBtn.setAttribute('aria-pressed', 'false');
+      sBtn.addEventListener('click', function () {
+        selectNeuroGuide('syndrome', Number(this.getAttribute('data-syndrome-index')));
+      });
+      synGrid.appendChild(sBtn);
+
+      var sOpt = document.createElement('option');
+      sOpt.value = 's-' + s;
+      sOpt.textContent = syn.name;
+      synGroup.appendChild(sOpt);
+    }
+
+    var domains = {};
+    for (var i = 0; i < NEURO_GUIDES.length; i++) {
+      var g = NEURO_GUIDES[i];
+      if (!domains[g.domain]) {
+        var box = document.createElement('div');
+        box.className = 'guide-domain';
+        box.setAttribute('role', 'group');
+        box.setAttribute('aria-label', g.domain);
+        var st = document.createElement('strong');
+        st.textContent = g.domain;
+        box.appendChild(st);
+        gNav.appendChild(box);
+
+        var optG = document.createElement('optgroup');
+        optG.label = g.domain;
+        sel.appendChild(optG);
+        domains[g.domain] = { box: box, optG: optG };
+      }
+
+      var gBtn = document.createElement('button');
+      gBtn.type = 'button';
+      gBtn.id = 'guide-choice-' + i;
+      gBtn.setAttribute('data-guide-index', String(i));
+      gBtn.setAttribute('aria-pressed', 'false');
+      if (g.tier) {
+        var dot = document.createElement('span');
+        dot.className = 'tier-dot ' + g.tier;
+        gBtn.appendChild(dot);
+        gBtn.title = g.tier === 'common' ? '頻度の多い疾患' : '見逃せない重要鑑別';
+      }
+      var lbl = document.createElement('span');
+      lbl.textContent = g.name;
+      gBtn.appendChild(lbl);
+      gBtn.addEventListener('click', function () {
+        selectNeuroGuide('guide', Number(this.getAttribute('data-guide-index')));
+      });
+      domains[g.domain].box.appendChild(gBtn);
+
+      var gOpt = document.createElement('option');
+      gOpt.value = 'g-' + i;
+      gOpt.textContent = g.name;
+      domains[g.domain].optG.appendChild(gOpt);
+    }
+  }
+
+  function neuroMatchesTokens(text, tokens) {
+    if (!tokens.length) return true;
+    var hay = text.toLowerCase();
+    for (var i = 0; i < tokens.length; i++) {
+      if (hay.indexOf(tokens[i]) < 0) return false;
+    }
+    return true;
+  }
+
+  function neuroSyndromeMatchesTier(syn, tier) {
+    if (tier === 'all') return true;
+    for (var i = 0; i < syn.guideNames.length; i++) {
+      var idx = findNeuroGuideIndexByName(syn.guideNames[i]);
+      if (idx >= 0 && NEURO_GUIDES[idx].tier === tier) return true;
+    }
+    return false;
+  }
+
+  function applyNeuroGuideFilters() {
+    var q = (state.guideSearch || '').replace(/^\s+|\s+$/g, '').toLowerCase();
+    var tokens = q ? q.split(/[\s\u3000]+/).filter(Boolean) : [];
+    var clearBtn = el('guide-search-clear');
+    if (clearBtn) clearBtn.hidden = !q;
+
+    var pills = el('tier-filter') ? el('tier-filter').querySelectorAll('.tier-pill') : [];
+    for (var p = 0; p < pills.length; p++) {
+      pills[p].setAttribute('aria-pressed', String(pills[p].getAttribute('data-tier') === state.guideTier));
+    }
+
+    var synMatches = [];
+    var synBtns = el('syndrome-grid') ? el('syndrome-grid').querySelectorAll('button') : [];
+    for (var s = 0; s < synBtns.length; s++) {
+      var sIdx = Number(synBtns[s].getAttribute('data-syndrome-index'));
+      var syn = NEURO_SYNDROMES[sIdx];
+      var sShow = neuroSyndromeMatchesTier(syn, state.guideTier) &&
+        neuroMatchesTokens(syn.name + ' ' + syn.keywords + ' ' + syn.guideNames.join(' '), tokens);
+      synBtns[s].hidden = !sShow;
+      if (sShow) synMatches.push({ type: 'syndrome', index: sIdx, label: '[パック] ' + syn.name });
+    }
+
+    var guideMatches = [];
+    var domainBoxes = el('guide-nav') ? el('guide-nav').querySelectorAll('.guide-domain') : [];
+    for (var d = 0; d < domainBoxes.length; d++) {
+      var btns = domainBoxes[d].querySelectorAll('button');
+      var vis = 0;
+      for (var b = 0; b < btns.length; b++) {
+        var idx = Number(btns[b].getAttribute('data-guide-index'));
+        var g = NEURO_GUIDES[idx];
+        var gShow = (state.guideTier === 'all' || g.tier === state.guideTier) &&
+          neuroMatchesTokens(g.name + ' ' + g.domain + ' ' + (g.keywords || ''), tokens);
+        btns[b].hidden = !gShow;
+        if (gShow) {
+          vis++;
+          guideMatches.push({ type: 'guide', index: idx, label: g.name });
+        }
+      }
+      domainBoxes[d].hidden = vis === 0;
+    }
+
+    var countEl = el('guide-search-count');
+    if (countEl) {
+      countEl.textContent = q
+        ? ('該当：主訴パック ' + synMatches.length + '件 / 疾患 ' + guideMatches.length + '件')
+        : ('主訴 ' + NEURO_SYNDROMES.length + 'パック・' + NEURO_GUIDES.length + '疾患');
+    }
+
+    var mobileRes = el('mobile-search-results');
+    if (mobileRes) {
+      mobileRes.innerHTML = '';
+      if (q) {
+        var combined = synMatches.concat(guideMatches);
+        if (combined.length === 0) {
+          var emptyMsg = document.createElement('span');
+          emptyMsg.className = 'sub-hint';
+          emptyMsg.textContent = '該当する神経疾患・主訴がありません。';
+          mobileRes.appendChild(emptyMsg);
+        } else {
+          var lim = Math.min(combined.length, 12);
+          for (var m = 0; m < lim; m++) {
+            var item = combined[m];
+            var mc = document.createElement('button');
+            mc.type = 'button';
+            mc.textContent = item.label;
+            mc.setAttribute('data-m-type', item.type);
+            mc.setAttribute('data-m-index', String(item.index));
+            mc.setAttribute('aria-pressed', String(state.activeGuide.type === item.type && state.activeGuide.index === item.index));
+            mc.addEventListener('click', function () {
+              selectNeuroGuide(this.getAttribute('data-m-type'), Number(this.getAttribute('data-m-index')));
+            });
+            mobileRes.appendChild(mc);
+          }
+        }
+        mobileRes.hidden = false;
+      } else {
+        mobileRes.hidden = true;
+      }
+    }
+  }
+
+  function renderNeuroGuideBody() {
+    var body = el('guide-body');
+    if (!body) return;
+    body.innerHTML = '';
+
+    if (!guideSelectionHasActive()) {
+      var idle = document.createElement('p');
+      idle.className = 'guide-idle';
+      idle.textContent = '上の「主訴パック」または「神経疾患・病態」を選ぶと、下の診察ナビと診察項目が色分けハイライトされ、確認すべき所見と根拠（感度・特異度・尤度比）が表示されます（※診察所見の自動入力は行いません）。';
+      body.appendChild(idle);
+      return;
+    }
+
+    if (state.activeGuide.type === 'syndrome') {
+      var syn = NEURO_SYNDROMES[state.activeGuide.index];
+      var sBar = document.createElement('div');
+      sBar.className = 'guide-active-bar';
+      var sTitle = document.createElement('div');
+      sTitle.className = 'guide-active-title';
+      var st1 = document.createElement('span');
+      st1.textContent = syn.name;
+      var st2 = document.createElement('span');
+      st2.className = 'tier-badge critical';
+      st2.textContent = syn.guideNames.length + '疾患の同時ハイライト';
+      sTitle.appendChild(st1);
+      sTitle.appendChild(st2);
+      sBar.appendChild(sTitle);
+
+      var sActs = document.createElement('div');
+      sActs.className = 'guide-active-actions';
+      var sProg = document.createElement('span');
+      sProg.className = 'progress-pill';
+      sProg.id = 'guide-progress';
+      sActs.appendChild(sProg);
+      var sClear = document.createElement('button');
+      sClear.type = 'button';
+      sClear.className = 'btn btn-secondary btn-xs';
+      sClear.id = 'guide-clear';
+      sClear.textContent = 'ハイライト解除';
+      sClear.addEventListener('click', function () { selectNeuroGuide('none', -1); });
+      sActs.appendChild(sClear);
+      sBar.appendChild(sActs);
+      body.appendChild(sBar);
+
+      var sJumps = document.createElement('div');
+      sJumps.className = 'guide-sys-jumps';
+      sJumps.id = 'guide-sys-jumps';
+      body.appendChild(sJumps);
+
+      var sScope = document.createElement('p');
+      sScope.className = 'guide-scope';
+      sScope.textContent = syn.tip;
+      body.appendChild(sScope);
+
+      var members = document.createElement('div');
+      members.className = 'syndrome-members';
+      members.id = 'syndrome-members';
+      for (var gi = 0; gi < syn.guideNames.length; gi++) {
+        var gName = syn.guideNames[gi];
+        var gIdx = findNeuroGuideIndexByName(gName);
+        if (gIdx < 0) continue;
+        var mBtn = document.createElement('button');
+        mBtn.type = 'button';
+        mBtn.className = 'syndrome-member-chip';
+        mBtn.textContent = gName + ' の根拠を見る';
+        mBtn.setAttribute('data-member-idx', String(gIdx));
+        mBtn.addEventListener('click', function () {
+          selectNeuroGuide('guide', Number(this.getAttribute('data-member-idx')));
+        });
+        members.appendChild(mBtn);
+      }
+      body.appendChild(members);
+      appendGuideRelatedToolBox(body, syn.relatedTool);
+      return;
+    }
+
+    var guide = NEURO_GUIDES[state.activeGuide.index];
+    var bar = document.createElement('div');
+    bar.className = 'guide-active-bar';
+    var titleWrap = document.createElement('div');
+    titleWrap.className = 'guide-active-title';
+    var gNameSpan = document.createElement('span');
+    gNameSpan.textContent = guide.name;
+    titleWrap.appendChild(gNameSpan);
+    if (guide.tier) {
+      var tb = document.createElement('span');
+      tb.className = 'tier-badge ' + guide.tier;
+      tb.textContent = guide.tier === 'common' ? '頻度の多い疾患' : '見逃せない重要鑑別';
+      titleWrap.appendChild(tb);
+    }
+    bar.appendChild(titleWrap);
+
+    var acts = document.createElement('div');
+    acts.className = 'guide-active-actions';
+    var prog = document.createElement('span');
+    prog.className = 'progress-pill';
+    prog.id = 'guide-progress';
+    acts.appendChild(prog);
+    var clr = document.createElement('button');
+    clr.type = 'button';
+    clr.className = 'btn btn-secondary btn-xs';
+    clr.id = 'guide-clear';
+    clr.textContent = 'ハイライト解除';
+    clr.addEventListener('click', function () { selectNeuroGuide('none', -1); });
+    acts.appendChild(clr);
+    bar.appendChild(acts);
+    body.appendChild(bar);
+
+    var jumps = document.createElement('div');
+    jumps.className = 'guide-sys-jumps';
+    jumps.id = 'guide-sys-jumps';
+    body.appendChild(jumps);
+
+    var sc = document.createElement('p');
+    sc.className = 'guide-scope';
+    sc.textContent = guide.scope;
+    body.appendChild(sc);
+
+    var pair = document.createElement('div');
+    pair.className = 'guide-pair';
+    for (var ci = 0; ci < guide.cards.length; ci++) {
+      var cardData = guide.cards[ci];
+      var cardEl = document.createElement('section');
+      cardEl.className = 'guide-card';
+      var ch3 = document.createElement('h3');
+      ch3.textContent = cardData.role;
+      var ch4 = document.createElement('h4');
+      ch4.textContent = cardData.name;
+      var cm = document.createElement('p');
+      cm.className = 'guide-metric';
+      cm.textContent = cardData.metric;
+      var ct = document.createElement('p');
+      ct.textContent = cardData.text;
+      cardEl.appendChild(ch3);
+      cardEl.appendChild(ch4);
+      cardEl.appendChild(cm);
+      cardEl.appendChild(ct);
+
+      var gl = document.createElement('div');
+      gl.className = 'guide-links';
+      for (var li = 0; li < cardData.links.length; li++) {
+        var lk = cardData.links[li];
+        var jBtn = document.createElement('button');
+        jBtn.type = 'button';
+        jBtn.textContent = lk[2] + ' ↓';
+        jBtn.setAttribute('data-target-sec', lk[0]);
+        jBtn.setAttribute('data-target-row', lk[1]);
+        jBtn.addEventListener('click', function () {
+          jumpToNeuroTarget(this.getAttribute('data-target-sec'), this.getAttribute('data-target-row'));
+        });
+        gl.appendChild(jBtn);
+      }
+      cardEl.appendChild(gl);
+      pair.appendChild(cardEl);
+    }
+    body.appendChild(pair);
+
+    var lim = document.createElement('p');
+    lim.className = 'guide-limit';
+    lim.textContent = guide.limit;
+    body.appendChild(lim);
+
+    appendGuideRelatedToolBox(body, guide.relatedTool);
+
+    var details = document.createElement('details');
+    details.className = 'guide-ref';
+    var sum = document.createElement('summary');
+    sum.textContent = '出典・研究の条件・尤度比の見方（クリック／タップで開閉）';
+    details.appendChild(sum);
+    var evP = document.createElement('p');
+    evP.textContent = guide.evidence;
+    details.appendChild(evP);
+    if (guide.refs && guide.refs.length > 0) {
+      var refWrap = document.createElement('p');
+      refWrap.setAttribute('data-web-only', 'true');
+      for (var ri = 0; ri < guide.refs.length; ri++) {
+        var rItem = guide.refs[ri];
+        var rLink = document.createElement('a');
+        rLink.href = rItem[1];
+        rLink.target = '_blank';
+        rLink.rel = 'noopener';
+        rLink.textContent = rItem[0];
+        refWrap.appendChild(rLink);
+      }
+      details.appendChild(refWrap);
+    }
+    var lrNote = document.createElement('p');
+    lrNote.textContent = '感度は病気がある人のうち所見が陽性になる割合、特異度は病気がない人のうち陰性になる割合です。陽性尤度比は1より大きいほど陽性で疑う根拠が強く、陰性尤度比は1より小さいほど陰性で可能性が下がります。複数の所見が独立でない場合、尤度比を単純に掛け合わせることはできません。';
+    details.appendChild(lrNote);
+    body.appendChild(details);
+  }
+
+  function renderNeuroGuideState() {
+    var sel = el('guide-select');
+    if (sel) {
+      if (state.activeGuide.type === 'syndrome') sel.value = 's-' + state.activeGuide.index;
+      else if (state.activeGuide.type === 'guide') sel.value = 'g-' + state.activeGuide.index;
+      else sel.value = 'none';
+    }
+    for (var s = 0; s < NEURO_SYNDROMES.length; s++) {
+      var sb = el('syndrome-choice-' + s);
+      if (sb) sb.setAttribute('aria-pressed', String(state.activeGuide.type === 'syndrome' && state.activeGuide.index === s));
+    }
+    for (var g = 0; g < NEURO_GUIDES.length; g++) {
+      var gb = el('guide-choice-' + g);
+      if (gb) gb.setAttribute('aria-pressed', String(state.activeGuide.type === 'guide' && state.activeGuide.index === g));
+    }
+    renderNeuroGuideBody();
+    applyNeuroGuideFilters();
   }
 
   function chipMatchesSearch(ch, row, q) {
@@ -3972,6 +6723,8 @@ footer {
         clearSearchBtn.hidden = true;
       }
     }
+
+    syncFocusAndHighlights();
   }
 
   /* =======================================================================
@@ -4391,6 +7144,8 @@ footer {
     }
 
     checkContradictions();
+    renderNeuroAlerts();
+    syncFocusAndHighlights();
     updateEditorStats();
 
     if (backedUpManual) {
@@ -4479,6 +7234,7 @@ footer {
         ? ('選択 ' + selCount + ' 項目（陽性 ' + abnCount + '） ／ ' + lines + ' 行')
         : ('選択 ' + selCount + ' 項目 ／ ' + lines + ' 行');
     }
+    window.examRecordStarted = !!(selCount > 0 || hasExtraPatientInput() || state.editorDirty || text.replace(/\s+/g, '') !== '');
 
     var matches = findPlaceholderMatches(text);
     var jumpBtn = el('btn-jump-placeholder');
@@ -4660,7 +7416,6 @@ footer {
       btn.appendChild(sub);
 
       btn.addEventListener('click', function () {
-        pushUndo();
         applyCustomPreset(this.getAttribute('data-custom-preset-id'));
       });
 
@@ -5010,7 +7765,12 @@ footer {
 
   function exportStandaloneHtml() {
     var clone = document.documentElement.cloneNode(true);
-    var clearHtmlIds = ['exam-sections-container', 'snippets-container', 'custom-presets-bar', 'contradiction-list', 'ebpd-pearl-body', 'abn-summary-text'];
+    var clearHtmlIds = [
+      'exam-sections-container', 'snippets-container', 'custom-presets-bar',
+      'contradiction-list', 'ebpd-pearl-body', 'abn-summary-text',
+      'guide-body', 'guide-nav', 'syndrome-grid', 'guide-select',
+      'mobile-search-results', 'focus-sys-chips', 'focus-neuro-alerts', 'neuro-assist-list'
+    ];
     for (var ci = 0; ci < clearHtmlIds.length; ci++) {
       var cNode = clone.querySelector('#' + clearHtmlIds[ci]);
       if (cNode) cNode.innerHTML = '';
@@ -5019,7 +7779,8 @@ footer {
     var hideIds = [
       'custom-presets-section', 'custom-preset-form', 'snippet-form-box',
       'status-toast', 'ebpd-pearl-box', 'contradiction-box',
-      'abn-summary-box', 'editor-dirty-badge', 'chip-search-count', 'btn-clear-search'
+      'abn-summary-box', 'editor-dirty-badge', 'chip-search-count', 'btn-clear-search',
+      'focus-bar', 'neuro-assist', 'guide-search-clear', 'mobile-search-results', 'btn-float-next-hl'
     ];
     for (var hi = 0; hi < hideIds.length; hi++) {
       var hNode = clone.querySelector('#' + hideIds[hi]);
@@ -5032,6 +7793,8 @@ footer {
     if (fa) fa.textContent = '';
     var sInp = clone.querySelector('#chip-search-input');
     if (sInp) sInp.setAttribute('value', '');
+    var gInp = clone.querySelector('#guide-search');
+    if (gInp) gInp.setAttribute('value', '');
 
     var refPanel = clone.querySelector('#ebpd-ref-panel');
     if (refPanel) refPanel.removeAttribute('open');
@@ -5154,9 +7917,109 @@ footer {
     initMatrixDefaults();
     loadCustomPresets();
     loadSnippets();
+    renderNeuroGuideNav();
+    renderNeuroGuideState();
     renderCustomPresets();
     renderExamSections();
     renderSnippets();
+
+    // 0. 疾患・主訴パック ハイライトガイドイベント
+    var gSearchInp = el('guide-search');
+    var gSearchClear = el('guide-search-clear');
+    if (gSearchInp) {
+      gSearchInp.addEventListener('input', function () {
+        state.guideSearch = this.value;
+        applyNeuroGuideFilters();
+      });
+      gSearchInp.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' || e.keyCode === 27) {
+          this.value = '';
+          state.guideSearch = '';
+          applyNeuroGuideFilters();
+        }
+      });
+    }
+    if (gSearchClear) {
+      gSearchClear.addEventListener('click', function () {
+        if (gSearchInp) {
+          gSearchInp.value = '';
+          gSearchInp.focus();
+        }
+        state.guideSearch = '';
+        applyNeuroGuideFilters();
+      });
+    }
+    var gSelect = el('guide-select');
+    if (gSelect) {
+      gSelect.addEventListener('change', function () {
+        var v = this.value;
+        if (v === 'none') selectNeuroGuide('none', -1);
+        else if (v.indexOf('s-') === 0) selectNeuroGuide('syndrome', Number(v.slice(2)));
+        else if (v.indexOf('g-') === 0) selectNeuroGuide('guide', Number(v.slice(2)));
+      });
+    }
+    var tierPills = el('tier-filter') ? el('tier-filter').querySelectorAll('.tier-pill') : [];
+    for (var tp = 0; tp < tierPills.length; tp++) {
+      tierPills[tp].addEventListener('click', function () {
+        state.guideTier = this.getAttribute('data-tier') || 'all';
+        applyNeuroGuideFilters();
+      });
+    }
+    var focusFilterBtn = el('focus-filter-btn');
+    if (focusFilterBtn) {
+      focusFilterBtn.addEventListener('click', function () {
+        state.onlyHighlighted = !state.onlyHighlighted;
+        syncFocusAndHighlights();
+        this.focus();
+      });
+    }
+    var focusFillBtn = el('focus-fill-hl');
+    if (focusFillBtn) {
+      focusFillBtn.addEventListener('click', bulkFillHighlightedNormal);
+    }
+    var focusClearBtn = el('focus-clear-btn');
+    if (focusClearBtn) {
+      focusClearBtn.addEventListener('click', function () {
+        selectNeuroGuide('none', -1);
+      });
+    }
+    var guideBackBtn = el('guide-back-btn');
+    if (guideBackBtn) {
+      guideBackBtn.addEventListener('click', function () {
+        var gh = el('guide-heading');
+        if (gh) gh.focus();
+      });
+    }
+    var floatNextBtn = el('btn-float-next-hl');
+    if (floatNextBtn) {
+      floatNextBtn.addEventListener('click', function () {
+        if (!guideSelectionHasActive()) return;
+        var hlMap = activeNeuroHighlightMap();
+        var summary = neuroHighlightSummary(hlMap);
+        var hlSecs = [];
+        for (var si = 0; si < EXAM_SECTIONS.length; si++) {
+          if (summary.bySec[EXAM_SECTIONS[si].id]) hlSecs.push(EXAM_SECTIONS[si]);
+        }
+        if (!hlSecs.length) return;
+        if (typeof floatNextBtn._idx !== 'number') floatNextBtn._idx = -1;
+        var chosen = hlSecs[(floatNextBtn._idx + 1) % hlSecs.length];
+        for (var step = 1; step <= hlSecs.length; step++) {
+          var cand = hlSecs[(floatNextBtn._idx + step) % hlSecs.length];
+          var st = summary.bySec[cand.id];
+          if (st && st.done < st.total) {
+            chosen = cand;
+            floatNextBtn._idx = (floatNextBtn._idx + step) % hlSecs.length;
+            break;
+          }
+        }
+        var items = hlMap.bySec[chosen.id] || [];
+        if (items.length > 0) jumpToNeuroTarget(chosen.id, items[0].target);
+        else {
+          var sEl = el(chosen.navId);
+          if (sEl) sEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    }
 
     // 1. 表記モード切替
     var stylePills = el('style-mode-pills').querySelectorAll('.mode-pill');
@@ -5205,7 +8068,6 @@ footer {
     var presetBtns = document.querySelectorAll('.preset-btn[data-preset]');
     for (var p = 0; p < presetBtns.length; p++) {
       presetBtns[p].addEventListener('click', function () {
-        pushUndo();
         applyPreset(this.getAttribute('data-preset'));
       });
     }

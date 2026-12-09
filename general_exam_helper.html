@@ -18,9 +18,9 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>一般診察所見 記載補助ツール｜医知創造ラボ</title>
-<meta name="description" content="成人のバイタルサインと身体所見を、診察した項目から選んでカルテ文にまとめます。6つの主訴パックと34疾患の根拠（感度・特異度・尤度比）から確認すべき項目を色分け表示でき、正常所見の一括入力、バイタル基準値アシスト、日本語／略語形式の出力切替に対応します。">
+<meta name="description" content="成人のバイタルサインと身体所見を、診察した項目から選んでカルテ文にまとめます。6つの主訴パックと34疾患の根拠（感度・特異度・尤度比）から確認すべき項目を色分け表示でき、正常所見の一括入力、バイタル基準値アシスト、所見間矛盾チェック、陽性所見まとめ、日本語／略語形式・電カル安全出力に対応します。">
 <meta property="og:title" content="一般診察所見 記載補助ツール">
-<meta property="og:description" content="成人のバイタルサインと身体所見を、診察した項目から選んでカルテ文にまとめます。6つの主訴パックと34疾患の根拠（感度・特異度・尤度比）から確認すべき項目を色分け表示でき、正常所見の一括入力、バイタル基準値アシスト、日本語／略語形式の出力切替に対応します。">
+<meta property="og:description" content="成人のバイタルサインと身体所見を、診察した項目から選んでカルテ文にまとめます。6つの主訴パックと34疾患の根拠（感度・特異度・尤度比）から確認すべき項目を色分け表示でき、正常所見の一括入力、バイタル基準値アシスト、所見間矛盾チェック、陽性所見まとめ、日本語／略語形式・電カル安全出力に対応します。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tools.ichisouzo-lab.com/general_exam_helper.html">
 <meta property="og:image" content="https://tools.ichisouzo-lab.com/assets/og-tools.png">
@@ -231,7 +231,27 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
 .focus-vital-alerts .vital-pill{font-size:11.5px;padding:2px 7px}
 .mobile-next-hl{font-size:12.5px;padding:6px 9px;border-radius:7px;background:#fff6e5;border-color:#e0a95b;color:#6c3707;white-space:nowrap}
 @media(max-width:740px){.syndrome-bar{display:none}.mobile-search-results{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 8px}.mobile-search-results button{font-size:12.5px;padding:4px 9px;border-radius:14px}.bulk-undo{margin-left:0}.mobile-jump{gap:6px;padding:7px 10px calc(7px + env(safe-area-inset-bottom,0px))}.mobile-jump a{font-size:12px}}
+.mast-meta{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0}
+.mast-link{display:inline-flex;align-items:center;gap:4px;color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.38);background:rgba(255,255,255,.12);border-radius:6px;padding:4px 10px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.mast-link:hover{background:rgba(255,255,255,.22)}
+.exam-search-results{display:flex;flex-wrap:wrap;align-items:center;gap:5px 7px;margin:5px 0 8px;padding:7px 10px;border-radius:8px;background:#f5f9fb;border:1px solid #c9dae4;font-size:12px;color:var(--muted)}
+.exam-search-results button{font-size:12px;padding:3px 9px;border-radius:14px;background:#fff;border-color:#9fbcc6;color:var(--dark)}
+.exam-search-results button:hover:not(:disabled){background:#e7f3ee;border-color:var(--teal)}
+.abn-toggle{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:12.5px;color:var(--ink);font-weight:600}
+.abn-toggle input{width:16px;height:16px}
+.contradiction-box{margin-top:10px;padding:8px 10px;border-radius:8px;background:#fef2f2;border:1px solid #fca5a5;border-left:4px solid #b91c1c;font-size:12px;color:#7f1d1d}
+.contradiction-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;font-weight:750;color:#b91c1c;margin-bottom:4px}
+.contradiction-list{margin:0;padding-left:18px;line-height:1.5}
+.resolve-btn{font-size:11.5px;padding:3px 8px;border-radius:6px;border-color:#fca5a5;background:#fff;color:#b91c1c}
+.resolve-btn:hover:not(:disabled){background:#fee2e2;border-color:#b91c1c}
+.abn-summary-box{margin-top:9px;padding:7px 10px;border-radius:7px;background:#fff4e5;border:1px solid #f5b878;font-size:12px;color:#7c3a03;line-height:1.5}
+.abn-summary-box strong{color:#b45b0a}
+.actions.sub-actions{margin-top:6px}
+.abn-copy-btn{background:#fff4e5;color:#9a4906;border-color:#eab57a}
+.abn-copy-btn:hover:not(:disabled){background:#ffead0;border-color:#b45b0a}
+@media(max-width:740px){.mast .wrap{flex-wrap:wrap}.mast-meta{flex-direction:row;align-items:center}}
 </style>
+<style id="ics-base">/* 全ツール共通の基本スタイル（:where で詳細度0にし、各ツール固有の指定を優先） */html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","游ゴシック","Meiryo",system-ui,sans-serif}:where(button,input,select,textarea){font-family:inherit}:where(img,svg,video,canvas){max-width:100%}:where(input[type=checkbox],input[type=radio]){width:18px;height:18px;accent-color:#1f6fd1;vertical-align:middle;cursor:pointer}:where(button,select,summary,label){cursor:pointer}:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid #1f6fd1;outline-offset:2px}@media (pointer:coarse){:where(button,select,input[type=text],input[type=number],input[type=search],input[type=date]):where(:not(table *)){min-height:40px}}#ics-footer{display:block;position:static;width:auto;max-width:none;margin:40px 0 0;padding:0;background:#fff;border:0;border-top:1px solid #e2e8ef;border-radius:0;box-shadow:none;color:#5b6b7b;font-size:12.5px;line-height:1.8;text-align:left}#ics-footer .ics-footer-in{max-width:1040px;margin:0 auto;padding:18px 16px 28px}#ics-footer nav{position:static;background:none;padding:0;border:0;justify-content:flex-start;display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:8px}#ics-footer nav a{color:#1a5276;text-decoration:none;font-weight:600}#ics-footer nav a:hover{text-decoration:underline}#ics-footer p{margin:0;padding:0;text-align:left}@media print{#ics-footer{display:none!important}}</style>
 </head>
 <body>
 <nav id="ics-globalnav" aria-label="サイト共通" style="background:#15324E;font-family:'Yu Gothic','游ゴシック','Segoe UI',sans-serif;font-size:14px;line-height:1.4;">
@@ -242,7 +262,7 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
 <a href="https://tools.ichisouzo-lab.com/" style="color:#cfe0ee;text-decoration:none;padding:5px 7px;border-radius:6px;font-size:13px;">ツール</a>
 <a href="https://www.youtube.com/channel/UCmZ9m9j2T9isCuJpsoiY9qQ" style="color:#cfe0ee;text-decoration:none;padding:5px 7px;border-radius:6px;font-size:13px;">YouTube</a>
 </div></nav>
-<header class="mast"><div class="wrap"><div><h1>一般診察所見</h1><p>診察した項目を選んで、カルテに貼り付ける文章を作成します。</p></div><small>成人の外来・病棟診察</small></div></header>
+<header class="mast"><div class="wrap"><div><h1>一般診察所見</h1><p>診察した項目を選んで、カルテに貼り付ける文章を作成します。</p></div><div class="mast-meta"><small>成人の外来・病棟診察</small><a class="mast-link" href="neuro_exam_helper.html">🔨 神経診察ツールへ</a></div></div></header>
 <noscript>このツールを使用するにはブラウザの JavaScript を有効にしてください。</noscript>
 <section class="wrap ebpd" aria-labelledby="guide-heading">
   <div class="panel ebpd-panel">
@@ -260,13 +280,14 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
       </div>
     </div>
     <div class="guide-search-row">
-      <label class="sr-only" for="guide-search">疾患・主訴を検索</label>
+      <label class="sr-only" for="guide-search">疾患・主訴・診察項目を検索</label>
       <div class="guide-search-box">
-        <input id="guide-search" type="search" autocomplete="off" placeholder="疾患・主訴を1秒検索（例：胸痛、肺炎、腸閉塞、腎盂腎炎、めまい・発熱）">
+        <input id="guide-search" type="search" autocomplete="off" placeholder="疾患・主訴・所見を1秒検索（例：胸痛、肺炎、Murphy、腸閉塞、腎盂腎炎） [Escで解除]">
         <button type="button" id="guide-search-clear" class="guide-search-clear" hidden aria-label="検索語を消去">✕</button>
       </div>
       <span id="guide-search-count" class="guide-search-count"></span>
     </div>
+    <div id="exam-search-results" class="exam-search-results" hidden></div>
     <div id="mobile-search-results" class="mobile-search-results" hidden></div>
     <div id="syndrome-bar" class="syndrome-bar" role="group" aria-label="主訴パック（複数疾患を同時ハイライト）">
       <span class="syndrome-bar-label">主訴パック（複数の重要鑑別を同時にハイライト）</span>
@@ -309,11 +330,19 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
     <div class="chart-top"><h2 id="chart-title" tabindex="-1">カルテ記載欄</h2><span id="count" class="count">0 項目</span></div>
     <div class="chart-body">
       <label class="format">出力形式<select id="format" class="select-control"><option value="sections">系統別に改行（日本語）</option><option value="line">1行にまとめる（日本語）</option><option value="compact-sections">系統別に改行（略語・コンパクト）</option><option value="compact-line">1行にまとめる（略語・コンパクト）</option></select></label>
+      <label class="abn-toggle" title="ONにすると、陽性（異常）所見がある場合にカルテ最上段へ【陽性所見まとめ】を1行自動出力します"><input type="checkbox" id="chk-abn-header"> 冒頭に【陽性所見まとめ】を付ける</label>
+      <div id="contradiction-box" class="contradiction-box" hidden>
+        <div class="contradiction-head"><span>🚨 所見の組み合わせ確認</span><button type="button" id="resolve-contradictions" class="resolve-btn" hidden>競合する正常所見を解除</button></div>
+        <ul id="contradiction-list" class="contradiction-list"></ul>
+      </div>
+      <div id="abn-summary-box" class="abn-summary-box" hidden><strong>⚠️ 選択中の陽性所見：</strong><span id="abn-summary-text"></span></div>
       <div id="preview" class="paper empty" tabindex="0" aria-label="生成したカルテ文"></div>
       <p id="invalid-note" class="invalid-note" hidden></p>
-      <button class="primary wide" id="copy" type="button" disabled>カルテ文をコピー</button>
+      <button class="primary wide" id="copy" type="button" disabled title="ショートカット：Ctrl + Enter（Macは Cmd + Enter）">カルテ文をコピー</button>
       <div class="actions"><button id="edit" type="button" disabled>文章を編集</button><button id="save" type="button" disabled>テキスト保存</button></div>
+      <div class="actions sub-actions"><button id="copy-abnormal" type="button" class="abn-copy-btn" disabled>陽性所見のみコピー</button><button id="copy-one-line" type="button" disabled>1行短縮コピー</button></div>
       <p class="privacy">入力内容はこの画面内で処理します。ページを閉じると消去されます。</p>
+      <p class="privacy" style="margin-top:4px;">※コピー・保存時に「～」「₂」等を電子カルテ安全な文字へ正規化します（Ctrl+Enterで即コピー）。</p>
       <button id="clear" type="button" class="reset" disabled>次の患者へ（入力を消去）</button>
     </div>
   </aside>
@@ -455,7 +484,7 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
     return {sys:sys, target:target, level:level, note:note};
   }
   var guides = [
-    // 1. 呼吸器・上気道（5疾患）
+    // 1. 呼吸器・上気道（6疾患）
     {domain:'呼吸器・上気道',name:'感冒・急性上気道炎',tier:'common',keywords:'かぜ かんぼう 風邪 上気道炎 鼻水 咽頭痛 咳 インフルエンザ 副鼻腔炎',scope:'急性の鼻汁・咽頭痛・咳で受診する成人。肺炎・細菌性鼻副鼻腔炎・インフルエンザなど抗菌薬や精査を要する病態との鑑別が診察の目的です。',
       cards:[
         {role:'肺炎との鑑別（除外の目安）',name:'バイタルサイン異常と肺の副雑音がないか',metric:'バイタル異常なしの陰性尤度比 0.25（肺炎）',
@@ -540,7 +569,7 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
         hl('lung','打診','secondary','過膨張による過共鳴音や気胸鑑別'),
         hl('lung','呼吸音の強さ','secondary','著明な減弱（silent chest）がないか確認')
       ]},
-    {domain:'呼吸器・上気道',name:'気胸',tier:'critical',keywords:'ききょう 気胸 緊張性気胸 胸痛 呼吸困難 呼吸音減弱',scope:'CTで確認された鈍的外傷性気胸280人（うち115人が早期胸腔ドレナージ施行）および医原性気胸191人の検討。緊急処置を要する気胸の評価に用います。',
+    {domain:'呼吸器・上気道',name:'気胸',tier:'critical',keywords:'ききょう 気胸 緊張性気胸 胸痛 呼吸困難 呼吸音減弱',relatedTool:{label:'呼吸困難 鑑別ツール',href:'dyspnea.html',note:'急性呼吸困難の鑑別・評価へ'},scope:'CTで確認された鈍的外傷性気胸280人（うち115人が早期胸腔ドレナージ施行）および医原性気胸191人の検討。緊急処置を要する気胸の評価に用います。',
       cards:[
         {role:'片側性の換気異常を捉える',name:'呼吸音の左右差（減弱・消失）と胸郭運動の左右差',metric:'聴診の左右差：感度 74%（95% CI 62–86%）',
           text:'左右対称の部位で呼吸音の強さと胸郭の広がりを比べます。感度は不十分なため、聴診に明らかな左右差がなくても気胸を否定できません。',links:[['lung','呼吸音の強さ','呼吸音の強さを記録'],['lung','胸郭の動き','胸郭の動きを記録']]},
@@ -584,7 +613,7 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
         hl('general','意識','secondary','失神・低灌流に伴う意識変容を確認')
       ]},
 
-    // 2. 循環器・血管（5疾患）
+    // 2. 循環器・血管（6疾患）
     {domain:'循環器・血管',name:'心不全',tier:'common',keywords:'しんふぜん 心不全 HF 浮腫 息切れ 起坐呼吸 ラ音',relatedTool:{label:'呼吸困難 鑑別ツール',href:'dyspnea.html',note:'呼吸困難の鑑別アプローチへ'},scope:'ベルギーのプライマリケアで初めて心不全を疑われた754人。1か月後の臨床診断と比較しました。',
       cards:[
         {role:'感度が高い問診・診察の組み合わせ',name:'末梢浮腫・労作時の息切れ・肺のラ音',metric:'3項目のいずれかあり：感度 96%　特異度 41%',
@@ -652,7 +681,7 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
         hl('heart','足背動脈','secondary','下肢灌流障害（malperfusion）の確認'),
         hl('limbs','末梢の冷感','secondary','分枝閉塞による冷感を確認')
       ]},
-    {domain:'循環器・血管',name:'心タンポナーデ',tier:'critical',keywords:'しんたんぽなーで 心嚢液 奇脈 ショック 低血圧 頸静脈',scope:'心嚢液貯留または心タンポナーデと診断された成人を対象とした8研究の系統的レビュー（Roy 2007・JAMA）。',
+    {domain:'循環器・血管',name:'心タンポナーデ',tier:'critical',keywords:'しんたんぽなーで 心嚢液 奇脈 ショック 低血圧 頸静脈',relatedTool:{label:'胸痛 鑑別ツール',href:'chest_pain.html',note:'急性胸痛・閉塞性ショックの鑑別へ'},scope:'心嚢液貯留または心タンポナーデと診断された成人を対象とした8研究の系統的レビュー（Roy 2007・JAMA）。',
       cards:[
         {role:'陽性で疑いが上がり、陰性で大きく下がる所見',name:'奇脈（吸気時の収縮期血圧低下 >10 mmHg）を確認する',metric:'奇脈 >10 mmHg：統合感度 82%・LR+ 3.3 / ≦10 mmHg：LR- 0.03',
           text:'心嚢液貯留がある患者で、吸気時の収縮期血圧低下が10 mmHgを超えるか評価します。10 mmHg以下であればタンポナーデの可能性は大きく下がります。',links:[['heart','奇脈（吸気時収縮期血圧低下）','奇脈を記録'],['vitals','sbp','血圧を記録']]},
@@ -689,7 +718,7 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
         hl('general','労作時の息切れ（問診）','secondary','有症候性ASの症状を確認'),
         hl('heart','橈骨動脈','secondary','遅脈・小脈の触知確認')
       ]},
-    {domain:'循環器・血管',name:'深部静脈血栓症（DVT）',tier:'critical',keywords:'DVT 深部静脈血栓症 下肢腫脹 下腿 血栓 エコノミー',scope:'下肢深部静脈血栓症が疑われ、静脈超音波や静脈造影などの基準検査を受けた成人コホート研究のメタ解析（Goodacre 2005）。',
+    {domain:'循環器・血管',name:'深部静脈血栓症（DVT）',tier:'critical',keywords:'DVT 深部静脈血栓症 下肢腫脹 下腿 血栓 エコノミー',relatedTool:{label:'浮腫 分布・左右差から原因鑑別ツール',href:'edema_distribution.html',note:'片側下肢腫脹・浮腫の鑑別へ'},scope:'下肢深部静脈血栓症が疑われ、静脈超音波や静脈造影などの基準検査を受けた成人コホート研究のメタ解析（Goodacre 2005）。',
       cards:[
         {role:'単独所見で最も参考になる指標',name:'下腿周囲径の左右差と片側下腿腫脹',metric:'下腿周囲径の左右差：LR+ 1.80 / なし LR- 0.57',
           text:'脛骨粗面から10 cm下方などで左右の下腿周囲径を測り、3 cm以上の左右差や下肢全体の腫脹があるかを確認します。下腿腫脹なしのLR-は0.67です。',links:[['limbs','下腿周囲径の左右差','下腿周囲径を記録'],['limbs','下肢浮腫','下肢浮腫を記録']]},
@@ -709,7 +738,7 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
         hl('skin','皮膚の腫脹・境界','secondary','発赤・境界性状を確認')
       ]},
 
-    // 3. 腹部・消化器（6疾患）
+    // 3. 腹部・消化器（7疾患）
     {domain:'腹部・消化器',name:'急性腹症（腹膜炎・穿孔）',tier:'critical',keywords:'きゅうせいふくしょう 急性腹症 腹膜炎 穿孔 腹痛 板状硬 筋性防御 反跳痛',relatedTool:{label:'腹痛 鑑別ツール',href:'abdominal_pain.html',note:'急性腹痛の部位別鑑別へ'},scope:'急性腹痛で入院または緊急評価を要した成人を対象とした腹膜刺激徴候の系統的レビュー（Andersson 2004：24研究）および前向き研究（Liddington 1991：142人）。',
       cards:[
         {role:'腹膜刺激を捉える診察',name:'筋性防御・板状硬・咳テストと圧痛の広がり',metric:'腹膜刺激所見群（筋性防御・板状硬・叩打痛/反跳痛）：ROC面積 0.68–0.78',
@@ -735,7 +764,7 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
         hl('abdomen','腹部の形状','secondary','膨隆や緊張の有無を確認'),
         hl('abdomen','踵落とし試験','secondary','歩行可能な場合の腹膜刺激評価')
       ]},
-    {domain:'腹部・消化器',name:'腸閉塞（小腸閉塞）',tier:'common',keywords:'ちょうへいそく 腸閉塞 イレウス SBO 腹痛 腹部膨隆 嘔吐 金属音',scope:'救急外来を受診した成人の急性腹痛患者（小腸閉塞の有病率は約2%）を対象とした系統的レビュー（Taylor・Lalani 2013）および前向き研究（Eskelinen 1994：1,333人、Böhner 1998：1,254人）。',
+    {domain:'腹部・消化器',name:'腸閉塞（小腸閉塞）',tier:'common',keywords:'ちょうへいそく 腸閉塞 イレウス SBO 腹痛 腹部膨隆 嘔吐 金属音',relatedTool:{label:'腹痛 鑑別ツール',href:'abdominal_pain.html',note:'急性腹痛の鑑別アプローチへ'},scope:'救急外来を受診した成人の急性腹痛患者（小腸閉塞の有病率は約2%）を対象とした系統的レビュー（Taylor・Lalani 2013）および前向き研究（Eskelinen 1994：1,333人、Böhner 1998：1,254人）。',
       cards:[
         {role:'腸閉塞を疑う主要所見',name:'腹部膨隆・腸蠕動音の異常と腹部手術瘢痕',metric:'腹部膨隆 RR 13.1 / 手術歴 RR 12.1 / 腸蠕動音異常 RR 9.0',
           text:'視診で腹部膨隆と過去の手術瘢痕を確認し、聴診で高調性（金属音）・亢進または減弱・消失を区別します。高位閉塞や発症早期では膨隆が目立たないことがあります。',links:[['abdomen','腹部の形状','腹部膨隆を記録'],['abdomen','腸蠕動音','腸蠕動音を記録'],['abdomen','腹部手術瘢痕','手術瘢痕を記録']]},
@@ -758,7 +787,7 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
         hl('head','口腔粘膜','secondary','嘔吐・経口摂取不良による脱水評価'),
         hl('general','腋窩の湿潤','secondary','腋窩乾燥で脱水を評価')
       ]},
-    {domain:'腹部・消化器',name:'急性虫垂炎',tier:'common',keywords:'ちゅうすいえん 虫垂炎 盲腸 右下腹部痛 踵落とし 反跳痛',scope:'腹痛と右下腹部の直接圧痛があり、腹部CTを受けた成人292人の救急外来研究です。165人が虫垂炎と診断されました。',
+    {domain:'腹部・消化器',name:'急性虫垂炎',tier:'common',keywords:'ちゅうすいえん 虫垂炎 盲腸 右下腹部痛 踵落とし 反跳痛',relatedTool:{label:'腹痛 鑑別ツール',href:'abdominal_pain.html',note:'右下腹部痛・急性腹痛の鑑別へ'},scope:'腹痛と右下腹部の直接圧痛があり、腹部CTを受けた成人292人の救急外来研究です。165人が虫垂炎と診断されました。',
       cards:[
         {role:'動作で誘発される腹痛',name:'踵を落とすと腹部に痛みが響くか',metric:'感度 69%　特異度 65%　陰性尤度比 0.48',
           text:'安全に立てる患者に、つま先立ちから自分の踵を床に落としてもらい、腹部に響く痛みを確認します。立位が不安定なら省きます。',links:[['abdomen','踵落とし試験','誘発痛を記録']]},
@@ -855,7 +884,7 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
         hl('skin','皮膚の黄染','secondary','肝硬変・門脈圧亢進症の背景を確認')
       ]},
 
-    // 4. 感染・腎・全身（4疾患）
+    // 4. 感染・腎・全身（6疾患）
     {domain:'感染・腎・全身',name:'急性腎盂腎炎',tier:'common',keywords:'じんうじんえん 腎盂腎炎 UTI 尿路感染 発熱 悪寒 腰痛 CVA叩打痛',scope:'尿路感染症症状を呈する成人女性の系統的レビュー（Bent 2002：9研究）および成人急性腎盂腎炎の臨床レビュー（Johnson・Russo 2018）。',
       cards:[
         {role:'上部尿路感染の手がかり',name:'発熱・悪寒戦慄と肋骨脊柱角（CVA）叩打痛',metric:'CVA叩打痛：LR+ 1.7（95% CI 1.1–2.5） / 背部痛：LR+ 1.6・LR- 0.8',
@@ -898,7 +927,7 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
         hl('limbs','末梢の冷感','secondary','末梢冷感の有無を確認'),
         hl('skin','皮下出血','secondary','DIC・髄膜炎菌感染症の点状出血・紫斑を確認')
       ]},
-    {domain:'感染・腎・全身',name:'脱水・循環血液量減少',tier:'common',keywords:'だっすい 脱水 循環血液量減少 出血 口腔乾燥 腋窩乾燥 起立性',scope:'出血による循環血液量減少（健常ボランティア瀉血10研究）と、嘔吐・下痢・摂取不良による脱水（救急外来4研究）の系統的レビュー（McGee 1999）。',
+    {domain:'感染・腎・全身',name:'脱水・循環血液量減少',tier:'common',keywords:'だっすい 脱水 循環血液量減少 出血 口腔乾燥 腋窩乾燥 起立性',relatedTool:{label:'意識消失発作（TLOC）鑑別診断ツール',href:'syncope.html',note:'起立性低血圧・失神の鑑別へ'},scope:'出血による循環血液量減少（健常ボランティア瀉血10研究）と、嘔吐・下痢・摂取不良による脱水（救急外来4研究）の系統的レビュー（McGee 1999）。',
       cards:[
         {role:'非出血性の脱水で参考になる所見',name:'腋窩の乾燥と口腔粘膜の湿潤・乾燥',metric:'腋窩乾燥 LR+ 2.8 / 口腔粘膜湿潤 LR- 0.3',
           text:'腋窩に手を当てて乾燥の有無を確認し、口腔粘膜・舌の湿潤を見ます。成人では皮膚ツルゴール低下やCRT単独の診断価値は証明されていません。',links:[['general','腋窩の湿潤','腋窩を記録'],['head','口腔粘膜','口腔粘膜を記録']]},
@@ -1037,7 +1066,7 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
         hl('heart','心雑音','secondary','高拍出性収縮期雑音を確認')
       ]},
 
-    // 6. 皮膚・四肢・運動器（5疾患）
+    // 6. 皮膚・四肢・運動器（6疾患）
     {domain:'皮膚・四肢・運動器',name:'蜂窩織炎',tier:'common',keywords:'ほうかしきえん 蜂窩織炎 紅斑 熱感 下肢腫脹',scope:'成人の蜂窩織炎に関する臨床レビュー（Raff・Kroshinsky 2016）および壊死性軟部組織感染症との鑑別メタ解析（Fernando 2019）。',
       cards:[
         {role:'臨床診断の柱となる局所所見',name:'境界不明瞭な紅斑・腫脹と局所の熱感・波動',metric:'単独の確定検査はなく、身体所見と経過が診断の根拠',
@@ -1171,7 +1200,8 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
       relatedTool:{label:'神経学的診察所見 記載補助ツール',href:'neuro_exam_helper.html',note:'意識・脳神経・運動感覚の詳細診察へ'}},
     {name:'片側下肢腫脹・紅斑パック',keywords:'かししゅちょう 足の腫れ むくみ 脚 紅斑 DVT 蜂窩織炎 NSTI 関節炎',
       tip:'DVT・蜂窩織炎・壊死性軟部組織感染症・末梢動脈疾患・化膿性関節炎の鑑別ポイントをまとめて確認します。',
-      guideNames:['深部静脈血栓症（DVT）','蜂窩織炎','壊死性軟部組織感染症','下肢末梢動脈疾患','化膿性関節炎（単関節炎）']}
+      guideNames:['深部静脈血栓症（DVT）','蜂窩織炎','壊死性軟部組織感染症','下肢末梢動脈疾患','化膿性関節炎（単関節炎）'],
+      relatedTool:{label:'浮腫 分布・左右差から原因鑑別ツール',href:'edema_distribution.html',note:'片側・両側浮腫の鑑別を確認'}}
   ];
   var measures = [
     {id:'sbp',label:'収縮期血圧',unit:'mmHg'},
@@ -1190,6 +1220,7 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
   var searchQuery = '';
   var onlyHighlighted = false;
   var lastBulkUndo = null;
+  var contradictionBaselineKeys = [];
   var record, edited = null, currentText = '', errors = [], toastTimer;
   function emptyRecord() {
     return {values:{}, oxygen:'', device:'', notes:{}, choices:{}, details:{}};
@@ -1486,6 +1517,42 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
     } else {
       mobileRes.hidden = true;
     }
+
+    var examRes = byId('exam-search-results');
+    if (examRes) {
+      examRes.textContent = '';
+      if (q) {
+        var examHits = [];
+        measures.slice(0,6).forEach(function (spec) {
+          if (matchesSearch(spec.label + ' ' + spec.unit + ' バイタルサイン', tokens)) {
+            examHits.push({sysId:'vitals', sysTitle:'バイタル', target:spec.id, label:spec.label});
+          }
+        });
+        systems.forEach(function (sys) {
+          if (sys.id === 'vitals') return;
+          sys.groups.forEach(function (g) {
+            var gText = [sys.title, g.label, g.baseline].concat(g.findings || []).join(' ');
+            if (matchesSearch(gText, tokens)) {
+              examHits.push({sysId:sys.id, sysTitle:sys.title, target:g.label, label:g.label});
+            }
+          });
+        });
+        if (examHits.length) {
+          examRes.appendChild(node('span','','診察項目へ直接移動：'));
+          examHits.slice(0,8).forEach(function (hit) {
+            var hb = button('[' + hit.sysTitle + '] ' + hit.label, '', function () {
+              goToFinding([hit.sysId, hit.target]);
+            });
+            examRes.appendChild(hb);
+          });
+          examRes.hidden = false;
+        } else {
+          examRes.hidden = true;
+        }
+      } else {
+        examRes.hidden = true;
+      }
+    }
   }
   function appendRelatedToolBox(parent, rel) {
     if (!rel) return;
@@ -1670,6 +1737,13 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
       searchQuery = this.value;
       applyGuideFilters();
     };
+    byId('guide-search').addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' || e.keyCode === 27) {
+        searchQuery = '';
+        this.value = '';
+        applyGuideFilters();
+      }
+    });
     byId('guide-search-clear').onclick = function () {
       searchQuery = '';
       byId('guide-search').value = '';
@@ -2187,6 +2261,99 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
     var guideJumps = byId('guide-sys-jumps');
     if (guideJumps) sysJumpButtons(guideJumps, hlMap, summary);
   }
+  var EMR_ACCENT_FROM = 'àáâäèéêëìíîïòóôöùúûüçñÀÁÂÄÈÉÊËÌÍÎÏÒÓÔÖÙÚÛÜÇÑ';
+  var EMR_ACCENT_TO = 'aaaaeeeeiiiioooouuuucnAAAAEEEEIIIIOOOOUUUUCN';
+  function toEmrSafeText(s) {
+    return String(s)
+      .replace(/[～〜]/g, '-')
+      .replace(/\u2082/g, '2')
+      .replace(/[–—]/g, '-')
+      .replace(/[\u00C0-\u00FF]/g, function (c) {
+        var i = EMR_ACCENT_FROM.indexOf(c);
+        return i === -1 ? c : EMR_ACCENT_TO.charAt(i);
+      })
+      .replace(/[\u2460-\u2473]/g, function (c) {
+        return '(' + (c.charCodeAt(0) - 0x245F) + ')';
+      });
+  }
+  function collectAbnormalFindings() {
+    var abn = [];
+    systems.forEach(function (sys) {
+      if (sys.id === 'vitals') return;
+      sys.groups.forEach(function (g, row) {
+        var key = sectionKey(sys, row);
+        var labels = [g.baseline].concat(g.findings);
+        (record.choices[key] || []).forEach(function (j) {
+          if (j <= 0) return;
+          var detail = (record.details[choiceKey(key, j)] || '').trim();
+          abn.push(labels[j] + (detail ? '（' + detail + '）' : ''));
+        });
+      });
+    });
+    return abn;
+  }
+  function renderContradictions() {
+    var warnings = [];
+    var resolveKeys = [];
+    var sbpRaw = numericValue('sbp');
+    var dbpRaw = numericValue('dbp');
+    if (sbpRaw && dbpRaw && !errorFor(measureById('sbp')) && !errorFor(measureById('dbp'))) {
+      if (Number(sbpRaw) <= Number(dbpRaw)) {
+        warnings.push('収縮期血圧（' + sbpRaw + '）が拡張期血圧（' + dbpRaw + '）以下になっています。数値を確認してください。');
+      }
+    }
+    var con = record.choices['general-1'] || [];
+    var resp = record.choices['general-2'] || [];
+    var ortho = record.choices['general-8'] || [];
+    var pos = record.choices['general-3'] || [];
+    if ((con.indexOf(2) >= 0 || con.indexOf(3) >= 0) && resp.indexOf(0) >= 0) {
+      warnings.push('意識で「痛み刺激で開眼／開眼せず」が選ばれていますが、応答の「受け答えは適切」が残っています。');
+      if (resolveKeys.indexOf('general-2') < 0) resolveKeys.push('general-2');
+    }
+    if (con.indexOf(3) >= 0 && ortho.indexOf(0) >= 0) {
+      warnings.push('意識で「刺激で開眼せず」が選ばれていますが、起立性バイタル変化の正常が残っています。');
+      if (resolveKeys.indexOf('general-8') < 0) resolveKeys.push('general-8');
+    }
+    var abdTone = record.choices['abdomen-2'] || [];
+    var guarding = record.choices['abdomen-6'] || [];
+    if (abdTone.indexOf(2) >= 0 && guarding.indexOf(0) >= 0) {
+      warnings.push('腹壁の緊張で「板状硬あり」が選ばれていますが、筋性防御の「筋性防御なし」が残っています。');
+      if (resolveKeys.indexOf('abdomen-6') < 0) resolveKeys.push('abdomen-6');
+    }
+    var breath = record.choices['lung-0'] || [];
+    if (breath.some(function (j) { return j > 0; }) && pos.indexOf(0) >= 0) {
+      warnings.push('呼吸様式で努力呼吸等が選ばれていますが、体位の「安楽に臥床可能」が残っています。');
+      if (resolveKeys.indexOf('general-3') < 0) resolveKeys.push('general-3');
+    }
+    if (record.oxygen === '酸素投与中' && !record.device && !numericValue('flow') && !numericValue('fio2')) {
+      warnings.push('「酸素投与中」が選択されていますが、投与方法・酸素流量・FiO₂がいずれも未入力です。');
+    }
+
+    contradictionBaselineKeys = resolveKeys;
+    var box = byId('contradiction-box');
+    var list = byId('contradiction-list');
+    var resBtn = byId('resolve-contradictions');
+    if (!box || !list || !resBtn) return;
+    list.textContent = '';
+    if (warnings.length) {
+      warnings.forEach(function (w) { list.appendChild(node('li', '', w)); });
+      resBtn.hidden = resolveKeys.length === 0;
+      box.hidden = false;
+    } else {
+      resBtn.hidden = true;
+      box.hidden = true;
+    }
+  }
+  function resolveContradictions() {
+    if (!contradictionBaselineKeys.length) return;
+    contradictionBaselineKeys.forEach(function (key) {
+      var cur = record.choices[key];
+      if (cur && cur.length === 1 && cur[0] === 0) delete record.choices[key];
+    });
+    edited = null;
+    drawSystem();
+    message('競合していた正常所見を解除しました。');
+  }
   function refresh() {
     errors = [];
     measures.forEach(function (spec) {
@@ -2242,6 +2409,24 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
     syncHighlightsInPlace(hlMap, summary);
     syncBulkBar(hlMap);
     renderVitalAlerts();
+    renderContradictions();
+    var abnormalList = collectAbnormalFindings();
+    var abnBox = byId('abn-summary-box');
+    var abnText = byId('abn-summary-text');
+    if (abnBox && abnText) {
+      if (abnormalList.length) {
+        abnText.textContent = abnormalList.join(' ／ ');
+        abnBox.hidden = false;
+      } else {
+        abnText.textContent = '';
+        abnBox.hidden = true;
+      }
+    }
+    var abnHeaderChk = byId('chk-abn-header');
+    if (abnHeaderChk && abnHeaderChk.checked && abnormalList.length) {
+      var abnLine = (compact ? '[Positive] ' : '【陽性所見まとめ】') + abnormalList.join(compact ? ', ' : '、');
+      blocks.unshift(abnLine);
+    }
     currentText = blocks.join(oneLine ? ' / ' : '\n');
     var output = edited === null ? currentText : edited;
     var available = !!output.trim() && !errors.length;
@@ -2251,7 +2436,8 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
     byId('preview').textContent = output || (edited === '' ? '編集後のカルテ文は空欄です。' : '入力したバイタルサインと身体所見がここに表示されます。');
     byId('preview').classList.toggle('empty',!output);
     byId('chart-jump').textContent = 'カルテ記載欄へ（' + sectionCount + '系統）';
-    ['copy','mobile-copy','save'].forEach(function (id) { byId(id).disabled = !available; });
+    ['copy','mobile-copy','save','copy-one-line'].forEach(function (id) { byId(id).disabled = !available; });
+    byId('copy-abnormal').disabled = !abnormalList.length || !!errors.length;
     byId('edit').disabled = !currentText || !!errors.length;
     byId('clear').disabled = !dirty;
     byId('invalid-note').hidden = !errors.length;
@@ -2264,6 +2450,7 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
   function outputText() { return edited === null ? currentText : edited; }
   function copyPlain(text) {
     text = text.replace(/[～〜]/g,'-');
+    text = toEmrSafeText(text);
     if (!text.trim() || errors.length) return;
     function fallback() {
       var editorOpen = byId('editor').hasAttribute('open');
@@ -2297,6 +2484,7 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
     } else fallback();
   }
   function savePlain(text) {
+    text = toEmrSafeText(text);
     if (!text.trim() || errors.length) return;
     var blob = new Blob(['\uFEFF',text.replace(/\r\n|\r|\n/g,'\r\n')],{type:'text/plain;charset=utf-8'});
     var url = URL.createObjectURL(blob);
@@ -2339,6 +2527,7 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
     searchQuery = '';
     onlyHighlighted = false;
     lastBulkUndo = null;
+    byId('chk-abn-header').checked = false;
     byId('guide-search').value = '';
     applyGuideFilters();
     byId('edited-text').value = '';
@@ -2371,12 +2560,47 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
   };
   byId('mobile-system').onchange = function () { changeSystem(Number(this.value),false); };
   byId('format').onchange = updateRecord;
+  byId('chk-abn-header').onchange = updateRecord;
+  byId('resolve-contradictions').onclick = resolveContradictions;
   byId('section-note').oninput = function () { record.notes[systems[current].id] = this.value; updateRecord(); };
   byId('next').onclick = function () {
     if (current < systems.length-1) changeSystem(current+1,true);
     else focusHeading('chart-title');
   };
   byId('copy').onclick = byId('mobile-copy').onclick = function () { copyPlain(outputText()); };
+  byId('copy-abnormal').onclick = function () {
+    var abn = collectAbnormalFindings();
+    if (!abn.length || errors.length) return;
+    var fmt = byId('format').value;
+    var compact = fmt === 'compact-sections' || fmt === 'compact-line';
+    copyPlain(abn.join(compact ? ', ' : '、'));
+  };
+  byId('copy-one-line').onclick = function () {
+    if (errors.length) return;
+    var fmt = byId('format').value;
+    var compact = fmt === 'compact-sections' || fmt === 'compact-line';
+    var parts = [];
+    var abn = collectAbnormalFindings();
+    if (byId('chk-abn-header').checked && abn.length) {
+      parts.push((compact ? '[Positive] ' : '【陽性所見まとめ】') + abn.join(compact ? ', ' : '、'));
+    }
+    systems.forEach(function (sys) {
+      var lines = sectionLines(sys, compact);
+      if (lines.length) {
+        var sTxt = lines.join(compact ? ', ' : '、').replace(/[\r\n]+/g, ' ');
+        parts.push((compact ? (sys.shortTitle + ': ') : ('【' + sys.title + '】')) + sTxt);
+      }
+    });
+    if (parts.length) copyPlain(parts.join(' / '));
+  };
+  document.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'Enter' || e.keyCode === 13)) {
+      if (!byId('copy').disabled) {
+        e.preventDefault();
+        copyPlain(outputText());
+      }
+    }
+  });
   byId('save').onclick = function () { savePlain(outputText()); };
   byId('edit').onclick = openEditor;
   byId('editor-close').onclick = closeEditor;
@@ -2397,5 +2621,5 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
   window.addEventListener('pageshow',function (e) { if (e.persisted) resetRecord(); });
   drawSystem();
 }());
-</script>
+</script><footer id="ics-footer" role="contentinfo"><div class="ics-footer-in"><nav aria-label="フッターリンク"><a href="index.html">ツール一覧</a><a href="https://blog.ichisouzo-lab.com/">解説ブログ</a><a href="https://ichisouzo-lab.com/">医知創造ラボ</a></nav><p>&copy; 医知創造ラボ</p></div></footer>
 </body></html>

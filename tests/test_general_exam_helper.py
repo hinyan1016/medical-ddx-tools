@@ -185,3 +185,68 @@ def test_search_tier_filter_and_mobile_ux():
         expect(page.locator("#focus-bar")).to_be_hidden()
         expect(page.locator("#mobile-next-hl")).to_be_hidden()
         browser.close()
+
+
+def test_mutual_improvements_abn_contradictions_search_and_emr_safe():
+    with open_tool("general_exam_helper.html") as page:
+        # Mutual header link & standard ICS base/footer present
+        assert page.locator('a[href="neuro_exam_helper.html"]').count() >= 1
+        assert page.locator("#ics-base").count() == 1
+        assert page.locator("#ics-footer").count() == 1
+
+        # 1-second direct exam search jumps directly to Murphy sign in abdomen
+        page.locator("#guide-search").fill("Murphy")
+        expect(page.locator("#exam-search-results")).to_be_visible()
+        page.locator("#exam-search-results button").first.click()
+        expect(page.locator("#section-title")).to_have_text("腹部")
+
+        # Escape clears search
+        page.locator("#guide-search").press("Escape")
+        expect(page.locator("#guide-search")).to_have_value("")
+        expect(page.locator("#exam-search-results")).to_be_hidden()
+
+        # Select abdominal board-like rigidity + guarding normal -> triggers contradiction alert
+        page.locator(".field", has_text="腹壁の緊張").get_by_role("button", name="板状硬あり").click()
+        page.locator(".field", has_text="筋性防御").get_by_role("button", name="筋性防御なし").click()
+        expect(page.locator("#contradiction-box")).to_be_visible()
+        expect(page.locator("#abn-summary-box")).to_be_visible()
+        assert "板状硬あり" in page.locator("#abn-summary-text").inner_text()
+        assert "所見の組み合わせ確認" not in page.locator("#preview").inner_text()
+
+        # Auto-resolve conflicting normal baseline
+        page.locator("#resolve-contradictions").click()
+        expect(page.locator("#contradiction-box")).to_be_hidden()
+
+        # Prepending 【陽性所見まとめ】 puts positive summary at top of chart text
+        page.locator("#chk-abn-header").check()
+        assert page.locator("#preview").inner_text().startswith("【陽性所見まとめ】板状硬あり")
+
+        # Check SpO2 subscript normalization & Ctrl+Enter copy interception
+        page.locator("#tab-vitals").click()
+        page.locator("#value-spo2").fill("96")
+        page.locator("#section-note").fill("経過〜観察")
+        page.evaluate("""() => {
+            window.__copiedTexts = [];
+            Object.defineProperty(navigator, 'clipboard', {
+                value: {
+                    writeText: function (t) {
+                        window.__copiedTexts.push(t);
+                        return Promise.resolve();
+                    }
+                },
+                configurable: true
+            });
+        }""")
+        page.locator("#copy").click()
+        page.locator("#copy-abnormal").click()
+        page.locator("#copy-one-line").click()
+        page.keyboard.press("Control+Enter")
+
+        copied = page.evaluate("window.__copiedTexts")
+        assert len(copied) == 4
+        assert "SpO2 96%" in copied[0]
+        assert "SpO₂" not in copied[0]
+        assert "経過-観察" in copied[0]
+        assert copied[1] == "板状硬あり"
+        assert " / " in copied[2]
+        assert "SpO2 96%" in copied[3]

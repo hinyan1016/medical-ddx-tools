@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v592';
+const CACHE_NAME = 'ddx-tools-v593';
 const ASSETS = [
   './infographics/b189-multiple-myeloma-20y/index.html',
   './infographics/b189-multiple-myeloma-20y/infographic.png',
