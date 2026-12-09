@@ -1,5 +1,11 @@
-const CACHE_NAME = 'ddx-tools-v600';
+const CACHE_NAME = 'ddx-tools-v601';
 const ASSETS = [
+  './infographics/b197-cluster-headache-hot/index.html',
+  './infographics/b197-cluster-headache-hot/infographic.png',
+  './infographics/b197-intralipos-tg-monitoring/index.html',
+  './infographics/b197-intralipos-tg-monitoring/infographic.png',
+  './infographics/b197-carbamazepine-interactions/index.html',
+  './infographics/b197-carbamazepine-interactions/infographic.png',
   './infographics/b194-diabetes-facial-palsy/index.html',
   './infographics/b194-diabetes-facial-palsy/overview-v2.png',
   './infographics/b194-parkinson-delirium/index.html',
