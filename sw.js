@@ -1,5 +1,7 @@
-const CACHE_NAME = 'ddx-tools-v594';
+const CACHE_NAME = 'ddx-tools-v595';
 const ASSETS = [
+  './infographics/exam-helpers-general-neuro/index.html',
+  './infographics/exam-helpers-general-neuro/infographic.png',
   './infographics/b190-lems-firdapse/index.html',
   './infographics/b190-lems-firdapse/infographic.png',
   './infographics/b190-gad65-encephalitis/index.html',
