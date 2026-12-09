@@ -18,9 +18,9 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>一般診察所見 記載補助ツール｜医知創造ラボ</title>
-<meta name="description" content="成人のバイタルサインと身体所見を、診察した項目から選んでカルテ文にまとめます。左右・部位・酸素投与条件を記録し、文章のコピーやテキスト保存ができます。">
+<meta name="description" content="成人のバイタルサインと身体所見を、診察した項目から選んでカルテ文にまとめます。感冒・肺炎・腸閉塞・腎盂腎炎・急性腹症など28疾患の根拠（感度・特異度・尤度比）から、確認すべき診察項目を色分け表示でき、左右・部位・酸素投与条件の記録やコピー・テキスト保存に対応します。">
 <meta property="og:title" content="一般診察所見 記載補助ツール">
-<meta property="og:description" content="成人のバイタルサインと身体所見を、診察した項目から選んでカルテ文にまとめます。左右・部位・酸素投与条件を記録し、文章のコピーやテキスト保存ができます。">
+<meta property="og:description" content="成人のバイタルサインと身体所見を、診察した項目から選んでカルテ文にまとめます。感冒・肺炎・腸閉塞・腎盂腎炎・急性腹症など28疾患の根拠（感度・特異度・尤度比）から、確認すべき診察項目を色分け表示でき、左右・部位・酸素投与条件の記録やコピー・テキスト保存に対応します。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tools.ichisouzo-lab.com/general_exam_helper.html">
 <meta property="og:image" content="https://tools.ichisouzo-lab.com/assets/og-tools.png">
@@ -48,11 +48,25 @@ a{color:var(--teal);text-underline-offset:3px}
 .rail,.chart{position:sticky;top:12px}
 .rail{padding:15px 9px}.rail h2,.chart h2{font-size:18px;letter-spacing:.04em;margin:0}
 .rail h2{padding:0 9px 10px}.rail nav{display:grid;gap:2px}
-.system-tab{display:flex;align-items:center;width:100%;text-align:left;border:1px solid transparent;border-radius:6px;background:transparent;gap:8px;padding:10px 9px;font-size:14px;line-height:1.4}
+.system-tab{display:flex;align-items:center;width:100%;text-align:left;border:1px solid transparent;border-left:4px solid transparent;border-radius:6px;background:transparent;gap:7px;padding:9px 9px;font-size:14px;line-height:1.4;transition:background .15s,border-color .15s}
 .system-tab .mark{width:8px;height:8px;flex:none;border:1px solid #819991;border-radius:50%}
 .system-tab.filled .mark{background:var(--teal);border-color:var(--teal)}
-.system-tab[aria-current=true]{background:var(--pale);border-color:#b4d1c5;color:var(--dark)}
+.system-tab[aria-current=true]{background:var(--pale);border-color:#b4d1c5;border-left-color:var(--teal);color:var(--dark)}
 .system-tab[aria-current=true]::after{content:'›';margin-left:auto;font-size:19px;line-height:1}
+.system-tab.hl-primary{background:#fff6e5;border-color:#e5ba78;border-left-color:#c0620e;color:#542904}
+.system-tab.hl-primary:hover{background:#ffeed0;border-color:#d18e3b}
+.system-tab.hl-secondary{background:#eef7fa;border-color:#9ec9d9;border-left-color:#1b6f8a;color:#104457}
+.system-tab.hl-secondary:hover{background:#dff0f6;border-color:#68acc4}
+.system-tab.hl-done{background:#eaf7f0;border-color:#7fc4a2;border-left-color:#17724d;color:#0f4f36}
+.system-tab.hl-done:hover{background:#dcf2e6;border-color:#53ad82}
+.system-tab[aria-current=true].hl-primary{box-shadow:inset 0 0 0 1px #c0620e}
+.system-tab[aria-current=true].hl-secondary{box-shadow:inset 0 0 0 1px #1b6f8a}
+.system-tab[aria-current=true].hl-done{box-shadow:inset 0 0 0 1px #17724d}
+.hl-tab-badge{margin-left:auto;font-size:11px;font-weight:750;padding:1px 6px;border-radius:10px;white-space:nowrap;line-height:1.4}
+.system-tab.hl-primary .hl-tab-badge{background:#fbe3bd;color:#7a3b04}
+.system-tab.hl-secondary .hl-tab-badge{background:#d4ecf4;color:#114a5e}
+.system-tab.hl-done .hl-tab-badge{background:#c8ebd8;color:#0e4f34}
+.system-tab[aria-current=true] .hl-tab-badge + ::after,.system-tab[aria-current=true]:has(.hl-tab-badge:not([hidden]))::after{margin-left:3px}
 .mobile-nav{display:none}
 .entry{padding:clamp(16px,2vw,26px)}
 .section-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;border-bottom:2px solid var(--teal);padding-bottom:13px}
@@ -115,7 +129,72 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
 .guide-ref p{margin:6px 0}.guide-ref a{display:inline-block;margin:3px 14px 3px 0}
 .guide-back{border:0;background:transparent;padding:0 0 7px;text-decoration:underline;text-underline-offset:3px;color:var(--teal)}
 .field-label:focus,.measure input:focus-visible{scroll-margin-top:18px}.field-label:focus{outline:2px solid var(--teal);outline-offset:3px}
-@media(max-width:740px){.ebpd{margin-top:12px}.ebpd-head{align-items:baseline}.ebpd-head a{font-size:12px}.guide-nav{display:none}.guide-small{display:flex;align-items:center;gap:8px;margin:9px 0;font-size:14px}.guide-pair{grid-template-columns:1fr;gap:7px}.guide-card{padding:9px 11px}.guide-card h4{font-size:16px}.guide-links button{min-height:36px}}
+.guide-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 14px;margin:10px 0 4px}
+.tier-filter,.hl-legend{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
+.tier-pill{font-size:12.5px;padding:4px 10px;border-radius:16px;border-color:#c6d5ce;color:var(--ink)}
+.tier-pill[aria-pressed=true],.tier-pill[aria-pressed=true]:hover:not(:disabled){background:var(--dark);border-color:var(--dark);color:#fff}
+.hl-legend{font-size:12.5px;color:var(--muted)}
+.legend-item{display:inline-flex;align-items:center;gap:5px}
+.legend-swatch{width:11px;height:11px;border-radius:3px;display:inline-block;flex:none}
+.legend-swatch.primary{background:#f7b955;border:1px solid #c0620e}
+.legend-swatch.secondary{background:#7bc3db;border:1px solid #1b6f8a}
+.legend-swatch.done{background:#47b27d;border:1px solid #17724d}
+.guide-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:10px 14px}
+@media(max-width:1019px){.guide-nav{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:740px){.ebpd{margin-top:12px}.ebpd-head{align-items:baseline}.ebpd-head a{font-size:12px}.guide-nav,.tier-filter{display:none}.guide-small{display:flex;align-items:center;gap:8px;margin:9px 0;font-size:14px}.guide-small select{flex:1;min-width:0}.guide-pair{grid-template-columns:1fr;gap:7px}.guide-card{padding:9px 11px}.guide-card h4{font-size:16px}.guide-links button{min-height:36px}.guide-toolbar{gap:8px;margin:8px 0 2px}.focus-bar{padding:10px 11px}}
+.guide-domain button{display:inline-flex;align-items:center;gap:5px;font-size:13px;padding:4px 9px}
+.tier-dot{width:7px;height:7px;border-radius:50%;flex:none;display:inline-block}
+.tier-dot.common{background:#14635c}
+.tier-dot.critical{background:#b93822}
+.guide-nav button[aria-pressed=true] .tier-dot{background:#fff}
+.guide-idle{margin:8px 0 0;padding:10px 12px;border-radius:8px;background:#f4f8f5;border:1px dashed #b9cfc5;color:var(--muted);font-size:13.5px}
+.guide-active-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:10px 0 6px;padding:8px 12px;border-radius:8px;background:#f5f9f6;border:1px solid #cde0d7}
+.guide-active-title{display:flex;align-items:center;flex-wrap:wrap;gap:7px;font-weight:750;font-size:16px}
+.tier-badge{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:12px}
+.tier-badge.common{background:#e1f3ec;color:#115746}
+.tier-badge.critical{background:#fdebe7;color:#9e2a17}
+.guide-active-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.progress-pill{font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:14px;background:#fff;border:1px solid #c5d6ce;color:var(--dark)}
+.guide-clear-btn{font-size:12.5px;padding:4px 10px}
+.guide-sys-jumps{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:6px 0 8px}
+.sys-jump-btn{font-size:12.5px;padding:4px 9px;border-radius:15px}
+.sys-jump-btn.primary{background:#fff6e5;border-color:#e0a95b;color:#6c3707}
+.sys-jump-btn.primary:hover:not(:disabled){background:#ffebca;border-color:#c0620e}
+.sys-jump-btn.secondary{background:#eef7fa;border-color:#9ec9d9;color:#145066}
+.sys-jump-btn.secondary:hover:not(:disabled){background:#ddf0f7;border-color:#1b6f8a}
+.sys-jump-btn.done{background:#eaf7f0;border-color:#7fc4a2;color:#0f4f36}
+.sys-jump-btn.done:hover:not(:disabled){background:#d9f1e4;border-color:#17724d}
+.focus-bar{margin:0 0 14px;padding:10px 13px;border-radius:9px;background:#f6faf7;border:1px solid #c5dbd0;border-left:4px solid #c0620e;display:grid;gap:8px}
+.focus-bar-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.focus-bar-title{display:flex;align-items:center;flex-wrap:wrap;gap:7px;font-size:13.5px}
+.focus-bar-title strong{font-size:14.5px;color:var(--dark)}
+.focus-bar-controls{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.focus-filter-btn{font-size:12.5px;padding:4px 10px;border-radius:15px}
+.focus-filter-btn[aria-pressed=true],.focus-filter-btn[aria-pressed=true]:hover:not(:disabled){background:#1b6f8a;border-color:#1b6f8a;color:#fff}
+.focus-bar-top a,.focus-clear-link{font-size:12.5px}
+.focus-clear-link{border:0;background:none;padding:2px 4px;color:var(--muted);text-decoration:underline;text-underline-offset:3px;font-weight:600}
+.focus-sys-chips{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+.focus-sys-chips .sys-jump-btn[aria-current=true]{box-shadow:0 0 0 2px #14635c}
+.field-head{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin:0 0 6px}
+.field-head .field-label{margin:0}
+.hl-badge{display:inline-flex;align-items:center;font-size:11.5px;font-weight:750;padding:1px 7px;border-radius:11px;line-height:1.5}
+.hl-badge.primary{background:#fce0b3;color:#743704}
+.hl-badge.secondary{background:#d4ecf4;color:#114a5e}
+.hl-done-badge{display:inline-flex;align-items:center;font-size:11.5px;font-weight:750;padding:1px 7px;border-radius:11px;line-height:1.5;background:#cbead8;color:#0e4f34}
+.hl-cue{margin:0 0 8px;font-size:12.5px;line-height:1.5;color:#415855}
+.field-hl{padding:12px 13px!important;margin:6px 0;border-radius:9px;border:1px solid transparent;border-bottom-width:1px;transition:background .15s,border-color .15s}
+.field-hl-primary{background:#fffaf0;border-color:#ecd1a3;border-left:5px solid #c0620e}
+.field-hl-secondary{background:#f3f9fc;border-color:#bddbe6;border-left:5px solid #1b6f8a}
+.field-hl.field-hl-done{background:#f1faf4;border-color:#9bd2b4;border-left:5px solid #17724d}
+.vital-cell{border-radius:8px;transition:background .15s,border-color .15s}
+.vital-hl{padding:8px 10px;border:1px solid transparent}
+.vital-hl-primary{background:#fffaf0;border-color:#ecd1a3;border-left:4px solid #c0620e}
+.vital-hl-secondary{background:#f3f9fc;border-color:#bddbe6;border-left:4px solid #1b6f8a}
+.vital-hl.vital-hl-done{background:#f1faf4;border-color:#9bd2b4;border-left:4px solid #17724d}
+.vital-hl .measure-head{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-bottom:2px}
+.vital-hl .hl-cue{margin:4px 0 2px}
+.focus-empty{padding:14px;border-radius:8px;background:#f7faf8;border:1px dashed #b9cfc5;font-size:13.5px;color:var(--muted)}
+.focus-empty-jumps{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
 </style>
 </head>
 <body>
@@ -131,9 +210,21 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
 <noscript>このツールを使用するにはブラウザの JavaScript を有効にしてください。</noscript>
 <section class="wrap ebpd" aria-labelledby="guide-heading">
   <div class="panel ebpd-panel">
-    <div class="ebpd-head"><h2 id="guide-heading" tabindex="-1">感度・特異度から選ぶ診察所見</h2><a href="#entry" id="skip-guide">通常の診察入力へ ↓</a></div>
-    <div class="guide-nav" id="guide-nav" role="group" aria-label="疑う病態"></div>
-    <label class="guide-small">疑う病態<select id="guide-select" class="select-control"></select></label>
+    <div class="ebpd-head"><h2 id="guide-heading" tabindex="-1">疑う疾患・病態から診察項目をハイライト</h2><a href="#entry" id="skip-guide">通常の診察入力へ ↓</a></div>
+    <div class="guide-toolbar">
+      <div class="tier-filter" id="tier-filter" role="group" aria-label="疾患の分類絞り込み">
+        <button type="button" class="tier-pill" data-tier="all" aria-pressed="true">すべて（28）</button>
+        <button type="button" class="tier-pill" data-tier="common" aria-pressed="false">頻度の多い疾患</button>
+        <button type="button" class="tier-pill" data-tier="critical" aria-pressed="false">見逃せない重要鑑別</button>
+      </div>
+      <div class="hl-legend" aria-label="ハイライト色の説明">
+        <span class="legend-item"><span class="legend-swatch primary"></span>主要確認所見</span>
+        <span class="legend-item"><span class="legend-swatch secondary"></span>関連・鑑別所見</span>
+        <span class="legend-item"><span class="legend-swatch done"></span>記録済</span>
+      </div>
+    </div>
+    <div class="guide-nav" id="guide-nav" role="group" aria-label="疑う疾患・病態"></div>
+    <label class="guide-small">疑う疾患<select id="guide-select" class="select-control"></select></label>
     <div id="guide-body" aria-labelledby="guide-heading"></div>
   </div>
 </section>
@@ -142,7 +233,17 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
     <label class="mobile-nav">診察項目<select id="mobile-system" class="select-control"></select></label>
   </aside>
   <section class="panel entry" id="entry" aria-labelledby="section-title">
-    <button type="button" id="guide-back" class="guide-back" hidden>↑ 病態別の所見に戻る</button>
+    <button type="button" id="guide-back" class="guide-back" hidden>↑ 疾患・病態の選択に戻る</button>
+    <div id="focus-bar" class="focus-bar" hidden>
+      <div class="focus-bar-top">
+        <div class="focus-bar-title"><span>フォーカス中：</span><strong id="focus-disease-name"></strong><span id="focus-progress" class="progress-pill"></span></div>
+        <div class="focus-bar-controls">
+          <button type="button" id="focus-filter-btn" class="focus-filter-btn" aria-pressed="false">関連項目のみ表示</button>
+          <button type="button" id="focus-clear-btn" class="focus-clear-link">解除</button>
+        </div>
+      </div>
+      <div class="focus-sys-chips" id="focus-sys-chips" aria-label="この疾患で注目する系統"></div>
+    </div>
     <header class="section-head"><h2 id="section-title" tabindex="-1"></h2><span class="section-index" id="section-index"></span></header>
     <p class="context" id="section-context"></p><div id="fields"></div>
     <div class="note-wrap"><label class="note-label" for="section-note">所見の補足</label><textarea id="section-note" rows="2" placeholder="この項目に追記する内容"></textarea></div>
@@ -190,24 +291,33 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
       group('応答','受け答えは適切',['応答に時間を要する','受け答えがかみ合わない','発語なし']),
       group('体位','安楽に臥床可能',['起坐位をとる','体位変換が困難']),
       group('発汗','冷汗なし',['冷汗あり']),
+      group('悪寒戦慄（問診）','悪寒戦慄なし',['悪寒あり','悪寒戦慄あり']),
       group('労作時の息切れ（問診）','労作時の息切れを否定',['労作時の息切れを自覚']),
+      group('腋窩の湿潤','腋窩は湿潤',['腋窩は乾燥']),
+      group('起立性バイタル変化','起立性バイタル変化なし',['起立時脈拍増加あり（≧30回/分）','起立時収縮期血圧低下あり（≧20 mmHg）','起立困難・強いめまいで中止'],null,true),
       group('腋窩・鼠径リンパ節','両側の腋窩・鼠径部にリンパ節腫大なし',['腋窩リンパ節腫大あり','鼠径リンパ節腫大あり'],['右','左','両側'],true)
     ]},
     {id:'head', title:'頭頸部', tip:'左右差や、リンパ節を触知した部位・大きさも記録できます。', groups:[
       group('眼瞼結膜','眼瞼結膜の蒼白なし',['眼瞼結膜の蒼白あり','眼瞼結膜の蒼白は境界所見']),
       group('眼球結膜','眼球結膜の黄染なし',['眼球結膜の黄染あり']),
       group('口腔粘膜','口腔粘膜は湿潤',['口腔粘膜は乾燥']),
+      group('鼻汁・鼻閉','鼻汁・鼻閉なし',['漿液性鼻汁あり','膿性鼻汁あり','鼻閉あり'],null,true),
+      group('副鼻腔の圧痛・叩打痛','副鼻腔の圧痛・叩打痛なし',['上顎洞に圧痛・叩打痛あり','前頭洞に圧痛・叩打痛あり'],['右','左','両側'],true),
       group('咽頭','咽頭発赤なし',['咽頭発赤あり']),
       group('扁桃','扁桃腫大なし',['扁桃腫大あり'],['右','左','両側']),
       group('頸部リンパ節','頸部リンパ節腫大なし',['頸部リンパ節腫大あり'],['右前頸部','左前頸部','右後頸部','左後頸部','右鎖骨上窩','左鎖骨上窩']),
       group('甲状腺','甲状腺腫大なし',['甲状腺腫大あり'],['右葉','左葉','びまん性']),
       group('咽頭・扁桃の滲出物','咽頭・扁桃に滲出物なし',['咽頭・扁桃に滲出物あり']),
       group('口蓋の点状出血','口蓋に点状出血なし',['口蓋に点状出血あり']),
+      group('項部硬直','項部硬直なし',['項部硬直あり']),
+      group('Jolt accentuation','Jolt accentuation陰性',['Jolt accentuation陽性','評価困難']),
       group('咳（問診）','咳の訴えなし',['咳の訴えあり'])
     ]},
     {id:'lung', title:'呼吸器', tip:'胸郭の動きと呼吸音を確認し、副雑音を聴取した肺野を添えます。', groups:[
       group('呼吸様式','努力呼吸なし',['努力呼吸あり','呼吸補助筋を使用','陥没呼吸あり'],null,true),
+      group('呼気の延長','呼気延長なし',['呼気延長あり','口すぼめ呼吸あり'],null,true),
       group('胸郭の動き','胸郭運動の左右差なし',['右胸郭の動きが小さい','左胸郭の動きが小さい']),
+      group('気管の偏位','気管偏位なし',['気管の右方偏位あり','気管の左方偏位あり']),
       group('打診','両側肺野で清音',['濁音','過共鳴音'],lungSites,true),
       group('呼吸音の強さ','呼吸音の減弱なし',['呼吸音減弱','呼吸音消失'],lungSites,true),
       group('副雑音','副雑音なし',['細かい断続性ラ音','粗い断続性ラ音','笛声音（wheezes）','いびき音（rhonchi）','胸膜摩擦音'],lungSites,true),
@@ -219,8 +329,11 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
       group('Ⅳ音','Ⅳ音を聴取せず',['Ⅳ音を聴取']),
       group('心雑音','心雑音なし',['収縮期雑音','拡張期雑音','連続性雑音'],['心尖部','胸骨右縁第2肋間','胸骨左縁第2肋間','胸骨左縁下部'],true),
       group('頸静脈','頸静脈怒張なし',['頸静脈怒張あり'],['半座位','坐位']),
+      group('上肢血圧の左右差','上肢血圧の左右差なし',['上肢血圧の左右差あり（≧20 mmHg）'],['右が高い','左が高い']),
       group('橈骨動脈','橈骨動脈は両側触知良好',['橈骨動脈の触知減弱','橈骨動脈を触知せず'],['右','左','両側'],true),
       group('足背動脈','足背動脈は両側触知良好',['足背動脈の触知減弱','足背動脈を触知せず'],['右','左','両側'],true),
+      group('毛細血管再充満時間（CRT）','毛細血管再充満時間は正常（2秒未満）',['毛細血管再充満時間の延長あり（3秒以上）']),
+      group('胸壁の圧痛（胸痛の再現性）','胸壁圧痛なし',['触診で胸痛が再現する'],['前胸部右','前胸部左','胸骨部','側胸部']),
       group('収縮期雑音の頸部への放散','頸部への収縮期雑音の放散なし',['頸部への収縮期雑音の放散あり']),
       group('Ⅱ音の強さ','Ⅱ音の減弱なし',['Ⅱ音減弱']),
       group('後脛骨動脈','後脛骨動脈は両側触知良好',['後脛骨動脈の触知減弱','後脛骨動脈を触知せず'],['右','左','両側'],true),
@@ -228,11 +341,13 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
     ]},
     {id:'abdomen', title:'腹部', tip:'圧痛・反跳痛・筋性防御はそれぞれ選び、認めた部位を指定できます。', groups:[
       group('腹部の形状','腹部平坦',['腹部膨隆','腹部陥凹']),
-      group('腹壁の緊張','腹部は軟',['腹部は硬']),
-      group('腸蠕動音','腸蠕動音は正常',['腸蠕動音亢進','腸蠕動音減弱','腸蠕動音を聴取せず']),
+      group('腹部手術瘢痕','腹部手術瘢痕なし',['腹部手術瘢痕あり'],['正中切開','右下腹部','右上腹部','下腹部横切開','腹腔鏡創']),
+      group('腹壁の緊張','腹部は軟',['腹部は硬','板状硬あり']),
+      group('腸蠕動音','腸蠕動音は正常',['腸蠕動音亢進','高調性腸蠕動音（金属音）','腸蠕動音減弱','腸蠕動音を聴取せず']),
       group('圧痛','圧痛なし',['圧痛あり'],abdominalSites),
       group('反跳痛','反跳痛なし',['反跳痛あり'],abdominalSites),
       group('筋性防御','筋性防御なし',['筋性防御あり'],abdominalSites),
+      group('咳テスト（腹痛誘発）','咳で腹痛の増強なし',['咳で腹痛の増強あり'],abdominalSites),
       group('腫瘤','腹部腫瘤を触知せず',['腹部腫瘤を触知'],abdominalSites),
       group('肝の触診','肝を触知せず',['肝を触知'],[]),
       group('脾の触診','脾を触知せず',['脾を触知'],[]),
@@ -245,20 +360,26 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
     ]},
     {id:'skin', title:'皮膚', tip:'観察した範囲や皮疹の分布は、所見の横に追記できます。', groups:[
       group('皮疹','観察範囲に皮疹なし',['紅斑','丘疹','膨疹','水疱','びらん'],['顔面','体幹','四肢','下腿'],true),
+      group('皮膚の腫脹・境界','局所の腫脹・硬結なし',['境界不明瞭な発赤・腫脹あり','境界明瞭な紅斑・腫脹あり','波動を触知'],limbSites,true),
       group('皮下出血','観察範囲に紫斑なし',['点状出血','紫斑'],['体幹','前腕','下腿'],true),
       group('皮膚色','チアノーゼなし',['チアノーゼあり'],['口唇','舌','爪床']),
       group('皮膚の黄染','皮膚の黄染なし',['皮膚の黄染あり']),
+      group('網状皮斑（mottling）','網状皮斑なし',['網状皮斑あり'],['膝周囲','大腿','下腿','体幹']),
+      group('皮膚のツルゴール','皮膚ツルゴール低下なし',['皮膚ツルゴール低下あり'],['鎖骨下','前腕','大腿']),
       group('局所の熱感','局所熱感なし',['局所熱感あり'],limbSites),
       group('出血性水疱','観察範囲に出血性水疱なし',['出血性水疱あり'],limbSites)
     ]},
     {id:'limbs', title:'四肢・背部', tip:'浮腫の性状や関節所見、肋骨脊柱角の叩打痛を部位・左右とともに記録します。', groups:[
       group('下肢浮腫','下肢浮腫なし',['圧痕性浮腫','非圧痕性浮腫'],legSites,true),
+      group('下腿周囲径の左右差','下腿周囲径の左右差なし',['片側下腿腫脹あり（左右差≧3 cm）','下肢全体の腫脹あり'],['右','左']),
+      group('深部静脈に沿った圧痛','下肢深部静脈に沿った圧痛なし',['下肢深部静脈に沿った圧痛あり'],['右大腿','左大腿','右下腿','左下腿']),
       group('末梢の冷感','四肢冷感なし',['四肢末梢に冷感あり'],limbSites),
       group('関節腫脹','診察した関節に腫脹なし',['関節腫脹あり'],['右膝','左膝','右足関節','左足関節','右手関節','左手関節']),
       group('関節の圧痛','診察した関節に圧痛なし',['関節圧痛あり'],[]),
       group('関節可動域','診察した関節に可動域制限なし',['関節可動域制限あり'],[]),
       group('脊椎の叩打痛','脊椎叩打痛なし',['脊椎叩打痛あり'],['頸椎','胸椎','腰椎']),
-      group('肋骨脊柱角','肋骨脊柱角叩打痛なし',['肋骨脊柱角叩打痛あり'],['右','左','両側'])
+      group('肋骨脊柱角','肋骨脊柱角叩打痛なし',['肋骨脊柱角叩打痛あり'],['右','左','両側']),
+      group('髄膜刺激徴候（Kernig / Brudzinski）','Kernig・Brudzinski徴候陰性',['Kernig徴候陽性','Brudzinski徴候陽性'],null,true)
     ].concat(['右','左'].reduce(function (rows,side) {
       return rows.concat([
         group(side+'股関節の他動内転',side+'股関節の他動内転制限なし',[side+'股関節の他動内転制限あり']),
@@ -270,17 +391,35 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
     }
   ];
   // A guide only points to inputs. Its diagnostic interpretation is never patient data.
+  function hl(sys, target, level, note) {
+    return {sys:sys, target:target, level:level, note:note};
+  }
   var guides = [
-    {domain:'胸部・循環',name:'胸水',scope:'呼吸器症状で入院した12歳以上の278人。胸部X線で胸水を認めたのは57人でした。',
+    // 1. 呼吸器・上気道（5疾患）
+    {domain:'呼吸器・上気道',name:'感冒・急性上気道炎',tier:'common',scope:'急性の鼻汁・咽頭痛・咳で受診する成人。肺炎・細菌性鼻副鼻腔炎・インフルエンザなど抗菌薬や精査を要する病態との鑑別が診察の目的です。',
       cards:[
-        {role:'感度が高い所見',name:'胸部打診で濁音があるか',metric:'感度 89%　特異度 81%　陰性尤度比 0.13',
-          text:'背側を左右同じ高さで打診します。清音が保たれていれば、胸部X線で見える胸水の可能性は下がります。',links:[['lung','打診','打診所見を記録']]},
-        {role:'特異度が高い所見',name:'吸気時の胸郭の広がりに左右差があるか',metric:'特異度 91%　感度 74%　陽性尤度比 8.14',
-          text:'背側から両手を当て、吸気に伴う動きを比べます。片側の広がりが小さいと胸水を疑う根拠になります。',links:[['lung','胸郭の動き','胸郭の動きを記録']]}
-      ],limit:'少量の胸水は身体診察や胸部X線で捉えにくいため、疑いが残るときは超音波で確認します。',
-      evidence:'インドの単施設研究。診察と胸部X線判定を独立して行いました。表3の95%信頼区間は、濁音の陰性尤度比が0.06–0.26、胸郭運動の左右差の陽性尤度比が5.25–12.71です。',
-      refs:[['Kalantri ら（2007）表3','https://doi.org/10.1016/j.rmed.2006.07.014']]},
-    {domain:'胸部・循環',name:'市中肺炎',scope:'急性の呼吸器症状で肺炎を疑う成人。バイタルサインと聴診所見は別の研究結果です。',
+        {role:'肺炎との鑑別（除外の目安）',name:'バイタルサイン異常と肺の副雑音がないか',metric:'バイタル異常なしの陰性尤度比 0.25（肺炎）',
+          text:'体温・脈拍・呼吸数・SpO₂と肺聴診を確認します。バイタルと聴診が正常なら肺炎の可能性は大きく下がります。',links:[['vitals','temp','バイタルを記録'],['lung','副雑音','呼吸音を記録']]},
+        {role:'副鼻腔炎・インフルエンザとの鑑別',name:'鼻汁の性状・咽頭所見と発熱＋咳の組み合わせ',metric:'中鼻道の膿性分泌物 LR+ 3.2（副鼻腔炎） / 60歳以上の発熱＋咳 LR+ 5.0（インフルエンザ）',
+          text:'漿液性鼻汁・軽い咽頭発赤・咳が揃う経過はウイルス性上気道炎に典型的です。膿性鼻汁の持続や高熱・悪寒・片側顔面痛があれば細菌性副鼻腔炎や下気道感染を鑑別します。',links:[['head','鼻汁・鼻閉','鼻汁・鼻閉を記録'],['head','咽頭','咽頭を記録']]}
+      ],limit:'症状が10日以上続く、いったん軽快してから再悪化する、または呼吸困難・高熱・強い咽頭痛がある場合は、感冒と決めつけず再評価します。',
+      evidence:'肺炎はEbellら（2020・17研究のメタ解析：バイタル異常なしの陰性尤度比0.25［95% CI 0.11–0.48］）とMetlayら（1997）。急性鼻副鼻腔炎はEbellら（2019・17研究：中鼻道膿性分泌物LR+ 3.2、鼻汁なしLR- 0.49）。インフルエンザはCallら（2005：全年齢の単独所見はLR+ 2未満、60歳以上の発熱＋咳LR+ 5.0［95% CI 3.5–6.9］）。',
+      refs:[['Ebell ら（2020）肺炎メタ解析','https://doi.org/10.1111/acem.13965'],['Ebell ら（2019）急性鼻副鼻腔炎','https://doi.org/10.1370/afm.2354'],['Call ら（2005）インフルエンザ','https://doi.org/10.1001/jama.293.8.987']],
+      highlights:[
+        hl('vitals','temp','primary','高熱が続く場合はインフルエンザ・肺炎を鑑別'),
+        hl('vitals','pulse','primary','肺炎除外に >100回/分 がないか確認'),
+        hl('vitals','rr','primary','>20回/分 があれば下気道感染を疑う'),
+        hl('vitals','spo2','primary','酸素飽和度の低下がないか確認'),
+        hl('head','鼻汁・鼻閉','primary','漿液性か膿性か・持続期間を確認'),
+        hl('head','咽頭','primary','軽い発赤か強い咽頭炎かを確認'),
+        hl('head','咳（問診）','primary','上気道症状・咳の有無を確認'),
+        hl('lung','副雑音','primary','肺のラ音がないことを聴診で確かめる'),
+        hl('head','咽頭・扁桃の滲出物','secondary','A群溶連菌・伝染性単核球症との鑑別'),
+        hl('head','頸部リンパ節','secondary','圧痛や腫大の分布を確認'),
+        hl('head','副鼻腔の圧痛・叩打痛','secondary','細菌性鼻副鼻腔炎の鑑別'),
+        hl('lung','呼吸音の強さ','secondary','局所的な減弱がないか確認')
+      ]},
+    {domain:'呼吸器・上気道',name:'市中肺炎',tier:'common',scope:'急性の呼吸器症状で肺炎を疑う成人。バイタルサインと聴診所見は別の研究結果です。',
       cards:[
         {role:'感度が高い組み合わせ',name:'体温・脈拍数・呼吸数を測る',metric:'3項目のどれかが基準を超えると感度 97%',
           text:'研究の基準は体温 >37.8 ℃、脈拍数 >100回/分、呼吸数 >20回/分です。3項目がすべて基準以下なら、肺炎の可能性は下がります。',links:[['vitals','temp','バイタルを記録']]},
@@ -288,8 +427,83 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
           text:'「イー」と声を出してもらい、胸壁で「エー」に近い響きに変わる部位を聴きます。肺炎があっても、多くの患者では聞こえません。',links:[['lung','山羊音（エゴフォニー）','山羊音を記録']]}
       ],limit:'発熱だけで判断せず、呼吸数も実測します。バイタルが基準以下でも、病歴や呼吸状態から肺炎を疑う場合は画像評価を検討します。',
       evidence:'Gennisらは救急受診の成人308人で、胸部X線の確実または疑わしい浸潤影を肺炎と扱いました。山羊音はEbellらのメタ解析（3研究・1,116人、表3）の値で、陽性尤度比の95%信頼区間は1.34–18.0と幅があります。',
-      refs:[['Gennis ら（1989）バイタルサイン','https://doi.org/10.1016/0736-4679(89)90358-2'],['Ebell ら（2020）表3・山羊音','https://doi.org/10.1111/acem.13965']]},
-    {domain:'胸部・循環',name:'心不全',scope:'ベルギーのプライマリケアで初めて心不全を疑われた754人。1か月後の臨床診断と比較しました。',
+      refs:[['Gennis ら（1989）バイタルサイン','https://doi.org/10.1016/0736-4679(89)90358-2'],['Ebell ら（2020）表3・山羊音','https://doi.org/10.1111/acem.13965']],
+      highlights:[
+        hl('vitals','temp','primary','>37.8 ℃ の発熱を確認（LR+ 2.52）'),
+        hl('vitals','pulse','primary','>100回/分 の頻脈を確認'),
+        hl('vitals','rr','primary','>20回/分 の頻呼吸を実測'),
+        hl('vitals','spo2','primary','呼吸不全の有無（SpO₂低下）を評価'),
+        hl('lung','副雑音','primary','限局性の断続性ラ音を聴取'),
+        hl('lung','打診','primary','浸潤影部位の濁音（LR+ 2.62）'),
+        hl('lung','山羊音（エゴフォニー）','primary','陽性なら特異度 99%・LR+ 6.17'),
+        hl('vitals','sbp','secondary','重症度評価（A-DROP/CURB-65）に確認'),
+        hl('general','意識','secondary','高齢者では意識変容が前景に立つ'),
+        hl('lung','呼吸様式','secondary','努力呼吸や呼吸補助筋使用を確認'),
+        hl('lung','呼吸音の強さ','secondary','随伴する胸水や無気肺を確認')
+      ]},
+    {domain:'呼吸器・上気道',name:'胸水',tier:'',scope:'呼吸器症状で入院した12歳以上の278人。胸部X線で胸水を認めたのは57人でした。',
+      cards:[
+        {role:'感度が高い所見',name:'胸部打診で濁音があるか',metric:'感度 89%　特異度 81%　陰性尤度比 0.13',
+          text:'背側を左右同じ高さで打診します。清音が保たれていれば、胸部X線で見える胸水の可能性は下がります。',links:[['lung','打診','打診所見を記録']]},
+        {role:'特異度が高い所見',name:'吸気時の胸郭の広がりに左右差があるか',metric:'特異度 91%　感度 74%　陽性尤度比 8.14',
+          text:'背側から両手を当て、吸気に伴う動きを比べます。片側の広がりが小さいと胸水を疑う根拠になります。',links:[['lung','胸郭の動き','胸郭の動きを記録']]}
+      ],limit:'少量の胸水は身体診察や胸部X線で捉えにくいため、疑いが残るときは超音波で確認します。',
+      evidence:'インドの単施設研究。診察と胸部X線判定を独立して行いました。表3の95%信頼区間は、濁音の陰性尤度比が0.06–0.26、胸郭運動の左右差の陽性尤度比が5.25–12.71です。',
+      refs:[['Kalantri ら（2007）表3','https://doi.org/10.1016/j.rmed.2006.07.014']],
+      highlights:[
+        hl('lung','打診','primary','背側左右差の濁音（感度 89%・LR- 0.13）'),
+        hl('lung','胸郭の動き','primary','片側の広がり低下（特異度 91%・LR+ 8.14）'),
+        hl('lung','呼吸音の強さ','primary','胸水貯留側での呼吸音減弱・消失'),
+        hl('vitals','spo2','secondary','呼吸状態・酸素化を確認'),
+        hl('vitals','rr','secondary','頻呼吸の有無を実測'),
+        hl('lung','副雑音','secondary','胸膜摩擦音や肺実質病変の併存を確認'),
+        hl('heart','頸静脈','secondary','漏出性胸水（心不全）との鑑別'),
+        hl('limbs','下肢浮腫','secondary','両側浮腫など全身性体液貯留を確認')
+      ]},
+    {domain:'呼吸器・上気道',name:'COPD・気道閉塞',tier:'common',scope:'14か国25施設のプライマリケア・紹介外来で評価した成人309人（既知・疑い・非疑いを含む）。スパイロメトリによる気流閉塞と比較しました。',
+      cards:[
+        {role:'聴診で気道閉塞を疑う所見',name:'呼気時の笛声音（wheezes）が聞こえるか',metric:'wheezing の陽性尤度比 2.7（95% CI 1.7–4.2）',
+          text:'安静呼吸や強制呼気で高調性連続性ラ音（wheezes）を確認します。単独では確定も除外もできないため、喫煙歴や呼気延長と合わせて評価します。',links:[['lung','副雑音','副雑音を記録'],['lung','呼気の延長','呼気延長を記録']]},
+        {role:'急性増悪・重症度の評価',name:'努力呼吸・呼吸数・SpO₂と意識状態を確認する',metric:'重症度・呼吸不全の評価に必須',
+          text:'呼吸補助筋の使用、口すぼめ呼吸、呼吸数増加、SpO₂低下、CO₂貯留に伴う意識低下を確認します。重症気道閉塞では呼吸音が減弱しwheezesがかえって消えることがあります。',links:[['lung','呼吸様式','呼吸様式を記録'],['vitals','spo2','SpO₂・呼吸数を記録']]}
+      ],limit:'慢性気道閉塞の確定診断にはスパイロメトリが必要です。喘息発作やCOPD増悪では聴診の静穏化（silent chest）が切迫呼吸停止の徴候になります。',
+      evidence:'Strausら（2000・JAMA）の多施設比較研究。多変量モデルでは40 pack-years超の喫煙歴（LR 8.3）、気道閉塞の既往（LR 7.3）、最大喉頭高4 cm以下（LR 2.8）が残り、wheezing単独は有意ではありませんでした。',
+      refs:[['Straus ら（2000）JAMA','https://doi.org/10.1001/jama.283.14.1853']],
+      highlights:[
+        hl('vitals','rr','primary','増悪時の頻呼吸を実測'),
+        hl('vitals','spo2','primary','低酸素血症（および酸素投与条件）を確認'),
+        hl('lung','副雑音','primary','wheezes（LR+ 2.7）やrhonchiを確認'),
+        hl('lung','呼気の延長','primary','呼気延長・口すぼめ呼吸を確認'),
+        hl('lung','呼吸様式','primary','努力呼吸・呼吸補助筋の使用を確認'),
+        hl('general','意識','secondary','高CO₂血症に伴う意識障害を警戒'),
+        hl('general','体位','secondary','起坐位など安楽な体位を確認'),
+        hl('lung','打診','secondary','過膨張による過共鳴音や気胸鑑別'),
+        hl('lung','呼吸音の強さ','secondary','著明な減弱（silent chest）がないか確認')
+      ]},
+    {domain:'呼吸器・上気道',name:'気胸',tier:'critical',scope:'CTで確認された鈍的外傷性気胸280人（うち115人が早期胸腔ドレナージ施行）および医原性気胸191人の検討。緊急処置を要する気胸の評価に用います。',
+      cards:[
+        {role:'片側性の換気異常を捉える',name:'呼吸音の左右差（減弱・消失）と胸郭運動の左右差',metric:'聴診の左右差：感度 74%（95% CI 62–86%）',
+          text:'左右対称の部位で呼吸音の強さと胸郭の広がりを比べます。感度は不十分なため、聴診に明らかな左右差がなくても気胸を否定できません。',links:[['lung','呼吸音の強さ','呼吸音の強さを記録'],['lung','胸郭の動き','胸郭の動きを記録']]},
+        {role:'緊張性気胸・緊急ドレナージの警戒所見',name:'低血圧・SpO₂低下・打診の過共鳴音と気管偏位',metric:'血圧低下・SpO₂低下・呼吸音減弱がドレナージ必要性と関連',
+          text:'片側の過共鳴音、頸静脈怒張、気管の健側偏位、血圧低下・頻脈・低酸素があれば緊張性気胸を疑い、画像を待たず緊急脱気を検討します。',links:[['vitals','sbp','血圧・SpO₂を記録'],['lung','打診','打診を記録'],['lung','気管の偏位','気管偏位を記録']]}
+      ],limit:'小さな気胸や仰臥位の患者では身体診察だけで見逃しやすいため、疑いが残れば胸部X線や肺エコーで確認します。',
+      evidence:'外傷性気胸の病院前研究（2026・BMC Emerg Med）では早期ドレナージを要する例に対する聴診左右差の感度74%、皮下気腫の特異度79%。医原性気胸191人の研究（2018・Turk J Emerg Med）では呼吸音減弱・呼吸困難・収縮期血圧低下・SpO₂低下が胸腔ドレナージの独立関連因子でした。',
+      refs:[['外傷性気胸の病院前診察（2026）','https://doi.org/10.1186/s12873-025-01462-y'],['医原性気胸のドレナージ予測（2018）','https://doi.org/10.1016/j.tjem.2018.05.002']],
+      highlights:[
+        hl('vitals','spo2','primary','低酸素血症の有無を最優先で確認'),
+        hl('vitals','rr','primary','急性の頻呼吸を確認'),
+        hl('vitals','sbp','primary','緊張性気胸による血圧低下を警戒'),
+        hl('lung','呼吸音の強さ','primary','患側の呼吸音減弱・消失（左右差の感度 74%）'),
+        hl('lung','打診','primary','患側の過共鳴音を確認'),
+        hl('lung','胸郭の動き','primary','患側の胸郭運動低下を確認'),
+        hl('vitals','pulse','secondary','頻脈の有無を確認'),
+        hl('lung','気管の偏位','secondary','緊張性気胸の健側偏位を確認'),
+        hl('heart','頸静脈','secondary','静脈還流障害による怒張を確認'),
+        hl('lung','呼吸様式','secondary','努力呼吸や陥没呼吸の有無を確認')
+      ]},
+
+    // 2. 循環器・血管（5疾患）
+    {domain:'循環器・血管',name:'心不全',tier:'common',scope:'ベルギーのプライマリケアで初めて心不全を疑われた754人。1か月後の臨床診断と比較しました。',
       cards:[
         {role:'感度が高い問診・診察の組み合わせ',name:'末梢浮腫・労作時の息切れ・肺のラ音',metric:'3項目のいずれかあり：感度 96%　特異度 41%',
           text:'労作時の息切れを尋ね、末梢の浮腫と肺のラ音を確認します。3項目をすべて確認して所見がなければ、心不全の可能性は下がります。',links:[['general','労作時の息切れ（問診）','息切れ'],['limbs','下肢浮腫','下肢浮腫'],['lung','副雑音','肺のラ音']]},
@@ -297,26 +511,66 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
           text:'拡張早期の低い過剰心音を聴きます。Ⅲ音があれば心不全を支持しますが、聴取できない患者が大半です。',links:[['heart','Ⅲ音','Ⅲ音を記録']]}
       ],limit:'この集団では心不全と診断された患者の平均年齢は約78歳でした。若年者や救急の急性呼吸困難では、この数値をそのまま当てはめられません。',
       evidence:'Devroeyらの表1（Ⅲ音）と本文（3項目の組み合わせ）。労作時の息切れは問診項目です。診断に用いた検査は患者ごとに異なり、全例を心エコーで判定した研究ではありません。',
-      refs:[['Devroey・Van Casteren（2011）表1・本文','https://doi.org/10.2147/VHRM.S24476']]},
-    {domain:'腹部',name:'腹水',scope:'入院患者で腹水を評価した前向き研究。所見がある場合とない場合で、腹水の見込みがどの程度変わるかを示します。',
+      refs:[['Devroey・Van Casteren（2011）表1・本文','https://doi.org/10.2147/VHRM.S24476']],
+      highlights:[
+        hl('general','労作時の息切れ（問診）','primary','3項目スクリーニングの1つ（複合感度 96%）'),
+        hl('limbs','下肢浮腫','primary','圧痕性浮腫と左右差を確認'),
+        hl('lung','副雑音','primary','両側肺底部の断続性ラ音を確認'),
+        hl('heart','Ⅲ音','primary','陽性なら特異度 97%で心不全を支持'),
+        hl('heart','頸静脈','primary','静脈圧上昇（頸静脈怒張）を評価'),
+        hl('vitals','sbp','secondary','低血圧（心原性ショック）や高血圧緊急症を確認'),
+        hl('vitals','pulse','secondary','頻脈や不整脈の併存を確認'),
+        hl('vitals','rr','secondary','呼吸数上昇を確認'),
+        hl('vitals','spo2','secondary','肺うっ血による低酸素を確認'),
+        hl('general','体位','secondary','起坐呼吸の有無を確認'),
+        hl('limbs','末梢の冷感','secondary','Nohria-Stevenson分類の低灌流評価')
+      ]},
+    {domain:'循環器・血管',name:'急性冠症候群（ACS）',tier:'critical',scope:'救急外来を急性胸痛で受診しACSが疑われた成人を対象とした58の前向き研究の系統的レビュー。初期評価では約10%がACSと診断されます。',
       cards:[
-        {role:'陰性で可能性が下がる所見',name:'仰向けで両側腹部が外側に膨らむか',metric:'側腹部膨隆がないときの陰性尤度比 0.12',
-          text:'仰臥位で側腹部の輪郭を観察します。腹部全体の膨満感とは区別して記録します。',links:[['abdomen','仰臥位での側腹部膨隆','側腹部の膨隆を記録']]},
-        {role:'陽性で可能性が上がる所見',name:'一方の側腹部を叩くと対側に波動が伝わるか',metric:'腹水波動があるときの陽性尤度比 9.6',
-          text:'患者か介助者に手の小指側を腹部正中に当ててもらい、腹壁を伝わる揺れを抑えて対側の波動を触れます。',links:[['abdomen','腹水波動','腹水波動を記録']]}
-      ],limit:'身体所見から腹水の量や原因は決められません。少量の腹水が疑われる場合は腹部超音波で確認します。',
-      evidence:'Simelらが入院患者の病歴・身体所見を検討した原著で報告した尤度比です。陰性尤度比0.12は、陰性時の腹水の確率が12%という意味ではありません。',
-      refs:[['Simel ら（1988）原著','https://doi.org/10.1007/BF02595917']]},
-    {domain:'腹部',name:'肝胆道感染症',scope:'発熱・上腹部痛などで肝胆道疾患が疑われた成人408人のうち、40人が肝胆道感染症でした。胆管炎・胆嚢炎などを合わせた成績です。',
+        {role:'初期診察の限界と手がかり',name:'冷汗・苦悶表情と胸壁圧痛の再現性',metric:'問診・診察・心電図単独ではACSを除外不可',
+          text:'Fanaroffら（2015）では、身体診察単独でACSを確定または除外できません。両腕への放散痛（特異度96%、LR+ 2.6）や冷汗・外観を把握しつつ、心電図と心筋トロポニンへ速やかにつなぎます。',links:[['general','発汗','冷汗を記録'],['general','外観・表情','表情を記録'],['heart','胸壁の圧痛（胸痛の再現性）','胸壁圧痛を記録']]},
+        {role:'合併症（心不全・ショック）と解離の鑑別',name:'血圧・脈拍・Ⅲ音・肺ラ音と上肢血圧の左右差',metric:'Killip分類と大動脈解離鑑別のための必須確認',
+          text:'収縮期血圧低下、頻脈、SpO₂低下、Ⅲ音や両側肺底部の断続性ラ音があれば急性心不全・心原性ショックを警戒します。大動脈解離鑑別に上肢血圧差も確認します。',links:[['vitals','sbp','バイタルを記録'],['heart','Ⅲ音','Ⅲ音を記録'],['lung','副雑音','肺ラ音を記録']]}
+      ],limit:'胸壁に圧痛があってもACSを完全には除外できません。胸痛を疑ったら12誘導心電図と経時的な心筋トロポニン・リスクスコア（HEART/TIMI）で評価します。',
+      evidence:'Fanaroffら（2015・JAMA）の系統的レビュー。HEARTスコア低リスク（0–3）でLR 0.20（95% CI 0.13–0.30）、高リスク（7–10）でLR 13（95% CI 7.0–24）。',
+      refs:[['Fanaroff ら（2015）JAMA','https://doi.org/10.1001/jama.2015.12735']],
+      highlights:[
+        hl('vitals','sbp','primary','心原性ショック（血圧低下）を即座に評価'),
+        hl('vitals','dbp','primary','脈圧や血圧値を記録'),
+        hl('vitals','pulse','primary','不整脈・徐脈・頻脈を評価'),
+        hl('vitals','spo2','primary','急性心不全合併時の酸素化を確認'),
+        hl('general','発汗','primary','冷汗の有無を確認'),
+        hl('general','外観・表情','primary','苦悶表情の有無を確認'),
+        hl('heart','Ⅲ音','primary','Killip分類に関わる心不全徴候を確認'),
+        hl('lung','副雑音','primary','肺うっ血のラ音（Killip II以上）を確認'),
+        hl('heart','心拍のリズム','secondary','心房細動や期外収縮の併存を確認'),
+        hl('heart','心雑音','secondary','機械的合併症（乳頭筋断裂など）を確認'),
+        hl('heart','上肢血圧の左右差','secondary','急性大動脈解離との鑑別'),
+        hl('heart','胸壁の圧痛（胸痛の再現性）','secondary','筋骨格痛との鑑別（陽性でもACS完全除外は不可）'),
+        hl('limbs','末梢の冷感','secondary','末梢循環不全（Killip IV）の評価')
+      ]},
+    {domain:'循環器・血管',name:'急性大動脈解離',tier:'critical',scope:'確定診断された急性胸部大動脈解離を対象とした系統的レビュー（Klompas 2002：21研究、Ohle 2018：9研究2,400人）。',
       cards:[
-        {role:'陰性でも見逃しが多い所見',name:'肝の間接叩打で痛みに左右差があるか',metric:'感度 60%　特異度 85%　陰性尤度比 0.47',
-          text:'下部肋骨に手のひらを当て、その手を軽く叩いて左右の痛みを比べます。研究では感染があった患者の約4割で陰性でした。',links:[['abdomen','肝の間接叩打痛','肝の叩打痛を記録']]},
-        {role:'特異度が高い所見',name:'右季肋部の触診で吸気が止まるか（Murphy徴候）',metric:'特異度 93%　感度 30%　陽性尤度比 4.4',
-          text:'右季肋部を触診し、深吸気が痛みで止まるかを確認します。十分に吸気できない場合は「評価困難」を選べます。',links:[['abdomen','Murphy徴候（触診）','Murphy徴候を記録']]}
-      ],limit:'この数値の対象は肝胆道感染症全体です。急性胆嚢炎だけの診断精度や、陰性なら検査を省けるという基準には使えません。',
-      evidence:'日本の単施設の後ろ向き研究。診察後の超音波、採血、必要に応じた追加画像などで診断しました。原著の主解析はMurphy徴候の判定困難192人を陰性として扱っています。診察記録では評価困難を区別します。',
-      refs:[['Ueda ら（2015）表2・全対象','https://doi.org/10.1155/2015/431638']]},
-    {domain:'胸部・循環',name:'大動脈弁狭窄症',scope:'中等度以上の大動脈弁狭窄症を対象に、身体所見を心エコーまたは心臓カテーテル検査と比較した研究のメタ解析です。',
+        {role:'陽性で疑いが強く上がる所見',name:'脈拍欠損・上肢血圧の左右差と神経脱落所見',metric:'脈拍/血圧左右差 LR+ 5.7 / 神経脱落所見 特異度 95%・LR+ 4.4',
+          text:'左右の橈骨動脈触知と両上肢血圧差（≧20 mmHg）、意識障害や局所神経症状を確認します。陽性なら解離の可能性が大きく上がります。',links:[['heart','上肢血圧の左右差','血圧左右差を記録'],['heart','橈骨動脈','橈骨動脈を記録'],['general','意識','意識を記録']]},
+        {role:'循環虚脱と大動脈弁逆流の評価',name:'低血圧・拡張期雑音を確認する',metric:'低血圧：特異度 95%・LR+ 2.9 / 拡張期雑音：LR+ 1.4',
+          text:'心タンポナーデや破裂に伴う低血圧は特異度が高い一方、半数近くではむしろ高血圧を呈します。拡張期雑音（大動脈弁逆流）は28%に見られますが単独のLR+は1.4です。',links:[['vitals','sbp','血圧を記録'],['heart','心雑音','心雑音を記録']]}
+      ],limit:'身体診察の感度は低く、所見がなくても除外できません。突然発症の激しい胸背部痛（突然発症なしのLR- 0.3）があれば造影CTで評価します。',
+      evidence:'Klompas（2002・JAMA）では脈拍欠損/血圧差の出現率31%・LR+ 5.7、神経脱落所見LR+ 6.6–33.0。Ohleら（2018・Acad Emerg Med）のメタ解析では神経脱落所見LR+ 4.4（95% CI 3.3–5.7）、低血圧LR+ 2.9（95% CI 1.8–4.6）。',
+      refs:[['Klompas（2002）JAMA','https://doi.org/10.1001/jama.287.17.2262'],['Ohle ら（2018）メタ解析','https://doi.org/10.1111/acem.13360']],
+      highlights:[
+        hl('vitals','sbp','primary','高血圧またはタンポナーデによる低血圧（LR+ 2.9）を確認'),
+        hl('vitals','dbp','primary','拡張期血圧低下（AR合併）を確認'),
+        hl('heart','上肢血圧の左右差','primary','左右差 ≧20 mmHg を確認（LR+ 5.7）'),
+        hl('heart','橈骨動脈','primary','片側の脈拍減弱・欠損を確認'),
+        hl('heart','心雑音','primary','胸骨右縁/左縁の拡張期雑音（AR）を確認'),
+        hl('general','意識','primary','意識障害や脳虚血サインを確認（LR+ 4.4）'),
+        hl('vitals','pulse','secondary','循環動態の評価'),
+        hl('general','発汗','secondary','冷汗を伴う急性発症の確認'),
+        hl('heart','足背動脈','secondary','下肢灌流障害（malperfusion）の確認'),
+        hl('limbs','末梢の冷感','secondary','分枝閉塞による冷感を確認')
+      ]},
+    {domain:'循環器・血管',name:'大動脈弁狭窄症',tier:'',scope:'中等度以上の大動脈弁狭窄症を対象に、身体所見を心エコーまたは心臓カテーテル検査と比較した研究のメタ解析です。',
       cards:[
         {role:'感度が高い所見',name:'収縮期雑音は頸部まで聞こえるか',metric:'感度 93%　特異度 66%　陰性尤度比 0.11',
           text:'前胸部に続いて頸部を聴診します。収縮期雑音の放散がなければ、中等度以上の狭窄の可能性は下がります。',links:[['heart','収縮期雑音の頸部への放散','雑音の放散を記録']]},
@@ -324,44 +578,85 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
           text:'収縮期雑音の後に続くⅡ音の強さを確かめます。Ⅱ音の減弱は中等度以上の狭窄を支持します。',links:[['heart','Ⅱ音の強さ','Ⅱ音を記録']]}
       ],limit:'失神や労作時の息切れがあり狭窄を疑う場合は、聴診所見と併せて心エコーで評価します。',
       evidence:'観察研究の統合値です。Ⅱ音減弱の陽性尤度比の95%信頼区間は3.94–30.12と幅があり、身体診察だけでは重症度を決定できません。',
-      refs:[['大動脈弁狭窄症の身体診察・メタ解析（2023）表2','https://pmc.ncbi.nlm.nih.gov/articles/PMC10290951/']]},
-    {domain:'頭頸部・血液',name:'貧血',scope:'内科・外科の入院患者302人で、眼瞼結膜の色をヘモグロビン値と比較した研究です。対象とした貧血はHb 9.0 g/dL以下です。',
+      refs:[['大動脈弁狭窄症の身体診察・メタ解析（2023）表2','https://pmc.ncbi.nlm.nih.gov/articles/PMC10290951/']],
+      highlights:[
+        hl('heart','収縮期雑音の頸部への放散','primary','放散がなければ陰性尤度比 0.11'),
+        hl('heart','Ⅱ音の強さ','primary','Ⅱ音減弱は特異度 95%・LR+ 10.87'),
+        hl('heart','心雑音','primary','胸骨右縁第2肋間を中心とした収縮期雑音'),
+        hl('vitals','sbp','secondary','脈圧狭小の有無を確認'),
+        hl('general','労作時の息切れ（問診）','secondary','有症候性ASの症状を確認'),
+        hl('heart','橈骨動脈','secondary','遅脈・小脈の触知確認')
+      ]},
+    {domain:'循環器・血管',name:'深部静脈血栓症（DVT）',tier:'critical',scope:'下肢深部静脈血栓症が疑われ、静脈超音波や静脈造影などの基準検査を受けた成人コホート研究のメタ解析（Goodacre 2005）。',
       cards:[
-        {role:'陰性でも見逃しが多い所見',name:'下眼瞼結膜の前縁に赤みが保たれているか',metric:'蒼白なしの尤度比 0.61',
-          text:'下眼瞼を引き、結膜の前縁と奥の色を見比べます。前縁が赤くても、この程度の貧血は除外できません。',links:[['head','眼瞼結膜','結膜の色を記録']]},
-        {role:'陽性で可能性が上がる所見',name:'結膜前縁の赤みが明らかに失われているか',metric:'明らかな蒼白の尤度比 4.49　境界所見 1.80',
-          text:'前縁の赤みが失われ、奥と同じような淡い色に見えるかを確認します。迷うときは「境界所見」を選べます。',links:[['head','眼瞼結膜','蒼白の程度を記録']]}
-      ],limit:'この数値はHb 9.0 g/dL以下に対するものです。貧血の有無と程度は血算で確認します。',
-      evidence:'Shethらの前向き研究。陽性・境界・陰性の3段階それぞれの尤度比を報告しています。明らかな蒼白の尤度比の95%信頼区間は1.80–10.99です。',
-      refs:[['Sheth ら（1997）結膜の蒼白と貧血','https://pmc.ncbi.nlm.nih.gov/articles/PMC1497067/']]},
-    {domain:'頭頸部・血液',name:'A群溶連菌性咽頭炎',scope:'咽頭痛で受診した成人の診察所見を、咽頭培養で検出したA群溶血性レンサ球菌と照合した系統的レビューです。',
+        {role:'単独所見で最も参考になる指標',name:'下腿周囲径の左右差と片側下腿腫脹',metric:'下腿周囲径の左右差：LR+ 1.80 / なし LR- 0.57',
+          text:'脛骨粗面から10 cm下方などで左右の下腿周囲径を測り、3 cm以上の左右差や下肢全体の腫脹があるかを確認します。下腿腫脹なしのLR-は0.67です。',links:[['limbs','下腿周囲径の左右差','下腿周囲径を記録'],['limbs','下肢浮腫','下肢浮腫を記録']]},
+        {role:'統合評価と鑑別・肺塞栓の確認',name:'深部静脈に沿った圧痛・皮膚熱感と呼吸循環バイタル',metric:'Wellsスコア高確率 LR+ 5.2 / 低確率 LR- 0.25',
+          text:'単独所見の精度は限られるため、悪性腫瘍・不動・既往と合わせたWellsスコアで事前確率を見積もります。発赤・熱感（蜂窩織炎との鑑別）や頻脈・SpO₂低下（肺塞栓合併）も確認します。',links:[['limbs','深部静脈に沿った圧痛','深部静脈圧痛を記録'],['vitals','spo2','SpO₂・脈拍を記録']]}
+      ],limit:'身体診察単独ではDVTを確定も除外もできません。臨床的確率評価とDダイマー・下肢静脈超音波を組み合わせて判断します。',
+      evidence:'Goodacreら（2005・Ann Intern Med）のメタ解析。悪性腫瘍LR+ 2.71、DVT既往LR+ 2.25、最近の不動LR+ 1.98。Wellsスコアは近位DVTの層別化に特に有用とされました。',
+      refs:[['Goodacre ら（2005）Ann Intern Med','https://doi.org/10.7326/0003-4819-143-2-200507190-00012']],
+      highlights:[
+        hl('limbs','下腿周囲径の左右差','primary','3 cm以上の左右差（LR+ 1.80）や下肢全体腫脹を確認'),
+        hl('limbs','下肢浮腫','primary','片側優位の圧痕性浮腫を確認'),
+        hl('limbs','深部静脈に沿った圧痛','primary','Wellsスコア項目の深部静脈走行上の圧痛を確認'),
+        hl('vitals','spo2','secondary','肺塞栓症の合併（低酸素）を警戒'),
+        hl('vitals','pulse','secondary','頻脈の有無（肺塞栓・Wells項目）を確認'),
+        hl('vitals','rr','secondary','呼吸数上昇の有無を確認'),
+        hl('skin','局所の熱感','secondary','蜂窩織炎との鑑別・熱感の有無を確認'),
+        hl('skin','皮膚の腫脹・境界','secondary','発赤・境界性状を確認')
+      ]},
+
+    // 3. 腹部・消化器（6疾患）
+    {domain:'腹部・消化器',name:'急性腹症（腹膜炎・穿孔）',tier:'critical',scope:'急性腹痛で入院または緊急評価を要した成人を対象とした腹膜刺激徴候の系統的レビュー（Andersson 2004：24研究）および前向き研究（Liddington 1991：142人）。',
       cards:[
-        {role:'最初に尋ねる症状',name:'咽頭痛に咳を伴っているか',metric:'「咳がない」の感度 74%　特異度 49%',
-          text:'咳の有無を尋ねます。咳を伴う場合は溶連菌の可能性が少し下がります（陰性尤度比0.53）。',links:[['head','咳（問診）','咳の有無を記録']]},
-        {role:'陽性で可能性がやや上がる所見',name:'咽頭や扁桃に滲出物があるか',metric:'特異度 74%　感度 57%　陽性尤度比 2.20',
-          text:'咽頭後壁と扁桃を観察します。滲出物はウイルス性咽頭炎でも見られるため、白苔だけで原因を決めません。',links:[['head','咽頭・扁桃の滲出物','滲出物を記録']]}
-      ],limit:'どちらの所見も単独での判別力は限られます。溶連菌を疑う場合は迅速抗原検査や咽頭培養で確認します。',
-      evidence:'Aalbersらの表2。咳の有無は19研究4,653人、滲出物は21研究4,839人を統合した値です。',
-      refs:[['Aalbers ら（2011）表2','https://doi.org/10.1186/1741-7015-9-67']]},
-    {domain:'頭頸部・血液',name:'伝染性単核球症',scope:'咽頭痛のある思春期以降の患者を主な対象として、血清学的検査などで診断を確かめた研究の系統的レビューです。',
+        {role:'腹膜刺激を捉える診察',name:'筋性防御・板状硬・咳テストと圧痛の広がり',metric:'腹膜刺激所見群（筋性防御・板状硬・叩打痛/反跳痛）：ROC面積 0.68–0.78',
+          text:'まず咳テストで腹痛が響くかを確認し、次に穏やかな触診で圧痛の範囲、不随意の筋性防御、板状硬を評価します。強い反跳痛テスト単独の予測能には限界があります。',links:[['abdomen','筋性防御','筋性防御を記録'],['abdomen','腹壁の緊張','腹壁の緊張を記録'],['abdomen','咳テスト（腹痛誘発）','咳テストを記録']]},
+        {role:'緊急度・ショックの評価',name:'血圧・脈拍・体温・呼吸数と外観・腸蠕動音',metric:'循環不安定・苦悶表情・腸蠕動音消失は緊急介入のサイン',
+          text:'消化管穿孔・絞扼・虚血では頻脈・低血圧・頻呼吸・冷汗・腸蠕動音減弱〜消失を伴います。バイタル異常や板状硬があれば速やかに画像評価と外科相談を行います。',links:[['vitals','sbp','バイタルを記録'],['abdomen','腸蠕動音','腸蠕動音を記録'],['general','外観・表情','表情・冷汗を記録']]}
+      ],limit:'高齢者・ステロイド使用中・免疫抑制状態や発症早期では、重症でも筋性防御や反跳痛が目立たないことがあります。所見が乏しくても強い持続痛やバイタル異常があれば精査します。',
+      evidence:'Andersson（2004・Br J Surg）のメタ解析では腹膜刺激所見群と炎症反応・疼痛移動が最も強い識別因子でした。Liddington・Thomson（1991・Br J Surg）では非選択の救急腹痛142人で反跳痛単独の予測価値は限定的と報告されています。',
+      refs:[['Andersson（2004）Br J Surg メタ解析','https://doi.org/10.1002/bjs.4464'],['Liddington・Thomson（1991）反跳痛の検証','https://doi.org/10.1002/bjs.1800780710']],
+      highlights:[
+        hl('vitals','sbp','primary','ショック・循環不全を最優先で確認'),
+        hl('vitals','pulse','primary','頻脈の有無を確認'),
+        hl('vitals','temp','primary','発熱・低体温を確認'),
+        hl('vitals','rr','primary','疼痛やアシドーシスによる頻呼吸を実測'),
+        hl('abdomen','腹壁の緊張','primary','板状硬の有無を確認'),
+        hl('abdomen','筋性防御','primary','不随意の筋性防御と範囲を確認'),
+        hl('abdomen','圧痛','primary','最強度部位と広がりを記録'),
+        hl('abdomen','反跳痛','primary','腹膜刺激徴候の有無・部位を記録'),
+        hl('abdomen','咳テスト（腹痛誘発）','primary','愛護的な腹膜刺激の確認'),
+        hl('general','外観・表情','secondary','苦悶表情や体動回避（静止）を確認'),
+        hl('general','発汗','secondary','冷汗の有無を確認'),
+        hl('abdomen','腸蠕動音','secondary','麻痺性イレウス（減弱・消失）を確認'),
+        hl('abdomen','腹部の形状','secondary','膨隆や緊張の有無を確認'),
+        hl('abdomen','踵落とし試験','secondary','歩行可能な場合の腹膜刺激評価')
+      ]},
+    {domain:'腹部・消化器',name:'腸閉塞（小腸閉塞）',tier:'common',scope:'救急外来を受診した成人の急性腹痛患者（小腸閉塞の有病率は約2%）を対象とした系統的レビュー（Taylor・Lalani 2013）および前向き研究（Eskelinen 1994：1,333人、Böhner 1998：1,254人）。',
       cards:[
-        {role:'感度が高い所見',name:'頸部・腋窩・鼠径部にリンパ節腫大があるか',metric:'いずれかの部位のリンパ節腫大：感度 91%',
-          text:'後頸部を含む頸部、腋窩、鼠径部を触診します。91%は部位を限定しない値です。後頸部リンパ節腫大の陽性尤度比は3.1です。',links:[['head','頸部リンパ節','頸部の部位を記録'],['general','腋窩・鼠径リンパ節','腋窩・鼠径部を記録']]},
-        {role:'特異度が高い所見',name:'口蓋に点状出血があるか',metric:'特異度 95%　陽性尤度比 5.3',
-          text:'口蓋を照らし、小さな出血斑を探します。咽頭痛にこの所見が加わると伝染性単核球症を疑う根拠になります。',links:[['head','口蓋の点状出血','口蓋所見を記録']]}
-      ],limit:'所見がそろわない場合もあります。年齢と経過を踏まえ、血算やEBウイルスの血清学的検査を検討します。',
-      evidence:'Ebellらの系統的レビュー。口蓋の点状出血の陽性尤度比の95%信頼区間は2.1–13です。',
-      refs:[['Ebell ら（2016）伝染性単核球症の診察','https://pubmed.ncbi.nlm.nih.gov/27115266/']]},
-    {domain:'腹部',name:'腹部大動脈瘤',scope:'超音波で腹部大動脈瘤の有無が判明した200人を、それぞれ2人の内科医が触診しました。196人が男性で、平均年齢は73歳でした。',
-      cards:[
-        {role:'陰性でも見逃しが多い所見',name:'触診で腹部大動脈の幅が広く感じられるか',metric:'拡張の疑いも陽性とすると感度 68%　陰性尤度比 0.43',
-          text:'拍動を感じるだけで陽性とせず、大動脈の横幅を評価します。腹囲が大きいと触診の感度はさらに下がります。',links:[['abdomen','腹部大動脈の触診','大動脈の触診を記録']]},
-        {role:'特異度を優先した判定',name:'診察者が拡張を明らかに触知できるか',metric:'明らかな拡張だけを陽性とすると特異度 92%　感度 44%　陽性尤度比 5.3',
-          text:'拡張が明らかな場合と、疑わしいだけの場合を分けて記録します。瘤径は画像で測定します。',links:[['abdomen','腹部大動脈の触診','拡張の程度を記録']]}
-      ],limit:'突然の腹痛・背部痛や循環不安定があれば、触診で腫瘤を感じなくても破裂を疑って緊急評価を進めます。',
-      evidence:'Finkらの表1。超音波で径3.0 cm以上を瘤と判定しました。2枚のカードは同じ触診を異なる基準で評価したもので、独立した検査ではありません。',
-      refs:[['Fink ら（2000）表1','https://doi.org/10.1001/archinte.160.6.833']]},
-    {domain:'腹部',name:'急性虫垂炎',scope:'腹痛と右下腹部の直接圧痛があり、腹部CTを受けた成人292人の救急外来研究です。165人が虫垂炎と診断されました。',
+        {role:'腸閉塞を疑う主要所見',name:'腹部膨隆・腸蠕動音の異常と腹部手術瘢痕',metric:'腹部膨隆 RR 13.1 / 手術歴 RR 12.1 / 腸蠕動音異常 RR 9.0',
+          text:'視診で腹部膨隆と過去の手術瘢痕を確認し、聴診で高調性（金属音）・亢進または減弱・消失を区別します。高位閉塞や発症早期では膨隆が目立たないことがあります。',links:[['abdomen','腹部の形状','腹部膨隆を記録'],['abdomen','腸蠕動音','腸蠕動音を記録'],['abdomen','腹部手術瘢痕','手術瘢痕を記録']]},
+        {role:'絞扼性腸閉塞と脱水の警戒所見',name:'筋性防御・反跳痛・頻脈と脱水所見（口腔・腋窩乾燥）',metric:'絞扼の除外と循環評価が最優先',
+          text:'持続する強い圧痛、筋性防御、反跳痛、頻脈、発熱があれば絞扼・腸管虚血を疑います。嘔吐による脱水も多いため、血圧・脈拍と口腔粘膜・腋窩の乾燥も記録します。',links:[['abdomen','筋性防御','筋性防御を記録'],['vitals','pulse','バイタルを記録'],['head','口腔粘膜','口腔粘膜を記録']]}
+      ],limit:'単純腹部X線の陽性尤度比は1.64（95% CI 1.07–2.52）と精度が低く、否定には使えません。腸閉塞・絞扼を疑う場合は造影CTや腹部超音波で評価します。',
+      evidence:'Taylor・Lalani（2013・Acad Emerg Med）の系統的レビューで、手術歴・排便ガス停止・腹部膨隆・異常腸蠕動音が最良の臨床予測因子とされました。Eskelinenら（1994・Scand J Gastroenterol）の前向き研究で各RRを報告。Böhnerら（1998）も膨隆・腸蠕動音亢進・手術歴を含む6項目で有用性を確認しています。',
+      refs:[['Taylor・Lalani（2013）系統的レビュー','https://doi.org/10.1111/acem.12150'],['Eskelinen ら（1994）前向き研究','https://doi.org/10.3109/00365529409092499'],['Böhner ら（1998）前向き研究','https://doi.org/10.1080/110241598750005435']],
+      highlights:[
+        hl('abdomen','腹部の形状','primary','腹部膨隆の有無を確認（RR 13.1）'),
+        hl('abdomen','腸蠕動音','primary','亢進・高調性金属音または減弱・消失を聴取（RR 9.0）'),
+        hl('abdomen','腹部手術瘢痕','primary','癒着性腸閉塞の最重要リスク（RR 12.1）'),
+        hl('abdomen','圧痛','primary','限局性の強い圧痛（絞扼徴候）がないか確認'),
+        hl('abdomen','筋性防御','primary','絞扼・虚血・穿孔の合併を除外'),
+        hl('vitals','pulse','secondary','脱水や絞扼に伴う頻脈を確認'),
+        hl('vitals','sbp','secondary','循環動態を確認'),
+        hl('vitals','temp','secondary','腸管壊死や感染に伴う発熱を確認'),
+        hl('abdomen','反跳痛','secondary','腹膜刺激徴候の有無を確認'),
+        hl('abdomen','腹壁の緊張','secondary','腹部の硬さ・緊張を確認'),
+        hl('head','口腔粘膜','secondary','嘔吐・経口摂取不良による脱水評価'),
+        hl('general','腋窩の湿潤','secondary','腋窩乾燥で脱水を評価')
+      ]},
+    {domain:'腹部・消化器',name:'急性虫垂炎',tier:'common',scope:'腹痛と右下腹部の直接圧痛があり、腹部CTを受けた成人292人の救急外来研究です。165人が虫垂炎と診断されました。',
       cards:[
         {role:'動作で誘発される腹痛',name:'踵を落とすと腹部に痛みが響くか',metric:'感度 69%　特異度 65%　陰性尤度比 0.48',
           text:'安全に立てる患者に、つま先立ちから自分の踵を床に落としてもらい、腹部に響く痛みを確認します。立位が不安定なら省きます。',links:[['abdomen','踵落とし試験','誘発痛を記録']]},
@@ -369,35 +664,235 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
           text:'反跳痛を認めた部位を記録します。この所見だけで虫垂炎と他の腹膜刺激の原因を区別することは困難です。',links:[['abdomen','反跳痛','反跳痛を記録']]}
       ],limit:'どちらも陰性だけでは虫垂炎を除外できません。腹痛の推移、圧痛の部位と必要な画像評価を合わせて判断します。',
       evidence:'Ahnらの前向き2施設研究、表4。初めから右下腹部に圧痛のある患者が対象で、右下腹部圧痛そのものの診断精度を調べた研究ではありません。',
-      refs:[['Ahn ら（2016）表4','https://doi.org/10.1371/journal.pone.0164574']]},
-    {domain:'四肢・血管',name:'下肢末梢動脈疾患',scope:'末梢動脈疾患の検査を受けた1,236人。左右を別々に評価し、足関節上腕血圧比（ABI）0.90以下を基準にしました。',
+      refs:[['Ahn ら（2016）表4','https://doi.org/10.1371/journal.pone.0164574']],
+      highlights:[
+        hl('abdomen','圧痛','primary','右下腹部（McBurney点）の圧痛を記録'),
+        hl('abdomen','踵落とし試験','primary','感度は 69%（立位安全例で確認）'),
+        hl('abdomen','反跳痛','primary','右下腹部などの反跳痛（感度 59%・特異度 63%）'),
+        hl('abdomen','筋性防御','primary','穿孔や腹膜刺激の進行を確認'),
+        hl('vitals','temp','secondary','微熱〜発熱の有無を確認'),
+        hl('vitals','pulse','secondary','頻脈の有無を確認'),
+        hl('abdomen','咳テスト（腹痛誘発）','secondary','立位困難時の代替腹膜刺激確認'),
+        hl('abdomen','腹壁の緊張','secondary','腹壁の緊張・硬さを確認')
+      ]},
+    {domain:'腹部・消化器',name:'肝胆道感染症',tier:'common',scope:'発熱・上腹部痛などで肝胆道疾患が疑われた成人408人のうち、40人が肝胆道感染症でした。胆管炎・胆嚢炎などを合わせた成績です。',
       cards:[
-        {role:'陰性でも除外できない所見',name:'内果の後方で後脛骨動脈を触れるか',metric:'触知不能の感度 70.0%　特異度 83.4%　陰性尤度比 0.36',
-          text:'左右の内果の後方を触れます。弱いながら触れる場合と触知できない場合を分けて記録します。',links:[['heart','後脛骨動脈','後脛骨動脈を記録']]},
-        {role:'特異度が高い所見',name:'鼠径部で大腿動脈の血管雑音が聞こえるか',metric:'特異度 92.0%　感度 36.1%　陽性尤度比 4.5',
-          text:'左右の大腿動脈上を聴診します。血管雑音があれば病変を疑いますが、聞こえない患者も多くいます。',links:[['heart','大腿動脈の血管雑音','血管雑音を記録']]}
-      ],limit:'労作時の下肢痛などから疑う場合はABIを測定します。この研究では、左右いずれかのABIが1.30を超えた患者を対象から除いています。',
-      evidence:'Armstrongらの表4。2,472肢について、後脛骨動脈の触知と大腿動脈の雑音をそれぞれ単独で評価した値です。',
-      refs:[['Armstrong ら（2010）表4','https://doi.org/10.1016/S0828-282X(10)70467-0']]},
-    {domain:'四肢・血管',name:'変形性股関節症',scope:'股関節痛または鼠径部痛で受診した患者で、単純X線上の変形性股関節症と診察所見を比較した系統的レビューです。',
+        {role:'陰性でも見逃しが多い所見',name:'肝の間接叩打で痛みに左右差があるか',metric:'感度 60%　特異度 85%　陰性尤度比 0.47',
+          text:'下部肋骨に手のひらを当て、その手を軽く叩いて左右の痛みを比べます。研究では感染があった患者の約4割で陰性でした。',links:[['abdomen','肝の間接叩打痛','肝の叩打痛を記録']]},
+        {role:'特異度が高い所見',name:'右季肋部の触診で吸気が止まるか（Murphy徴候）',metric:'特異度 93%　感度 30%　陽性尤度比 4.4',
+          text:'右季肋部を触診し、深吸気が痛みで止まるかを確認します。十分に吸気できない場合は「評価困難」を選べます。',links:[['abdomen','Murphy徴候（触診）','Murphy徴候を記録']]}
+      ],limit:'この数値の対象は肝胆道感染症全体です。急性胆嚢炎だけの診断精度や、陰性なら検査を省けるという基準には使えません。',
+      evidence:'日本の単施設の後ろ向き研究。診察後の超音波、採血、必要に応じた追加画像などで診断しました。原著の主解析はMurphy徴候の判定困難192人を陰性として扱っています。診察記録では評価困難を区別します。',
+      refs:[['Ueda ら（2015）表2・全対象','https://doi.org/10.1155/2015/431638']],
+      highlights:[
+        hl('abdomen','Murphy徴候（触診）','primary','陽性なら特異度 93%・LR+ 4.4（評価困難も記録）'),
+        hl('abdomen','肝の間接叩打痛','primary','感度 60%・特異度 85%'),
+        hl('abdomen','圧痛','primary','右上腹部・心窩部の圧痛を確認'),
+        hl('vitals','temp','primary','発熱の有無（Charcot 3徴）を確認'),
+        hl('head','眼球結膜','secondary','黄疸（胆管炎・閉塞性黄疸）を確認'),
+        hl('skin','皮膚の黄染','secondary','皮膚黄染の有無を確認'),
+        hl('vitals','sbp','secondary','重症胆管炎（Reynolds 5徴：ショック）を警戒'),
+        hl('vitals','pulse','secondary','頻脈の有無を確認'),
+        hl('general','悪寒戦慄（問診）','secondary','胆道感染症による菌血症の兆候'),
+        hl('general','意識','secondary','Reynolds 5徴の意識障害を確認')
+      ]},
+    {domain:'腹部・消化器',name:'腹部大動脈瘤',tier:'critical',scope:'超音波で腹部大動脈瘤の有無が判明した200人を、それぞれ2人の内科医が触診しました。196人が男性で、平均年齢は73歳でした。',
       cards:[
-        {role:'陰性で可能性が下がる所見',name:'股関節の他動内転に制限があるか',metric:'感度 80%　特異度 81%　制限がないときの陰性尤度比 0.25',
-          text:'骨盤の動きを抑え、股関節を他動的に内転します。反対側との比較や角度の測定で、可動域が保たれているかを確認します。',links:[['limbs','右股関節の他動内転','右の内転'],['limbs','左股関節の他動内転','左の内転']]},
-        {role:'特異度が高い所見',name:'他動外転または内転で鼠径部痛が再現するか',metric:'特異度 94%　感度 33%　陽性尤度比 5.7',
-          text:'股関節を他動的に外転・内転し、どちらの動きで鼠径部に痛みが出るかを左右別に確かめます。',links:[['limbs','右股関節の他動運動時痛','右の誘発痛'],['limbs','左股関節の他動運動時痛','左の誘発痛']]}
-      ],limit:'判断の対象はX線上の変形です。画像上の変形が、その患者の痛みの原因かどうかは別に評価します。',
-      evidence:'Metcalfeらのレビューには6研究1,110人が含まれています。鼠径部痛を誘発した場合の陽性尤度比の95%信頼区間は1.6–20です。',
-      refs:[['Metcalfe ら（2019）股関節診察のレビュー','https://doi.org/10.1001/jama.2019.19413']]},
-    {domain:'四肢・血管',name:'アキレス腱完全断裂',scope:'急性の片側アキレス腱皮下完全断裂を対象にした研究です。部分断裂に対する数値とは異なります。',
+        {role:'陰性でも見逃しが多い所見',name:'触診で腹部大動脈の幅が広く感じられるか',metric:'拡張の疑いも陽性とすると感度 68%　陰性尤度比 0.43',
+          text:'拍動を感じるだけで陽性とせず、大動脈の横幅を評価します。腹囲が大きいと触診の感度はさらに下がります。',links:[['abdomen','腹部大動脈の触診','大動脈の触診を記録']]},
+        {role:'特異度を優先した判定',name:'診察者が拡張を明らかに触知できるか',metric:'明らかな拡張だけを陽性とすると特異度 92%　感度 44%　陽性尤度比 5.3',
+          text:'拡張が明らかな場合と、疑わしいだけの場合を分けて記録します。瘤径は画像で測定します。',links:[['abdomen','腹部大動脈の触診','拡張の程度を記録']]}
+      ],limit:'突然の腹痛・背部痛や循環不安定があれば、触診で腫瘤を感じなくても破裂を疑って緊急評価を進めます。',
+      evidence:'Finkらの表1。超音波で径3.0 cm以上を瘤と判定しました。2枚のカードは同じ触診を異なる基準で評価したもので、独立した検査ではありません。',
+      refs:[['Fink ら（2000）表1','https://doi.org/10.1001/archinte.160.6.833']],
+      highlights:[
+        hl('abdomen','腹部大動脈の触診','primary','明らかな拡張触知で特異度 92%・LR+ 5.3'),
+        hl('vitals','sbp','primary','切迫破裂・破裂時の低血圧を最優先確認'),
+        hl('vitals','pulse','primary','出血性ショックによる頻脈を確認'),
+        hl('abdomen','腫瘤','secondary','拍動性腫瘤の部位を確認'),
+        hl('abdomen','圧痛','secondary','大動脈上の圧痛（切迫破裂の警戒）'),
+        hl('general','発汗','secondary','ショックに伴う冷汗を確認'),
+        hl('heart','足背動脈','secondary','下肢動脈拍動・末梢灌流を確認')
+      ]},
+    {domain:'腹部・消化器',name:'腹水',tier:'',scope:'入院患者で腹水を評価した前向き研究。所見がある場合とない場合で、腹水の見込みがどの程度変わるかを示します。',
       cards:[
-        {role:'感度・特異度が高い所見',name:'下腿を握っても足関節が底屈しないか',metric:'Thompsonテストの感度 96%　特異度 93%',
-          text:'腹臥位で足を診察台の端から出し、ふくらはぎを握って左右の足の動きを比べます。底屈が起こらなければ陽性です。',links:[['limbs','右下腿のThompsonテスト','右の反応'],['limbs','左下腿のThompsonテスト','左の反応']]},
-        {role:'触診で断裂を支持する所見',name:'腱の走行に沿って陥凹を触れるか',metric:'覚醒下の触診の感度 73%　特異度 89%',
-          text:'アキレス腱に沿って腱の連続性を確かめます。陥凹が分からない場合も、下腿把握時の反応を確認します。',links:[['limbs','右アキレス腱の触診','右の触診'],['limbs','左アキレス腱の触診','左の触診']]}
-      ],limit:'臨床所見と受傷機転が合わない場合や部分断裂を疑う場合は、超音波などによる評価を検討します。',
-      evidence:'Maffulliの前向き研究。完全断裂と臨床診断した174人と、断裂が疑われたものの画像で断裂を認めなかった28人を評価しました。',
-      refs:[['Maffulli（1998）アキレス腱皮下断裂の原著','https://pubmed.ncbi.nlm.nih.gov/9548122/']]},
-    {domain:'皮膚・軟部組織',name:'壊死性軟部組織感染症',scope:'重い軟部組織感染症で壊死性感染を疑う成人が対象です。手術所見または病理で確認した研究をまとめています。',
+        {role:'陰性で可能性が下がる所見',name:'仰向けで両側腹部が外側に膨らむか',metric:'側腹部膨隆がないときの陰性尤度比 0.12',
+          text:'仰臥位で側腹部の輪郭を観察します。腹部全体の膨満感とは区別して記録します。',links:[['abdomen','仰臥位での側腹部膨隆','側腹部の膨隆を記録']]},
+        {role:'陽性で可能性が上がる所見',name:'一方の側腹部を叩くと対側に波動が伝わるか',metric:'腹水波動があるときの陽性尤度比 9.6',
+          text:'患者か介助者に手の小指側を腹部正中に当ててもらい、腹壁を伝わる揺れを抑えて対側の波動を触れます。',links:[['abdomen','腹水波動','腹水波動を記録']]}
+      ],limit:'身体所見から腹水の量や原因は決められません。少量の腹水が疑われる場合は腹部超音波で確認します。',
+      evidence:'Simelらが入院患者の病歴・身体所見を検討した原著で報告した尤度比です。陰性尤度比0.12は、陰性時の腹水の確率が12%という意味ではありません。',
+      refs:[['Simel ら（1988）原著','https://doi.org/10.1007/BF02595917']],
+      highlights:[
+        hl('abdomen','仰臥位での側腹部膨隆','primary','膨隆なしなら陰性尤度比 0.12'),
+        hl('abdomen','腹水波動','primary','陽性なら陽性尤度比 9.6'),
+        hl('abdomen','腹部の形状','primary','腹部全体の膨隆を記録'),
+        hl('head','眼球結膜','secondary','肝疾患に伴う黄染を確認'),
+        hl('skin','皮膚の黄染','secondary','皮膚黄染の有無を確認'),
+        hl('limbs','下肢浮腫','secondary','下肢浮腫の併存を確認')
+      ]},
+
+    // 4. 感染・腎・全身（4疾患）
+    {domain:'感染・腎・全身',name:'急性腎盂腎炎',tier:'common',scope:'尿路感染症症状を呈する成人女性の系統的レビュー（Bent 2002：9研究）および成人急性腎盂腎炎の臨床レビュー（Johnson・Russo 2018）。',
+      cards:[
+        {role:'上部尿路感染の手がかり',name:'発熱・悪寒戦慄と肋骨脊柱角（CVA）叩打痛',metric:'CVA叩打痛：LR+ 1.7（95% CI 1.1–2.5） / 背部痛：LR+ 1.6・LR- 0.8',
+          text:'背部の肋骨脊柱角を左右それぞれ軽く叩き、深部に響く痛みと左右差を確認します。発熱や悪寒戦慄が揃うと腎盂腎炎を疑う根拠になりますが、CVA叩打痛陰性でも否定できません。',links:[['limbs','肋骨脊柱角','CVA叩打痛を記録'],['vitals','temp','体温を記録'],['general','悪寒戦慄（問診）','悪寒戦慄を記録']]},
+        {role:'閉塞性腎盂腎炎・敗血症と他疾患の鑑別',name:'血圧・脈拍・呼吸数・意識と腹部圧痛を確認する',metric:'結石閉塞による敗血症性ショックの見逃し防止',
+          text:'尿管結石などによる閉塞性腎盂腎炎は急速にショックへ進行します。血圧低下・頻脈・頻呼吸・意識変容を確認し、虫垂炎・胆嚢炎・椎体炎との鑑別に腹部圧痛や脊椎叩打痛も確認します。',links:[['vitals','sbp','バイタルを記録'],['abdomen','圧痛','腹部圧痛を記録'],['limbs','脊椎の叩打痛','脊椎叩打痛を記録']]}
+      ],limit:'高齢者や糖尿病・神経因性膀胱では典型的な側腹部痛や発熱が乏しいことがあります。必ず尿検査・尿培養（重症例では血液培養と水腎症評価の画像）を行います。',
+      evidence:'Bentら（2002・JAMA）は急性単純性尿路感染症の診断精度を統合し、CVA叩打痛のLR+ 1.7、背部痛のLR+ 1.6・LR- 0.8を報告。腎盂腎炎の確定には臨床所見と膿尿・細菌尿、必要に応じた画像評価を組み合わせます（Johnson・Russo 2018・NEJM）。',
+      refs:[['Bent ら（2002）JAMA','https://doi.org/10.1001/jama.287.20.2701'],['Johnson・Russo（2018）NEJM','https://doi.org/10.1056/nejmcp1702758']],
+      highlights:[
+        hl('vitals','temp','primary','発熱の有無を確認'),
+        hl('limbs','肋骨脊柱角','primary','左右差を含めCVA叩打痛を確認（LR+ 1.7）'),
+        hl('general','悪寒戦慄（問診）','primary','菌血症を伴う上部尿路感染の重要な手がかり'),
+        hl('vitals','sbp','primary','閉塞性腎盂腎炎に伴う敗血症性ショックを警戒'),
+        hl('vitals','pulse','primary','頻脈の有無を確認'),
+        hl('vitals','rr','secondary','qSOFA・敗血症スクリーニングに実測'),
+        hl('general','意識','secondary','高齢者の非典型発症や敗血症性脳症を確認'),
+        hl('abdomen','圧痛','secondary','虫垂炎・胆嚢炎・憩室炎との鑑別'),
+        hl('limbs','脊椎の叩打痛','secondary','化膿性脊椎炎との鑑別')
+      ]},
+    {domain:'感染・腎・全身',name:'敗血症・菌血症',tier:'critical',scope:'感染症が疑われる成人での短期死亡予測メタ解析（Fernando 2018：38研究385,333人）および菌血症予測の系統的レビュー（Coburn 2012：35研究）。',
+      cards:[
+        {role:'スクリーニングと重症化の指標',name:'体温・脈拍・呼吸数・収縮期血圧と意識変容',metric:'SIRS 統合感度 88.1%（特異度 25.8%） / 非ICUの qSOFA 特異度 79.6%（感度 51.2%）',
+          text:'呼吸数（≧22回/分）、収縮期血圧（≦100 mmHg）、意識変容（qSOFA項目）と体温・脈拍を必ず実測します。qSOFA陰性だけで敗血症は除外できません。',links:[['vitals','sbp','血圧・呼吸数を記録'],['general','意識','意識を記録']]},
+        {role:'菌血症・循環不全を強く疑う所見',name:'悪寒戦慄と末梢循環不全（CRT・網状皮斑・冷感）',metric:'悪寒戦慄（shaking chills）：菌血症 LR+ 4.7（95% CI 3.0–7.2）',
+          text:'発熱単独（≧38℃でLR+ 1.9）よりも悪寒戦慄のほうが菌血症を強く示唆します。あわせて毛細血管再充満時間延長・膝周囲の網状皮斑・末梢冷感で組織低灌流を確認します。',links:[['general','悪寒戦慄（問診）','悪寒戦慄を記録'],['heart','毛細血管再充満時間（CRT）','CRTを記録'],['skin','網状皮斑（mottling）','網状皮斑を記録']]}
+      ],limit:'免疫不全患者や感染性心内膜炎の疑い例では、SIRS陰性や平熱であっても菌血症・敗血症を除外できません。',
+      evidence:'Fernandoら（2018・Ann Intern Med）のメタ解析でSIRSとqSOFAの統合感度・特異度を報告。Coburnら（2012・JAMA）ではSIRS陰性の菌血症LR- 0.09（95% CI 0.03–0.26）、悪寒戦慄LR+ 4.7でした。',
+      refs:[['Fernando ら（2018）Ann Intern Med','https://doi.org/10.7326/M17-2820'],['Coburn ら（2012）JAMA','https://doi.org/10.1001/jama.2012.8262']],
+      highlights:[
+        hl('vitals','sbp','primary','収縮期血圧 ≦100 mmHg（qSOFA）・ショックを評価'),
+        hl('vitals','rr','primary','呼吸数 ≧22回/分（qSOFA）を実測'),
+        hl('vitals','temp','primary','高体温だけでなく低体温（SIRS）にも注意'),
+        hl('vitals','pulse','primary','>90回/分（SIRS）を確認'),
+        hl('general','意識','primary','急性意識変容（qSOFA）を確認'),
+        hl('general','悪寒戦慄（問診）','primary','菌血症の強い予測因子（LR+ 4.7）'),
+        hl('vitals','spo2','secondary','呼吸不全の合併を確認'),
+        hl('heart','毛細血管再充満時間（CRT）','secondary','3秒以上の延長は末梢低灌流を示唆'),
+        hl('skin','網状皮斑（mottling）','secondary','敗血症性ショックの末梢低灌流徴候'),
+        hl('limbs','末梢の冷感','secondary','末梢冷感の有無を確認'),
+        hl('skin','皮下出血','secondary','DIC・髄膜炎菌感染症の点状出血・紫斑を確認')
+      ]},
+    {domain:'感染・腎・全身',name:'脱水・循環血液量減少',tier:'common',scope:'出血による循環血液量減少（健常ボランティア瀉血10研究）と、嘔吐・下痢・摂取不良による脱水（救急外来4研究）の系統的レビュー（McGee 1999）。',
+      cards:[
+        {role:'非出血性の脱水で参考になる所見',name:'腋窩の乾燥と口腔粘膜の湿潤・乾燥',metric:'腋窩乾燥 LR+ 2.8 / 口腔粘膜湿潤 LR- 0.3',
+          text:'腋窩に手を当てて乾燥の有無を確認し、口腔粘膜・舌の湿潤を見ます。成人では皮膚ツルゴール低下やCRT単独の診断価値は証明されていません。',links:[['general','腋窩の湿潤','腋窩を記録'],['head','口腔粘膜','口腔粘膜を記録']]},
+        {role:'出血を含む急性の循環血液量減少',name:'起立時の脈拍増加（≧30回/分）または強い起立性めまい',metric:'多量出血：感度 97%・特異度 98%（中等量出血では感度 22%）',
+          text:'安全に起立できる患者で仰臥位から立位への脈拍増加・血圧低下を確認します。仰臥位低血圧は多量出血でも感度33%と低いため、正常血圧でも安心できません。',links:[['general','起立性バイタル変化','起立性変化を記録'],['vitals','pulse','脈拍・血圧を記録']]}
+      ],limit:'起立困難や転倒リスクがある患者に無理に起立試験を行いません。電解質・BUN・クレアチニンなど血液検査と併せて評価します。',
+      evidence:'McGeeら（1999・JAMA）。腋窩乾燥LR+ 2.8（95% CI 1.4–5.4）、口腔粘膜湿潤LR- 0.3（95% CI 0.1–0.6）。中等量出血（450–630 mL）の起立性脈拍増/強めまいは感度22%、多量出血（630–1,150 mL）は感度97%・特異度98%。',
+      refs:[['McGee ら（1999）JAMA','https://doi.org/10.1001/jama.281.11.1022']],
+      highlights:[
+        hl('general','腋窩の湿潤','primary','腋窩乾燥で脱水支持（LR+ 2.8）'),
+        hl('head','口腔粘膜','primary','湿潤なら脱水の可能性が下がる（LR- 0.3）'),
+        hl('general','起立性バイタル変化','primary','脈拍 ≧30/分増加・強い起立性めまい（多量出血 感度 97%・特異度 98%）'),
+        hl('vitals','pulse','primary','安静時脈拍と起立後脈拍の基準を記録'),
+        hl('vitals','sbp','primary','仰臥位低血圧は多量出血でも感度 33%に留意'),
+        hl('general','応答','secondary','脱水の重症度（不活発・応答低下）を確認'),
+        hl('heart','頸静脈','secondary','頸静脈虚脱の評価'),
+        hl('limbs','末梢の冷感','secondary','循環血液量減少による末梢循環不全'),
+        hl('skin','皮膚のツルゴール','secondary','成人では診断精度に限界がある参考所見')
+      ]},
+    {domain:'感染・腎・全身',name:'髄膜炎',tier:'critical',scope:'腰椎穿刺または剖検で確認された成人急性髄膜炎の系統的レビュー（Attia 1999：10研究）およびJolt accentuationのCochraneレビュー（Iguchi 2020：9研究1,161人）。',
+      cards:[
+        {role:'3徴の欠如による除外の考え方',name:'発熱・項部硬直・意識変容のいずれかがあるか',metric:'3項目のうち1つ以上あり：感度 99–100%',
+          text:'体温測定、意識レベル評価、仰臥位での頸部他動屈曲による項部硬直を確認します。免疫正常の低リスク成人で3つともすべて欠如していれば可能性は大きく下がります。',links:[['vitals','temp','体温を記録'],['general','意識','意識を記録'],['head','項部硬直','項部硬直を記録']]},
+        {role:'髄膜刺激徴候と限界',name:'Jolt accentuation と Kernig・Brudzinski 徴候',metric:'Jolt accentuation：統合感度 65.3%・特異度 70.4%（意識清明群 感度 75.2%）',
+          text:'意識が保たれている頭痛患者に頭部を1秒間に2–3回水平に回旋してもらい、頭痛増強を確かめます。陰性でも髄膜炎を完全には除外できません。',links:[['head','Jolt accentuation','Jolt accentuationを記録'],['limbs','髄膜刺激徴候（Kernig / Brudzinski）','Kernig/Brudzinskiを記録']]}
+      ],limit:'免疫不全患者、高齢者、抗菌薬先行例では所見が乏しいことがあります。細菌性髄膜炎を臨床的に疑う場合は身体診察だけで除外せず、腰椎穿刺と速やかな治療を検討します。',
+      evidence:'Attiaら（1999・JAMA）では発熱・項部硬直・意識変容のいずれか1つ以上で感度99–100%。Iguchiら（2020・Cochrane）ではJolt accentuationの統合感度65.3%（95% CI 37.3–85.6%）、特異度70.4%（95% CI 47.7–86.1%）、意識清明群（8研究921人）で感度75.2%・特異度60.8%でした。',
+      refs:[['Attia ら（1999）JAMA','https://doi.org/10.1001/jama.282.2.175'],['Iguchi ら（2020）Cochrane レビュー','https://doi.org/10.1002/14651858.CD012824.pub2']],
+      highlights:[
+        hl('vitals','temp','primary','3徴の1つ（発熱・項部硬直・意識変容で感度 99–100%）'),
+        hl('general','意識','primary','3徴の1つ（意識変容の有無を確認）'),
+        hl('head','項部硬直','primary','3徴の1つ（他動頸部屈曲の抵抗を確認）'),
+        hl('head','Jolt accentuation','primary','意識清明群で感度 75.2%（陰性でも除外不可）'),
+        hl('general','応答','secondary','受け答えの適切さ・見当識を確認'),
+        hl('limbs','髄膜刺激徴候（Kernig / Brudzinski）','secondary','古典的髄膜刺激徴候を記録'),
+        hl('skin','皮下出血','secondary','髄膜炎菌性敗血症の点状出血・紫斑を確認'),
+        hl('vitals','sbp','secondary','敗血症合併・頭蓋内圧亢進の血圧変動を確認')
+      ]},
+
+    // 5. 頭頸部・血液（3疾患）
+    {domain:'頭頸部・血液',name:'A群溶連菌性咽頭炎',tier:'common',scope:'咽頭痛で受診した成人の診察所見を、咽頭培養で検出したA群溶血性レンサ球菌と照合した系統的レビューです。',
+      cards:[
+        {role:'最初に尋ねる症状',name:'咽頭痛に咳を伴っているか',metric:'「咳がない」の感度 74%　特異度 49%',
+          text:'咳の有無を尋ねます。咳を伴う場合は溶連菌の可能性が少し下がります（陰性尤度比0.53）。',links:[['head','咳（問診）','咳の有無を記録']]},
+        {role:'陽性で可能性がやや上がる所見',name:'咽頭や扁桃に滲出物があるか',metric:'特異度 74%　感度 57%　陽性尤度比 2.20',
+          text:'咽頭後壁と扁桃を観察します。滲出物はウイルス性咽頭炎でも見られるため、白苔だけで原因を決めません。',links:[['head','咽頭・扁桃の滲出物','滲出物を記録']]}
+      ],limit:'どちらの所見も単独での判別力は限られます。溶連菌を疑う場合は迅速抗原検査や咽頭培養で確認します。',
+      evidence:'Aalbersらの表2。咳の有無は19研究4,653人、滲出物は21研究4,839人を統合した値です。',
+      refs:[['Aalbers ら（2011）表2','https://doi.org/10.1186/1741-7015-9-67']],
+      highlights:[
+        hl('head','咳（問診）','primary','咳なしは溶連菌を支持（感度 74%）'),
+        hl('head','咽頭・扁桃の滲出物','primary','特異度 74%・LR+ 2.20'),
+        hl('head','扁桃','primary','扁桃腫大の左右差（扁桃周囲膿瘍も警戒）'),
+        hl('head','頸部リンパ節','primary','前頸部リンパ節圧痛・腫大（Centor項目）'),
+        hl('vitals','temp','primary','発熱の有無（Centor項目）を確認'),
+        hl('head','咽頭','secondary','咽頭発赤を確認'),
+        hl('head','口蓋の点状出血','secondary','伝染性単核球症・溶連菌の評価'),
+        hl('head','鼻汁・鼻閉','secondary','ウイルス性上気道炎との鑑別')
+      ]},
+    {domain:'頭頸部・血液',name:'伝染性単核球症',tier:'',scope:'咽頭痛のある思春期以降の患者を主な対象として、血清学的検査などで診断を確かめた研究の系統的レビューです。',
+      cards:[
+        {role:'感度が高い所見',name:'頸部・腋窩・鼠径部にリンパ節腫大があるか',metric:'いずれかの部位のリンパ節腫大：感度 91%',
+          text:'後頸部を含む頸部、腋窩、鼠径部を触診します。91%は部位を限定しない値です。後頸部リンパ節腫大の陽性尤度比は3.1です。',links:[['head','頸部リンパ節','頸部の部位を記録'],['general','腋窩・鼠径リンパ節','腋窩・鼠径部を記録']]},
+        {role:'特異度が高い所見',name:'口蓋に点状出血があるか',metric:'特異度 95%　陽性尤度比 5.3',
+          text:'口蓋を照らし、小さな出血斑を探します。咽頭痛にこの所見が加わると伝染性単核球症を疑う根拠になります。',links:[['head','口蓋の点状出血','口蓋所見を記録']]}
+      ],limit:'所見がそろわない場合もあります。年齢と経過を踏まえ、血算やEBウイルスの血清学的検査を検討します。',
+      evidence:'Ebellらの系統的レビュー。口蓋の点状出血の陽性尤度比の95%信頼区間は2.1–13です。',
+      refs:[['Ebell ら（2016）伝染性単核球症の診察','https://pubmed.ncbi.nlm.nih.gov/27115266/']],
+      highlights:[
+        hl('head','頸部リンパ節','primary','特に後頸部リンパ節腫大（LR+ 3.1）を確認'),
+        hl('general','腋窩・鼠径リンパ節','primary','全身リンパ節腫大（複合感度 91%）を確認'),
+        hl('head','口蓋の点状出血','primary','特異度 95%・LR+ 5.3'),
+        hl('head','咽頭・扁桃の滲出物','secondary','白苔を伴う扁桃炎所見を確認'),
+        hl('abdomen','脾の触診','secondary','脾腫の有無を確認（接触スポーツ回避指導にも関与）'),
+        hl('vitals','temp','secondary','発熱を確認'),
+        hl('skin','皮疹','secondary','抗菌薬投与後皮疹など皮疹の有無を確認')
+      ]},
+    {domain:'頭頸部・血液',name:'貧血',tier:'common',scope:'内科・外科の入院患者302人で、眼瞼結膜の色をヘモグロビン値と比較した研究です。対象とした貧血はHb 9.0 g/dL以下です。',
+      cards:[
+        {role:'陰性でも見逃しが多い所見',name:'下眼瞼結膜の前縁に赤みが保たれているか',metric:'蒼白なしの尤度比 0.61',
+          text:'下眼瞼を引き、結膜の前縁と奥の色を見比べます。前縁が赤くても、この程度の貧血は除外できません。',links:[['head','眼瞼結膜','結膜の色を記録']]},
+        {role:'陽性で可能性が上がる所見',name:'結膜前縁の赤みが明らかに失われているか',metric:'明らかな蒼白の尤度比 4.49　境界所見 1.80',
+          text:'前縁の赤みが失われ、奥と同じような淡い色に見えるかを確認します。迷うときは「境界所見」を選べます。',links:[['head','眼瞼結膜','蒼白の程度を記録']]}
+      ],limit:'この数値はHb 9.0 g/dL以下に対するものです。貧血の有無と程度は血算で確認します。',
+      evidence:'Shethらの前向き研究。陽性・境界・陰性の3段階それぞれの尤度比を報告しています。明らかな蒼白の尤度比の95%信頼区間は1.80–10.99です。',
+      refs:[['Sheth ら（1997）結膜の蒼白と貧血','https://pmc.ncbi.nlm.nih.gov/articles/PMC1497067/']],
+      highlights:[
+        hl('head','眼瞼結膜','primary','前縁の赤み消失（明らかな蒼白 LR+ 4.49 / 境界 1.80）'),
+        hl('vitals','pulse','secondary','貧血に伴う代償性頻脈を確認'),
+        hl('vitals','sbp','secondary','急性出血合併時の低血圧を確認'),
+        hl('general','労作時の息切れ（問診）','secondary','労作時息切れの有無を確認'),
+        hl('general','起立性バイタル変化','secondary','消化管出血など急性失血の評価'),
+        hl('heart','心雑音','secondary','高拍出性収縮期雑音を確認')
+      ]},
+
+    // 6. 皮膚・四肢・運動器（5疾患）
+    {domain:'皮膚・四肢・運動器',name:'蜂窩織炎',tier:'common',scope:'成人の蜂窩織炎に関する臨床レビュー（Raff・Kroshinsky 2016）および壊死性軟部組織感染症との鑑別メタ解析（Fernando 2019）。',
+      cards:[
+        {role:'臨床診断の柱となる局所所見',name:'境界不明瞭な紅斑・腫脹と局所の熱感・波動',metric:'単独の確定検査はなく、身体所見と経過が診断の根拠',
+          text:'片側性の拡大する紅斑・腫脹・熱感を記録し、境界の明瞭さ（丹毒との比較）や波動の有無（膿瘍の合併）を確認します。辺縁をマーキングして拡大速度を追います。',links:[['skin','皮膚の腫脹・境界','腫脹・境界を記録'],['skin','局所の熱感','局所熱感を記録'],['skin','皮疹','皮疹を記録']]},
+        {role:'壊死性軟部組織感染症・DVTとの鑑別',name:'出血性水疱・全身バイタルと下腿周囲径',metric:'出血性水疱はNSTIで特異度 95.8% / 発熱感度は 46.0%',
+          text:'外観に見合わない激痛、急速な進行、出血性水疱、血圧低下・頻脈・意識変容があれば壊死性軟部組織感染症を疑い直ちに外科相談します。下肢腫脹主体ならDVT、両側性ならうっ滞性皮膚炎を鑑別します。',links:[['skin','出血性水疱','出血性水疱を記録'],['vitals','sbp','バイタルを記録'],['limbs','下腿周囲径の左右差','下腿周囲径を記録']]}
+      ],limit:'蜂窩織炎の類似疾患（うっ滞性皮膚炎、接触皮膚炎、DVT、痛風など）は多く、両側同時発症や抗菌薬への反応不良時は診断を見直します。',
+      evidence:'Raff・Kroshinsky（2016・JAMA）では蜂窩織炎の大半は培養陰性であり、病歴と身体所見が診断の主軸と整理されています。NSTI鑑別の数値はFernandoら（2019）の系統的レビュー・メタ解析に基づきます。',
+      refs:[['Raff・Kroshinsky（2016）JAMA','https://doi.org/10.1001/jama.2016.8825'],['Fernando ら（2019）NSTI鑑別','https://pubmed.ncbi.nlm.nih.gov/29672405/']],
+      highlights:[
+        hl('skin','皮膚の腫脹・境界','primary','境界不明瞭な腫脹と膿瘍（波動）の有無を確認'),
+        hl('skin','皮疹','primary','紅斑の広がり・部位を記録'),
+        hl('skin','局所の熱感','primary','片側性の局所熱感を確認'),
+        hl('skin','出血性水疱','primary','壊死性軟部組織感染症との鑑別（NSTI特異度 95.8%）'),
+        hl('vitals','temp','secondary','発熱の有無（なくても否定不可）を確認'),
+        hl('vitals','sbp','secondary','重症感染・敗血症徴候を警戒'),
+        hl('vitals','pulse','secondary','頻脈の有無を確認'),
+        hl('general','腋窩・鼠径リンパ節','secondary','所属リンパ節腫大・圧痛を確認'),
+        hl('limbs','下腿周囲径の左右差','secondary','深部静脈血栓症（DVT）との鑑別')
+      ]},
+    {domain:'皮膚・四肢・運動器',name:'壊死性軟部組織感染症',tier:'critical',scope:'重い軟部組織感染症で壊死性感染を疑う成人が対象です。手術所見または病理で確認した研究をまとめています。',
       cards:[
         {role:'発熱がなくても見逃せない病態',name:'体温を測り、局所の経過と照合する',metric:'発熱の感度 46.0%　特異度 77.0%',
           text:'測定した体温を記録します。感染があっても発熱しない患者が半数以上いるため、平熱でも疑いを下げすぎないようにします。',links:[['vitals','temp','体温を記録']]},
@@ -405,7 +900,67 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
           text:'病変とその周囲を観察し、出血性水疱の部位を記録します。陽性なら疑いが強まりますが、出現を待つと見逃します。',links:[['skin','出血性水疱','水疱の部位を記録']]}
       ],limit:'外観に見合わない強い痛みや急速な悪化から疑う場合は、発熱・水疱の出現や検査結果を待たずに外科へ緊急相談します。',
       evidence:'Fernandoらの系統的レビュー・メタ解析。一般住民の皮疹を対象にしたスクリーニングの数値ではありません。',
-      refs:[['Fernando ら（2019）診断精度のメタ解析','https://pubmed.ncbi.nlm.nih.gov/29672405/']]}
+      refs:[['Fernando ら（2019）診断精度のメタ解析','https://pubmed.ncbi.nlm.nih.gov/29672405/']],
+      highlights:[
+        hl('vitals','temp','primary','発熱の感度は 46.0%（平熱でも除外不可）'),
+        hl('skin','出血性水疱','primary','特異度 95.8%（出現を待つと見逃す）'),
+        hl('skin','局所の熱感','primary','紅斑の範囲を超えた圧痛・熱感を確認'),
+        hl('vitals','sbp','primary','敗血症性ショック・低血圧を直ちに確認'),
+        hl('vitals','pulse','primary','頻脈の有無を確認'),
+        hl('skin','皮膚の腫脹・境界','secondary','急速な拡大と硬結の範囲を確認'),
+        hl('general','意識','secondary','全身毒性に伴う意識変容を確認'),
+        hl('general','外観・表情','secondary','外観に見合わない激痛・苦悶表情を確認'),
+        hl('skin','皮疹','secondary','紅斑・水疱・皮膚壊死の広がりを記録')
+      ]},
+    {domain:'皮膚・四肢・運動器',name:'下肢末梢動脈疾患',tier:'',scope:'末梢動脈疾患の検査を受けた1,236人。左右を別々に評価し、足関節上腕血圧比（ABI）0.90以下を基準にしました。',
+      cards:[
+        {role:'陰性でも除外できない所見',name:'内果の後方で後脛骨動脈を触れるか',metric:'触知不能の感度 70.0%　特異度 83.4%　陰性尤度比 0.36',
+          text:'左右の内果の後方を触れます。弱いながら触れる場合と触知できない場合を分けて記録します。',links:[['heart','後脛骨動脈','後脛骨動脈を記録']]},
+        {role:'特異度が高い所見',name:'鼠径部で大腿動脈の血管雑音が聞こえるか',metric:'特異度 92.0%　感度 36.1%　陽性尤度比 4.5',
+          text:'左右の大腿動脈上を聴診します。血管雑音があれば病変を疑いますが、聞こえない患者も多くいます。',links:[['heart','大腿動脈の血管雑音','血管雑音を記録']]}
+      ],limit:'労作時の下肢痛などから疑う場合はABIを測定します。この研究では、左右いずれかのABIが1.30を超えた患者を対象から除いています。',
+      evidence:'Armstrongらの表4。2,472肢について、後脛骨動脈の触知と大腿動脈の雑音をそれぞれ単独で評価した値です。',
+      refs:[['Armstrong ら（2010）表4','https://doi.org/10.1016/S0828-282X(10)70467-0']],
+      highlights:[
+        hl('heart','後脛骨動脈','primary','触知不能の感度 70.0%・特異度 83.4%'),
+        hl('heart','大腿動脈の血管雑音','primary','特異度 92.0%・LR+ 4.5'),
+        hl('heart','足背動脈','primary','左右の足背動脈触知を評価'),
+        hl('limbs','末梢の冷感','secondary','下肢末梢の冷感・左右差を確認'),
+        hl('skin','皮膚色','secondary','チアノーゼや蒼白を確認')
+      ]},
+    {domain:'皮膚・四肢・運動器',name:'変形性股関節症',tier:'',scope:'股関節痛または鼠径部痛で受診した患者で、単純X線上の変形性股関節症と診察所見を比較した系統的レビューです。',
+      cards:[
+        {role:'陰性で可能性が下がる所見',name:'股関節の他動内転に制限があるか',metric:'感度 80%　特異度 81%　制限がないときの陰性尤度比 0.25',
+          text:'骨盤の動きを抑え、股関節を他動的に内転します。反対側との比較や角度の測定で、可動域が保たれているかを確認します。',links:[['limbs','右股関節の他動内転','右の内転'],['limbs','左股関節の他動内転','左の内転']]},
+        {role:'特異度が高い所見',name:'他動外転または内転で鼠径部痛が再現するか',metric:'特異度 94%　感度 33%　陽性尤度比 5.7',
+          text:'股関節を他動的に外転・内転し、どちらの動きで鼠径部に痛みが出るかを左右別に確かめます。',links:[['limbs','右股関節の他動運動時痛','右の誘発痛'],['limbs','左股関節の他動運動時痛','左の誘発痛']]}
+      ],limit:'判断の対象はX線上の変形です。画像上の変形が、その患者の痛みの原因かどうかは別に評価します。',
+      evidence:'Metcalfeらのレビューには6研究1,110人が含まれています。鼠径部痛を誘発した場合の陽性尤度比の95%信頼区間は1.6–20です。',
+      refs:[['Metcalfe ら（2019）股関節診察のレビュー','https://doi.org/10.1001/jama.2019.19413']],
+      highlights:[
+        hl('limbs','右股関節の他動内転','primary','制限なし LR- 0.25'),
+        hl('limbs','左股関節の他動内転','primary','制限なし LR- 0.25'),
+        hl('limbs','右股関節の他動運動時痛','primary','鼠径部痛再現 特異度 94%・LR+ 5.7'),
+        hl('limbs','左股関節の他動運動時痛','primary','鼠径部痛再現 特異度 94%・LR+ 5.7'),
+        hl('limbs','関節可動域','secondary','股関節の他関節・全体の可動域制限を記録'),
+        hl('limbs','関節の圧痛','secondary','関節周囲の圧痛を確認')
+      ]},
+    {domain:'皮膚・四肢・運動器',name:'アキレス腱完全断裂',tier:'',scope:'急性の片側アキレス腱皮下完全断裂を対象にした研究です。部分断裂に対する数値とは異なります。',
+      cards:[
+        {role:'感度・特異度が高い所見',name:'下腿を握っても足関節が底屈しないか',metric:'Thompsonテストの感度 96%　特異度 93%',
+          text:'腹臥位で足を診察台の端から出し、ふくらはぎを握って左右の足の動きを比べます。底屈が起こらなければ陽性です。',links:[['limbs','右下腿のThompsonテスト','右の反応'],['limbs','左下腿のThompsonテスト','左の反応']]},
+        {role:'触診で断裂を支持する所見',name:'腱の走行に沿って陥凹を触れるか',metric:'覚醒下の触診の感度 73%　特異度 89%',
+          text:'アキレス腱に沿って腱の連続性を確かめます。陥凹が分からない場合も、下腿把握時の反応を確認します。',links:[['limbs','右アキレス腱の触診','右の触診'],['limbs','左アキレス腱の触診','左の触診']]}
+      ],limit:'臨床所見と受傷機転が合わない場合や部分断裂を疑う場合は、超音波などによる評価を検討します。',
+      evidence:'Maffulliの前向き研究。完全断裂と臨床診断した174人と、断裂が疑われたものの画像で断裂を認めなかった28人を評価しました。',
+      refs:[['Maffulli（1998）アキレス腱皮下断裂の原著','https://pubmed.ncbi.nlm.nih.gov/9548122/']],
+      highlights:[
+        hl('limbs','右下腿のThompsonテスト','primary','感度 96%・特異度 93%'),
+        hl('limbs','左下腿のThompsonテスト','primary','感度 96%・特異度 93%'),
+        hl('limbs','右アキレス腱の触診','primary','陥凹触知（感度 73%・特異度 89%）'),
+        hl('limbs','左アキレス腱の触診','primary','陥凹触知（感度 73%・特異度 89%）'),
+        hl('limbs','下腿周囲径の左右差','secondary','血腫・腫脹やDVT鑑別の確認')
+      ]}
   ];
   var measures = [
     {id:'sbp',label:'収縮期血圧',unit:'mmHg'},
@@ -419,6 +974,9 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
   ];
   var oxygenDevices = ['鼻カニュラ','簡易酸素マスク','リザーバー付マスク','ベンチュリーマスク','高流量鼻カニュラ','非侵襲的陽圧換気','人工呼吸器','その他'];
   var current = 0;
+  var activeGuide = -1;
+  var activeTier = 'all';
+  var onlyHighlighted = false;
   var record, edited = null, currentText = '', errors = [], toastTimer;
   function emptyRecord() {
     return {values:{}, oxygen:'', device:'', notes:{}, choices:{}, details:{}};
@@ -444,6 +1002,62 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
       select.appendChild(opt);
     });
   }
+  function systemIndexById(id) {
+    return systems.findIndex(function (sys) { return sys.id === id; });
+  }
+  function measureById(id) {
+    return measures.find(function (m) { return m.id === id; });
+  }
+  function tierLabel(tier) {
+    if (tier === 'common') return '頻度の多い疾患';
+    if (tier === 'critical') return '見逃せない重要鑑別';
+    return '';
+  }
+  function highlightMapFor(guideIndex) {
+    var map = {list:[], bySys:{}, byKey:{}};
+    if (guideIndex < 0 || !guides[guideIndex]) return map;
+    var items = guides[guideIndex].highlights || [];
+    items.forEach(function (item) {
+      map.list.push(item);
+      if (!map.bySys[item.sys]) map.bySys[item.sys] = [];
+      map.bySys[item.sys].push(item);
+      map.byKey[item.sys + ':' + item.target] = item;
+    });
+    return map;
+  }
+  function isTargetFilled(sysId, target) {
+    if (sysId === 'vitals') {
+      var spec = measureById(target);
+      return !!(spec && numericValue(target) && !errorFor(spec));
+    }
+    var idx = systemIndexById(sysId);
+    if (idx < 0) return false;
+    var sys = systems[idx];
+    var row = sys.groups.findIndex(function (g) { return g.label === target; });
+    if (row < 0) return false;
+    var key = sectionKey(sys,row);
+    return (record.choices[key] || []).length > 0;
+  }
+  function highlightSummary(hlMap) {
+    var total = hlMap.list.length;
+    var done = 0;
+    var bySys = {};
+    systems.forEach(function (sys) {
+      var items = hlMap.bySys[sys.id] || [];
+      if (!items.length) return;
+      var sDone = 0;
+      var hasPrimary = false;
+      items.forEach(function (item) {
+        if (item.level === 'primary') hasPrimary = true;
+        if (isTargetFilled(sys.id, item.target)) {
+          sDone++;
+          done++;
+        }
+      });
+      bySys[sys.id] = {total:items.length, done:sDone, hasPrimary:hasPrimary};
+    });
+    return {total:total, done:done, bySys:bySys};
+  }
   function message(value) {
     var toast = byId('toast');
     if (byId('editor').hasAttribute('open')) {
@@ -462,8 +1076,21 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
     drawSystem();
     if (focus) focusHeading('section-title');
   }
+  function jumpToHighlightedSystem(sysId) {
+    var index = systemIndexById(sysId);
+    if (index < 0) return;
+    changeSystem(index,false);
+    byId('guide-back').hidden = activeGuide < 0;
+    var target = byId('fields').querySelector('.vital-hl, .field-hl') || byId('section-title');
+    if (target) {
+      if (target.tabIndex < 0) target.tabIndex = -1;
+      target.focus();
+      target.scrollIntoView({block:'center'});
+    }
+  }
   function goToFinding(target) {
-    var index = systems.findIndex(function (sys) { return sys.id === target[0]; });
+    var index = systemIndexById(target[0]);
+    if (index < 0) return;
     changeSystem(index,false);
     byId('guide-back').hidden = false;
     var sys = systems[index];
@@ -472,17 +1099,88 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
     else {
       var row = sys.groups.findIndex(function (g) { return g.label === target[1]; });
       field = byId('label-' + sectionKey(sys,row));
-      field.tabIndex = -1;
+      if (field) field.tabIndex = -1;
     }
-    field.focus();
-    field.scrollIntoView({block:'center'});
+    if (field) {
+      field.focus();
+      field.scrollIntoView({block:'center'});
+    }
   }
-  function showGuide(index) {
-    var guide = guides[index];
-    byId('guide-select').value = index;
-    guides.forEach(function (_,i) { byId('guide-choice-' + i).setAttribute('aria-pressed',String(index === i)); });
+  function sysJumpButtons(container, hlMap, summary) {
+    container.textContent = '';
+    systems.forEach(function (sys) {
+      var stat = summary.bySys[sys.id];
+      if (!stat) return;
+      var cls = 'sys-jump-btn ' + (stat.done === stat.total ? 'done' : (stat.hasPrimary ? 'primary' : 'secondary'));
+      var text = sys.title + ' ' + stat.done + '/' + stat.total;
+      var btn = button(text, cls, function () { jumpToHighlightedSystem(sys.id); });
+      btn.setAttribute('aria-current', String(systems[current].id === sys.id));
+      container.appendChild(btn);
+    });
+  }
+  function selectGuide(index) {
+    if (index === activeGuide || index < 0 || !guides[index]) {
+      activeGuide = -1;
+      onlyHighlighted = false;
+    } else {
+      activeGuide = index;
+    }
+    renderGuideState();
+    drawSystem();
+  }
+  function applyTierFilter(tier) {
+    activeTier = tier || 'all';
+    var pills = byId('tier-filter').querySelectorAll('.tier-pill');
+    for (var i = 0; i < pills.length; i++) {
+      pills[i].setAttribute('aria-pressed', String(pills[i].getAttribute('data-tier') === activeTier));
+    }
+    var domainBoxes = byId('guide-nav').querySelectorAll('.guide-domain');
+    for (var d = 0; d < domainBoxes.length; d++) {
+      var btns = domainBoxes[d].querySelectorAll('button');
+      var visible = 0;
+      for (var b = 0; b < btns.length; b++) {
+        var idx = Number(btns[b].getAttribute('data-guide-index'));
+        var g = guides[idx];
+        var show = activeTier === 'all' || g.tier === activeTier;
+        btns[b].hidden = !show;
+        if (show) visible++;
+      }
+      domainBoxes[d].hidden = visible === 0;
+    }
+  }
+  function renderGuideState() {
+    byId('guide-select').value = String(activeGuide);
+    guides.forEach(function (_,i) {
+      var btn = byId('guide-choice-' + i);
+      if (btn) btn.setAttribute('aria-pressed',String(activeGuide === i));
+    });
     var body = byId('guide-body');
     body.textContent = '';
+    if (activeGuide < 0) {
+      byId('guide-back').hidden = true;
+      body.appendChild(node('p','guide-idle','上の疾患・病態を選ぶと、下の診察系統タブと診察項目の色が変わり、確認すべき所見と根拠（感度・特異度・尤度比）が表示されます。'));
+      return;
+    }
+    var guide = guides[activeGuide];
+    var bar = node('div','guide-active-bar');
+    var titleWrap = node('div','guide-active-title');
+    titleWrap.appendChild(node('span','',guide.name));
+    var tLabel = tierLabel(guide.tier);
+    if (tLabel) titleWrap.appendChild(node('span','tier-badge ' + guide.tier,tLabel));
+    bar.appendChild(titleWrap);
+    var actions = node('div','guide-active-actions');
+    var prog = node('span','progress-pill','');
+    prog.id = 'guide-progress';
+    actions.appendChild(prog);
+    var clearBtn = button('ハイライト解除','guide-clear-btn',function () { selectGuide(-1); });
+    clearBtn.id = 'guide-clear';
+    actions.appendChild(clearBtn);
+    bar.appendChild(actions);
+    body.appendChild(bar);
+    var jumps = node('div','guide-sys-jumps');
+    jumps.id = 'guide-sys-jumps';
+    jumps.setAttribute('aria-label','ハイライトされた系統へ移動');
+    body.appendChild(jumps);
     body.appendChild(node('p','guide-scope',guide.scope));
     var pair = node('div','guide-pair');
     guide.cards.forEach(function (item) {
@@ -517,6 +1215,9 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
   }
   function makeGuide() {
     var domains = {};
+    var noneOpt = node('option','','指定なし（通常の全身診察）');
+    noneOpt.value = '-1';
+    byId('guide-select').appendChild(noneOpt);
     guides.forEach(function (guide,index) {
       if (!domains[guide.domain]) {
         var group = node('div','guide-domain');
@@ -529,20 +1230,41 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
         byId('guide-select').appendChild(optionsGroup);
         domains[guide.domain] = {buttons:group, options:optionsGroup};
       }
-      var choice = button(guide.name,'',function () { showGuide(index); });
+      var choice = button('', '', function () { selectGuide(index); });
       choice.id = 'guide-choice-' + index;
+      choice.setAttribute('data-guide-index', String(index));
+      choice.setAttribute('aria-pressed', 'false');
+      if (guide.tier) {
+        choice.appendChild(node('span','tier-dot ' + guide.tier));
+        choice.title = tierLabel(guide.tier);
+      }
+      choice.appendChild(node('span','',guide.name));
       domains[guide.domain].buttons.appendChild(choice);
       var opt = node('option','',guide.name);
-      opt.value = index;
+      opt.value = String(index);
       domains[guide.domain].options.appendChild(opt);
     });
-    byId('guide-select').onchange = function () { showGuide(Number(this.value)); };
+    var pills = byId('tier-filter').querySelectorAll('.tier-pill');
+    for (var i = 0; i < pills.length; i++) {
+      (function (pill) {
+        pill.onclick = function () { applyTierFilter(pill.getAttribute('data-tier')); };
+      }(pills[i]));
+    }
+    byId('guide-select').onchange = function () { selectGuide(Number(this.value)); };
     byId('guide-back').onclick = function () { focusHeading('guide-heading'); };
     byId('skip-guide').onclick = function (event) {
       event.preventDefault();
       focusHeading('section-title');
     };
-    showGuide(0);
+    byId('focus-filter-btn').onclick = function () {
+      onlyHighlighted = !onlyHighlighted;
+      drawSystem();
+      byId('focus-filter-btn').focus();
+    };
+    byId('focus-clear-btn').onclick = function () {
+      selectGuide(-1);
+    };
+    renderGuideState();
   }
   function makeNavigation() {
     systems.forEach(function (sys, i) {
@@ -550,6 +1272,9 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
       tab.id = 'tab-' + sys.id;
       tab.appendChild(node('span','mark'));
       tab.appendChild(node('span','',sys.title));
+      var badge = node('span','hl-tab-badge','');
+      badge.hidden = true;
+      tab.appendChild(badge);
       byId('systems').appendChild(tab);
       var opt = node('option','',sys.title);
       opt.value = i;
@@ -574,7 +1299,8 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
     record.choices[key] = after.sort(function (a,b) { return a-b; });
     edited = null;
     drawSystem();
-    byId('choice-' + choiceKey(key,index)).focus();
+    var targetBtn = byId('choice-' + choiceKey(key,index));
+    if (targetBtn) targetBtn.focus();
   }
   function detailInput(key, text, suggestions, parent) {
     var lab = node('label','detail');
@@ -595,15 +1321,43 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
     lab.appendChild(input);
     parent.appendChild(lab);
   }
+  function appendEmptyFocusBox(parent, hlMap, summary) {
+    var box = node('div','focus-empty');
+    box.appendChild(node('p','','この系統には「' + guides[activeGuide].name + '」で重点ハイライトされた項目がありません。下の系統へ移動するか、「関連項目のみ表示」を解除して全項目を表示できます。'));
+    var jumps = node('div','focus-empty-jumps');
+    sysJumpButtons(jumps, hlMap, summary);
+    box.appendChild(jumps);
+    parent.appendChild(box);
+  }
   function drawGroups(sys, parent) {
+    var hlMap = highlightMapFor(activeGuide);
+    var shownCount = 0;
     sys.groups.forEach(function (g, row) {
       var key = sectionKey(sys,row);
+      var hlItem = hlMap.byKey[sys.id + ':' + g.label];
+      if (onlyHighlighted && activeGuide >= 0 && !hlItem) return;
+      shownCount++;
       var wrap = node('div','field');
+      wrap.id = 'field-' + key;
       wrap.setAttribute('role','group');
+      if (hlItem) {
+        wrap.classList.add('field-hl');
+        wrap.classList.add('field-hl-' + hlItem.level);
+      }
+      var head = node('div','field-head');
       var title = node('h3','field-label',g.label);
       title.id = 'label-' + key;
+      head.appendChild(title);
+      if (hlItem) {
+        head.appendChild(node('span','hl-badge ' + hlItem.level, hlItem.level === 'primary' ? '主要確認' : '関連・鑑別'));
+        var doneBadge = node('span','hl-done-badge','✓ 記録済');
+        doneBadge.id = 'hl-status-' + key;
+        doneBadge.hidden = true;
+        head.appendChild(doneBadge);
+      }
       wrap.setAttribute('aria-labelledby',title.id);
-      wrap.appendChild(title);
+      wrap.appendChild(head);
+      if (hlItem && hlItem.note) wrap.appendChild(node('p','hl-cue',hlItem.note));
       var chips = node('div','choices');
       wrap.appendChild(chips);
       var labels = [g.baseline].concat(g.findings);
@@ -618,6 +1372,9 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
       });
       parent.appendChild(wrap);
     });
+    if (shownCount === 0 && onlyHighlighted && activeGuide >= 0) {
+      appendEmptyFocusBox(parent, hlMap, highlightSummary(hlMap));
+    }
   }
   function numericValue(key) {
     return (record.values[key] || '').trim().replace(/[０-９．]/g,function (ch) {
@@ -633,9 +1390,27 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
     }
     return '';
   }
-  function drawMeasure(spec, parent) {
-    var cell = node('div');
-    var lab = node('label','measure',spec.label);
+  function drawMeasure(spec, parent, hlMap) {
+    var hlItem = hlMap ? hlMap.byKey['vitals:' + spec.id] : null;
+    var cell = node('div','vital-cell');
+    cell.id = 'vital-cell-' + spec.id;
+    if (hlItem) {
+      cell.classList.add('vital-hl');
+      cell.classList.add('vital-hl-' + hlItem.level);
+    }
+    var lab = node('label','measure');
+    if (hlItem) {
+      var mHead = node('span','measure-head');
+      mHead.appendChild(node('span','',spec.label));
+      mHead.appendChild(node('span','hl-badge ' + hlItem.level, hlItem.level === 'primary' ? '主要確認' : '関連・鑑別'));
+      var doneBadge = node('span','hl-done-badge','✓ 記録済');
+      doneBadge.id = 'hl-status-vitals-' + spec.id;
+      doneBadge.hidden = true;
+      mHead.appendChild(doneBadge);
+      lab.appendChild(mHead);
+    } else {
+      lab.appendChild(node('span','',spec.label));
+    }
     var wrap = node('span','unit-input');
     var input = node('input');
     input.type = 'text';
@@ -649,53 +1424,67 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
     wrap.appendChild(node('span','',spec.unit));
     lab.appendChild(wrap);
     cell.appendChild(lab);
+    if (hlItem && hlItem.note) cell.appendChild(node('p','hl-cue',hlItem.note));
     var error = node('p','error');
     error.id = 'error-' + spec.id;
     cell.appendChild(error);
     parent.appendChild(cell);
   }
   function drawVitals(parent) {
-    var grid = node('div','vitals');
-    parent.appendChild(grid);
-    measures.slice(0,6).forEach(function (spec) { drawMeasure(spec,grid); });
-    var block = node('div','field oxygen');
-    block.setAttribute('role','group');
-    block.setAttribute('aria-label','酸素投与条件');
-    block.appendChild(node('h3','field-label','酸素投与条件'));
-    var choices = node('div','choices');
-    block.appendChild(choices);
-    ['室内気','酸素投与中'].forEach(function (label,i) {
-      var chip = button(label,'choice',function () {
-        record.oxygen = record.oxygen === label ? '' : label;
-        if (record.oxygen !== '酸素投与中') {
-          record.device = '';
-          delete record.values.flow;
-          delete record.values.fio2;
-        }
-        edited = null;
-        drawSystem();
-        byId('oxygen-' + i).focus();
-      });
-      chip.id = 'oxygen-' + i;
-      chip.setAttribute('aria-pressed',String(record.oxygen === label));
-      choices.appendChild(chip);
-    });
-    if (record.oxygen === '酸素投与中') {
-      var extra = node('div','oxygen-extra');
-      var lab = node('label','','投与方法 ');
-      var select = node('select');
-      var blank = node('option','','未入力');
-      blank.value = '';
-      select.appendChild(blank);
-      options(select,oxygenDevices);
-      select.value = record.device;
-      select.onchange = function () { record.device = select.value; updateRecord(); };
-      lab.appendChild(select);
-      extra.appendChild(lab);
-      measures.slice(6).forEach(function (spec) { drawMeasure(spec,extra); });
-      block.appendChild(extra);
+    var hlMap = highlightMapFor(activeGuide);
+    var baseMeasures = measures.slice(0,6);
+    var shownMeasures = (onlyHighlighted && activeGuide >= 0)
+      ? baseMeasures.filter(function (spec) { return !!hlMap.byKey['vitals:' + spec.id]; })
+      : baseMeasures;
+    if (shownMeasures.length) {
+      var grid = node('div','vitals');
+      parent.appendChild(grid);
+      shownMeasures.forEach(function (spec) { drawMeasure(spec,grid,hlMap); });
     }
-    parent.appendChild(block);
+    var showOxygen = !(onlyHighlighted && activeGuide >= 0) || !!hlMap.byKey['vitals:spo2'];
+    if (showOxygen) {
+      var block = node('div','field oxygen');
+      block.setAttribute('role','group');
+      block.setAttribute('aria-label','酸素投与条件');
+      block.appendChild(node('h3','field-label','酸素投与条件'));
+      var choices = node('div','choices');
+      block.appendChild(choices);
+      ['室内気','酸素投与中'].forEach(function (label,i) {
+        var chip = button(label,'choice',function () {
+          record.oxygen = record.oxygen === label ? '' : label;
+          if (record.oxygen !== '酸素投与中') {
+            record.device = '';
+            delete record.values.flow;
+            delete record.values.fio2;
+          }
+          edited = null;
+          drawSystem();
+          byId('oxygen-' + i).focus();
+        });
+        chip.id = 'oxygen-' + i;
+        chip.setAttribute('aria-pressed',String(record.oxygen === label));
+        choices.appendChild(chip);
+      });
+      if (record.oxygen === '酸素投与中') {
+        var extra = node('div','oxygen-extra');
+        var lab = node('label','','投与方法 ');
+        var select = node('select');
+        var blank = node('option','','未入力');
+        blank.value = '';
+        select.appendChild(blank);
+        options(select,oxygenDevices);
+        select.value = record.device;
+        select.onchange = function () { record.device = select.value; updateRecord(); };
+        lab.appendChild(select);
+        extra.appendChild(lab);
+        measures.slice(6).forEach(function (spec) { drawMeasure(spec,extra,null); });
+        block.appendChild(extra);
+      }
+      parent.appendChild(block);
+    }
+    if (!shownMeasures.length && !showOxygen && onlyHighlighted && activeGuide >= 0) {
+      appendEmptyFocusBox(parent, hlMap, highlightSummary(hlMap));
+    }
   }
   function drawSystem() {
     var sys = systems[current];
@@ -750,6 +1539,45 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
     if (note) lines.push(note);
     return lines;
   }
+  function syncHighlightsInPlace(hlMap, summary) {
+    var curSys = systems[current];
+    if (curSys.id === 'vitals') {
+      measures.slice(0,6).forEach(function (spec) {
+        var hlItem = hlMap.byKey['vitals:' + spec.id];
+        var cell = byId('vital-cell-' + spec.id);
+        var badge = byId('hl-status-vitals-' + spec.id);
+        var done = !!(hlItem && isTargetFilled('vitals', spec.id));
+        if (cell) cell.classList.toggle('vital-hl-done', done);
+        if (badge) badge.hidden = !done;
+      });
+    } else {
+      curSys.groups.forEach(function (g, row) {
+        var key = sectionKey(curSys,row);
+        var hlItem = hlMap.byKey[curSys.id + ':' + g.label];
+        var field = byId('field-' + key);
+        var badge = byId('hl-status-' + key);
+        var done = !!(hlItem && isTargetFilled(curSys.id, g.label));
+        if (field) field.classList.toggle('field-hl-done', done);
+        if (badge) badge.hidden = !done;
+      });
+    }
+    var focusBar = byId('focus-bar');
+    if (activeGuide < 0) {
+      focusBar.hidden = true;
+      return;
+    }
+    focusBar.hidden = false;
+    var guide = guides[activeGuide];
+    byId('focus-disease-name').textContent = guide.name;
+    var progText = '確認済 ' + summary.done + ' / ' + summary.total + ' 項目';
+    byId('focus-progress').textContent = progText;
+    byId('focus-filter-btn').setAttribute('aria-pressed', String(onlyHighlighted));
+    sysJumpButtons(byId('focus-sys-chips'), hlMap, summary);
+    var guideProg = byId('guide-progress');
+    if (guideProg) guideProg.textContent = progText;
+    var guideJumps = byId('guide-sys-jumps');
+    if (guideJumps) sysJumpButtons(guideJumps, hlMap, summary);
+  }
   function refresh() {
     errors = [];
     measures.forEach(function (spec) {
@@ -763,15 +1591,35 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
         hint.hidden = !error;
       }
     });
+    var hlMap = highlightMapFor(activeGuide);
+    var summary = highlightSummary(hlMap);
+    var mobileOpts = byId('mobile-system').options;
     var sectionCount = 0;
     var blocks = [];
     var oneLine = byId('format').value === 'line';
     systems.forEach(function (sys,i) {
       var lines = sectionLines(sys);
       var tab = byId('tab-' + sys.id);
+      var stat = summary.bySys[sys.id];
+      var badge = tab.querySelector('.hl-tab-badge');
       tab.setAttribute('aria-current',String(i === current));
       tab.classList.toggle('filled',!!lines.length);
-      tab.setAttribute('aria-label',sys.title + (lines.length ? '（入力あり）' : ''));
+      tab.classList.remove('hl-primary','hl-secondary','hl-done');
+      var ariaExtra = lines.length ? '（入力あり）' : '';
+      if (stat) {
+        var doneAll = stat.done === stat.total;
+        tab.classList.add(doneAll ? 'hl-done' : (stat.hasPrimary ? 'hl-primary' : 'hl-secondary'));
+        if (badge) {
+          badge.hidden = false;
+          badge.textContent = (doneAll ? '✓ ' : '') + stat.done + '/' + stat.total;
+        }
+        if (mobileOpts[i]) mobileOpts[i].textContent = (doneAll ? '✓ ' : '★ ') + sys.title + '（' + stat.done + '/' + stat.total + '）';
+        ariaExtra = '（' + (doneAll ? '確認完了' : (stat.hasPrimary ? '主要確認' : '関連・鑑別')) + '・' + stat.done + '/' + stat.total + '記録済）';
+      } else {
+        if (badge) badge.hidden = true;
+        if (mobileOpts[i]) mobileOpts[i].textContent = sys.title;
+      }
+      tab.setAttribute('aria-label',sys.title + ariaExtra);
       if (i === current) byId('section-status').textContent = lines.length ? '記載あり' : '未入力';
       if (lines.length) {
         sectionCount++;
@@ -780,6 +1628,7 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
         blocks.push('【' + sys.title + '】' + sectionText);
       }
     });
+    syncHighlightsInPlace(hlMap, summary);
     currentText = blocks.join(oneLine ? ' / ' : '\n');
     var output = edited === null ? currentText : edited;
     var available = !!output.trim() && !errors.length;
@@ -872,12 +1721,15 @@ dialog::backdrop{background:#112b2bc9}dialog h2{margin:0}dialog p{font-size:14px
   function resetRecord() {
     record = emptyRecord();
     edited = null;
+    activeGuide = -1;
+    onlyHighlighted = false;
+    applyTierFilter('all');
     byId('edited-text').value = '';
     var dialog = byId('editor');
     if (dialog.hasAttribute('open')) closeEditor();
     current = 0;
     byId('guide-back').hidden = true;
-    showGuide(0);
+    renderGuideState();
     drawSystem();
   }
   makeGuide();
