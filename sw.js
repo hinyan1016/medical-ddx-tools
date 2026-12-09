@@ -1,5 +1,13 @@
-const CACHE_NAME = 'ddx-tools-v599';
+const CACHE_NAME = 'ddx-tools-v600';
 const ASSETS = [
+  './infographics/b194-diabetes-facial-palsy/index.html',
+  './infographics/b194-diabetes-facial-palsy/overview-v2.png',
+  './infographics/b194-parkinson-delirium/index.html',
+  './infographics/b194-parkinson-delirium/overview-v2.png',
+  './infographics/b194-nst-blood-tests/index.html',
+  './infographics/b194-nst-blood-tests/overview-v2.png',
+  './infographics/b194-nst-blood-tests/nutrition-assessment.png',
+  './infographics/b194-nst-blood-tests/albumin-crp.png',
   './infographics/b195-daws-parkinson/index.html',
   './infographics/b195-daws-parkinson/infographic.png',
   './infographics/b195-ad-biomarkers/index.html',
