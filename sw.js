@@ -1,5 +1,11 @@
-const CACHE_NAME = 'ddx-tools-v598';
+const CACHE_NAME = 'ddx-tools-v599';
 const ASSETS = [
+  './infographics/b195-daws-parkinson/index.html',
+  './infographics/b195-daws-parkinson/infographic.png',
+  './infographics/b195-ad-biomarkers/index.html',
+  './infographics/b195-ad-biomarkers/infographic.png',
+  './infographics/b195-zosyn-piptaz/index.html',
+  './infographics/b195-zosyn-piptaz/infographic.png',
   './infographics/b192-total-gastrectomy-ppi/index.html',
   './infographics/b192-total-gastrectomy-ppi/infographic.png',
   './infographics/b192-thrombectomy-indications/index.html',
