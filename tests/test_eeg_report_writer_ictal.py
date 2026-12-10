@@ -13,10 +13,13 @@ NOEEG_EN = 'without an EEG change'
 
 RUN = """(spec) => {
   S = defaults();
-  if (spec.cls) S.cls = spec.cls;
+  // 2026-12-10: the tool's defaults became empty, so the former defaults are set here explicitly
+  S.cls = spec.cls || 'normal'; S.st.awake = true; S.pdrOrg = 'well';
   if (spec.term) S.term = spec.term;
+  var base = { kind: 'clin', video: true, count: '1', dist: 'regional', side: 'R', loc: 'temporal', pat: 'delta', stype: 'fias', evt: 'fas' };
   for (var i = 0; i < spec.findings.length; i++) {
     var f = newFinding('seiz');
+    for (var b in base) f[b] = base[b];
     for (var k in spec.findings[i]) f[k] = spec.findings[i][k];
     S.findings.push(f);
   }
