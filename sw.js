@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v619';
+const CACHE_NAME = 'ddx-tools-v620';
 const ASSETS = [
   './infographics/b207-pneumococcal-meningitis/index.html',
   './infographics/b207-pneumococcal-meningitis/infographic.png',
