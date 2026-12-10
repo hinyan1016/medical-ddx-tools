@@ -1,5 +1,8 @@
-const CACHE_NAME = 'ddx-tools-v622';
+const CACHE_NAME = 'ddx-tools-v623';
 const ASSETS = [
+  './infographics/paroxysmal-kinesigenic-dyskinesia/index.html',
+  './infographics/paroxysmal-kinesigenic-dyskinesia/infographic.png',
+  './infographics/paroxysmal-kinesigenic-dyskinesia/infographic.webp',
   './infographics/b206-myasthenia-gravis-immunotherapy/support.html',
   './infographics/b206-myasthenia-gravis-immunotherapy/support.png',
   './infographics/b206-medical-cannabis-evidence/support.html',
