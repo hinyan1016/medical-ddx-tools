@@ -1,5 +1,11 @@
-const CACHE_NAME = 'ddx-tools-v606';
+const CACHE_NAME = 'ddx-tools-v607';
 const ASSETS = [
+  './infographics/b201-triphasic-waves-ncse/eeg/gelisse2025_fig1.jpg',
+  './infographics/b201-triphasic-waves-ncse/eeg/miao2026_fig6.jpg',
+  './infographics/b201-triphasic-waves-ncse/eeg/ulvin2024_fig3.jpg',
+  './infographics/b201-triphasic-waves-ncse/eeg/ulvin2024_fig4.jpg',
+  './infographics/b201-triphasic-waves-ncse/eeg/shebani2023_fig3.jpg',
+  './infographics/b201-triphasic-waves-ncse/eeg/shebani2023_fig4.jpg',
   './infographics/b201-brivaracetam-guide/index.html',
   './infographics/b201-brivaracetam-guide/infographic.png',
   './infographics/b201-triphasic-waves-ncse/index.html',
