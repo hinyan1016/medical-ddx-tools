@@ -1,5 +1,11 @@
-const CACHE_NAME = 'ddx-tools-v609';
+const CACHE_NAME = 'ddx-tools-v610';
 const ASSETS = [
+  './infographics/b202-tloc-syncope-epilepsy-pnes/index.html',
+  './infographics/b202-tloc-syncope-epilepsy-pnes/infographic.png',
+  './infographics/b202-primary-lateral-sclerosis/index.html',
+  './infographics/b202-primary-lateral-sclerosis/infographic.png',
+  './infographics/b202-hay-fever-antihistamines-2026/index.html',
+  './infographics/b202-hay-fever-antihistamines-2026/infographic.png',
   './infographics/b201-triphasic-waves-ncse/eeg/gelisse2025_fig1.jpg',
   './infographics/b201-triphasic-waves-ncse/eeg/miao2026_fig6.jpg',
   './infographics/b201-triphasic-waves-ncse/eeg/shebani2023_fig3.jpg',
