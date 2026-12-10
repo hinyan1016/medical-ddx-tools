@@ -439,7 +439,7 @@
           </select>
         </div>
       </div>
-      <p class="hint" id="diffHint">「自動」は目安です。後頭部優位律動のごく軽度不良・軽度不良を軽度、不良（disorganized）を軽度から中等度とし、全般性徐波があれば1段階（持続的なら2段階）上げます。欠如（lack）なら中等度以上、昏睡なら中等度から高度以上、burst-suppression・抑制は高度とします。記録に合わせて選び直してください。</p>
+      <p class="hint" id="diffHint">「自動」は目安です。後頭部優位律動のごく軽度不良・軽度不良を軽度、不良（disorganized）を軽度から中等度とし、全般性徐波があれば1段階（持続的なら2段階）上げます。欠如（lack）なら中等度以上、昏迷なら中等度以上、昏睡なら中等度から高度以上、burst-suppression・抑制は高度とします。記録に合わせて選び直してください。</p>
       <h3>前回脳波との比較</h3>
       <div class="row">
         <div class="fld"><label for="s_prevDate">前回の検査日</label><input type="text" id="s_prevDate" data-s="prevDate" placeholder="2026/05/12"></div>
@@ -1143,7 +1143,7 @@ function sleepText(L) {
 function stateText(L) {
   if (S.st.coma) return L === 'en' ? 'Comatose' : '昏睡';
   var a = [];
-  if (S.st.awake) a.push(L === 'en' ? 'Awake' : '覚醒');
+  if (S.st.awake && !S.st.stupor) a.push(L === 'en' ? 'Awake' : '覚醒');
   if (S.st.drowsy) a.push(L === 'en' ? 'Drowsy' : '傾眠');
   if (S.st.sleep) a.push(L === 'en' ? 'Sleep' : '睡眠');
   if (S.st.stupor) a.push(L === 'en' ? 'Stupor' : '昏迷');
@@ -1242,7 +1242,7 @@ function focalSzWord(L) {
 }
 var DEGKEYS = ['', 'mild', 'mildmod', 'moderate', 'modmarked', 'marked'];
 function diffDegree() {
-  // 自動は目安：PDRのごく軽度不良・軽度不良=軽度、不良（disorganized）=軽度から中等度、全般性徐波で1〜2段階上げる、PDR欠如（lack）=中等度以上、昏睡=中等度から高度以上、
+  // 自動は目安：PDRのごく軽度不良・軽度不良=軽度、不良（disorganized）=軽度から中等度、全般性徐波で1〜2段階上げる、PDR欠如（lack）=中等度以上、昏迷=中等度以上、昏睡=中等度から高度以上、
   // burst-suppression・抑制=高度。判定が「正常」のときは書かない。
   if (S.diffDeg !== 'auto') return S.diffDeg === 'none' ? '' : S.diffDeg;
   // ACNS 2021 は程度の目安を定めていないので、自動では書かない
@@ -1259,6 +1259,7 @@ function diffDegree() {
     }
   }
   if (gen) lv = Math.max(lv, 1) + gen;
+  if (S.st.stupor) lv = Math.max(lv, 3);
   if (S.st.coma) lv = Math.max(lv, 4);
   if (S.special === 'bs' || S.special === 'supp') lv = 5;
   if (lv > 5) lv = 5;
@@ -1611,6 +1612,7 @@ function warnings() {
   if (S.cls === 'normal' && (abnormalFinding || bgAbnormal())) w.push('判定が「正常」ですが、異常所見が入力されています。判定を見直してください。');
   if (S.cls && S.cls !== 'normal' && !abnormalFinding && (isAcns() ? !bgAbnormal() : ((S.pdrOrg === 'well' || !S.pdrOrg) && S.special === 'none'))) w.push('判定が異常ですが、異常の根拠となる所見がまだ入力されていません。');
   if (S.st.coma && (S.st.awake || S.st.sleep || S.st.drowsy || S.st.stupor)) w.push('「昏睡」を選んだときは、記録状態は「Comatose」だけを出力します。');
+  if (S.st.stupor && S.st.awake && !S.st.coma) w.push('「昏迷」と「覚醒」は併記しません。記録状態には「昏迷」を出力します。');
   // 自由記載が出力言語で未入力のとき
   var jpRe = /[぀-ヿ一-鿿]/;
   var pairs = [['臨床情報', S.clin_ja, S.clin_en], ['追加コメント', S.cmt_ja, S.cmt_en]];
