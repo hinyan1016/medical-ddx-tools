@@ -247,6 +247,7 @@
         <label class="chk"><input type="checkbox" data-s="st.awake">覚醒 Awake</label>
         <label class="chk"><input type="checkbox" data-s="st.drowsy">傾眠 Drowsy</label>
         <label class="chk"><input type="checkbox" data-s="st.sleep">睡眠 Sleep</label>
+        <label class="chk"><input type="checkbox" data-s="st.stupor">昏迷 Stupor</label>
         <label class="chk"><input type="checkbox" data-s="st.coma">昏睡 Comatose</label>
       </div>
       <h3>睡眠段階の割合（％・任意）</h3>
@@ -798,7 +799,7 @@ function defaults() {
     lang: 'ja', term: 'current', diffWord: 'enc', school: 'luders',
     ac: { sym: '', beta: false, alpha: false, theta: false, delta: false, pdr: '', f1: '', f2: '', cont: '', react: '', state: '', cape: '', volt: '', ap: '', breach: '', breachLoc: '' },
     age: '', sex: '', clin_ja: '', clin_en: '',
-    st: { awake: false, drowsy: false, sleep: false, coma: false },
+    st: { awake: false, drowsy: false, sleep: false, stupor: false, coma: false },
     sp: { w: '', s1: '', s2: '', s3: '', s4: '', rem: '' },
     cls: '', pdrOrg: '', pdrF1: '', pdrF2: '', pdrAsym: 'none', pdrReact: '', special: 'none',
     findings: [],
@@ -1145,6 +1146,7 @@ function stateText(L) {
   if (S.st.awake) a.push(L === 'en' ? 'Awake' : '覚醒');
   if (S.st.drowsy) a.push(L === 'en' ? 'Drowsy' : '傾眠');
   if (S.st.sleep) a.push(L === 'en' ? 'Sleep' : '睡眠');
+  if (S.st.stupor) a.push(L === 'en' ? 'Stupor' : '昏迷');
   return a.join(L === 'en' ? ' & ' : '・');
 }
 function pdrText(L) {
@@ -1608,7 +1610,7 @@ function warnings() {
   for (i = 0; i < S.findings.length; i++) { if (isAbnormalFinding(S.findings[i])) abnormalFinding = true; }
   if (S.cls === 'normal' && (abnormalFinding || bgAbnormal())) w.push('判定が「正常」ですが、異常所見が入力されています。判定を見直してください。');
   if (S.cls && S.cls !== 'normal' && !abnormalFinding && (isAcns() ? !bgAbnormal() : ((S.pdrOrg === 'well' || !S.pdrOrg) && S.special === 'none'))) w.push('判定が異常ですが、異常の根拠となる所見がまだ入力されていません。');
-  if (S.st.coma && (S.st.awake || S.st.sleep || S.st.drowsy)) w.push('「昏睡」を選んだときは、記録状態は「Comatose」だけを出力します。');
+  if (S.st.coma && (S.st.awake || S.st.sleep || S.st.drowsy || S.st.stupor)) w.push('「昏睡」を選んだときは、記録状態は「Comatose」だけを出力します。');
   // 自由記載が出力言語で未入力のとき
   var jpRe = /[぀-ヿ一-鿿]/;
   var pairs = [['臨床情報', S.clin_ja, S.clin_en], ['追加コメント', S.cmt_ja, S.cmt_en]];
