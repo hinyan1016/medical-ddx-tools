@@ -1,5 +1,11 @@
-const CACHE_NAME = 'ddx-tools-v611';
+const CACHE_NAME = 'ddx-tools-v612';
 const ASSETS = [
+  './infographics/b205-hypothermia-management-guide/index.html',
+  './infographics/b205-hypothermia-management-guide/infographic.png',
+  './infographics/b205-erdheim-chester-disease/index.html',
+  './infographics/b205-erdheim-chester-disease/infographic.png',
+  './infographics/b205-infectious-diseases-trends-2025-2026/index.html',
+  './infographics/b205-infectious-diseases-trends-2025-2026/infographic.png',
   './infographics/b203-juvenile-myoclonic-epilepsy/index.html',
   './infographics/b203-juvenile-myoclonic-epilepsy/infographic.png',
   './infographics/b203-juvenile-myoclonic-epilepsy/hirsch-figure-4.jpeg',
