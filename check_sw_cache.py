@@ -175,6 +175,26 @@ def collect_files(root: Path) -> set[str]:
     return out
 
 
+def merge_png8(rc: int, root: Path) -> int:
+    """図解PNGの256色化ゲート（check_png8.py）も一緒に回し、終了コードを合わせる。
+
+    2026-12-10 追加。check_png8.py は単独で回す決まりだったが、回されないまま
+    フルカラーPNGが約1.2GB分たまったので、push 前に必ず通るここへ組み込んだ。
+    FAIL は FAIL、未検査は（他が合格なら）未検査として返す。
+    """
+    script = Path(__file__).resolve().parent / "check_png8.py"
+    if not script.exists() or root != script.parent:
+        return rc           # テスト用の仮ルートなどでは回さない
+    print()
+    r = subprocess.run([sys.executable, str(script), "--quiet"])
+    if r.returncode == 1:
+        print("❌ フルカラーの図解PNGがあります → python check_png8.py --fix")
+        return 1
+    if r.returncode != 0 and rc == 0:
+        return 2
+    return rc
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Service Worker キャッシュの整合ゲート")
     ap.add_argument("--sw", default="sw.js")
@@ -230,6 +250,7 @@ def main() -> int:
                   "古いキャッシュが返り、新しいページが空になります。")
 
     rc = decide_exit(len(missing), len(unlisted), bump, compared)
+    rc = merge_png8(rc, root)
     print("\n判定:", {0: "✅ PASS", 1: "FAIL（デプロイしない）",
                      2: "未検査（合格ではない）"}[rc])
     return rc
