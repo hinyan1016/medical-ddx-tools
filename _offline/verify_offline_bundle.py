@@ -35,7 +35,8 @@ RE_NET_API = re.compile(r'\bserviceWorker\b|\bfetch\s*\(|\bXMLHttpRequest\b|'
 OPTIONAL_LINKS = {("tools/referral_helper.html", "./紹介状単語データ.js")}
 # neuro_exam_helper は自分で登録したマイ診察セット・定型フレーズだけを localStorage に保存する
 # （トップと README に明記）。serviceWorker は保存HTMLから SW 登録を取り除く処理の文字列。
-# referral_helper は旧版の localStorage を消すだけで保存はしない。
+# referral_helper は 2026-12-10 から、登録した単語・定型文だけを localStorage に自動保存する
+# （本文・紹介目的・患者名は保存しない。トップと README に明記）。
 ALLOWED_API = {
     "tools/neuro_exam_helper.html": {"localStorage", "serviceWorker"},
     "tools/referral_helper.html": {"localStorage"},
@@ -48,6 +49,12 @@ ALLOWED_API = {
     "tools/ncs_report_writer.html": {"serviceWorker"},
     # 成人の複視: 入力中の所見をこのブラウザーに保存（リセットで消去）。トップ・README に明記
     "tools/diplopia-differential.html": {"localStorage"},
+    # 2026-12-10 追加（内容を確認）。
+    # 一般診察所見 記載補助: location.protocol === 'https:' のときだけ動く、古い SW の登録解除
+    "tools/general_exam_helper.html": {"serviceWorker"},
+    # 周術期抗血栓薬コンサルト返書: 入力中の内容を sessionStorage に保持（タブを閉じると消える）。
+    # トップ・README に明記
+    "tools/periop_antithrombotic_consult.html": {"sessionStorage"},
 }
 # ここに無いページで保存・通信APIが見つかると、自動リリースは止まる。内容を確かめてから足すこと。
 
