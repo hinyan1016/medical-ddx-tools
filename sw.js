@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v612';
+const CACHE_NAME = 'ddx-tools-v613';
 const ASSETS = [
   './infographics/b205-hypothermia-management-guide/index.html',
   './infographics/b205-hypothermia-management-guide/infographic.png',
