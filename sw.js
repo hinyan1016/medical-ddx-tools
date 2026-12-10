@@ -1,5 +1,11 @@
-const CACHE_NAME = 'ddx-tools-v620';
+const CACHE_NAME = 'ddx-tools-v621';
 const ASSETS = [
+  './infographics/b206-myasthenia-gravis-immunotherapy/index.html',
+  './infographics/b206-myasthenia-gravis-immunotherapy/overview.png',
+  './infographics/b206-medical-cannabis-evidence/index.html',
+  './infographics/b206-medical-cannabis-evidence/overview.png',
+  './infographics/b206-parkinsons-disability-certificate/index.html',
+  './infographics/b206-parkinsons-disability-certificate/overview.png',
   './infographics/b207-pneumococcal-meningitis/index.html',
   './infographics/b207-pneumococcal-meningitis/infographic.png',
   './infographics/b207-psychological-safety/index.html',
