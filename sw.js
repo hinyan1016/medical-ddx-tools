@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v608';
+const CACHE_NAME = 'ddx-tools-v609';
 const ASSETS = [
   './infographics/b201-triphasic-waves-ncse/eeg/gelisse2025_fig1.jpg',
   './infographics/b201-triphasic-waves-ncse/eeg/miao2026_fig6.jpg',

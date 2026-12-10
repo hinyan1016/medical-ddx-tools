@@ -840,6 +840,87 @@ footer {
   .form-grid { grid-template-columns: 1fr; }
   .editor-actions-primary { grid-template-columns: 1fr; }
 }
+
+/* 検索欄（骨格セットと定型文の両方を絞り込む） */
+.global-search { margin-bottom: 12px; }
+.global-search .search-input {
+  width: 100%;
+  padding: 10px 13px;
+  font-size: 14.5px;
+  border-width: 1.5px;
+  background: #fff;
+}
+.preset-group {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #e6eef4;
+  color: var(--muted);
+  margin-right: 6px;
+  vertical-align: 1px;
+}
+#preset-tabs { margin-bottom: 10px; }
+.autosave-note { font-size: 12px; color: var(--muted); margin: 0 0 10px; }
+
+/* 入力欄（本文の「○○」を欄から埋める） */
+.fill-box {
+  border: 1.5px solid #f5c993;
+  border-radius: 8px;
+  background: #fffaf2;
+  margin-bottom: 10px;
+  flex-shrink: 0;
+}
+.fill-summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 7px 11px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #92400e;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.fill-summary::-webkit-details-marker { display: none; }
+.fill-list { max-height: min(232px, 24vh); overflow-y: auto; padding: 2px 11px 9px; }
+.fill-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 0;
+  border-top: 1px dashed #f1dcc0;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.fill-ctx { color: var(--muted); }
+.fill-label { font-weight: 700; color: var(--navy); }
+.fill-row input {
+  flex: 1 1 90px;
+  min-width: 70px;
+  padding: 4px 8px;
+  border: 1px solid #c9a66b;
+  border-radius: 5px;
+  font-size: 13.5px;
+  background: #fff;
+}
+.fill-row.wide input { flex-basis: 100%; }
+.fill-row.done input { border-color: #9bd1d3; background: #f3fbfb; }
+
+/* 広い画面では作成エリアを画面の高さに収め、コピーのボタンまで常に見えるようにする */
+@media (min-width: 981px) {
+  .editor-panel {
+    max-height: calc(100vh - 28px);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .editor-panel > * { flex-shrink: 0; }
+  .editor-panel > .editor-textarea { flex: 1 1 300px; min-height: 170px; }
+}
 </style>
 <style id="ics-base">/* 全ツール共通の基本スタイル（:where で詳細度0にし、各ツール固有の指定を優先） */html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","游ゴシック","Meiryo",system-ui,sans-serif}:where(button,input,select,textarea){font-family:inherit}:where(img,svg,video,canvas){max-width:100%}:where(input[type=checkbox],input[type=radio]){width:18px;height:18px;accent-color:#1f6fd1;vertical-align:middle;cursor:pointer}:where(button,select,summary,label){cursor:pointer}:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid #1f6fd1;outline-offset:2px}@media (pointer:coarse){:where(button,select,input[type=text],input[type=number],input[type=search],input[type=date]):where(:not(table *)){min-height:40px}}#ics-footer{display:block;position:static;width:auto;max-width:none;margin:40px 0 0;padding:0;background:#fff;border:0;border-top:1px solid #e2e8ef;border-radius:0;box-shadow:none;color:#5b6b7b;font-size:12.5px;line-height:1.8;text-align:left}#ics-footer .ics-footer-in{max-width:1040px;margin:0 auto;padding:18px 16px 28px}#ics-footer nav{position:static;background:none;padding:0;border:0;justify-content:flex-start;display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:8px}#ics-footer nav a{color:#1a5276;text-decoration:none;font-weight:600}#ics-footer nav a:hover{text-decoration:underline}#ics-footer p{margin:0;padding:0;text-align:left}@media print{#ics-footer{display:none!important}}</style>
 </head>
@@ -861,9 +942,9 @@ footer {
       <p>単語クリック展開 ／ 患者呼称連動 ／ 回復期リハADL組み立て ／ 「○○」選択ジャンプ ／ オフライン対応</p>
     </div>
     <details class="file-menu" id="file-menu">
-      <summary class="btn btn-header file-menu-summary">📁 ファイル操作（単語データの保存・読み込み）</summary>
+      <summary class="btn btn-header file-menu-summary">📁 単語データ・ファイル</summary>
       <div class="file-menu-panel">
-        <button type="button" class="file-menu-item" id="btn-save-folder-js" title="HTMLと同じ個人フォルダ内の「紹介状単語データ.js」へ保存します（ローカルPCには保存しません）">💾 同階層の「紹介状単語データ.js」に保存</button>
+        <button type="button" class="file-menu-item" id="btn-save-folder-js" title="登録した単語を「紹介状単語データ.js」に書き出します。HTMLと同じフォルダに置くと、別の端末でも自動で読み込まれます">💾 「紹介状単語データ.js」に書き出し（別の端末へ持ち出す用）</button>
         <button type="button" class="file-menu-item" id="btn-open-txt-direct" title="フォルダ内の.txtファイルを選んでそのまま本文に展開します">📄 .txtを本文に直接展開</button>
         <button type="button" class="file-menu-item" id="btn-import-txt-snippets" title="フォルダ内の.txtファイルを単語ボタンとして一括登録します">📂 .txtを単語として登録</button>
         <button type="button" class="file-menu-item" id="btn-save-standalone-html" title="現在登録している単語・ピン留めを埋め込んだHTMLファイルを同じフォルダへ保存します">💾 登録単語入りHTMLを保存</button>
@@ -921,11 +1002,18 @@ footer {
     <!-- 左カラム：骨格セット・ADLビルダー・単語パネル -->
     <div>
       <!-- クイック骨格セット -->
+      <div class="global-search">
+        <input type="search" class="search-input" id="snippet-search" aria-label="骨格セットと定型文を検索" placeholder="🔍 骨格セット・定型文を検索（例：てんかん、MRI、結び）">
+      </div>
+
       <section class="card" aria-labelledby="preset-heading">
         <div class="card-header">
           <h2 id="preset-heading">⚡ ワンクリック基本骨格セット</h2>
           <p class="sub-hint">紹介目的と本文をセットし、経過を記入する位置にカーソルを合わせます</p>
         </div>
+        <div class="category-tabs" id="preset-tabs" role="tablist"></div>
+        <div class="preset-list" id="preset-grid"></div>
+        <p class="sub-hint" id="preset-empty" hidden>該当する骨格セットがありません。</p>
         <div class="preset-list">
           <button type="button" class="preset-btn" data-preset="reply-return">
             🌟 返事：紹介元へ継続通院セット
@@ -1075,15 +1163,7 @@ footer {
           </div>
         </div>
 
-        <!-- 共有フォルダ（同階層）保存ステータスバー（ローカルPC非保存） -->
-        <div id="folder-storage-bar" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:9px 12px; margin-bottom:12px; border-radius:8px; border:1px solid #b8d4e8; background:#eef6fb; font-size:12.5px; color:#15324e;">
-          <div id="folder-storage-status">
-            📂 <strong>保存方式：ローカルPCには保存しません。</strong>HTMLと同じ個人フォルダ内の <code>紹介状単語データ.js</code> から自動読込・保存します。
-          </div>
-          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-            <button type="button" class="btn" id="btn-save-folder-js-inline" style="padding:5px 11px; font-size:12px;">💾 同階層の「紹介状単語データ.js」に保存</button>
-          </div>
-        </div>
+        <p id="folder-storage-status" class="autosave-note"></p>
 
         <!-- 単語の新規登録・編集フォーム -->
         <div class="form-box" id="snippet-form-box" hidden>
@@ -1138,7 +1218,6 @@ footer {
 
         <!-- 検索・挿入位置オプション -->
         <div class="snippet-toolbar">
-          <input type="search" class="search-input" id="snippet-search" placeholder="🔍 登録単語やキーワードで絞り込み...">
           <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:center;">
             <label class="checkbox-label" title="クリックで展開するときに自動で改行を入れて見やすく配置します">
               <input type="checkbox" id="chk-auto-newline" checked>
@@ -1199,6 +1278,11 @@ footer {
         </div>
       </div>
 
+      <details class="fill-box" id="fill-box" open hidden>
+        <summary class="fill-summary"><span id="fill-title">✏️ 入力欄</span><span class="builder-summary-hint">クリック／タップで開閉</span></summary>
+        <div class="fill-list" id="fill-list"></div>
+      </details>
+
       <textarea id="editor-textarea" class="editor-textarea" placeholder="左側の「よく使う単語」や「ワンクリック基本骨格セット」をクリックすると、ここに文章が展開されます。&#10;&#10;文中に「○○」がある場合は、下の「次の『○○』を選択」ボタンで順番にジャンプして入力できます。"></textarea>
 
       <!-- 1. 「○○」書き換え忘れ防止＆選択ジャンプ＋日付挿入バー -->
@@ -1236,7 +1320,7 @@ footer {
 <button type="button" class="btn jump-editor-btn" id="btn-jump-editor" hidden>📝 作成エリアへ</button>
 
 <footer>
-  <p>※ 本ツールはインターネット通信を一切行わず、また<strong>ローカルPC（ブラウザー内）への保存も一切行いません</strong>。HTMLと同じ個人フォルダ内の「<code>紹介状単語データ.js</code>」を自動で読み込み・上書き保存する設計のため、共有フォルダ内の個人フォルダで安全に管理できます。</p>
+  <p>※ 本ツールはインターネット通信を行いません。登録した単語・定型文だけを、この端末のブラウザに自動保存します。<strong>作成中の本文・紹介目的・患者名は保存しません</strong>。別の端末へ単語を持ち出すときは、右上の「単語データ・ファイル」から書き出してください。</p>
 </footer>
 
 <script id="default-snippets-data" type="application/json">
@@ -1482,7 +1566,7 @@ footer {
 ]
 </script>
 
-<!-- 同階層（個人フォルダ内）に「紹介状単語データ.js」があれば起動時に自動で読み込みます（ローカルPCには一切保存しません） -->
+<!-- 同階層に「紹介状単語データ.js」があり、ブラウザ内に保存済みの単語データが無いときは、起動時にこのファイルを読み込みます -->
 <script src="./紹介状単語データ.js"></script>
 
 <script>
@@ -1608,8 +1692,220 @@ footer {
         '新たに脳卒中を疑う症状が現れた場合は、すぐに救急車を呼ぶよう、ご本人やご家族へのご説明をお願いいたします。',
         '【添付資料】○○'
       ]
+    },
+    'reply-first-seizure': {
+      "group": "replydx",
+      "title": "返書：初回発作・けいれんの精査",
+      "sub": "発作の状況・脳波と画像・診断・抗発作薬・生活上の説明",
+      "purpose": "けいれん発作の精査結果のご報告と今後のご加療のお願い",
+      "intro": "けいれん発作の精査目的でご紹介いただきました{患者}は、本日当院を受診されました。",
+      "lines": [
+        "【発作の状況】発作日時、目撃された症状（意識、けいれんの部位と広がり、持続時間）、発作後の状態：○○",
+        "【誘因・既往】睡眠不足・飲酒・薬剤などの誘因、過去の同様のエピソード、熱性けいれん・頭部外傷・脳卒中などの既往、家族歴：○○",
+        "【神経学的所見】○○",
+        "【検査】脳波（実施日・所見）、頭部画像、血液検査：○○",
+        "【診断・方針】診断（てんかん／急性症候性発作／てんかん以外の発作性イベントなど）、抗発作薬を開始したかどうかとその理由：○○",
+        "【処方】薬剤・用量・用法、増量の予定、説明した副作用：○○",
+        "【生活上の説明】自動車運転、入浴、高所での作業などについて、ご本人・ご家族へ説明した内容：○○",
+        "【今後】当院での次回受診予定、貴院にお願いしたい事項：○○"
+      ],
+      "closing": "大切な患者様をご紹介いただきありがとうございました。何かありましたら、いつでもご連絡ください。今後ともよろしくお願い申し上げます。"
+    },
+    'reply-tia': {
+      "group": "replydx",
+      "title": "返書：一過性の神経症状（TIA疑い）の精査",
+      "sub": "症状と持続時間・画像と心原性の評価・抗血栓薬",
+      "purpose": "一過性の神経症状の精査結果のご報告",
+      "intro": "一過性の神経症状の精査目的でご紹介いただきました{患者}は、本日当院を受診されました。",
+      "lines": [
+        "【症状】発症日時、症状の内容、持続時間、受診時に残っていた症状：○○",
+        "【神経学的所見】○○",
+        "【検査】頭部画像、頭頸部血管の評価、心電図・ホルター心電図、心エコー、血液検査：○○",
+        "【診断】診断（一過性脳虚血発作／脳梗塞／その他）と判断の根拠：○○",
+        "【治療】開始した抗血栓薬（薬剤・用量・予定期間）、危険因子への対応：○○",
+        "【今後】当院での追加検査・次回受診予定、貴院にお願いしたい事項：○○",
+        "新たに脳卒中を疑う症状が現れた場合はすぐに救急車を呼ぶよう、ご本人・ご家族へ説明しております。"
+      ],
+      "closing": "大切な患者様をご紹介いただきありがとうございました。何かありましたら、いつでもご連絡ください。今後ともよろしくお願い申し上げます。"
+    },
+    'reply-incidental-lesion': {
+      "group": "replydx",
+      "title": "返書：無症候性の脳病変（脳ドック・偶発所見）",
+      "sub": "指摘された所見・当院の評価・方針・画像の再検時期",
+      "purpose": "頭部画像所見の精査結果のご報告",
+      "intro": "頭部画像で指摘された所見の精査目的でご紹介いただきました{患者}は、本日当院を受診されました。",
+      "lines": [
+        "【指摘された所見】無症候性脳梗塞・白質病変・微小出血・未破裂脳動脈瘤・頸動脈狭窄など：○○",
+        "【症状・神経学的所見】○○",
+        "【当院での評価】追加した検査と結果：○○",
+        "【判断】治療または経過観察の方針とその理由：○○",
+        "【危険因子の管理】血圧・脂質・糖尿病・喫煙など、貴院にお願いしたい管理：○○",
+        "【今後】画像を再検する時期、再度ご紹介いただきたい状況：○○"
+      ],
+      "closing": "大切な患者様をご紹介いただきありがとうございました。何かありましたら、いつでもご連絡ください。今後ともよろしくお願い申し上げます。"
+    },
+    'reply-headache': {
+      "group": "replydx",
+      "title": "返書：頭痛の精査",
+      "sub": "頭痛の特徴・鎮痛薬の使用日数・診断・急性期治療と予防",
+      "purpose": "頭痛の精査結果のご報告と今後のご加療のお願い",
+      "intro": "頭痛の精査目的でご紹介いただきました{患者}は、本日当院を受診されました。",
+      "lines": [
+        "【頭痛の特徴】発症時期、頻度（月あたりの日数）、部位・性状、持続時間、随伴症状、誘因：○○",
+        "【鎮痛薬の使用状況】薬剤名と月あたりの使用日数：○○",
+        "【神経学的所見】○○",
+        "【検査】頭部画像など：○○",
+        "【診断】片頭痛／緊張型頭痛／薬剤の使用過多による頭痛／その他：○○",
+        "【治療】急性期治療薬、予防薬（薬剤・用量、開始日、効果を判定する時期）：○○",
+        "【説明した内容】頭痛ダイアリーの記録、生活上の注意：○○",
+        "【今後】当院での次回受診予定、貴院にお願いしたい事項、再度ご紹介いただきたい状況：○○"
+      ],
+      "closing": "大切な患者様をご紹介いただきありがとうございました。何かありましたら、いつでもご連絡ください。今後ともよろしくお願い申し上げます。"
+    },
+    'reply-numbness': {
+      "group": "replydx",
+      "title": "返書：しびれの精査",
+      "sub": "分布と経過・神経学的所見・神経伝導検査と画像・診断",
+      "purpose": "しびれの精査結果のご報告と今後のご加療のお願い",
+      "intro": "しびれの精査目的でご紹介いただきました{患者}は、本日当院を受診されました。",
+      "lines": [
+        "【症状】部位・分布、発症時期と経過、増悪・軽快する姿勢や動作：○○",
+        "【神経学的所見】筋力、感覚障害の分布、腱反射、誘発テスト：○○",
+        "【検査】神経伝導検査、画像、血液検査（血糖・ビタミンなど）：○○",
+        "【診断】末梢神経障害／絞扼性神経障害／神経根・脊髄の病変／その他：○○",
+        "【治療・方針】処方、他科（整形外科など）へ紹介したかどうか：○○",
+        "【今後】当院での次回受診予定、貴院にお願いしたい事項：○○"
+      ],
+      "closing": "大切な患者様をご紹介いただきありがとうございました。何かありましたら、いつでもご連絡ください。今後ともよろしくお願い申し上げます。"
+    },
+    'reply-tremor': {
+      "group": "replydx",
+      "title": "返書：ふるえの精査",
+      "sub": "出現する場面・原因となりうる薬剤・神経学的所見・診断",
+      "purpose": "ふるえの精査結果のご報告と今後のご加療のお願い",
+      "intro": "ふるえの精査目的でご紹介いただきました{患者}は、本日当院を受診されました。",
+      "lines": [
+        "【症状】部位、発症時期、出現する場面（安静時／姿勢時／動作時）、日常生活への支障、家族歴：○○",
+        "【服薬・嗜好】ふるえの原因となりうる薬剤、飲酒・カフェインの摂取：○○",
+        "【神経学的所見】振戦の性状、筋強剛・動作緩慢・歩行の所見：○○",
+        "【検査】甲状腺機能を含む血液検査、頭部画像など：○○",
+        "【診断】本態性振戦／パーキンソン病／薬剤性／その他：○○",
+        "【治療・方針】処方（薬剤・用量）、経過観察とした場合はその理由：○○",
+        "【今後】当院での次回受診予定、貴院にお願いしたい事項：○○"
+      ],
+      "closing": "大切な患者様をご紹介いただきありがとうございました。何かありましたら、いつでもご連絡ください。今後ともよろしくお願い申し上げます。"
+    },
+    'primary-care-epilepsy': {
+      "group": "pcp",
+      "title": "てんかん（発作が落ち着いた後の処方継続）",
+      "sub": "発作型・最終発作日・処方と注意点・再紹介の目安",
+      "purpose": "てんかんの処方継続と日常診療のお願い",
+      "intro": "てんかんで当院外来に通院中の{患者}につきまして、発作が落ち着いておりますので、今後の処方継続と日常診療をお願いしたくご紹介申し上げます。",
+      "lines": [
+        "【診断】てんかんの分類・発作型、発症時期、脳波・画像の主な所見：○○",
+        "【発作の状況】最終発作日、これまでの発作頻度、誘因：○○",
+        "【処方】薬剤・用量・用法、血中濃度（測定した場合）、副作用：○○",
+        "【注意点】飲み忘れたときの対応、併用に注意が必要な薬剤、妊娠の可能性がある場合の方針：○○",
+        "【生活】自動車運転の状況、就労・就学：○○",
+        "【発作時の対応】ご本人・ご家族へ説明した救急要請の目安：○○",
+        "【診療の分担】当院での定期受診の有無と間隔、再度ご紹介いただきたい状況（発作の再発、副作用、妊娠の希望、減薬の相談など）：○○",
+        "【添付資料】○○"
+      ]
+    },
+    'primary-care-home': {
+      "group": "pcp",
+      "title": "在宅医への訪問診療の依頼",
+      "sub": "現在の状態・医療処置・意向・支援体制・当院の役割",
+      "purpose": "訪問診療の導入と在宅療養支援のお願い",
+      "intro": "当院通院中の{患者}につきまして、通院が難しくなってまいりましたので、訪問診療による在宅療養の支援をお願いしたくご紹介申し上げます。",
+      "lines": [
+        "【診断・経過】○○",
+        "【現在の状態】日常生活動作、嚥下・栄養、呼吸、排泄、意思疎通：○○",
+        "【医療処置】胃瘻・吸引・在宅酸素・人工呼吸器・尿道カテーテルなど、該当するものと管理状況：○○",
+        "【処方】薬剤・用量・用法：○○",
+        "【ご本人・ご家族の意向】療養場所の希望、急変時の対応について話し合った内容：○○",
+        "【支援体制】主な介護者、ケアマネジャー、訪問看護、利用中のサービス、指定難病・身体障害者手帳などの申請状況：○○",
+        "【当院の役割】専門外来の継続の有無、レスパイト入院や急変時の受け入れ：○○",
+        "【添付資料】○○"
+      ]
+    },
+    'refer-ortho-spine': {
+      "group": "refer",
+      "title": "整形外科への紹介（頸椎・腰椎疾患の疑い）",
+      "sub": "神経学的所見・画像・疑っている高位・抗血栓薬",
+      "purpose": "脊椎疾患の精査・ご加療のお願い",
+      "intro": "当院通院中の{患者}につきまして、脊椎疾患による症状を疑っており、精査・ご加療をお願いしたくご紹介申し上げます。",
+      "lines": [
+        "【症状・経過】○○",
+        "【神経学的所見】筋力、感覚障害の分布、腱反射、病的反射、歩行、膀胱直腸障害の有無：○○",
+        "【検査】画像（撮影日・所見）、神経伝導検査など：○○",
+        "【当院での判断】疑っている高位・病態、脳神経内科の疾患として確認した範囲：○○",
+        "【治療】現在の処方と効果：○○",
+        "【既往・内服】抗血栓薬の有無を含む：○○",
+        "【お願いしたい事項】○○",
+        "【添付資料】○○"
+      ],
+      "closing": "ご多忙の折大変恐縮ではございますが、ご高診・ご加療のほど何卒よろしくお願い申し上げます。"
+    },
+    'refer-neurosurgery': {
+      "group": "refer",
+      "title": "脳神経外科への紹介",
+      "sub": "対象の所見・画像・抗血栓薬・ご本人とご家族の意向",
+      "purpose": "脳神経外科的治療の適応についてのご相談",
+      "intro": "当院通院中の{患者}につきまして、脳神経外科的治療の適応についてご相談したくご紹介申し上げます。",
+      "lines": [
+        "【対象の所見】未破裂脳動脈瘤・頸動脈狭窄・脳腫瘍・慢性硬膜下血腫・正常圧水頭症の疑いなど：○○",
+        "【症状・経過】○○",
+        "【神経学的所見】○○",
+        "【画像】撮影日・検査名・所見：○○",
+        "【既往・内服】抗血栓薬の有無、休薬についての当院の考え：○○",
+        "【ご本人・ご家族の意向】説明した内容と希望：○○",
+        "【お願いしたい事項】○○",
+        "【添付資料】○○"
+      ],
+      "closing": "ご多忙の折大変恐縮ではございますが、ご高診・ご加療のほど何卒よろしくお願い申し上げます。"
+    },
+    'refer-psychiatry': {
+      "group": "refer",
+      "title": "精神科・心療内科への紹介",
+      "sub": "紹介の理由・器質的疾患を確認した範囲・ご本人への説明",
+      "purpose": "精神症状の評価とご加療のお願い",
+      "intro": "当院通院中の{患者}につきまして、精神症状の評価とご加療をお願いしたくご紹介申し上げます。",
+      "lines": [
+        "【ご紹介の理由】○○",
+        "【症状・経過】○○",
+        "【当院での評価】神経学的所見、画像・脳波・血液検査など、器質的疾患について確認した範囲：○○",
+        "【現在の処方】薬剤・用量・用法：○○",
+        "【生活状況】同居のご家族、就労、支援者：○○",
+        "【ご本人への説明】ご紹介についてどのように説明し、どう受け止めておられるか：○○",
+        "【当院での今後】脳神経内科での通院を継続するかどうか：○○",
+        "【添付資料】○○"
+      ],
+      "closing": "ご多忙の折大変恐縮ではございますが、ご高診・ご加療のほど何卒よろしくお願い申し上げます。"
+    },
+    'refer-specialist-center': {
+      "group": "refer",
+      "title": "大学病院・専門施設への紹介（精査・セカンドオピニオン）",
+      "sub": "紹介の目的・これまでの検査・未解決の点・治療歴",
+      "purpose": "専門的な精査およびご意見のお願い",
+      "intro": "当院通院中の{患者}につきまして、専門的な精査とご意見をお願いしたくご紹介申し上げます。",
+      "lines": [
+        "【ご紹介の目的】確定診断／専門的治療の適応判断／治験・遺伝学的検査／セカンドオピニオン：○○",
+        "【経過】○○",
+        "【神経学的所見】○○",
+        "【これまでの検査】実施日・検査名・結果：○○",
+        "【当院での診断と未解決の点】○○",
+        "【治療歴】薬剤・用量・期間、効果と副作用：○○",
+        "【ご本人・ご家族の希望】○○",
+        "【精査後の診療】貴院での継続を希望されているか、当院で継続できる内容：○○",
+        "【添付資料】○○"
+      ],
+      "closing": "ご多忙の折大変恐縮ではございますが、ご高診・ご加療のほど何卒よろしくお願い申し上げます。"
     }
   };
+
+  var LS_KEY = 'referral_helper_snippets_v3';
+  var fillState = { fields: [], fromForm: false, undoPushed: false };
 
   var state = {
     callMode: 'sama',
@@ -1624,6 +1920,10 @@ footer {
     undoStack: [],
     lastPlaceholderIdx: -1,
     jsFileHandle: null,
+    deletedIds: [],
+    fillHints: {},
+    autoSaveOk: true,
+    presetTab: 'reply',
     hasUnsavedChanges: false,
     loadedSourceLabel: 'HTML内蔵プリセット'
   };
@@ -1650,57 +1950,81 @@ footer {
     return [];
   }
 
-  function updateStorageStatusBar() {
-    var bar = el('folder-storage-bar');
-    var statusEl = el('folder-storage-status');
-    var inlineBtn = el('btn-save-folder-js-inline');
-    if (!bar || !statusEl) return;
+  function nowStamp() {
+    var now = new Date();
+    function pad(n) { return n < 10 ? '0' + n : String(n); }
+    return now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
+  }
 
-    if (state.hasUnsavedChanges) {
-      bar.style.background = '#fff4e5';
-      bar.style.borderColor = '#f59e0b';
-      bar.style.color = '#92400e';
-      statusEl.innerHTML = '⚠️ <strong>未保存の単語・並び順変更があります</strong>（ローカルPCには保存しません）。右のボタンで同じ個人フォルダの <code>紹介状単語データ.js</code> へ保存してください。';
-      if (inlineBtn) {
-        inlineBtn.style.background = '#d97706';
-        inlineBtn.textContent = '💾 今すぐ「紹介状単語データ.js」に保存';
-      }
+  function readLocalData() {
+    try {
+      var raw = window.localStorage.getItem(LS_KEY);
+      if (!raw) return null;
+      var obj = JSON.parse(raw);
+      if (obj && Array.isArray(obj.snippets) && obj.snippets.length > 0) return obj;
+    } catch (e) {}
+    return null;
+  }
+
+  // 保存するのは登録単語だけ。本文・紹介目的・患者名は保存しない
+  function writeLocalData() {
+    try {
+      window.localStorage.setItem(LS_KEY, JSON.stringify({
+        updatedAt: nowStamp(),
+        snippets: state.snippets,
+        deletedIds: state.deletedIds
+      }));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function updateStorageStatusBar() {
+    var statusEl = el('folder-storage-status');
+    if (!statusEl) return;
+    if (state.autoSaveOk === false) {
+      statusEl.textContent = '⚠️ このブラウザでは自動保存ができません。登録した単語を残すには、右上の「単語データ・ファイル」から書き出してください。';
+      statusEl.style.color = '#b45b0a';
     } else {
-      bar.style.background = '#eef6fb';
-      bar.style.borderColor = '#b8d4e8';
-      bar.style.color = '#15324e';
-      statusEl.innerHTML = '📂 <strong>読込元：' + state.loadedSourceLabel + '</strong> ／ 🔒 ローカルPC保存なし（同階層の <code>紹介状単語データ.js</code> で管理）';
-      if (inlineBtn) {
-        inlineBtn.style.background = '';
-        inlineBtn.textContent = state.jsFileHandle ? '✓ 同階層の「紹介状単語データ.js」と自動同期中' : '💾 同階層の「紹介状単語データ.js」に保存';
-      }
+      statusEl.textContent = '登録・並び替えは、この端末のブラウザに自動で保存されます。' +
+        (state.jsFileHandle ? '「紹介状単語データ.js」にも同時に書き込みます。' : '');
+      statusEl.style.color = '';
     }
   }
 
   function loadSnippets() {
     clearAnyLegacyLocalStorage();
     var embedded = getEmbeddedDefaults();
-    try {
-      if (window.REFERRAL_SAVED_DATA && Array.isArray(window.REFERRAL_SAVED_DATA.snippets) && window.REFERRAL_SAVED_DATA.snippets.length > 0) {
-        var savedList = JSON.parse(JSON.stringify(window.REFERRAL_SAVED_DATA.snippets));
-        var existingIds = {};
-        for (var i = 0; i < savedList.length; i++) {
-          existingIds[savedList[i].id] = true;
+    var saved = readLocalData();
+    var label = 'この端末のブラウザ';
+    if (!saved) {
+      try {
+        if (window.REFERRAL_SAVED_DATA && Array.isArray(window.REFERRAL_SAVED_DATA.snippets) && window.REFERRAL_SAVED_DATA.snippets.length > 0) {
+          saved = JSON.parse(JSON.stringify(window.REFERRAL_SAVED_DATA));
+          label = '同階層の「紹介状単語データ.js」';
         }
-        for (var j = 0; j < embedded.length; j++) {
-          if (!existingIds[embedded[j].id]) {
-            savedList.push(embedded[j]);
-          }
-        }
-        state.snippets = savedList;
-        state.loadedSourceLabel = '同階層の「紹介状単語データ.js」' + (window.REFERRAL_SAVED_DATA.updatedAt ? '（保存日時: ' + window.REFERRAL_SAVED_DATA.updatedAt + '）' : '');
-        state.hasUnsavedChanges = false;
-        updateStorageStatusBar();
-        return;
+      } catch (e) {}
+    }
+    if (saved) {
+      var savedList = saved.snippets;
+      var deleted = Array.isArray(saved.deletedIds) ? saved.deletedIds : [];
+      var skip = {};
+      var i;
+      for (i = 0; i < savedList.length; i++) skip[savedList[i].id] = true;
+      for (i = 0; i < deleted.length; i++) skip[deleted[i]] = true;
+      // ツール側に後から足した内蔵の定型文は末尾に加える（自分で削除したものは戻さない）
+      for (var j = 0; j < embedded.length; j++) {
+        if (!skip[embedded[j].id]) savedList.push(embedded[j]);
       }
-    } catch (e) {}
-    state.snippets = embedded;
-    state.loadedSourceLabel = 'HTML内蔵プリセット';
+      state.snippets = savedList;
+      state.deletedIds = deleted;
+      state.loadedSourceLabel = label + (saved.updatedAt ? '（保存日時: ' + saved.updatedAt + '）' : '');
+    } else {
+      state.snippets = embedded;
+      state.deletedIds = [];
+      state.loadedSourceLabel = 'HTML内蔵プリセット';
+    }
     state.hasUnsavedChanges = false;
     updateStorageStatusBar();
   }
@@ -1711,7 +2035,8 @@ footer {
     var stamp = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
     var payload = {
       updatedAt: stamp,
-      snippets: snippets
+      snippets: snippets,
+      deletedIds: state.deletedIds
     };
     return '/* 紹介状入力補助ツール 登録単語データファイル（紹介状入力補助.html と同じ個人フォルダに置くと自動で読み込まれます） */\r\n' +
            'window.REFERRAL_SAVED_DATA = ' + JSON.stringify(payload, null, 2).replace(/\r?\n/g, '\r\n') + ';\r\n';
@@ -1740,7 +2065,7 @@ footer {
         state.hasUnsavedChanges = false;
         state.loadedSourceLabel = '同階層の「紹介状単語データ.js」（保存日時: ' + stamp + '）';
         updateStorageStatusBar();
-        showToast('💾 同階層の「紹介状単語データ.js」を自動上書き保存しました（ローカルPCには保存していません）。');
+        showToast('💾 「紹介状単語データ.js」にも上書き保存しました。');
       });
       return;
     }
@@ -1758,7 +2083,7 @@ footer {
           state.hasUnsavedChanges = false;
           state.loadedSourceLabel = '同階層の「紹介状単語データ.js」（保存日時: ' + stamp + '）';
           updateStorageStatusBar();
-          showToast('💾 個人フォルダの「紹介状単語データ.js」へ保存しました！以後の変更もこのファイルへ上書きされます。');
+          showToast('💾 「紹介状単語データ.js」に書き出しました。以後の変更もこのファイルへ上書きされます。');
         });
       })['catch'](function () {
         updateStorageStatusBar();
@@ -1777,10 +2102,11 @@ footer {
     }
   }
 
-  function saveSnippets(promptSaveNow) {
-    state.hasUnsavedChanges = true;
+  function saveSnippets() {
+    state.autoSaveOk = writeLocalData();
+    state.hasUnsavedChanges = false;
     updateStorageStatusBar();
-    if (state.jsFileHandle || promptSaveNow) {
+    if (state.jsFileHandle) {
       saveToSameFolderJs(false);
     }
   }
@@ -1926,6 +2252,7 @@ footer {
   }
 
   function updateEditorStats() {
+    if (!fillState.fromForm) buildFillForm();
     var text = el('editor-textarea').value;
     var chars = text.length;
     var lines = text === '' ? 0 : text.split(/\r\n|\r|\n/).length;
@@ -2131,7 +2458,24 @@ footer {
     ta.setSelectionRange(start, end);
   }
 
+  // 「【見出し】記入の手がかり：○○」の行は、本文には「【見出し】○○」だけを入れ、
+  // 手がかりは入力欄に表示する（相手に届く文面に手がかりを残さない）
+  function followupBodyLines(fp) {
+    var out = [];
+    for (var i = 0; i < fp.lines.length; i++) {
+      var m = /^【([^】]+)】(.+?)[：:]\s*(○+)$/.exec(fp.lines[i]);
+      if (m) {
+        state.fillHints[m[1]] = m[2];
+        out.push('【' + m[1] + '】' + m[3]);
+      } else {
+        out.push(fp.lines[i]);
+      }
+    }
+    return out;
+  }
+
   function applyPreset(presetKey) {
+    state.fillHints = {};
     var call = resolvePatientCall();
     var text = '';
     var cursorTarget = '';
@@ -2142,8 +2486,8 @@ footer {
       purposeText = followup.purpose;
       cursorTarget = followup.intro.replace('{患者}', function () { return call; }) + '\n\n';
       text = '平素より大変お世話になっております。\n\n' +
-        cursorTarget + followup.lines.join('\n') + '\n\n' +
-        'お手数をおかけいたしますが、今後ともどうぞよろしくお願い申し上げます。';
+        cursorTarget + followupBodyLines(followup).join('\n') + '\n\n' +
+        (followup.closing || 'お手数をおかけいたしますが、今後ともどうぞよろしくお願い申し上げます。');
     } else if (presetKey === 'reply-return') {
       purposeText = '精査結果のご報告と今後のご加療継続のお願い';
       cursorTarget = 'ご紹介いただきました' + call + 'は、本日当院を受診されました。\n';
@@ -2591,6 +2935,7 @@ footer {
         var name = state.snippets[i].title;
         if (!window.confirm('「' + name + '」を削除しますか？')) return;
         state.snippets.splice(i, 1);
+        state.deletedIds.push(id);
         renderSnippets();
         saveSnippets(true);
         showToast('「' + name + '」を削除しました。');
@@ -2623,7 +2968,7 @@ footer {
         if (total === 0) {
           saveSnippets(false);
           renderSnippets();
-          showToast(count + '個のテキストファイルを単語ボタンとして登録しました。「💾 同階層の『紹介状単語データ.js』に保存」で共有フォルダへ保存できます。');
+          showToast(count + '個のテキストファイルを単語ボタンとして登録しました。');
         }
       };
       reader.readAsText(file, 'UTF-8');
@@ -2798,8 +3143,253 @@ footer {
     );
   }
 
+  // 12. 入力欄：本文に残っている「○○」を欄として並べ、入力した内容を本文の同じ位置へ反映する
+  function clipText(s, max, fromEnd) {
+    if (s.length <= max) return s;
+    return fromEnd ? '…' + s.slice(s.length - max) : s.slice(0, max) + '…';
+  }
+
+  function applyFillValue(idx, val) {
+    var f = fillState.fields[idx];
+    if (!f) return;
+    var ta = el('editor-textarea');
+    var v = ta.value;
+    var newText = val === '' ? f.orig : val;
+    ta.value = v.slice(0, f.start) + newText + v.slice(f.start + f.len);
+    var delta = newText.length - f.len;
+    f.len = newText.length;
+    for (var j = idx + 1; j < fillState.fields.length; j++) {
+      fillState.fields[j].start += delta;
+    }
+    fillState.fromForm = true;
+    updateEditorStats();
+    fillState.fromForm = false;
+  }
+
+  function buildFillForm() {
+    var box = el('fill-box');
+    var list = el('fill-list');
+    if (!box || !list) return;
+    var text = el('editor-textarea').value;
+    var matches = findPlaceholderMatches(text);
+    var call = resolvePatientCall();
+    var callIdx = call.indexOf('○');
+    var fields = [];
+    var i;
+
+    for (i = 0; i < matches.length; i++) {
+      var m = matches[i];
+      // 「○○様」など患者呼称の一部は、上の「具体名」欄で入れるので欄にしない
+      if (callIdx !== -1) {
+        var cs = m.start - callIdx;
+        if (cs >= 0 && text.substr(cs, call.length) === call) continue;
+      }
+      var lineStart = text.lastIndexOf('\n', m.start - 1) + 1;
+      var lineEnd = text.indexOf('\n', m.start);
+      if (lineEnd === -1) lineEnd = text.length;
+      var prevEnd = (i > 0 && matches[i - 1].end > lineStart) ? matches[i - 1].end : lineStart;
+      var nextStart = (i + 1 < matches.length && matches[i + 1].start < lineEnd) ? matches[i + 1].start : lineEnd;
+      var line = text.slice(lineStart, lineEnd);
+      var head = /^【([^】]+)】/.exec(line);
+      var aloneInLine = prevEnd === lineStart && nextStart === lineEnd;
+      fields.push({
+        start: m.start,
+        len: m.end - m.start,
+        orig: m.word,
+        before: text.slice(prevEnd, m.start),
+        after: text.slice(m.end, nextStart),
+        heading: (head && aloneInLine) ? head[1] : ''
+      });
+    }
+
+    fillState.fields = fields;
+    fillState.undoPushed = false;
+    list.innerHTML = '';
+    if (fields.length === 0) {
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+    el('fill-title').textContent = '✏️ 入力欄（「○○」' + fields.length + 'か所）：入力すると本文に入ります';
+
+    for (i = 0; i < fields.length; i++) {
+      list.appendChild(createFillRow(i, fields[i]));
+    }
+  }
+
+  function createFillRow(idx, f) {
+    var row = document.createElement('div');
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.autocomplete = 'off';
+    input.setAttribute('data-fill-idx', String(idx));
+
+    if (f.heading) {
+      row.className = 'fill-row wide';
+      var lab = document.createElement('span');
+      lab.className = 'fill-label';
+      lab.textContent = '【' + f.heading + '】';
+      row.appendChild(lab);
+      var hint = state.fillHints[f.heading] || f.before.replace(/^【[^】]+】/, '').replace(/[：:]\s*$/, '');
+      if (hint) {
+        var hs = document.createElement('span');
+        hs.className = 'fill-ctx';
+        hs.textContent = hint;
+        row.appendChild(hs);
+      }
+      input.setAttribute('aria-label', f.heading);
+      row.appendChild(input);
+    } else {
+      row.className = 'fill-row';
+      var b = document.createElement('span');
+      b.className = 'fill-ctx';
+      b.textContent = clipText(f.before, 26, true);
+      row.appendChild(b);
+      input.setAttribute('aria-label', clipText(f.before, 26, true) + '○○' + clipText(f.after, 14, false));
+      row.appendChild(input);
+      var a = document.createElement('span');
+      a.className = 'fill-ctx';
+      a.textContent = clipText(f.after, 14, false);
+      row.appendChild(a);
+    }
+
+    input.addEventListener('focus', function () {
+      if (!fillState.undoPushed) {
+        pushUndo();
+        fillState.undoPushed = true;
+      }
+    });
+    input.addEventListener('input', function () {
+      applyFillValue(idx, this.value);
+      if (this.value === '') {
+        row.classList.remove('done');
+      } else {
+        row.classList.add('done');
+      }
+    });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.keyCode === 13) {
+        e.preventDefault();
+        var next = el('fill-list').querySelector('input[data-fill-idx="' + (idx + 1) + '"]');
+        if (next) {
+          next.focus();
+        } else {
+          el('btn-copy-all').focus();
+        }
+      }
+    });
+    return row;
+  }
+
+  // 13. 骨格セットを宛先・場面ごとのタブに分け、検索語でも絞り込む
+  var PRESET_GROUPS = [
+    { id: 'reply', label: '返書・基本' },
+    { id: 'replydx', label: '返書・症状別' },
+    { id: 'refer', label: '紹介・転院' },
+    { id: 'move', label: '転居先へ' },
+    { id: 'pcp', label: 'かかりつけ医へ' },
+    { id: 'all', label: 'すべて' }
+  ];
+
+  function presetGroupOf(key) {
+    if (FOLLOWUP_PRESETS[key] && FOLLOWUP_PRESETS[key].group) return FOLLOWUP_PRESETS[key].group;
+    if (key === 'dementia-reply' || key === 'dizziness-reply') return 'replydx';
+    if (key.indexOf('relocation-') === 0) return 'move';
+    if (key.indexOf('primary-care-') === 0) return 'pcp';
+    if (key === 'rehab-transfer' || key === 'new-referral') return 'refer';
+    return 'reply';
+  }
+
+  function presetGroupLabel(id) {
+    for (var i = 0; i < PRESET_GROUPS.length; i++) {
+      if (PRESET_GROUPS[i].id === id) return PRESET_GROUPS[i].label;
+    }
+    return '';
+  }
+
+  function setupPresetTabs() {
+    var grid = el('preset-grid');
+    var tabs = el('preset-tabs');
+    if (!grid || !tabs) return;
+    var section = grid.parentNode;
+    for (var pk in FOLLOWUP_PRESETS) {
+      if (!FOLLOWUP_PRESETS.hasOwnProperty(pk) || !FOLLOWUP_PRESETS[pk].title) continue;
+      var nb = document.createElement('button');
+      nb.type = 'button';
+      nb.className = 'preset-btn';
+      nb.setAttribute('data-preset', pk);
+      nb.appendChild(document.createTextNode(FOLLOWUP_PRESETS[pk].title));
+      var ns = document.createElement('small');
+      ns.textContent = FOLLOWUP_PRESETS[pk].sub || '';
+      nb.appendChild(ns);
+      section.appendChild(nb);
+    }
+    var btns = section.querySelectorAll('.preset-btn');
+    var counts = { all: btns.length };
+    var i;
+    for (i = 0; i < btns.length; i++) {
+      var key = btns[i].getAttribute('data-preset');
+      var g = presetGroupOf(key);
+      counts[g] = (counts[g] || 0) + 1;
+      btns[i].setAttribute('data-group', g);
+      var hay = btns[i].textContent;
+      var fp = FOLLOWUP_PRESETS[key];
+      if (fp) hay += ' ' + fp.purpose + ' ' + fp.lines.join(' ');
+      btns[i].setAttribute('data-search', (presetGroupLabel(g) + ' ' + hay).toLowerCase());
+      var badge = document.createElement('span');
+      badge.className = 'preset-group';
+      badge.textContent = presetGroupLabel(g);
+      btns[i].insertBefore(badge, btns[i].firstChild);
+      grid.appendChild(btns[i]);
+    }
+    var old = section.querySelectorAll('.preset-list, .preset-subheading');
+    for (i = 0; i < old.length; i++) {
+      if (old[i] !== grid) old[i].parentNode.removeChild(old[i]);
+    }
+    for (i = 0; i < PRESET_GROUPS.length; i++) {
+      var tab = document.createElement('button');
+      tab.type = 'button';
+      tab.className = 'cat-tab';
+      tab.setAttribute('data-preset-tab', PRESET_GROUPS[i].id);
+      tab.textContent = PRESET_GROUPS[i].label + '（' + (counts[PRESET_GROUPS[i].id] || 0) + '）';
+      tab.addEventListener('click', function () {
+        state.presetTab = this.getAttribute('data-preset-tab');
+        filterPresets();
+      });
+      tabs.appendChild(tab);
+    }
+    filterPresets();
+  }
+
+  function filterPresets() {
+    var grid = el('preset-grid');
+    if (!grid) return;
+    var q = state.searchQuery.replace(/^\s+|\s+$/g, '').toLowerCase();
+    var btns = grid.querySelectorAll('.preset-btn');
+    var shown = 0;
+    var i;
+    for (i = 0; i < btns.length; i++) {
+      var show = q ? btns[i].getAttribute('data-search').indexOf(q) !== -1
+        : (state.presetTab === 'all' || btns[i].getAttribute('data-group') === state.presetTab);
+      btns[i].hidden = !show;
+      // タブで宛先が分かるときは札を出さない（検索中・「すべて」のときだけ出す）
+      btns[i].firstChild.hidden = !(q || state.presetTab === 'all');
+      if (show) shown++;
+    }
+    var tabs = el('preset-tabs').querySelectorAll('.cat-tab');
+    for (i = 0; i < tabs.length; i++) {
+      if (!q && tabs[i].getAttribute('data-preset-tab') === state.presetTab) {
+        tabs[i].classList.add('active');
+      } else {
+        tabs[i].classList.remove('active');
+      }
+    }
+    el('preset-empty').hidden = shown > 0;
+  }
+
   function init() {
     loadSnippets();
+    setupPresetTabs();
     state.lastResolvedCall = resolvePatientCall();
 
     // 1. 呼称ピルのイベント
@@ -2876,6 +3466,7 @@ footer {
     el('snippet-search').addEventListener('input', function () {
       state.searchQuery = this.value;
       renderSnippets();
+      filterPresets();
     });
 
     el('chk-edit-mode').addEventListener('change', function () {
@@ -2921,10 +3512,10 @@ footer {
       if (!window.confirm('単語・定型文を初期状態に戻しますか？')) return;
       clearAnyLegacyLocalStorage();
       state.snippets = JSON.parse(JSON.stringify(getEmbeddedDefaults()));
-      state.hasUnsavedChanges = true;
-      updateStorageStatusBar();
+      state.deletedIds = [];
+      saveSnippets();
       renderSnippets();
-      showToast('初期プリセットに戻しました。必要であれば「💾 同階層の『紹介状単語データ.js』に保存」を押してください。');
+      showToast('初期プリセットに戻しました。');
     });
 
     if (el('btn-save-folder-js')) {
