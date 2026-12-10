@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v623';
+const CACHE_NAME = 'ddx-tools-v624';
 const ASSETS = [
   './infographics/paroxysmal-kinesigenic-dyskinesia/index.html',
   './infographics/paroxysmal-kinesigenic-dyskinesia/infographic.png',
