@@ -1,5 +1,14 @@
-const CACHE_NAME = 'ddx-tools-v610';
+const CACHE_NAME = 'ddx-tools-v611';
 const ASSETS = [
+  './infographics/b203-juvenile-myoclonic-epilepsy/index.html',
+  './infographics/b203-juvenile-myoclonic-epilepsy/infographic.png',
+  './infographics/b203-juvenile-myoclonic-epilepsy/hirsch-figure-4.jpeg',
+  './infographics/b203-cerebellar-infarct-rehabilitation/index.html',
+  './infographics/b203-cerebellar-infarct-rehabilitation/infographic.png',
+  './infographics/b203-cerebellar-infarct-rehabilitation/zhang-figure-1.png',
+  './infographics/b203-cerebellar-infarct-rehabilitation/zhang-figure-2.png',
+  './infographics/b203-trigeminal-neuralgia-oral-cenesthopathy/index.html',
+  './infographics/b203-trigeminal-neuralgia-oral-cenesthopathy/infographic.png',
   './infographics/b202-tloc-syncope-epilepsy-pnes/index.html',
   './infographics/b202-tloc-syncope-epilepsy-pnes/infographic.png',
   './infographics/b202-primary-lateral-sclerosis/index.html',
