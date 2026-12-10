@@ -370,7 +370,7 @@ def png_needed(src):
     # キャッシュ回避のクエリ（infographic.png?v=…）や自フォルダの絶対URLで書かれた場合も拾う（v1.5〜）。
     slug = re.escape(os.path.basename(os.path.normpath(src)))
     own = (r'src="(?:https://tools\.ichisouzo-lab\.com/infographics/' + slug +
-           r'/)?infographic\.png(?:\?[^"]*)?"')
+           r'/|\./)?infographic\.png(?:\?[^"]*)?"')
     return bool(re.search(own, text)) or "20260920094647.png" in text
 
 
