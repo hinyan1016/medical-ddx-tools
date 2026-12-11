@@ -1,5 +1,14 @@
-const CACHE_NAME = 'ddx-tools-v626';
+const CACHE_NAME = 'ddx-tools-v627';
 const ASSETS = [
+  './infographics/b208-tga-hippocampal-dwi/index.html',
+  './infographics/b208-tga-hippocampal-dwi/infographic.png',
+  './infographics/b208-tga-hippocampal-dwi/ishiguro-fig1.webp',
+  './infographics/b208-topical-minoxidil-older-men/index.html',
+  './infographics/b208-topical-minoxidil-older-men/infographic.png',
+  './infographics/b208-anemia-differential/index.html',
+  './infographics/b208-anemia-differential/infographic.png',
+  './infographics/b208-anemia-differential/anemia-mcv-b208.png',
+  './infographics/b208-anemia-differential/anemia-reticulocytes-b208.png',
   './infographics/b209-lacunar-infarct-antiplatelet/index.html',
   './infographics/b209-lacunar-infarct-antiplatelet/infographic.png',
   './infographics/b209-trigeminal-neuralgia-strategy/index.html',
