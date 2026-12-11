@@ -1,5 +1,11 @@
-const CACHE_NAME = 'ddx-tools-v636';
+const CACHE_NAME = 'ddx-tools-v637';
 const ASSETS = [
+  './infographics/b213-acute-chest-pain-ddx/index.html',
+  './infographics/b213-acute-chest-pain-ddx/infographic.png',
+  './infographics/b213-adult-sensory-polyneuropathy/index.html',
+  './infographics/b213-adult-sensory-polyneuropathy/infographic.png',
+  './infographics/b213-when-to-see-neurologist/index.html',
+  './infographics/b213-when-to-see-neurologist/infographic.png',
   './infographics/b211-warfarin-vs-doac-cost/index.html',
   './infographics/b211-warfarin-vs-doac-cost/infographic.png',
   './infographics/b211-peroneal-nerve-palsy-daily/index.html',
