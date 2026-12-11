@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v638';
+const CACHE_NAME = 'ddx-tools-v639';
 const ASSETS = [
   './infographics/b212-blepharospasm/index.html',
   './infographics/b212-blepharospasm/infographic.png',
