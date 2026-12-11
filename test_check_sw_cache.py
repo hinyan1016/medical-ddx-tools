@@ -189,3 +189,10 @@ def test_exit_one_on_unlisted_page():
 def test_exit_two_when_git_comparison_unavailable():
     """HEAD と比較できなければ上げ忘れは判定できない。合格を主張しない。"""
     assert csc.decide_exit(missing=0, unlisted=0, bump_needed=False, compared=False) == 2
+
+
+def test_find_size_problems_flags_only_over_25mib():
+    import check_sw_cache as m
+    big, count = m.find_size_problems({"a.png": m.MAX_FILE_BYTES, "b.mp4": m.MAX_FILE_BYTES + 1, "c.html": 10})
+    assert count == 3
+    assert big == [("b.mp4", m.MAX_FILE_BYTES + 1)]

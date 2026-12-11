@@ -195,6 +195,50 @@ def merge_png8(rc: int, root: Path) -> int:
     return rc
 
 
+# Cloudflare Pages の上限（2026-12-10 に公式ページで確認）。有料プランならファイル数は10万まで。
+MAX_FILE_BYTES = 25 * 1024 * 1024
+MAX_FILES = 20000
+WARN_FILES = 18000
+
+
+def find_size_problems(sizes: dict) -> tuple:
+    """{相対パス: バイト数} から (25MiBを超えるファイルの一覧, ファイル数) を返す。"""
+    big = sorted((p, n) for p, n in sizes.items() if n > MAX_FILE_BYTES)
+    return big, len(sizes)
+
+
+def merge_size(rc: int, root: Path) -> int:
+    """Cloudflare Pages の上限（1ファイル25MiB・ファイル数）を push 前に確かめる。
+
+    2026-12-11 追加。上限を超えると公開（デプロイ）が失敗し、サイトが更新されなくなる。
+    git が管理しているファイルと、これから追加されるファイルを数える。
+    """
+    script_dir = Path(__file__).resolve().parent
+    if root != script_dir:
+        return rc           # テスト用の仮ルートなどでは回さない
+    r = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+                       cwd=str(root), capture_output=True)
+    if r.returncode != 0:
+        print("\n⚠️ ファイルの大きさと数は未検査（git ls-files が失敗）")
+        return 2 if rc == 0 else rc
+    sizes = {}
+    for name in r.stdout.decode("utf-8", errors="replace").split("\0"):
+        f = root / name
+        if name and f.is_file():
+            sizes[name] = f.stat().st_size
+    big, count = find_size_problems(sizes)
+    print(f"\nファイルの大きさと数: {count} 件（上限 {MAX_FILES}）／25MiB超 {len(big)} 件")
+    for name, n in big:
+        print(f"  ❌ {name}  {n / 1048576:.1f} MiB（Cloudflare Pages は1ファイル25MiBまで）")
+    if count > MAX_FILES:
+        print(f"  ❌ ファイル数が上限を超えています（{count} > {MAX_FILES}）")
+    elif count > WARN_FILES:
+        print(f"  ⚠️ ファイル数が上限に近づいています（{count} / {MAX_FILES}）")
+    if big or count > MAX_FILES:
+        return 1
+    return rc
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Service Worker キャッシュの整合ゲート")
     ap.add_argument("--sw", default="sw.js")
@@ -251,6 +295,7 @@ def main() -> int:
 
     rc = decide_exit(len(missing), len(unlisted), bump, compared)
     rc = merge_png8(rc, root)
+    rc = merge_size(rc, root)
     print("\n判定:", {0: "✅ PASS", 1: "FAIL（デプロイしない）",
                      2: "未検査（合格ではない）"}[rc])
     return rc
