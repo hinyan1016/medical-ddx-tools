@@ -1,8 +1,19 @@
-const CACHE_NAME = 'ddx-tools-v624';
+const CACHE_NAME = 'ddx-tools-v625';
 const ASSETS = [
   './infographics/paroxysmal-kinesigenic-dyskinesia/index.html',
   './infographics/paroxysmal-kinesigenic-dyskinesia/infographic.png',
   './infographics/paroxysmal-kinesigenic-dyskinesia/infographic.webp',
+  './infographics/paroxysmal-kinesigenic-dyskinesia/fig-genes-localization.png',
+  './infographics/paroxysmal-kinesigenic-dyskinesia/fig-genes-localization.webp',
+  './infographics/paroxysmal-kinesigenic-dyskinesia/fig-lifespan-cbz-review.png',
+  './infographics/paroxysmal-kinesigenic-dyskinesia/fig-lifespan-cbz-review.webp',
+  './infographics/paroxysmal-kinesigenic-dyskinesia/fig-japan-treatment-gap.png',
+  './infographics/paroxysmal-kinesigenic-dyskinesia/fig-japan-treatment-gap.webp',
+  './infographics/paroxysmal-kinesigenic-dyskinesia/xu2024-fig3.jpg',
+  './infographics/paroxysmal-kinesigenic-dyskinesia/landolfi2021-fig1.jpg',
+  './infographics/paroxysmal-kinesigenic-dyskinesia/cao2021-fig1.png',
+  './infographics/epilepsy-literature-2026-dec/index.html',
+  './infographics/epilepsy-literature-2026-dec/overview.png',
   './infographics/b206-myasthenia-gravis-immunotherapy/support.html',
   './infographics/b206-myasthenia-gravis-immunotherapy/support.png',
   './infographics/b206-medical-cannabis-evidence/support.html',
