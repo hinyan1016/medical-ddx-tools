@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v627';
+const CACHE_NAME = 'ddx-tools-v628';
 const ASSETS = [
   './infographics/b208-tga-hippocampal-dwi/index.html',
   './infographics/b208-tga-hippocampal-dwi/infographic.png',
@@ -28,6 +28,8 @@ const ASSETS = [
   './infographics/paroxysmal-kinesigenic-dyskinesia/xu2024-fig3.jpg',
   './infographics/paroxysmal-kinesigenic-dyskinesia/landolfi2021-fig1.jpg',
   './infographics/paroxysmal-kinesigenic-dyskinesia/cao2021-fig1.png',
+  './infographics/paroxysmal-kinesigenic-dyskinesia/fig-cao2021-flowchart-ja.png',
+  './infographics/paroxysmal-kinesigenic-dyskinesia/fig-cao2021-flowchart-ja.webp',
   './infographics/epilepsy-literature-2026-dec/index.html',
   './infographics/epilepsy-literature-2026-dec/overview.png',
   './infographics/b206-myasthenia-gravis-immunotherapy/support.html',
