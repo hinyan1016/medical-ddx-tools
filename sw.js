@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v634';
+const CACHE_NAME = 'ddx-tools-v635';
 const ASSETS = [
   './infographics/b210-leqembi-sc-autoinjector/index.html',
   './infographics/b210-leqembi-sc-autoinjector/infographic.png',
