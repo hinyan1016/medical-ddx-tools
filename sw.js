@@ -1,5 +1,11 @@
-const CACHE_NAME = 'ddx-tools-v633';
+const CACHE_NAME = 'ddx-tools-v634';
 const ASSETS = [
+  './infographics/b210-leqembi-sc-autoinjector/index.html',
+  './infographics/b210-leqembi-sc-autoinjector/infographic.png',
+  './infographics/b210-molecular-mimicry-treg/index.html',
+  './infographics/b210-molecular-mimicry-treg/infographic.png',
+  './infographics/b210-autoimmune-cart-neurology/index.html',
+  './infographics/b210-autoimmune-cart-neurology/infographic.png',
   './infographics/b208-tga-hippocampal-dwi/index.html',
   './infographics/b208-tga-hippocampal-dwi/infographic.png',
   './infographics/b208-tga-hippocampal-dwi/ishiguro-fig1.webp',
