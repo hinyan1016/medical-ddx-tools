@@ -1,5 +1,12 @@
-const CACHE_NAME = 'ddx-tools-v625';
+const CACHE_NAME = 'ddx-tools-v626';
 const ASSETS = [
+  './infographics/b209-lacunar-infarct-antiplatelet/index.html',
+  './infographics/b209-lacunar-infarct-antiplatelet/infographic.png',
+  './infographics/b209-trigeminal-neuralgia-strategy/index.html',
+  './infographics/b209-trigeminal-neuralgia-strategy/infographic.png',
+  './infographics/b209-right-basal-ganglia-infarct-hiccup/index.html',
+  './infographics/b209-right-basal-ganglia-infarct-hiccup/infographic.png',
+  './infographics/b209-right-basal-ganglia-infarct-hiccup/itabashi2019-fig2.jpg',
   './infographics/paroxysmal-kinesigenic-dyskinesia/index.html',
   './infographics/paroxysmal-kinesigenic-dyskinesia/infographic.png',
   './infographics/paroxysmal-kinesigenic-dyskinesia/infographic.webp',
