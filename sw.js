@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v630';
+const CACHE_NAME = 'ddx-tools-v631';
 const ASSETS = [
   './infographics/b208-tga-hippocampal-dwi/index.html',
   './infographics/b208-tga-hippocampal-dwi/infographic.png',
