@@ -1,5 +1,12 @@
-const CACHE_NAME = 'ddx-tools-v635';
+const CACHE_NAME = 'ddx-tools-v636';
 const ASSETS = [
+  './infographics/b211-warfarin-vs-doac-cost/index.html',
+  './infographics/b211-warfarin-vs-doac-cost/infographic.png',
+  './infographics/b211-peroneal-nerve-palsy-daily/index.html',
+  './infographics/b211-peroneal-nerve-palsy-daily/infographic.png',
+  './infographics/b211-adrenomedullin-neurology/index.html',
+  './infographics/b211-adrenomedullin-neurology/infographic.png',
+  './infographics/gpt-6-3-astra-202612/index.html',
   './infographics/b210-leqembi-sc-autoinjector/index.html',
   './infographics/b210-leqembi-sc-autoinjector/infographic.png',
   './infographics/b210-molecular-mimicry-treg/index.html',
