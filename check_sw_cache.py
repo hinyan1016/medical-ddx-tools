@@ -239,6 +239,41 @@ def merge_size(rc: int, root: Path) -> int:
     return rc
 
 
+WARN_PUSHES = 400
+MAX_BUILDS = 500
+
+
+def report_push_count(root: Path) -> None:
+    """今月の master への push 回数を知らせる（合否には使わない）。
+
+    2026-12-11 追加。Cloudflare Pages の無料プランは月500ビルドまでで、push 1回が1ビルドになる。
+    GitHub CLI（gh）が無い・通信できないときは何も出さない。
+    """
+    import datetime
+    import shutil
+    if root != Path(__file__).resolve().parent:
+        return
+    gh = shutil.which("gh") or r"C:\Program Files\GitHub CLI\gh.exe"
+    if not Path(gh).exists():
+        return
+    try:
+        r = subprocess.run(
+            [gh, "api", "--paginate",
+             "repos/hinyan1016/medical-ddx-tools/activity?ref=master&activity_type=push&time_period=month&per_page=100",
+             "--jq", ".[].timestamp"],
+            capture_output=True, text=True, timeout=40)
+    except Exception:
+        return
+    if r.returncode != 0:
+        return
+    month = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m")
+    n = sum(1 for line in r.stdout.split() if line.startswith(month))
+    mark = "⚠️ " if n >= WARN_PUSHES else ""
+    print(f"\n{mark}今月の master への push: {n} 回（Cloudflare Pages の無料プランは月{MAX_BUILDS}ビルドまで）")
+    if n >= WARN_PUSHES:
+        print("  上限が近いので、急がない変更は次の作業とまとめて push してください。")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Service Worker キャッシュの整合ゲート")
     ap.add_argument("--sw", default="sw.js")
@@ -296,6 +331,7 @@ def main() -> int:
     rc = decide_exit(len(missing), len(unlisted), bump, compared)
     rc = merge_png8(rc, root)
     rc = merge_size(rc, root)
+    report_push_count(root)
     print("\n判定:", {0: "✅ PASS", 1: "FAIL（デプロイしない）",
                      2: "未検査（合格ではない）"}[rc])
     return rc
