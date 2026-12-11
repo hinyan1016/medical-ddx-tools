@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v632';
+const CACHE_NAME = 'ddx-tools-v633';
 const ASSETS = [
   './infographics/b208-tga-hippocampal-dwi/index.html',
   './infographics/b208-tga-hippocampal-dwi/infographic.png',
@@ -1402,6 +1402,7 @@ const ASSETS = [
   './infographics/b184-medical-conference-slides/index.html',
   './infographics/b184-bakune-evidence/index.html',
   './infographics/b184-medical-license-sanctions/index.html',
+  './infographics/aseptic-meningitis-empiric-treatment/index.html',
 ];
 
 // Install: cache all assets, skip waiting to activate immediately
