@@ -1,5 +1,11 @@
-const CACHE_NAME = 'ddx-tools-v637';
+const CACHE_NAME = 'ddx-tools-v638';
 const ASSETS = [
+  './infographics/b212-blepharospasm/index.html',
+  './infographics/b212-blepharospasm/infographic.png',
+  './infographics/b212-cerebrotendinous-xanthomatosis/index.html',
+  './infographics/b212-cerebrotendinous-xanthomatosis/infographic.png',
+  './infographics/b212-btla/index.html',
+  './infographics/b212-btla/infographic.png',
   './infographics/b213-acute-chest-pain-ddx/index.html',
   './infographics/b213-acute-chest-pain-ddx/infographic.png',
   './infographics/b213-adult-sensory-polyneuropathy/index.html',
