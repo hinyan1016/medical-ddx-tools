@@ -1,5 +1,11 @@
-const CACHE_NAME = 'ddx-tools-v648';
+const CACHE_NAME = 'ddx-tools-v649';
 const ASSETS = [
+  './infographics/b221-japan-infectious-diseases-202504/index.html',
+  './infographics/b221-japan-infectious-diseases-202504/infographic.png',
+  './infographics/b221-fnd-bedside-exam-guide/index.html',
+  './infographics/b221-fnd-bedside-exam-guide/infographic.png',
+  './infographics/b221-psych-psychosomatic-neurology/index.html',
+  './infographics/b221-psych-psychosomatic-neurology/infographic.png',
   './infographics/b220-refeeding-syndrome-nutrition/index.html',
   './infographics/b220-refeeding-syndrome-nutrition/infographic.png',
   './infographics/b220-oculomotor-nerve-palsy/index.html',
