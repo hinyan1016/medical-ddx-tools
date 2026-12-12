@@ -366,6 +366,16 @@ def test_refeeding_aspen_timing_and_precision():
         fill(page, "#pCur", 6.5)
         assert "上昇" in text(page, "#summaryBox")
         assert "−-" not in text(page, "#summaryBox")
+        for start, current, expected in [
+            (1, 1.1, "上昇 10.0%"), (5.99, 7.19, "上昇 20%超"),
+            (3.01, 3.31, "上昇 10%未満"), (1, 1.3, "上昇 30.0%"),
+        ]:
+            fill(page, "#pBase", start)
+            fill(page, "#pCur", current)
+            assert text(page, "#b_p") == expected
+            assert expected in text(page, "#aspenResult")
+            assert expected in text(page, "#summaryBox")
+            assert "→ 基準未満" in text(page, "#summaryBox")
         fill(page, "#pCur", None)
         fill(page, "#pBase", None)
         seg_click(page, "segOrgan", "yes")
