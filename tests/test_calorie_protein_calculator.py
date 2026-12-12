@@ -1,0 +1,161 @@
+"""栄養必要量の実画面で、未入力・疾患の切替・記録と表示の一致を検査する。"""
+from calc_browser import fill, open_tool, seg_click, text
+
+TOOL = "calorie_protein_calculator.html"
+
+
+def patient(page, age=68, height=165, weight=55):
+    seg_click(page, "segSex", "male")
+    for field, value in [("age", age), ("height", height), ("weight", weight)]:
+        fill(page, "#" + field, value)
+
+
+def mode(page, name):
+    page.click(f'#modeTabs [data-mode="{name}"]')
+
+
+def check_blocked(page):
+    assert page.is_disabled("#copyBtn")
+    assert page.is_disabled("#printBtn")
+    assert not page.is_visible("#resultCard")
+    for key in ("sr_energy", "sr_protein", "sr_water", "m_bmi"):
+        assert page.text_content("#" + key) == "—"
+    assert page.text_content("#summaryBox") == ""
+    assert not page.get_attribute("#summaryBox", "data-plain")
+
+
+def test_no_sample_or_stale_plan():
+    with open_tool(TOOL) as page:
+        assert not page.input_value("#age")
+        check_blocked(page)
+        patient(page)
+        assert text(page, "#sr_energy") == "1,426 kcal/日"
+        assert text(page, "#sr_protein") == "74.3 g/日"
+        assert text(page, "#sr_water") == "1,650 mL/日"
+        for field, bad, valid in [
+            ("weight", None, 55), ("weight", -1, 55), ("weight", 210, 55),
+            ("age", 17, 68), ("age", 68.5, 68), ("height", 99, 165),
+            ("usualWeight", 0, None), ("height", 165.01, 165),
+        ]:
+            fill(page, "#" + field, bad)
+            check_blocked(page)
+            assert page.get_attribute("#" + field, "aria-invalid") == "true"
+            fill(page, "#" + field, valid)
+            assert page.is_enabled("#copyBtn")
+        assert "複数栄養剤の組み合わせ試算" not in text(page, "#summaryBox")
+
+
+def test_als_score_and_modes():
+    with open_tool(TOOL) as page:
+        patient(page)
+        mode(page, "als")
+        check_blocked(page)
+        assert not page.input_value("#alsfrsr")
+        fill(page, "#alsfrsr", 0)
+        assert page.is_enabled("#copyBtn")
+        fill(page, "#alsfrsr", 49)
+        check_blocked(page)
+        fill(page, "#alsfrsr", 38)
+        assert "ALSFRS-R 38" in text(page, "#summaryBox")
+        fill(page, "#alsFvc", 151)
+        check_blocked(page)
+        seg_click(page, "segAlsVent", "tppv")
+        assert page.is_enabled("#copyBtn")
+        seg_click(page, "segAlsVent", "niv")
+        check_blocked(page)
+        for name in ("general", "pd", "stroke", "dementia"):
+            mode(page, name)
+            assert page.is_enabled("#copyBtn")
+            assert "NaN" not in text(page, "#summaryBox")
+            assert "ALSFRS-R 38" not in text(page, "#summaryBox")
+
+
+def test_low_bmi_and_refeeding():
+    with open_tool(TOOL) as page:
+        patient(page, 70, 160, 51.1)
+        assert "19.96" in text(page, "#m_bmi")
+        assert "GLIM低BMI基準：該当" in text(page, "#summaryBox")
+        fill(page, "#weight", 51.2)
+        assert "GLIM低BMI基準：非該当" in text(page, "#summaryBox")
+        page.click("#rampDetails summary")
+        assert "未評価" in text(page, "#rampTableBody")
+        seg_click(page, "segRampRisk", "high")
+        assert "512 kcal" in text(page, "#rampTableBody")
+        assert "512 kcal" in text(page, "#summaryBox")
+        fill(page, "#weight", 35.8)
+        assert "未評価" in text(page, "#rampTableBody")
+        seg_click(page, "segRampRisk", "low")
+        assert "保留" in text(page, "#rampTableBody")
+        seg_click(page, "segRampRisk", "extreme")
+        assert "179 kcal" in text(page, "#rampTableBody")
+        assert "179 kcal" in text(page, "#summaryBox")
+
+
+def test_renal_auto_settings_and_reset():
+    with open_tool(TOOL) as page:
+        patient(page)
+        seg_click(page, "segProtPreset", "1.0-1.2")
+        page.locator('#comorbGrid input[value="hd"]').evaluate("e => e.click()")
+        assert "1,100" in text(page, "#sr_water")
+        page.locator('#comorbGrid input[value="ckd"]').evaluate("e => e.click()")
+        assert "1,650" in text(page, "#sr_water")
+        assert "38.5" in text(page, "#sr_protein")
+        page.locator('#comorbGrid input[value="ckd"]').evaluate("e => e.click()")
+        assert "60.5" in text(page, "#sr_protein")
+        mode(page, "pd")
+        page.click("#resetBtn")
+        check_blocked(page)
+        assert not page.input_value("#age")
+        assert page.is_visible("#cardGeneral")
+        assert not page.locator("#segSex .active").count()
+        patient(page)
+        assert "74.3" in text(page, "#sr_protein")
+
+
+def test_copy_failure_and_success():
+    with open_tool(TOOL) as page:
+        patient(page)
+        page.evaluate("""() => {
+            Object.defineProperty(navigator,'clipboard',{value:{
+                writeText:async () => {throw Error('denied')}
+            }});
+            document.execCommand = () => false;
+        }""")
+        page.click("#copyBtn")
+        assert "コピーできません" in text(page, "#copyStatus")
+        page.evaluate("navigator.clipboard.writeText=async t=>window.copied=t")
+        page.click("#copyBtn")
+        assert "コピーしました" in text(page, "#copyStatus")
+        assert "1426 kcal" in page.evaluate("window.copied")
+        fill(page, "#age", None)
+        check_blocked(page)
+        assert not page.text_content("#copyStatus")
+
+
+def test_pfc_and_tube_water_source():
+    with open_tool(TOOL) as page:
+        patient(page, 70, 160, 51.1)
+        page.locator("#comboSimBox").evaluate('e => e.closest("details").open=true')
+        fill(page, "#comboQty1", 3)
+        seg_click(page, "segWaterPlanSrc", "combo")
+        assert text(page, "#sm_water") == "約 1,074 mL"
+        summary = text(page, "#summaryBox")
+        assert "組み合わせ時の追加白湯：計 1074 mL" in summary
+        assert "単剤" not in summary and "実処方目安" not in summary
+        for qty in [None, 0, -1, 0.1, 21]:
+            fill(page, "#comboQty1", qty)
+            assert page.is_disabled("#copyBtn")
+            assert text(page, "#sm_water") == "保留"
+        fill(page, "#comboQty1", 2.5)
+        assert page.is_enabled("#copyBtn")
+        seg_click(page, "segWaterPlanSrc", "single")
+        assert "実処方目安" in text(page, "#summaryBox")
+        assert "組み合わせ時の追加白湯" not in text(page, "#summaryBox")
+        mode(page, "als")
+        seg_click(page, "segAlsVent", "tppv")
+        fill(page, "#weight", 90)
+        seg_click(page, "segProtPreset", "1.5-2.0")
+        assert "157.5g (63.0%E)" in text(page, "#summaryBox")
+        fill(page, "#weight", 120)
+        check_blocked(page)
+        assert "タンパク質と脂質" in text(page, "#planStatus")

@@ -412,8 +412,41 @@
   }
 </style>
 <style id="ics-base">/* 全ツール共通の基本スタイル（:where で詳細度0にし、各ツール固有の指定を優先） */html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","游ゴシック","Meiryo",system-ui,sans-serif}:where(button,input,select,textarea){font-family:inherit}:where(img,svg,video,canvas){max-width:100%}:where(input[type=checkbox],input[type=radio]){width:18px;height:18px;accent-color:#1f6fd1;vertical-align:middle;cursor:pointer}:where(button,select,summary,label){cursor:pointer}:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid #1f6fd1;outline-offset:2px}@media (pointer:coarse){:where(button,select,input[type=text],input[type=number],input[type=search],input[type=date]):where(:not(table *)){min-height:40px}}#ics-footer{display:block;position:static;width:auto;max-width:none;margin:40px 0 0;padding:0;background:#fff;border:0;border-top:1px solid #e2e8ef;border-radius:0;box-shadow:none;color:#5b6b7b;font-size:12.5px;line-height:1.8;text-align:left}#ics-footer .ics-footer-in{max-width:1040px;margin:0 auto;padding:18px 16px 28px}#ics-footer nav{position:static;background:none;padding:0;border:0;justify-content:flex-start;display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:8px}#ics-footer nav a{color:#1a5276;text-decoration:none;font-weight:600}#ics-footer nav a:hover{text-decoration:underline}#ics-footer p{margin:0;padding:0;text-align:left}@media print{#ics-footer{display:none!important}}</style>
+<style>
+  .patient-tools { display:flex; flex-wrap:wrap; align-items:center; gap:8px; justify-content:space-between; margin-bottom:12px; font-size:.9em; }
+  #resetBtn { color:#215537; font-weight:700; padding:8px 12px; background:white; border:1px solid #508463; border-radius:8px; }
+  #assessmentState, #planStatus { border-left:4px solid #497856; background:#eef6ef; color:#214630; line-height:1.65; font-size:.9em; padding:10px 12px; margin:12px 0; }
+  #assessmentState.problem, #planStatus.problem, .input-problem { color:#8a2d17; background:#fff3e9; border-color:#ae4529; }
+  .input-problem:not(:empty) { display:block; padding:5px 8px; font-size:.85em; margin-top:6px; }
+  body input[type=number][aria-invalid=true]:not(:placeholder-shown) { border-color:#ae4529; background:#fff9f5; }
+  body.waiting #resultCard, body.waiting #nutritionPlan, body.waiting #recordCard,
+  body.waiting .metrics-strip, body.waiting .param-badge, body.waiting #b_prot_target,
+  body.waiting #genderActProtRef, body.waiting #ageBmiTargetTag { display:none !important; }
+  body.waiting #stickyResult { display:none !important; }
+  #copyStatus { margin-top:6px; font-weight:600; }
+  #recordCard button:disabled { opacity:.55; cursor:not-allowed; }
+  header h1 { text-wrap:balance; }
+  #rampDetails, #planStatus, #resultCard { scroll-margin-top:86px; }
+  .water-plan-head { flex-wrap:wrap; gap:6px; }
+  .water-plan-head > *, #b_tube_sayu_badge, #b_combo_badge { min-width:0; max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+  #b_tube_sayu_badge, #b_combo_badge { border-radius:10px; line-height:1.55; }
+  .fold-title { text-wrap:balance; }
+  #rampDetails th, #rampDetails td { white-space:normal; overflow-wrap:anywhere; }
+  #segRampRisk button { white-space:normal; }
+  #segRampRisk button:disabled { cursor:not-allowed; opacity:.55; }
+  @media screen and (max-width:600px) {
+    #rampDetails table, #rampDetails tbody, #rampDetails tr { display:block; min-width:0; width:100%; }
+    #rampDetails thead { display:none; }
+    #rampDetails tbody tr { border:1px solid #cadbd1; margin:8px 0; border-radius:8px; overflow:hidden; }
+    #rampDetails tbody td { display:block; text-align:left; border:none; width:auto; padding:6px 10px; }
+    #rampDetails tbody tr:not(:first-child) td:first-child { background:#e7f1eb; font-weight:bold; color:#214630; }
+    #rampDetails td:nth-child(2)::before { content:"エネルギー　"; font-weight:bold; }
+    #rampDetails td:nth-child(3)::before { content:"経管流速　"; font-weight:bold; }
+  }
+  @media print { .patient-tools, #copyStatus {display:none !important;} }
+</style>
 </head>
-<body>
+<body class="waiting">
 <nav id="ics-globalnav" style="background:#15324E;font-family:'Yu Gothic','游ゴシック','Segoe UI',sans-serif;font-size:14px;line-height:1.4;">
 <div style="max-width:1040px;margin:0 auto;padding:8px 12px;display:flex;align-items:center;gap:2px;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;">
 <a href="https://ichisouzo-lab.com/" style="color:#fff;text-decoration:none;font-weight:700;letter-spacing:.04em;margin-right:auto;padding-right:8px;">医知創造ラボ</a>
@@ -426,12 +459,12 @@
 <header>
   <div class="back-bar"><a href="index.html">← ツール一覧へ</a></div>
   <h1>必要エネルギー・タンパク質・水分量 計算ツール</h1>
-  <p>一般・フレイル／ALS／パーキンソン病／脳卒中／認知症に対応。①②を入力すると、すぐ下に1日の目標量が出ます。</p>
+  <p>一般・フレイル／ALS／パーキンソン病／脳卒中／認知症に対応。成人用。患者情報と病態を入力し、目標量と計算の前提を確認できます。</p>
 </header>
 
 <!-- 画面上部に固定する結果の要約 -->
 <div class="sticky-result" id="stickyResult" aria-live="polite">
-  <a href="#resultCard" class="sr-item sr-energy"><span class="sr-lbl">エネルギー</span><span class="sr-val" id="sr_energy">—</span></a>
+  <a href="#resultCard" class="sr-item sr-energy"><span class="sr-lbl">目標エネルギー</span><span class="sr-val" id="sr_energy">—</span></a>
   <a href="#resultCard" class="sr-item sr-protein"><span class="sr-lbl">タンパク質</span><span class="sr-val" id="sr_protein">—</span></a>
   <a href="#resultCard" class="sr-item sr-water"><span class="sr-lbl">水分</span><span class="sr-val" id="sr_water">—</span></a>
 </div>
@@ -449,23 +482,27 @@
       <span class="sub-tag" id="ageBmiTargetTag">年齢別目標BMI —</span>
     </div>
     <div class="card-body">
+      <div class="patient-tools">
+        <strong>性別・年齢・身長・体重を入力してください。</strong>
+        <button id="resetBtn" type="button">全項目をリセット</button>
+      </div>
       <div class="basic-row">
-        <div class="seg seg-sex" id="segSex">
-          <button type="button" data-val="male" class="active">男性</button>
+        <div class="seg seg-sex" id="segSex" role="group" aria-label="推算式に使用する性別">
+          <button type="button" data-val="male">男性</button>
           <button type="button" data-val="female">女性</button>
         </div>
         <div class="grid-4">
           <div class="input-box">
             <label for="age">年齢</label>
-            <div class="input-row"><input type="number" id="age" value="68" min="18" max="115" step="1" inputmode="numeric"><span class="unit">歳</span></div>
+            <div class="input-row"><input type="number" id="age" placeholder="18〜115" min="18" max="115" step="1" inputmode="numeric"><span class="unit">歳</span></div>
           </div>
           <div class="input-box">
             <label for="height">身長</label>
-            <div class="input-row"><input type="number" id="height" value="165" min="100" max="220" step="0.1" inputmode="decimal"><span class="unit">cm</span></div>
+            <div class="input-row"><input type="number" id="height" placeholder="100〜220" min="100" max="220" step="0.1" inputmode="decimal"><span class="unit">cm</span></div>
           </div>
           <div class="input-box">
             <label for="weight">現体重</label>
-            <div class="input-row"><input type="number" id="weight" value="55.0" min="20" max="200" step="0.1" inputmode="decimal"><span class="unit">kg</span></div>
+            <div class="input-row"><input type="number" id="weight" placeholder="20〜200" min="20" max="200" step="0.1" inputmode="decimal"><span class="unit">kg</span></div>
           </div>
           <div class="input-box">
             <label for="usualWeight">通常時体重（任意）</label>
@@ -474,6 +511,7 @@
         </div>
       </div>
 
+      <div id="assessmentState" role="status"></div>
       <div class="metrics-strip">
         <div class="metric-item">
           <div class="m-lbl">BMI</div>
@@ -642,16 +680,16 @@
         <div class="param" id="alsActiveParams">
           <div class="param-top">
             <label class="field-label">ALSFRS-R（清水の式）と嚥下・呼吸</label>
-            <span class="param-badge" id="b_alsfrsr">ALSFRS-R 38 / 48点</span>
+            <span class="param-badge" id="b_alsfrsr">ALSFRS-R 未入力</span>
           </div>
           <div class="grid-4">
             <div class="input-box">
               <label for="alsfrsr">ALSFRS-R 合計 (0-48)</label>
-              <div class="input-row"><input type="number" id="alsfrsr" value="38" min="0" max="48" step="1" inputmode="numeric"><span class="unit">点</span></div>
+              <div class="input-row"><input type="number" id="alsfrsr" placeholder="0〜48" min="0" max="48" step="1" inputmode="numeric"><span class="unit">点</span></div>
             </div>
             <div class="input-box">
               <label for="alsSwallow">うち嚥下項目 (0-4)</label>
-              <div class="input-row"><input type="number" id="alsSwallow" value="3" min="0" max="4" step="1" inputmode="numeric"><span class="unit">点</span></div>
+              <div class="input-row"><input type="number" id="alsSwallow" placeholder="任意" min="0" max="4" step="1" inputmode="numeric"><span class="unit">点</span></div>
             </div>
             <div class="input-box">
               <label for="alsFvc">%FVC</label>
@@ -811,7 +849,7 @@
       <div class="param">
         <div class="param-top"><label class="field-label">タンパク質の目標（g/kg/日）</label></div>
         <div class="seg" id="segProtPreset">
-          <button type="button" data-val="1.2-1.5" class="active">1.2〜1.5 神経疾患・フレイル予防（推奨）</button>
+          <button type="button" data-val="1.2-1.5" class="active">1.2〜1.5 神経疾患・フレイル予防</button>
           <button type="button" data-val="1.0-1.2">1.0〜1.2 高齢者の基本</button>
           <button type="button" data-val="1.3-1.8">1.3〜1.8 レジスタンス運動併用</button>
           <button type="button" data-val="1.5-2.0">1.5〜2.0 重症・外傷・褥瘡</button>
@@ -866,10 +904,11 @@
     </div>
   </div>
 
+  <div id="planStatus" role="status"></div>
   <!-- 算出結果 -->
   <div class="card card-result" id="resultCard">
     <div class="card-header">
-      <span>1日の目標量</span>
+      <span>1日の目標量（維持期の目安）</span>
       <span class="sub-tag" id="resultBasisLabel">—</span>
     </div>
     <div class="card-body">
@@ -936,16 +975,18 @@
       </div>
 
       <details class="fold-panel" id="rampDetails">
-        <summary><span class="fold-title">栄養開始から目標までの段階的増量スケジュール</span><span class="fold-hint">クリック／タップで開閉</span></summary>
+        <summary><span class="fold-title">栄養再開時の開始量と増量の目安</span><span class="fold-hint">クリック／タップで開閉</span></summary>
         <div class="fold-body">
           <div class="param" style="padding-top:0;">
             <div class="param-top"><label class="field-label">リフィーディング症候群（RFS）のリスク</label></div>
             <div class="seg" id="segRampRisk">
-              <button type="button" data-val="low" class="active">通常開始（リスク低）</button>
-              <button type="button" data-val="high" class="warn-btn">RFS高リスク（NICE基準）</button>
-              <button type="button" data-val="extreme" class="danger-btn">極端な低栄養（BMI&lt;14 / 15日以上絶食）</button>
+              <button type="button" data-val="unknown" class="active">未評価</button>
+              <button type="button" data-val="low">通常開始の試算</button>
+              <button type="button" data-val="high" class="warn-btn">高リスク</button>
+              <button type="button" data-val="extreme" class="danger-btn">極端な例</button>
             </div>
-            <p class="hint">通常開始は目標の50%から3〜4日で達成、RFS高リスクは最大10 kcal/kg/日から4〜7日かけて増量、極端な低栄養は5 kcal/kg/日から慎重に始めます。</p>
+            <p class="hint">先に<a href="refeeding_risk.html" target="_blank" rel="noopener">再開前のリスクを評価</a>し、該当する区分を選択してください。BMIや体重変化だけではリスクを除外できません。BMI 14未満や栄養摂取がほぼゼロの期間が15日を超える場合は、極端な例にあたります。</p>
+            <p class="hint">高リスク時の開始量は入力体重（浮腫補正時は推定乾燥体重）で計算します。維持目標を初日から投与する指示ではありません。<a href="https://www.nice.org.uk/guidance/cg32/chapter/Recommendations" target="_blank" rel="noopener">NICE CG32 1.4.4〜1.4.8</a>を参照してください。</p>
           </div>
           <div class="tbl-wrap" style="margin-top:8px;">
             <table class="lookup-table">
@@ -954,7 +995,7 @@
                   <th class="left">時期（目安）</th>
                   <th>1日投与エネルギー</th>
                   <th>持続経管流速目安 (16h投与)</th>
-                  <th class="left">必須モニタリング・補充事項</th>
+                  <th class="left">確認事項</th>
                 </tr>
               </thead>
               <tbody id="rampTableBody"></tbody>
@@ -986,7 +1027,7 @@
   </div>
 
   <!-- 経管栄養・栄養補助食品 -->
-  <div class="card">
+  <div class="card" id="nutritionPlan">
     <div class="card-header">
       <span>経管栄養・栄養補助食品のプラン</span>
       <span class="sub-tag" id="productCountTag">医薬品4＋食品9＋参考5製剤</span>
@@ -1085,7 +1126,7 @@
                 <div class="combo-stepper">
                   <button type="button" class="step-btn" data-row="1" data-delta="-1">-1</button>
                   <button type="button" class="step-btn" data-row="1" data-delta="-0.5">-0.5</button>
-                  <input type="number" id="comboQty1" class="combo-qty" value="4" min="0" max="20" step="0.5" aria-label="主製剤の数量">
+                  <input type="number" id="comboQty1" class="combo-qty" value="0" min="0" max="20" step="0.5" aria-label="主製剤の数量">
                   <span class="combo-unit" id="comboUnit1">パック</span>
                   <button type="button" class="step-btn" data-row="1" data-delta="0.5">+0.5</button>
                   <button type="button" class="step-btn" data-row="1" data-delta="1">+1</button>
@@ -1106,7 +1147,7 @@
                 <div class="combo-stepper">
                   <button type="button" class="step-btn" data-row="2" data-delta="-1">-1</button>
                   <button type="button" class="step-btn" data-row="2" data-delta="-0.5">-0.5</button>
-                  <input type="number" id="comboQty2" class="combo-qty" value="1" min="0" max="20" step="0.5" aria-label="補助製剤1の数量">
+                  <input type="number" id="comboQty2" class="combo-qty" value="0" min="0" max="20" step="0.5" aria-label="補助製剤1の数量">
                   <span class="combo-unit" id="comboUnit2">本</span>
                   <button type="button" class="step-btn" data-row="2" data-delta="0.5">+0.5</button>
                   <button type="button" class="step-btn" data-row="2" data-delta="1">+1</button>
@@ -1180,16 +1221,17 @@
   </div>
 
   <!-- 記録用サマリ -->
-  <div class="card">
+  <div class="card" id="recordCard">
     <div class="card-header">
       <span>カルテ・NST・栄養指導用のサマリ</span>
     </div>
     <div class="card-body">
       <div class="template-box" id="summaryBox"></div>
       <div class="btn-row">
-        <button type="button" class="copy-btn" id="copyBtn">📋 クリップボードにコピー</button>
-        <button type="button" class="print-btn" id="printBtn">🖨️ この画面を印刷 / PDF保存</button>
+        <button type="button" class="copy-btn" id="copyBtn" disabled>📋 クリップボードにコピー</button>
+        <button type="button" class="print-btn" id="printBtn" disabled>🖨️ この画面を印刷 / PDF保存</button>
       </div>
+      <div id="copyStatus" role="status"></div>
     </div>
   </div>
 
@@ -1240,7 +1282,7 @@
 (function(){
   var st = {
     mode: 'general',
-    sex: 'male',
+    sex: null,
     edemaPct: 0,
     wtBasis: 'actual',
     bmrEq: 'hb',
@@ -1260,17 +1302,17 @@
     fatPct: 25,
     waterBasis: 'age_std',
     waterExtra: 0,
-    rampRisk: 'low',
+    rampRisk: 'unknown',
     oralShare: 0,
     tubeProdId: 'ma_lacfia',
     tubeFreq: '3',
     medWater: 60,
     prodFilter: 'core',
     waterPlanSrc: 'single',
-    combo: { id1: 'peptamen_prebio', qty1: 4, id2: 'vcresc_cp10', qty2: 1, id3: 'none', qty3: 0 },
+    combo: { id1: 'peptamen_prebio', qty1: 0, id2: 'none', qty2: 0, id3: 'none', qty3: 0 },
     comorb: { ckd: false, hd: false, dm: false, copd: false, lc: false }
   };
-  var lastTargets = { neededKcal: 1426, neededProt: 74.3 };
+  var lastTargets = { neededKcal: 0, neededProt: 0 };
 
   var ageEl = document.getElementById('age');
   var heightEl = document.getElementById('height');
@@ -1561,7 +1603,8 @@
 
     var wlossPct = null;
     if (uw != null && uw > 0){
-      wlossPct = ((uw - dryW) / uw) * 100.0;
+      var usualGrams = Math.round(uw * 1000);
+      wlossPct = (usualGrams - Math.round(dryW * 1000)) * 100 / usualGrams;
     }
 
     var calcW = dryW;
@@ -1578,7 +1621,14 @@
     var targetWtLow = tBmi.low * hm * hm;
     var targetWtHigh = tBmi.high * hm * hm;
     var glimCut = (age >= 70) ? 20.0 : 18.5;
-    var glimHit = (bmi < glimCut);
+    // 体重は0.1kg、身長はmmで比較し、表示の丸めを境界判定に使わない。
+    var mass = Math.round(wRaw * 10) * (100 - st.edemaPct);
+    function below(limit){ return mass * 10000 < Math.round(limit * 10) * Math.pow(Math.round(h * 10), 2); }
+    var glimHit = below(glimCut);
+    var bmiLabel = bmi.toFixed(2);
+    [14,16,18.5,20,25].forEach(function(limit){
+      if (below(limit) && Number(bmiLabel) === limit) bmiLabel = limit + '未満';
+    });
 
     return {
       age: age, h: h, wRaw: wRaw, dryW: dryW, uw: uw,
@@ -1588,21 +1638,19 @@
       wlossPct: wlossPct,
       calcW: calcW, basisLabel: basisLabel,
       tBmi: tBmi, targetWtLow: targetWtLow, targetWtHigh: targetWtHigh,
-      glimCut: glimCut, glimHit: glimHit
+      glimCut: glimCut, glimHit: glimHit, below:below, bmiLabel:bmiLabel
     };
   }
 
   function calcAllFormulas(m){
-    var alsScore = num(alsfrsrEl);
-    if (alsScore == null) alsScore = 38;
-    if (alsScore < 0) alsScore = 0;
-    if (alsScore > 48) alsScore = 48;
+    var activeALS = st.mode === 'als' && st.alsVent !== 'tppv';
+    var alsScore = activeALS ? num(alsfrsrEl) : null;
 
     // ALS Shimizu uses HB-based BEE by original regression definition
-    var teeShimizu167 = Math.max(600, 1.67 * m.beeHb + 11.8 * alsScore - 680.0);
-    var teeShimizu168 = Math.max(600, 1.68 * m.beeHb + 11.8 * alsScore - 680.0);
+    var teeShimizu167 = alsScore === null ? null : Math.max(600, 1.67 * m.beeHb + 11.8 * alsScore - 680.0);
+    var teeShimizu168 = alsScore === null ? null : Math.max(600, 1.68 * m.beeHb + 11.8 * alsScore - 680.0);
 
-    var tv = num(alsTvEl);
+    var tv = activeALS ? num(alsTvEl) : null;
     var reeTv = null, teeTv = null;
     if (tv != null && tv > 0){
       reeTv = 1.000251 * m.beeHb + 313.3507 * tv - 112.036;
@@ -1674,13 +1722,65 @@
     }
   }
 
-  function update(){
-    var m = calcBodyMetrics();
-    if (!m){
-      document.getElementById('energyMainVal').textContent = '入力を確認';
-      return;
-    }
+  var byId = function(id){ return document.getElementById(id); };
+  var initialState = JSON.stringify(st);
+  var copyRevision = 0;
+  var renalBackup = {};
+  var patientFields = {
+    age:'年齢', height:'身長', weight:'体重', usualWeight:'通常時体重',
+    alsfrsr:'ALSFRS-R合計', alsSwallow:'嚥下項目', alsFvc:'%FVC', alsTv:'1回換気量'
+  };
 
+  function validatePatient(){
+    var missing = st.sex ? [] : ['性別'], errors = [];
+    var als = st.mode === 'als' && st.alsVent !== 'tppv';
+    Object.keys(patientFields).forEach(function(id){
+      var el = byId(id);
+      var active = !id.startsWith('als') || als;
+      var required = ['age','height','weight'].includes(id) ||
+        (id === 'alsfrsr' && als && st.alsVent === 'none');
+      var problem = '';
+      if (active && (el.validity.badInput || (el.value !== '' &&
+          (!el.validity.valid || !/^[0-9]+(\.[0-9]+)?$/.test(el.value))))){
+        problem = el.min + '〜' + el.max + (el.step === '1' ? 'の整数' : '（' + el.step + '刻み）') + 'で入力してください。';
+      } else if (required && !el.value){
+        missing.push(patientFields[id]);
+      } else if (id === 'alsSwallow' && als && el.value && alsfrsrEl.value &&
+                 (num(el) > num(alsfrsrEl) || num(alsfrsrEl) - num(el) > 44)){
+        problem = '合計点と嚥下項目の点数が一致しません。';
+      }
+      if (problem) errors.push(patientFields[id]);
+      el.setAttribute('aria-invalid', String(!!problem || (required && !el.value)));
+      byId(id+'Problem').textContent = problem;
+    });
+    var state = byId('assessmentState');
+    state.classList.toggle('problem', errors.length > 0);
+    state.textContent = (errors.length ? '要修正：' + errors.join('、') + '。' : '') +
+      (missing.length ? '未入力：' + missing.join('、') + '。' : '') +
+      (errors.length || missing.length ? '入力がそろうまで結果と記録を表示しません。' : '入力済みです。病態と目標量の設定も確認してください。');
+    return !missing.length && !errors.length;
+  }
+
+  function clearResults(){
+    document.body.classList.add('waiting');
+    byId('copyBtn').disabled = byId('printBtn').disabled = true;
+    byId('summaryBox').textContent = '';
+    delete byId('summaryBox').dataset.plain;
+    lastTargets = {neededKcal:0, neededProt:0};
+    document.querySelectorAll('.sr-val,.metrics-strip [id],.h-main').forEach(function(el){ el.textContent = '—'; });
+    ['genderActProtRef','rampTableBody','formulaCompareBody','clinicalAlerts','enteralTableBody',
+     'tubeWaterCards','tubeRoundedNote','tubeWaterAlerts','comboKpiGrid','planStatus'].forEach(function(id){
+      byId(id).textContent = '';
+    });
+  }
+
+  function update(){
+    copyRevision++;
+    byId('copyStatus').textContent = '';
+    document.querySelectorAll('.seg button,.mode-tab').forEach(function(button){
+      button.setAttribute('aria-pressed', String(button.classList.contains('active')));
+    });
+    byId('alsActiveParams').style.display = st.alsVent === 'tppv' ? 'none' : 'block';
     // Mode card visibility
     document.getElementById('cardALS').style.display = (st.mode === 'als') ? 'block' : 'none';
     document.getElementById('cardPD').style.display = (st.mode === 'pd') ? 'block' : 'none';
@@ -1696,11 +1796,18 @@
       general: '現在：一般・高齢者・フレイル／周術期'
     };
     document.getElementById('activeModeTag').textContent = modeNames[st.mode];
+    var m = validatePatient() ? calcBodyMetrics() : null;
+    if (!m){
+      clearResults();
+      return;
+    }
+    document.body.classList.remove('waiting');
+    byId('copyBtn').disabled = byId('printBtn').disabled = false;
     document.getElementById('ageBmiTargetTag').textContent = '目標BMI（' + m.tBmi.label + '）';
 
     // Top body metrics
-    document.getElementById('m_bmi').textContent = m.bmi.toFixed(1);
-    var bmiCat = (m.bmi < 18.5) ? 'やせ (<18.5)' : (m.bmi < 25.0 ? '普通 (18.5-24.9)' : '肥満 (≧25)');
+    document.getElementById('m_bmi').textContent = m.bmiLabel;
+    var bmiCat = (m.below(18.5)) ? 'やせ (<18.5)' : (m.below(25) ? '普通 (18.5-24.9)' : '肥満 (≧25)');
     document.getElementById('m_bmi_sub').textContent = bmiCat + (st.edemaPct > 0 ? ' [乾燥]' : '');
     document.getElementById('m_target_wt').textContent = m.targetWtLow.toFixed(1) + '-' + m.targetWtHigh.toFixed(1) + ' kg';
     document.getElementById('m_target_bmi_lbl').textContent = m.tBmi.label;
@@ -1739,7 +1846,7 @@
     var heroWarn = false;
 
     if (st.mode === 'als'){
-      document.getElementById('b_alsfrsr').textContent = 'ALSFRS-R ' + f.alsScore + ' / 48点';
+      document.getElementById('b_alsfrsr').textContent = f.alsScore == null ? 'ALSFRS-R 未入力' : 'ALSFRS-R ' + f.alsScore + ' / 48点';
       if (st.alsVent === 'none'){
         document.getElementById('b_als_vent').textContent = '非人工呼吸器（自発呼吸）';
         document.getElementById('b_als_vent').className = 'param-badge';
@@ -1811,7 +1918,7 @@
     var modNotes = [];
     if (st.feverFactor > 1.0) modNotes.push('発熱×' + st.feverFactor.toFixed(2));
     if (st.wtGoalDelta !== 0) modNotes.push('目標' + (st.wtGoalDelta > 0 ? '+' : '') + st.wtGoalDelta + 'kcal');
-    var fullEnergyTitle = '推奨エネルギー目標：' + energyTitle + (modNotes.length ? '［' + modNotes.join('・') + '］' : '');
+    var fullEnergyTitle = '維持期の目標：' + energyTitle + (modNotes.length ? '［' + modNotes.join('・') + '］' : '');
 
     // Protein calculations
     var pr = parseRange(st.protPreset);
@@ -1835,7 +1942,7 @@
     document.getElementById('proteinTitle').textContent = '推奨タンパク質目標（' + pr.low.toFixed(1) + '〜' + pr.high.toFixed(1) + ' g/kg/日）';
     document.getElementById('proteinMainVal').textContent = protMid.toFixed(1) + ' g/日';
     document.getElementById('proteinRangeVal').textContent = '目標範囲：' + protLow.toFixed(1) + ' - ' + protHigh.toFixed(1) + ' g/日';
-    document.getElementById('proteinSubText').textContent = '3食均等なら 1食あたり約 ' + protPerMeal.toFixed(1) + ' g（フレイル予防推奨：1食 25〜30 g）';
+    document.getElementById('proteinSubText').textContent = '3食均等なら 1食あたり約 ' + protPerMeal.toFixed(1) + ' g';
 
     // PFC Balance
     var effectiveFatPct = st.fatPct;
@@ -1850,9 +1957,17 @@
     document.getElementById('b_fat_pct').textContent = '脂質 ' + effectiveFatPct + '%E';
 
     var protKcal = protMid * 4.0;
-    var pPct = Math.min(45.0, (protKcal / targetKcal) * 100.0);
-    var fPct = Math.min(100.0 - pPct - 15.0, effectiveFatPct);
-    var cPct = Math.max(15.0, 100.0 - pPct - fPct);
+    var pPct = protKcal * 100 / targetKcal;
+    if (pPct + effectiveFatPct >= 100){
+      clearResults();
+      byId('planStatus').textContent = 'タンパク質と脂質の合計が目標エネルギー量以上になるため計算を保留します。基準体重・病態・タンパク質・脂質の設定を確認してください。';
+      byId('planStatus').classList.add('problem');
+      byId('assessmentState').textContent = byId('planStatus').textContent;
+      return;
+    }
+    var fPct = effectiveFatPct;
+    var cPct = 100.0 - pPct - fPct;
+    if (cPct < 15) fatReason += '。炭水化物の割合が低くなっています。目標量と配分を確認してください。';
     var fatKcal = targetKcal * (fPct / 100.0);
     var carbKcal = Math.max(0, targetKcal - protKcal - fatKcal);
     var fatGrams = fatKcal / 9.0;
@@ -1962,7 +2077,7 @@
       : (selTubeProd.name + '基準（' + (refCompProd.id === 'inoras' ? 'イノラス' : 'MA-ラクフィア') + 'なら約' + previewSayuRef.toLocaleString() + 'mL）');
     document.getElementById('sm_glim_bmi').textContent = m.glimHit ? '該当（低BMI）' : '非該当';
     document.getElementById('sm_glim_bmi').style.color = m.glimHit ? 'var(--red)' : 'var(--green)';
-    document.getElementById('sm_glim_note').textContent = (m.age >= 70 ? '70歳以上 <20.0' : '70歳未満 <18.5') + '（現在 ' + m.bmi.toFixed(1) + '）';
+    document.getElementById('sm_glim_note').textContent = (m.age >= 70 ? '70歳以上 <20.0' : '70歳未満 <18.5') + '（現在 ' + m.bmiLabel + '）';
 
     // Clinical alerts
     var alerts = [];
@@ -1976,19 +2091,19 @@
       });
     }
 
-    if (m.bmi >= 25.0 && st.wtBasis === 'actual'){
+    if (!m.below(25) && st.wtBasis === 'actual'){
       alerts.push({
         cls: 'caution',
-        head: '💡 肥満域（BMI ' + m.bmi.toFixed(1) + '）：基準体重の過大評価に注意',
+        head: '💡 肥満域（BMI ' + m.bmiLabel + '）：基準体重の過大評価に注意',
         body: '実体重（' + m.dryW.toFixed(1) + ' kg）基準では必要量が過大になる場合があります。②の基準体重を<b>標準体重（IBW ' + m.ibw.toFixed(1) + ' kg）</b>または<b>調整体重（AdjBW ' + m.adj.toFixed(1) + ' kg）</b>に切り替えて比較してください（ALSでBMI 25〜35の場合は体重維持目標）。'
       });
     }
 
-    if (m.bmi < 18.5 || (m.wlossPct != null && m.wlossPct >= 10.0)){
+    if (m.below(18.5) || (m.wlossPct != null && m.wlossPct >= 10.0)){
       alerts.push({
         cls: 'red',
         head: '⚠ るい痩・大幅な体重減少：リフィーディング症候群（RFS）予防と段階的増量を',
-        body: 'BMI 18.5未満または10%以上の体重減少がある場合、初日から目標量（' + targetKcal.toLocaleString() + ' kcal）を全量投与すると低P・低K・低Mg血症やチアミン欠乏（ウェルニッケ脳症・心不全）を起こす危険があります。下の<b>「📈 段階的増量スケジュール」</b>を開いてRFS高リスク設定（10 kcal/kg開始＋ビタミンB1投与）を確認し、<a href="refeeding_risk.html" style="color:#6a1a1a;font-weight:700;text-decoration:underline;">RFSリスク判定ツール</a>も併用してください。'
+        body: '維持目標（' + targetKcal.toLocaleString() + ' kcal/日）をそのまま初日の投与量には使わないでください。<a href="refeeding_risk.html" target="_blank" rel="noopener">リフィーディングリスク判定ツール</a>で、摂取歴、意図しない体重減少の期間、開始前の電解質、飲酒・薬剤歴も確認してください。'
       });
     }
 
@@ -1998,7 +2113,7 @@
         alerts.push({
           cls: 'red',
           head: '🚨 TPPV（気管切開下陽圧換気）管理下の過剰投与ピットフォール',
-          body: 'TPPV管理下のALS患者では総エネルギー消費量が<b>800〜1,000 kcal/日（実測平均 934±201 kcal/日, Ichihara 2012）</b>へ著減します。非換気時の清水の式（' + round0(f.teeShimizu167) + ' kcal/日）のまま継続すると高度肥満・脂肪肝・高TG血症を来すため減量調整が必須です。'
+          body: 'TPPV管理下では非換気時の清水の式は使いません。体重の推移、呼吸管理の状況、測定できる場合は実測のエネルギー消費量も参考にして調整してください。'
         });
       } else {
         var swScore = num(alsSwallowEl);
@@ -2112,45 +2227,65 @@
     } else {
       mealGrid.className = 'meal-grid';
       mealHeader.textContent = '🍽️ 1日タンパク質の3食均等配分シミュレーション（計 ' + protMid.toFixed(1) + ' g/日）';
-      mealDesc.innerHTML = '筋タンパク質合成（MPS）の閾値を毎食超えるため、<b>1食あたり 25〜30 g 目安</b>で3食均等に摂取するモデルです。';
+      mealDesc.innerHTML = '選択した1日のタンパク質目標量を3食に分けた場合の試算です。';
       mealGrid.innerHTML =
         '<div class="meal-card"><div class="mc-title">🌅 朝食（約1/3）</div><div class="mc-gram">' + protPerMeal.toFixed(1) + ' g</div><div class="mc-desc">パン・粥のみを避け、卵・納豆・ヨーグルト・牛乳を追加</div></div>' +
         '<div class="meal-card"><div class="mc-title">☀️ 昼食（約1/3）</div><div class="mc-gram">' + protPerMeal.toFixed(1) + ' g</div><div class="mc-desc">主菜を確保し、リハ実施日はリハ直後にプロテイン/BCAA活用</div></div>' +
         '<div class="meal-card"><div class="mc-title">🌙 夕食（約1/3）</div><div class="mc-gram">' + protPerMeal.toFixed(1) + ' g</div><div class="mc-desc">主菜（魚・肉・大豆）＋ビタミンD・微量元素を摂取</div></div>';
     }
 
-    // Ramp-up schedule table
-    var d1Kcal = 0, d3Kcal = 0, d5Kcal = 0, rampMon = '';
-    if (st.rampRisk === 'extreme'){
-      d1Kcal = round0(Math.min(targetKcal * 0.3, 5.0 * m.dryW));
-      d3Kcal = round0(Math.min(targetKcal * 0.55, 10.0 * m.dryW));
-      d5Kcal = round0(targetKcal * 0.80);
-      rampMon = '栄養開始30分前にチアミン(VB1) 200-300mg静注/経口必須＋連日投与。P・K・Mg・血糖を1日1-2回測定し低値なら増量停止・補正。';
-    } else if (st.rampRisk === 'high'){
-      d1Kcal = round0(Math.min(targetKcal * 0.45, 10.0 * m.dryW));
-      d3Kcal = round0(targetKcal * 0.70);
-      d5Kcal = round0(targetKcal * 0.90);
-      rampMon = '開始前にチアミン 200-300mg投与、P・K・Mgを連日確認（ASPEN基準：ベースラインから10-20%以上低下でRFS発症に注意）。';
+    // 維持目標と開始量は分離する。BMIから低リスクを推定しない。
+    var risk = st.rampRisk, rampNote, rampRows = [];
+    if (risk === 'unknown'){
+      rampNote = 'リフィーディングリスク未評価。開始量は未算出です。';
+    } else if ((risk === 'low' && m.below(16)) || (risk === 'high' && m.below(14))){
+      rampNote = '開始量は保留です。BMIが' + (m.below(14) ? '14未満（極端な例）' : '16未満（高リスク）') +
+        'のため、リスク区分を再確認してください。';
+    } else if (risk === 'low'){
+      rampNote = '通常開始の試算例です。摂取歴、重症・外傷の有無、代謝や消化管の状態に応じて調整してください。';
+      rampRows = [
+        ['開始時の試算',Math.floor(targetKcal*0.50),'目標の50%と仮定。実際の開始量は個別に判断します。'],
+        ['増量時の試算',Math.floor(targetKcal*0.75),'目標の75%と仮定。増量前に臨床所見と検査値を再評価します。'],
+        ['維持期の目標',targetKcal,'増量の日程は固定せず、忍容性を確認してください。']
+      ];
     } else {
-      d1Kcal = round0(targetKcal * 0.50);
-      d3Kcal = round0(targetKcal * 0.75);
-      d5Kcal = targetKcal;
-      rampMon = '腹部膨満・下痢・胃内残渣・高血糖がないことを確認しながら3〜4日で最終目標へ到達。';
+      var extreme = risk === 'extreme', limit = extreme ? 5 : 10;
+      // g単位から切り捨て、四捨五入で上限を超えないようにする。
+      var start = Math.min(targetKcal, Math.floor(Math.round(m.dryW*1000) * limit / 1000));
+      rampNote = (extreme ? '極端な例' : '高リスク') + 'を選択。開始量の参考上限 ' + start +
+        ' kcal/日（' + limit + ' kcal/kg/日、' + (st.edemaPct ? '推定乾燥体重 ' : '実測体重 ') +
+        m.dryW.toFixed(2) + ' kg、NICE CG32 1.4.8）。' + (extreme ? '心電図の連続監視が必要です。' : '');
+      rampRows = [
+        ['開始時の上限',start,'チアミン補給、電解質（K・P・Mg）、循環血液量と水分出納を確認します。'],
+        ['増量時',null,'専門チームと経過を確認しながら慎重に増量します。' +
+          (extreme ? '極端な例では増量の時期と量を個別に判断します。' : 'NICEでは4〜7日をかけて必要量を目指します。')]
+      ];
     }
-    var rampSteps = [
-      { day: 'Day 1〜2（開始期）', kcal: d1Kcal, rate: round0(d1Kcal / 16.0), note: rampMon },
-      { day: 'Day 3〜4（漸増期）', kcal: d3Kcal, rate: round0(d3Kcal / 16.0), note: '電解質（P・K・Mg）低下・浮腫・心不全徴候・下痢がなければ段階的に増量' },
-      { day: 'Day 5〜7', kcal: d5Kcal, rate: round0(d5Kcal / 16.0), note: (st.rampRisk === 'low' ? '最終目標量（100%）に到達・体重とBUN/Crを再評価' : '7〜10日目にかけて最終目標（' + targetKcal + ' kcal）へ到達') },
-      { day: '維持目標（100%）', kcal: targetKcal, rate: round0(targetKcal / 16.0), note: '目標タンパク質 ' + protMid.toFixed(1) + ' g/日を確保し、週1〜月1回で体重推移を追跡' }
-    ];
-    var rampHtml = '';
-    for (var rs = 0; rs < rampSteps.length; rs++){
-      rampHtml += '<tr><td class="left"><b>' + rampSteps[rs].day + '</b></td>' +
-        '<td><b>' + rampSteps[rs].kcal.toLocaleString() + ' kcal/日</b><br><span style="font-size:0.78em;color:var(--gray);">(' + round0((rampSteps[rs].kcal/targetKcal)*100) + '%)</span></td>' +
-        '<td>約 ' + rampSteps[rs].rate + ' mL/hr<br><span style="font-size:0.76em;color:var(--gray);">(1.0kcal/mL・16h換算)</span></td>' +
-        '<td class="left">' + rampSteps[rs].note + '</td></tr>';
+    var rampBody = byId('rampTableBody');
+    rampBody.replaceChildren();
+    var info = rampBody.insertRow().insertCell();
+    info.colSpan = 4;
+    info.className = 'left';
+    info.textContent = rampNote;
+    rampRows.forEach(function(step){
+      var row = rampBody.insertRow(), kcal = step[1];
+      row.insertCell().textContent = step[0];
+      row.insertCell().textContent = kcal === null ? '個別に設定' : kcal + ' kcal/日';
+      row.insertCell().textContent = kcal === null ? '—' : Math.floor(kcal/16) + ' mL/h（1 kcal/mL、16時間）';
+      row.insertCell().textContent = step[2];
+    });
+    var planStatus = byId('planStatus');
+    planStatus.classList.toggle('problem', risk !== 'low' || m.below(16));
+    planStatus.textContent = '以下は維持期の目標量です。' + rampNote + ' ';
+    var riskLink = document.createElement('a');
+    riskLink.href = '#rampDetails';
+    riskLink.textContent = '開始量の条件を確認する';
+    riskLink.onclick = function(){ byId('rampDetails').open = true; };
+    planStatus.append(riskLink);
+    if (cPct < 15){
+      planStatus.classList.add('problem');
+      planStatus.append(' 炭水化物の比率が低いため、エネルギー量と栄養素の配分を確認してください。');
     }
-    document.getElementById('rampTableBody').innerHTML = rampHtml;
 
     // Formula comparison table
     var compRows = [
@@ -2166,6 +2301,7 @@
       { name: '脳卒中（' + f.strokeLabel + '）', cond: '病期別エネルギー基準', kcal: round0(f.strokeBase) + ' kcal', perKg: (f.strokeBase/m.calcW).toFixed(1), active: (st.mode==='stroke') },
       { name: '認知症（BPSD・活動度別）', cond: m.eqName + ' × 活動係数 ' + f.demFactor.toFixed(2), kcal: round0(f.demBase) + ' kcal', perKg: (f.demBase/m.calcW).toFixed(1), active: (st.mode==='dementia') }
     ];
+    if (f.alsScore === null) compRows = compRows.filter(function(row){ return !row.name.startsWith('ALS 清水の式'); });
     var compHtml = '';
     for (var c = 0; c < compRows.length; c++){
       var cr = compRows[c];
@@ -2226,7 +2362,10 @@
       if (cSelEl && cSelEl.value !== cRow.item.id){ cSelEl.value = cRow.item.id; }
       if (cQtyEl){
         cQtyEl.disabled = (cRow.item.id === 'none');
-        if (document.activeElement !== cQtyEl){ cQtyEl.value = String(cRow.qty); }
+        if (document.activeElement !== cQtyEl){
+          var qty = st.combo['qty'+cRowNum];
+          cQtyEl.value = qty === null ? '' : String(qty);
+        }
       }
       if (cUnitEl){ cUnitEl.textContent = cRow.item.unitLabel; }
       if (cSubEl){
@@ -2587,32 +2726,36 @@
     L.push('主プロファイル：' + modeNames[st.mode].replace('現在：', '') + (activeComorbs.length ? ' ［併存：' + activeComorbs.join('・') + '］' : ''));
     L.push('患者情報：' + (st.sex === 'male' ? '男性' : '女性') + ' ' + m.age + '歳 / 身長 ' + m.h + ' cm / 実測体重 ' + m.wRaw.toFixed(1) + ' kg' +
       (st.edemaPct > 0 ? ('（浮腫-' + st.edemaPct + '%補正 → 推定乾燥体重 ' + m.dryW.toFixed(1) + ' kg）') : ''));
-    L.push('体格指標：BMI ' + m.bmi.toFixed(1) + ' kg/m2（年齢別目標BMI ' + m.tBmi.low + '-' + m.tBmi.high + ' → 目標体重 ' + m.targetWtLow.toFixed(1) + '-' + m.targetWtHigh.toFixed(1) + ' kg / 標準体重IBW ' + m.ibw.toFixed(1) + ' kg）');
+    L.push('体格指標：BMI ' + m.bmiLabel + ' kg/m2（年齢別目標BMI ' + m.tBmi.low + '-' + m.tBmi.high + ' → 目標体重 ' + m.targetWtLow.toFixed(1) + '-' + m.targetWtHigh.toFixed(1) + ' kg / 標準体重IBW ' + m.ibw.toFixed(1) + ' kg）');
     if (m.wlossPct != null){
-      L.push('体重変化：通常時 ' + m.uw.toFixed(1) + ' kg → ' + (m.wlossPct > 0 ? '-' : '+') + Math.abs(m.wlossPct).toFixed(1) + '% / GLIM低BMI基準：' + (m.glimHit ? '該当' : '非該当'));
+      L.push('体重変化：通常時 ' + m.uw.toFixed(1) + ' kg → ' + (m.wlossPct > 0 ? '-' : m.wlossPct < 0 ? '+' : '±') + Math.abs(m.wlossPct).toFixed(1) + '%');
     }
+    L.push('GLIM低BMI基準：' + (m.glimHit ? '該当' : '非該当') + '（' + m.glimCut + '未満。低栄養診断には他の項目の評価も必要）');
+    if (st.mode === 'als' && st.alsVent === 'none') L.push('清水の式：ALSFRS-R ' + f.alsScore + ' / 48点、Harris-Benedict式を使用');
     L.push('基礎代謝量：' + round0(m.bee) + ' kcal/日（' + m.eqName + ' ／ 参考 HB:' + round0(m.beeHb) + ', 日本人Ganpule:' + round0(m.beeGanpule) + ', Mifflin:' + round0(m.beeMifflin) + '）');
     L.push('計算基準体重：' + m.basisLabel);
     L.push('────────────────────');
-    L.push('■ 1日目標エネルギー量：' + targetKcal + ' kcal/日（目安範囲 ' + rangeLow + ' - ' + rangeHigh + ' kcal/日）');
+    L.push('■ 栄養再開時：' + rampNote);
+    L.push('■ 維持期の1日目標エネルギー量：' + targetKcal + ' kcal/日（目安範囲 ' + rangeLow + ' - ' + rangeHigh + ' kcal/日）');
     L.push('  ・算出根拠：' + energyTitle + (modNotes.length ? '（' + modNotes.join(' / ') + '）' : ''));
     L.push('  ・基準体重比：' + kcalPerCalcKg.toFixed(1) + ' kcal/kg/日（乾燥実体重比 ' + kcalPerDryKg.toFixed(1) + ' kcal/kg/日）');
     L.push('■ 1日目標タンパク質量：' + protMid.toFixed(1) + ' g/日（範囲 ' + protLow.toFixed(1) + ' - ' + protHigh.toFixed(1) + ' g/日 [' + pr.low.toFixed(1) + '-' + pr.high.toFixed(1) + ' g/kg/日]）');
     L.push('■ PFCバランス：P ' + protMid.toFixed(1) + 'g (' + pPct.toFixed(1) + '%E) / F ' + fatGrams.toFixed(1) + 'g (' + fPct.toFixed(1) + '%E) / C ' + carbGrams.toFixed(1) + 'g (' + cPct.toFixed(1) + '%E) / NPC/N比 ' + round0(npcn));
     L.push('■ 1日目標水分量（外因性摂取水分）：' + waterMid + ' mL/日（範囲 ' + waterLow + ' - ' + waterHigh + ' mL/日 [' + wBasisShort + (wAddParts.length ? ' / ' + wAddParts.join('・') : '') + ']）' +
       (st.comorb.hd ? ' ※維持透析のためドライウエイト・尿量に応じた個別制限指示を優先' : ''));
-    if (st.oralShare === 0){
-      L.push('■ 経口0%（全量経管栄養）時の白湯（自由水）推奨プラン [' + selTubeProd.name + ' 基準]：');
+    if (cPct < 15) L.push('※炭水化物の比率が低いため、目標量と配分の再確認が必要です。');
+    if (st.oralShare === 0 && !useComboForWater){
+      L.push('■ 維持期の白湯（自由水）試算 [' + selTubeProd.name + ' 基準]：');
       L.push('  ・理論目標（' + targetKcal + ' kcal = 約' + tubeUnits.toFixed(1) + selTubeProd.unitLabel + ' / ' + round0(tubeVol) + ' ' + selTubeProd.volUnit + '）：製剤中水分 ' + tubeFormulaWater + ' mL → 推奨追加白湯 計 ' + sayuTotal + ' mL/日（' + freqLabel + 'で各回約 ' + sayuPerDose + ' mL + 内服水 ' + st.medWater + ' mL/日）');
       L.push('  ・実処方目安（' + rxUnits + selTubeProd.unitLabel + ' = ' + rxKcal + ' kcal / 蛋白 ' + rxProt.toFixed(1) + 'g / ' + rxVol + ' ' + selTubeProd.volUnit + '）：製剤中水分 ' + rxFormulaWater + ' mL → 推奨追加白湯 計 ' + rxSayuTotal + ' mL/日（各回約 ' + rxSayuPerDose + ' mL + 内服水 ' + st.medWater + ' mL/日）');
-    } else {
+    } else if (st.oralShare !== 0){
       L.push('■ 栄養補充目安（経口 ' + st.oralShare + '%・不足 ' + (100 - st.oralShare) + '%）：追加 ' + neededKcal + ' kcal / 蛋白 ' + neededProt.toFixed(1) + ' g');
     }
     if (comboStats.totalKcal > 0){
-      L.push('■ 複数栄養剤の組み合わせ試算：' + comboStats.parts.join(' ＋ '));
+      L.push('■ 複数栄養剤の組み合わせ試算' + (useComboForWater ? '（白湯計算に使用）' : '（比較用）') + '：' + comboStats.parts.join(' ＋ '));
       L.push('  ・組み合わせ合計：' + comboStats.totalKcal + ' kcal（目標比 ' + (diffComboK >= 0 ? '+' : '') + diffComboK + ' kcal） / 蛋白 ' + comboStats.totalProt.toFixed(1) + ' g（目標比 ' + (diffComboP >= 0 ? '+' : '') + diffComboP.toFixed(1) + ' g） / 製剤中水分 ' + comboStats.totalWater + ' mL');
       if (st.oralShare === 0){
-        L.push('  ・組み合わせ時の推奨追加白湯：計 ' + comboSayuTotal + ' mL/日（' + freqLabel + 'で各回約 ' + comboSayuPerDose + ' mL + 内服水 ' + st.medWater + ' mL/日）');
+        if (useComboForWater) L.push('  ・組み合わせ時の追加白湯：計 ' + comboSayuTotal + ' mL/日（' + freqLabel + 'で各回約 ' + comboSayuPerDose + ' mL + 内服水 ' + st.medWater + ' mL/日）');
       } else {
         L.push('  ・組み合わせ後の残り必要水分（食事＋飲水）：約 ' + comboSayuTotal + ' mL/日');
       }
@@ -2623,9 +2766,40 @@
       L.push('■ タンパク質配分（PD・L-dopa競合対策）：朝 ' + round1(protMid*0.15).toFixed(1) + 'g / 昼 ' + round1(protMid*0.35).toFixed(1) + 'g / 夕 ' + round1(protMid - round1(protMid*0.15) - round1(protMid*0.35)).toFixed(1) + 'g');
     }
 
+    // 組み合わせの数量に誤りがあれば、該当する水分量や記録を転記させない。
+    var invalidCombo = false;
+    for (var nRow = 1; nRow <= 3; nRow++){
+      var field = byId('comboQty'+nRow);
+      var invalid = !field.disabled && (field.value === '' || !field.validity.valid);
+      field.setAttribute('aria-invalid',String(invalid));
+      if (invalid){
+        invalidCombo = true;
+        byId('comboSub'+nRow).textContent = '数量は0〜20の範囲で0.5刻みで入力してください。';
+      }
+    }
+    var emptyCombo = comboStats.totalKcal === 0;
+    var sourceMissing = st.oralShare === 0 && st.waterPlanSrc === 'combo' && (emptyCombo || invalidCombo);
+    if (emptyCombo || invalidCombo){
+      byId('comboKpiGrid').textContent = '';
+      byId('b_combo_badge').textContent = invalidCombo ? '数量を確認' : '未設定';
+      byId('comboAlerts').textContent = invalidCombo ? '数量を修正してください。' : '製剤と数量を設定すると合計を表示します。';
+      document.querySelectorAll('#comboSimBox .combo-rem-bar').forEach(function(el){ el.textContent = ''; });
+    }
+    if (sourceMissing){
+      byId('sm_water').textContent = '保留';
+      byId('sm_water_note').textContent = '組み合わせを確認してください。';
+      byId('b_tube_sayu_badge').textContent = '追加白湯は未算出';
+      byId('tubeWaterCards').textContent = byId('tubeWaterAlerts').textContent = '';
+      byId('tubeRoundedNote').textContent = '組み合わせと数量を確認するか、単一の製剤に切り替えてください。';
+    }
+    if (invalidCombo || sourceMissing){
+      L = ['栄養剤の組み合わせと数量を確認してください。記録の作成を保留しています。'];
+      byId('copyBtn').disabled = byId('printBtn').disabled = true;
+      byId('planStatus').append(' 栄養剤の組み合わせと数量を確認してください。');
+    }
     var sBox = document.getElementById('summaryBox');
     sBox.textContent = L.join('\n');
-    sBox.dataset.plain = sBox.textContent;
+    sBox.dataset.plain = byId('copyBtn').disabled ? '' : sBox.textContent;
 
     // 画面上部の要約バー
     document.getElementById('sr_energy').textContent = document.getElementById('energyMainVal').textContent;
@@ -2666,7 +2840,20 @@
       if (this.checked) this.parentElement.classList.add('checked');
       else this.parentElement.classList.remove('checked');
 
-      // Mutually exclusive CKD conservative vs HD
+      // 自動設定だけを戻す。途中で利用者が選んだ値は維持する。
+      if (key === 'ckd' || key === 'hd'){
+        if (renalBackup.protPreset !== undefined){
+          st.protPreset = renalBackup.protPreset;
+          setSegActive('segProtPreset',st.protPreset);
+        }
+        if (renalBackup.waterBasis !== undefined){
+          st.waterBasis = renalBackup.waterBasis;
+          setSegActive('segWaterBasis',st.waterBasis);
+        }
+        renalBackup = {};
+        if (this.checked) renalBackup.protPreset = st.protPreset;
+        if (this.checked && key === 'hd') renalBackup.waterBasis = st.waterBasis;
+      }
       if (key === 'ckd' && this.checked){
         st.comorb.hd = false;
         var hdChk = document.getElementById('comorbGrid').querySelector('input[value="hd"]');
@@ -2686,8 +2873,8 @@
     });
   }
 
-  bindSeg('segSex', function(v){ st.sex = v; });
-  bindSeg('segEdema', function(v){ st.edemaPct = parseInt(v, 10); });
+  bindSeg('segSex', function(v){ st.sex = v; resetRisk(); });
+  bindSeg('segEdema', function(v){ st.edemaPct = parseInt(v, 10); resetRisk(); });
   bindSeg('segWtBasis', function(v){ st.wtBasis = v; });
   bindSeg('segBmrEq', function(v){ st.bmrEq = v; });
   bindSeg('segAlsVent', function(v){ st.alsVent = v; });
@@ -2702,9 +2889,9 @@
   bindSeg('segGenKcalKg', function(v){ st.genKcalKg = v; });
   bindSeg('segFever', function(v){ st.feverFactor = parseFloat(v); });
   bindSeg('segWtGoal', function(v){ st.wtGoalDelta = parseInt(v, 10); });
-  bindSeg('segProtPreset', function(v){ st.protPreset = v; });
+  bindSeg('segProtPreset', function(v){ delete renalBackup.protPreset; st.protPreset = v; });
   bindSeg('segFatPct', function(v){ st.fatPct = parseInt(v, 10); });
-  bindSeg('segWaterBasis', function(v){ st.waterBasis = v; });
+  bindSeg('segWaterBasis', function(v){ delete renalBackup.waterBasis; st.waterBasis = v; });
   bindSeg('segWaterExtra', function(v){ st.waterExtra = parseInt(v, 10); });
   bindSeg('segRampRisk', function(v){ st.rampRisk = v; });
   bindSeg('segOralShare', function(v){ st.oralShare = parseInt(v, 10); });
@@ -2732,8 +2919,7 @@
     }
     if (qtyEl){
       qtyEl.addEventListener('input', function(){
-        var q = parseFloat(this.value);
-        st.combo[qtyKey] = isNaN(q) ? 0 : Math.max(0, Math.min(30, q));
+        st.combo[qtyKey] = this.value === '' || this.validity.badInput ? null : this.valueAsNumber;
         update();
       });
     }
@@ -2767,7 +2953,7 @@
           var qtyK = 'qty' + rNum;
           if (st.combo[idK] !== 'none'){
             var nextQ = Math.round(((st.combo[qtyK] || 0) + delta) * 10) / 10;
-            st.combo[qtyK] = Math.max(0, Math.min(30, nextQ));
+            st.combo[qtyK] = Math.max(0, Math.min(20, nextQ));
             update();
           }
           return;
@@ -2891,34 +3077,70 @@
     }
   });
 
-  var numInputs = [ageEl, heightEl, weightEl, usualWeightEl, alsfrsrEl, alsSwallowEl, alsFvcEl, alsTvEl];
-  for (var n = 0; n < numInputs.length; n++){
-    if (numInputs[n]) numInputs[n].addEventListener('input', update);
+  var initialButtons = Array.from(document.querySelectorAll('.seg button,.mode-tab')).map(function(btn){
+    return {btn:btn, selected:btn.classList.contains('active')};
+  });
+  function resetRisk(){
+    st.rampRisk = 'unknown';
+    setSegActive('segRampRisk','unknown');
   }
-
-  document.getElementById('copyBtn').addEventListener('click', function(){
-    var btn = this;
-    var text = document.getElementById('summaryBox').dataset.plain || document.getElementById('summaryBox').textContent;
-    text = text.replace(/[～〜]/g, '-');
-    function done(){
-      btn.textContent = '✓ コピー完了';
-      btn.classList.add('copied');
-      setTimeout(function(){
-        btn.textContent = '📋 クリップボードにコピー';
-        btn.classList.remove('copied');
-      }, 1800);
+  Object.keys(patientFields).forEach(function(id){
+    var el = byId(id), message = document.createElement('span');
+    message.id = id+'Problem';
+    message.className = 'input-problem';
+    el.setAttribute('aria-describedby', message.id);
+    el.parentElement.insertAdjacentElement('afterend',message);
+    el.addEventListener('input',function(){
+      if (!id.startsWith('als')) resetRisk();
+      update();
+    });
+  });
+  byId('resetBtn').addEventListener('click',function(){
+    st = JSON.parse(initialState);
+    renalBackup = {};
+    initialButtons.forEach(function(entry){ entry.btn.classList.toggle('active',entry.selected); });
+    Object.keys(patientFields).forEach(function(id){ byId(id).value = ''; });
+    document.querySelectorAll('#comorbGrid input').forEach(function(el){
+      el.checked = false;
+      el.parentElement.classList.remove('checked');
+    });
+    document.querySelectorAll('details.fold-panel').forEach(function(panel){ panel.open = false; });
+    for (var i = 1; i <= 3; i++){
+      byId('comboId'+i).value = st.combo['id'+i];
+      byId('comboQty'+i).value = '0';
     }
-    if (navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(text).then(done, function(){ done(); });
-    } else {
+    update();
+    ageEl.focus({preventScroll:true});
+  });
+  byId('copyBtn').addEventListener('click', function(){
+    if (this.disabled) return;
+    var version = ++copyRevision;
+    var status = document.getElementById('copyStatus');
+    var text = document.getElementById('summaryBox').textContent;
+    text = text.replace(/[～〜–]/g, '-');
+    status.textContent = '';
+    function finish(ok){
+      if (version !== copyRevision) return;
+      status.textContent = ok ? 'コピーしました。' : 'コピーできませんでした。上の要約を選択してコピーしてください。';
+    }
+    function fallback(){
+      if (version !== copyRevision) return;
       var ta = document.createElement('textarea');
       ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.top = '0';
       document.body.appendChild(ta);
       ta.select();
-      try { document.execCommand('copy'); } catch (e) {}
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch(err){}
       document.body.removeChild(ta);
-      done();
+      document.getElementById('copyBtn').focus();
+      finish(ok);
     }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ finish(true); }, fallback);
+    } else fallback();
+
   });
 
   document.getElementById('printBtn').addEventListener('click', function(){
