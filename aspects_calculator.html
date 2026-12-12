@@ -72,13 +72,14 @@
   .map-title { font-weight: 700; font-size: 0.88em; color: var(--dark); margin-bottom: 4px; }
   .map-box svg { width: 100%; height: auto; display: block; touch-action: manipulation; }
   .rg { cursor: pointer; }
-  .rg path, .rg ellipse { transition: fill .15s; }
+  .rg[data-id="IC"] text { paint-order:stroke; stroke:#C3DAEC; stroke-width:2px; stroke-linejoin:round; }
+  .rg[data-id="IC"][aria-pressed="true"] text { stroke:#B63429; }
   .rg:focus { outline: none; }
   .rg:focus path, .rg:focus ellipse { stroke: #E08600; stroke-width: 3; }
 
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-  .chip { border: 1.5px solid var(--primary); background: var(--white); color: var(--primary); border-radius: 18px; padding: 6px 11px; font-size: 0.86em; font-family: inherit; cursor: pointer; min-height: 36px; }
-  .chip.on { background: var(--red); border-color: var(--red); color: var(--white); font-weight: 700; }
+  .chip { border: 1.5px solid var(--primary); background: var(--white); color: var(--primary); border-radius: 18px; padding: 6px 11px; font-size: 0.86em; font-family: inherit; cursor: pointer; min-height: 40px; }
+  .chip.on { background: #ad3229; border-color: #ad3229; color: var(--white); font-weight: 700; }
   .chip small { font-size: 0.82em; opacity: 0.85; }
 
   .result { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
@@ -95,7 +96,23 @@
   .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
   .btn { border: none; border-radius: 8px; padding: 9px 14px; font-size: 0.9em; font-family: inherit; cursor: pointer; background: var(--primary); color: var(--white); min-height: 40px; }
   .btn.sub { background: var(--white); color: var(--primary); border: 1.5px solid var(--primary); }
-  .btn.copied { background: var(--green); }
+  .btn:disabled { background:#596981; cursor:not-allowed; }
+  .btn.sub[aria-pressed="true"] { color:#fff; background:var(--primary); }
+  .assessment { margin-bottom:14px; padding-bottom:14px; border-bottom:1px solid #dbe5ee; }
+  #context { font-weight:700; margin-bottom:8px; color:var(--dark); }
+  .band-pending { background:#edf2f7; color:#374963; }
+  #copyStatus:not(:empty) { margin-top:8px; font-size:.9em; }
+  #notes:empty, #summaryBox:empty { display:none; }
+  .seg button:focus-visible { outline-offset:-4px; outline:2px solid currentColor; }
+  @media (max-width:640px) {
+    .seg { display:grid; grid-template-columns:1fr 1fr; width:100%; }
+    .seg button { font-size:.86em; padding:8px 4px; }
+    .seg button:nth-child(even) { border-right:0; }
+    #modeSeg button:last-child { grid-column:1 / -1; }
+    .seg button:nth-child(n+3) { border-top:1px solid #c9d9e6; }
+    .assessment .btn { width:100%; }
+    .btns .btn { flex:1 1 auto; }
+  }
 
   table.legend { width: 100%; border-collapse: collapse; font-size: 0.86em; }
   table.legend th, table.legend td { border: 1px solid #dbe5ee; padding: 6px 8px; text-align: left; vertical-align: top; }
@@ -139,7 +156,7 @@
     <div class="card-body">
       <div class="row">
         <span class="row-label">評価</span>
-        <div class="seg" id="modeSeg">
+        <div class="seg" id="modeSeg" role="group" aria-label="評価の種類">
           <button type="button" data-v="ct" class="active">CT-ASPECTS</button>
           <button type="button" data-v="dwi">DWI-ASPECTS</button>
           <button type="button" data-v="pc">pc-ASPECTS（後方循環）</button>
@@ -147,12 +164,22 @@
       </div>
       <div class="row" id="sideRow">
         <span class="row-label">患側</span>
-        <div class="seg" id="sideSeg">
+        <div class="seg" id="sideSeg" role="group" aria-label="患側">
           <button type="button" data-v="R" class="active">右半球</button>
           <button type="button" data-v="L">左半球</button>
         </div>
-        <span class="hint">図は画像の表示どおり（患者の右が画面の左）です。</span>
+        <span class="hint">図の左側が患者の右半球です。</span>
       </div>
+      <div class="row hidden" id="pcImageRow">
+        <span class="row-label">使用画像</span>
+        <div class="seg" id="pcImageSeg" role="group" aria-label="後方循環の評価に使った画像">
+          <button type="button" data-v="unknown" class="active">未指定</button>
+          <button type="button" data-v="ct">単純CT</button>
+          <button type="button" data-v="cta">CTA元画像</button>
+          <button type="button" data-v="dwi">MRI（DWI）</button>
+        </div>
+      </div>
+      <p class="hint">評価の種類・患側・使用画像を変更すると、所見は未評価に戻ります。</p>
     </div>
   </div>
 
@@ -185,17 +212,24 @@
   <div class="card">
     <div class="card-header">③ 結果</div>
     <div class="card-body">
-      <div class="result">
-        <div class="score-big" id="scoreBig">10<span> / 10</span></div>
-        <div class="score-band band-hi" id="scoreBand"></div>
+      <div class="assessment">
+        <div id="context"></div>
+        <button type="button" class="btn sub" id="noChanges" aria-pressed="false">全領域を確認し、早期虚血変化なし</button>
       </div>
-      <div class="deducted" id="deducted"></div>
+      <div aria-live="polite" aria-atomic="true">
+        <div class="result">
+          <div class="score-big" id="scoreBig">—<span> / 10</span></div>
+          <div class="score-band band-pending" id="scoreBand">未評価</div>
+        </div>
+        <div class="deducted" id="deducted"></div>
+      </div>
       <ul class="notes" id="notes"></ul>
       <div class="summary" id="summaryBox"></div>
       <div class="btns">
-        <button type="button" class="btn" id="copyBtn">📋 所見文をコピー</button>
-        <button type="button" class="btn sub" id="resetBtn">↺ すべて解除</button>
+        <button type="button" class="btn" id="copyBtn" disabled>📋 所見文をコピー</button>
+        <button type="button" class="btn sub" id="resetBtn">↺ 所見を解除</button>
       </div>
+      <div id="copyStatus" role="status"></div>
     </div>
   </div>
 
@@ -291,8 +325,12 @@
 
   var mode = 'ct';
   var side = 'R';
-  var selA = {};
-  var selP = {};
+  var selected = {};
+  var noFindings = false;
+  var copyRevision = 0;
+  var noChanges = document.getElementById('noChanges');
+  var copyBtn = document.getElementById('copyBtn');
+  var copyStatus = document.getElementById('copyStatus');
 
   // 半球の模式図：画面中央線 x=160、上が前方。角度は前方(0°)から外側を回って後方(180°)。
   var CX = 160, CY = 150, RX = 128, RY = 138;
@@ -327,7 +365,7 @@
       L: 'M' + X(55) + ' 104 C ' + X(65) + ' 110 ' + X(70) + ' 128 ' + X(70) + ' 146 C ' + X(70) + ' 164 ' + X(65) + ' 178 ' + X(59) + ' 183 L ' + X(48) + ' 143 Z'
     };
   }
-  function regionFill(id, on) { return on ? '#E74C3C' : (id.charAt(0) === 'M' ? '#D6E6F2' : '#C3DAEC'); }
+  function regionFill(id, on) { return on ? '#B63429' : (id.charAt(0) === 'M' ? '#D6E6F2' : '#C3DAEC'); }
 
   function drawLevel(svg, level) {
     while (svg.firstChild) svg.removeChild(svg.firstChild);
@@ -361,7 +399,7 @@
           addRegion(g, 'M3', sector(sg, 112, 152, 0.69, 1.0), pt(sg, 132, 0.85));
           addRegion(g, 'I',  sector(sg, 50, 126, 0.565, 0.665), pt(sg, 88, 0.615), 11);
           addRegion(g, 'L',  deep.L, [CX + sg * 60, 146]);
-          addRegion(g, 'IC', deep.IC, [CX + sg * 44, 168], 9);
+          addRegion(g, 'IC', deep.IC, [CX + sg * 46, 168], 9);
           addRegion(g, 'C',  deep.C, [CX + sg * 33, 110], 11);
         } else {
           g.appendChild(el('path', { d: sector(sg, 24, 152, 0.69, 1.0), fill: '#E9EEF2', stroke: '#B5BEC8', 'stroke-width': 1 }));
@@ -391,44 +429,61 @@
   }
 
   function addRegion(parent, id, d, labelPos, fs) {
-    var g = el('g', { 'class': 'rg', tabindex: '0', role: 'button', 'aria-pressed': selA[id] ? 'true' : 'false', 'aria-label': id + ' ' + regionName(id) });
-    var p = el('path', { d: d, fill: regionFill(id, !!selA[id]), stroke: '#1A5276', 'stroke-width': 1.4 });
-    g.appendChild(p);
+    var g = el('g', { 'class':'rg', 'data-id':id, tabindex:'0', role:'button', 'aria-label':id + ' ' + regionName(id) });
+    g.appendChild(el('path', { d:d, stroke:'#1A5276', 'stroke-width':1.4 }));
+    addText(g, labelPos[0], labelPos[1], id, fs || 13, '#1A5276', 800);
     parent.appendChild(g);
-    addText(parent, labelPos[0], labelPos[1], id, fs || 13, selA[id] ? '#FFFFFF' : '#1A5276', 800);
-    g.addEventListener('click', function(){ toggleA(id); });
-    g.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleA(id); } });
+    g.addEventListener('click', function(){ toggleRegion(id); });
+    g.addEventListener('keydown', function(e){
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        if (!e.repeat) toggleRegion(id);
+      }
+    });
   }
   function regionName(id) { for (var i = 0; i < A_REGIONS.length; i++) { if (A_REGIONS[i].id === id) return A_REGIONS[i].name; } return ''; }
 
-  function toggleA(id) { selA[id] = !selA[id]; renderAll(); }
-  function toggleP(id) { selP[id] = !selP[id]; renderAll(); }
+  function toggleRegion(id) {
+    selected[id] = !selected[id];
+    noFindings = false;
+    renderResult();
+  }
 
-  function renderChips() {
-    var box = document.getElementById('chipsA'), html = '', i, r;
-    for (i = 0; i < A_REGIONS.length; i++) {
-      r = A_REGIONS[i];
-      html += '<button type="button" class="chip' + (selA[r.id] ? ' on' : '') + '" data-id="' + r.id + '" aria-pressed="' + (selA[r.id] ? 'true' : 'false') + '">' + r.id + ' <small>' + r.name + '</small></button>';
-    }
-    box.innerHTML = html;
-    var bs = box.querySelectorAll('.chip');
-    for (i = 0; i < bs.length; i++) { bs[i].addEventListener('click', function(){ toggleA(this.getAttribute('data-id')); }); }
-    var boxP = document.getElementById('chipsP'); html = '';
-    for (i = 0; i < P_REGIONS.length; i++) {
-      r = P_REGIONS[i];
-      html += '<button type="button" class="chip' + (selP[r.id] ? ' on' : '') + '" data-id="' + r.id + '" aria-pressed="' + (selP[r.id] ? 'true' : 'false') + '">' + r.name + ' <small>−' + r.pt + '点</small></button>';
-    }
-    boxP.innerHTML = html;
-    bs = boxP.querySelectorAll('.chip');
-    for (i = 0; i < bs.length; i++) { bs[i].addEventListener('click', function(){ toggleP(this.getAttribute('data-id')); }); }
+  function buildChips(container, regions) {
+    var box = document.getElementById(container);
+    regions.forEach(function(r){
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'chip';
+      button.setAttribute('data-id', r.id);
+      button.textContent = (r.pt ? r.name : r.id) + ' ';
+      var detail = document.createElement('small');
+      detail.textContent = r.pt ? '−' + r.pt + '点' : r.name;
+      button.appendChild(detail);
+      button.addEventListener('click', function(){ toggleRegion(r.id); });
+      box.appendChild(button);
+    });
+  }
+
+  function paintRegions() {
+    document.querySelectorAll('.chip, .rg').forEach(function(el){
+      var id = el.getAttribute('data-id'), on = !!selected[id];
+      el.setAttribute('aria-pressed', String(on));
+      if (el.classList.contains('chip')) {
+        el.classList.toggle('on', on);
+      } else {
+        el.querySelector('path').setAttribute('fill', regionFill(id, on));
+        el.querySelector('text').setAttribute('fill', on ? '#fff' : '#1A5276');
+      }
+    });
   }
 
   function computeScore() {
     var i, sc = 10, list = [];
     if (mode === 'pc') {
-      for (i = 0; i < P_REGIONS.length; i++) { if (selP[P_REGIONS[i].id]) { sc -= P_REGIONS[i].pt; list.push(P_REGIONS[i].name + '（−' + P_REGIONS[i].pt + '）'); } }
+      for (i = 0; i < P_REGIONS.length; i++) { if (selected[P_REGIONS[i].id]) { sc -= P_REGIONS[i].pt; list.push(P_REGIONS[i].name + '（−' + P_REGIONS[i].pt + '）'); } }
     } else {
-      for (i = 0; i < A_REGIONS.length; i++) { if (selA[A_REGIONS[i].id]) { sc -= 1; list.push(A_REGIONS[i].id); } }
+      for (i = 0; i < A_REGIONS.length; i++) { if (selected[A_REGIONS[i].id]) { sc -= 1; list.push(A_REGIONS[i].id); } }
     }
     return { score: sc, list: list };
   }
@@ -448,11 +503,12 @@
     var n = [];
     if (mode === 'pc') {
       n.push('脳底動脈の急性閉塞では、発症前 mRS 0〜2・NIHSS 10 以上・pc-ASPECTS 6 点以上の場合に、発症または最終健常確認から 24 時間以内の機械的血栓回収療法は「妥当」とされています（推奨度 B）<sup><a href="#ref3">3</a></sup>。' + (sc >= 6 ? '' : '<strong>現在の点数は 6 点未満です。</strong>'));
-      n.push('原著では、椎骨脳底動脈系の虚血が疑われた 130 例で、単純 CT は CT 血管造影の元画像より虚血変化の検出感度が低く、単純 CT の pc-ASPECTS は機能的自立を予測しませんでした。別に調べた脳底動脈閉塞の 46 例では、元画像による pc-ASPECTS 8 点以上の 52%、8 点未満の 4% が転帰良好（mRS 0〜3）でした<sup><a href="#ref6">6</a></sup>。');
+      n.push('原著では、椎骨脳底動脈系の虚血が疑われた 130 例で、単純 CT は CT 血管造影の元画像より虚血変化の検出感度が低く、単純 CT の pc-ASPECTS は機能的自立を予測しませんでした。別に調べた脳底動脈閉塞の 46 例では、CTA元画像で評価したところ、転帰良好（mRS 0〜3）だったのは pc-ASPECTS 8 点以上で 23 例中 12 例（52%）、8 点未満で 23 例中 1 例（4%）でした<sup><a href="#ref6">6</a></sup>。');
       return n;
     }
     if (sc >= 6) {
-      n.push('内頸動脈・中大脳動脈 M1 部の急性閉塞で、発症前 mRS 0〜1・NIHSS 6 以上・18 歳以上・ASPECTS 6 点以上をすべて満たせば、発症 6 時間以内の機械的血栓回収療法が勧められています（推奨度 A）<sup><a href="#ref3">3</a></sup>。');
+      n.push('内頸動脈・中大脳動脈 M1 部の急性閉塞で、発症前 mRS 0〜1・NIHSS 6 以上・18 歳以上・ASPECTS 6 点以上をすべて満たせば、内科治療に加え、発症から 6 時間以内に可能な限り早く機械的血栓回収療法を開始することが勧められています（推奨度 A）<sup><a href="#ref3">3</a></sup>。');
+      n.push('内頸動脈または中大脳動脈 M1 部の急性閉塞で、最終健常確認から 6 時間を超えていても、神経徴候と画像から救済可能な領域が十分にあると判断されれば、最終健常確認から 24 時間以内に機械的血栓回収療法を開始することが勧められています（推奨度 A）<sup><a href="#ref3">3</a></sup>。');
     } else if (sc >= 3) {
       n.push('ASPECTS 3〜5 点は「広範囲虚血領域」にあたります。内頸動脈・M1 部の急性閉塞で発症または最終健常確認から 24 時間以内なら、機械的血栓回収療法は「妥当」とされています（推奨度 B）<sup><a href="#ref3">3</a></sup>。');
       n.push('適正使用指針は、治療適応となる ASPECTS の下限は明らかでないとして、症例ごとに慎重に検討するよう求めています（RESCUE-Japan LIMIT 試験では 3 点の患者で有効性が示されなかった）<sup><a href="#ref4">4</a></sup>。');
@@ -471,66 +527,110 @@
 
   function sideLabel() { return side === 'R' ? '右' : '左'; }
 
-  function renderAll() {
-    var isPc = (mode === 'pc');
-    document.getElementById('anteriorCard').className = 'card' + (isPc ? ' hidden' : '');
-    document.getElementById('posteriorCard').className = 'card' + (isPc ? '' : ' hidden');
-    document.getElementById('sideRow').style.display = isPc ? 'none' : '';
-    if (!isPc) { drawLevel(document.getElementById('svgLow'), 'low'); drawLevel(document.getElementById('svgHigh'), 'high'); }
-    renderChips();
+  function renderResult() {
+    copyRevision++;
+    copyStatus.textContent = '';
+    paintRegions();
     var r = computeScore();
-    document.getElementById('scoreBig').innerHTML = r.score + '<span> / 10</span>';
-    var b = bandFor(r.score);
-    var bandEl = document.getElementById('scoreBand');
-    bandEl.className = 'score-band ' + b[0]; bandEl.textContent = b[1];
-    var name = mode === 'ct' ? 'CT-ASPECTS' : (mode === 'dwi' ? 'DWI-ASPECTS' : 'pc-ASPECTS');
-    document.getElementById('deducted').innerHTML = r.list.length ? ('減点した領域：' + r.list.join('、')) : '減点した領域：なし（早期虚血変化を認めない）';
-    var ns = notesFor(r.score), h = '', i;
-    for (i = 0; i < ns.length; i++) h += '<li>' + ns[i] + '</li>';
-    document.getElementById('notes').innerHTML = h;
-    var txt;
-    if (isPc) {
-      txt = name + ' ' + r.score + '/10' + (r.list.length ? '（早期虚血変化：' + r.list.join('、') + '）' : '（早期虚血変化なし）');
-    } else {
-      txt = name + ' ' + r.score + '/10（' + sideLabel() + '中大脳動脈領域' + (r.list.length ? '、早期虚血変化：' + r.list.join(', ') : '、早期虚血変化なし') + '）';
+    var assessed = r.list.length > 0 || noFindings;
+    var isPc = mode === 'pc';
+    var name = isPc ? 'pc-ASPECTS' : (mode === 'dwi' ? 'DWI-ASPECTS' : 'CT-ASPECTS');
+    var image = document.querySelector('#pcImageSeg .active');
+    var target = isPc ? (image.dataset.v === 'unknown' ? '画像種別未指定' : image.textContent) : sideLabel() + '中大脳動脈領域';
+    document.getElementById('context').textContent = name + '（' + target + '）';
+    noChanges.disabled = r.list.length > 0;
+    noChanges.hidden = noChanges.disabled;
+    noChanges.setAttribute('aria-pressed', String(noFindings));
+    copyBtn.disabled = !assessed;
+    document.getElementById('scoreBig').innerHTML = (assessed ? r.score : '—') + '<span> / 10</span>';
+    var band = assessed ? bandFor(r.score) : ['band-pending', '未評価'];
+    var badge = document.getElementById('scoreBand');
+    badge.className = 'score-band ' + band[0];
+    badge.textContent = band[1];
+    var deductions = document.getElementById('deducted');
+    var notes = document.getElementById('notes');
+    var summary = document.getElementById('summaryBox');
+    if (!assessed) {
+      deductions.textContent = '変化のある領域を選択してください。全領域を確認して変化がなければ、上の「早期虚血変化なし」を選びます。';
+      notes.textContent = '';
+      summary.textContent = '';
+      return;
     }
-    document.getElementById('summaryBox').textContent = txt;
+    deductions.textContent = noFindings ? '減点なし（全領域を確認済み）' : '減点した領域：' + r.list.join('、');
+    notes.innerHTML = '<li>' + notesFor(r.score).join('</li><li>') + '</li>';
+    var finding = noFindings ? '早期虚血変化なし' : '早期虚血変化：' + r.list.join(isPc ? '、' : ', ');
+    summary.textContent = name + ' ' + r.score + '/10（' + target + '、' + finding + '）';
+  }
+
+  function resetFindings() {
+    selected = {};
+    noFindings = false;
+    renderResult();
+  }
+
+  function changeContext() {
+    var isPc = mode === 'pc';
+    document.getElementById('anteriorCard').classList.toggle('hidden', isPc);
+    document.getElementById('posteriorCard').classList.toggle('hidden', !isPc);
+    document.getElementById('sideRow').classList.toggle('hidden', isPc);
+    document.getElementById('pcImageRow').classList.toggle('hidden', !isPc);
+    if (!isPc) {
+      drawLevel(document.getElementById('svgLow'), 'low');
+      drawLevel(document.getElementById('svgHigh'), 'high');
+    }
+    resetFindings();
   }
 
   function bindSeg(id, fn) {
-    var bs = document.getElementById(id).querySelectorAll('button'), i;
-    for (i = 0; i < bs.length; i++) {
-      bs[i].addEventListener('click', function(){
-        var all = this.parentNode.querySelectorAll('button'), j;
-        for (j = 0; j < all.length; j++) all[j].classList.remove('active');
-        this.classList.add('active');
-        fn(this.getAttribute('data-v'));
+    var buttons = document.querySelectorAll('#' + id + ' button');
+    buttons.forEach(function(button){
+      button.setAttribute('aria-pressed', String(button.classList.contains('active')));
+      button.addEventListener('click', function(){
+        if (button.classList.contains('active')) return;
+        buttons.forEach(function(other){
+          other.classList.toggle('active', other === button);
+          other.setAttribute('aria-pressed', String(other === button));
+        });
+        fn(button.getAttribute('data-v'));
       });
-    }
+    });
   }
-  bindSeg('modeSeg', function(v){ mode = v; renderAll(); });
-  bindSeg('sideSeg', function(v){ side = v; renderAll(); });
-
-  document.getElementById('resetBtn').addEventListener('click', function(){ selA = {}; selP = {}; renderAll(); });
-  document.getElementById('copyBtn').addEventListener('click', function(){
-    var btn = this;
+  bindSeg('modeSeg', function(v){ mode = v; changeContext(); });
+  bindSeg('sideSeg', function(v){ side = v; changeContext(); });
+  bindSeg('pcImageSeg', resetFindings);
+  noChanges.addEventListener('click', function(){
+    noFindings = !noFindings;
+    renderResult();
+  });
+  document.getElementById('resetBtn').addEventListener('click', resetFindings);
+  copyBtn.addEventListener('click', function(){
+    if (this.disabled) return;
+    var version = ++copyRevision;
     var text = document.getElementById('summaryBox').textContent;
-    text = text.replace(/[～〜]/g, '-');
-    function done(ok){
-      btn.textContent = ok ? '✓ コピー完了' : 'コピーできませんでした（文を選択してコピーしてください）';
-      if (ok) btn.classList.add('copied');
-      setTimeout(function(){ btn.textContent = '📋 所見文をコピー'; btn.classList.remove('copied'); }, 2400);
+    text = text.replace(/[～〜–]/g, '-');
+    copyStatus.textContent = '';
+    function finish(ok){
+      if (version !== copyRevision) return;
+      copyStatus.textContent = ok ? 'コピーしました。' : 'コピーできませんでした。上の所見文を選択してコピーしてください。';
     }
     function fallback(){
+      if (version !== copyRevision) return;
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.top = '0';
+      document.body.appendChild(ta);
+      ta.select();
       var ok = false;
-      var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta);
-      ta.select(); try { ok = document.execCommand('copy'); } catch (err) { ok = false; } document.body.removeChild(ta); done(ok);
+      try { ok = document.execCommand('copy'); } catch(err){}
+      document.body.removeChild(ta);
+      document.getElementById('copyBtn').focus();
+      finish(ok);
     }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function(){ done(true); }, fallback);
-    } else {
-      fallback();
-    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ finish(true); }, fallback);
+    } else fallback();
+
   });
 
   var area = document.getElementById('articleLinkArea');
@@ -540,7 +640,9 @@
     area.innerHTML = '<p><a href="https://blog.ichisouzo-lab.com/" target="_blank" rel="noopener">医知創造ラボ ブログ</a>で脳卒中の解説記事を公開しています。</p>';
   }
 
-  renderAll();
+  buildChips('chipsA', A_REGIONS);
+  buildChips('chipsP', P_REGIONS);
+  changeContext();
 })();
 </script><footer id="ics-footer" role="contentinfo"><div class="ics-footer-in"><nav aria-label="フッターリンク"><a href="index.html">ツール一覧</a><a href="https://blog.ichisouzo-lab.com/">解説ブログ</a><a href="https://ichisouzo-lab.com/">医知創造ラボ</a></nav><p>&copy; 医知創造ラボ</p></div></footer>
 </body>
