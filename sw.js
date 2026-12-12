@@ -1,5 +1,17 @@
-const CACHE_NAME = 'ddx-tools-v642';
+const CACHE_NAME = 'ddx-tools-v643';
 const ASSETS = [
+  './infographics/b216-prednisolone/index.html',
+  './infographics/b216-prednisolone/infographic.png',
+  './infographics/b217-dropped-head/index.html',
+  './infographics/b217-dropped-head/infographic.png',
+  './infographics/b217-tadalafil/index.html',
+  './infographics/b217-tadalafil/infographic.png',
+  './infographics/b216-hypertension/index.html',
+  './infographics/b216-hypertension/infographic.png',
+  './infographics/b216-vo2max/index.html',
+  './infographics/b216-vo2max/infographic.png',
+  './infographics/b217-health-screening/index.html',
+  './infographics/b217-health-screening/infographic.png',
   './infographics/b215-lightheadedness/index.html',
   './infographics/b215-lightheadedness/infographic.png',
   './infographics/b215-cadasil/FIG1.webp',
