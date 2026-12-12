@@ -26,7 +26,7 @@
     --primary: #34468A;
     --mid: #5266B0;
     --light: #EAEDF7;
-    --accent: #D9822B;
+    --accent: #984A0D;
     --red: #C0392B;
     --orange: #E08600;
     --green: #2E7D32;
@@ -84,13 +84,13 @@
     font-size: 0.85em; padding: 3px 8px; border-radius: 999px; color: var(--white);
     font-variant-numeric: tabular-nums;
   }
-  .scnull { background: #A9B0BC; } .sc0 { background: var(--green); } .sc1 { background: var(--accent); } .sc2 { background: var(--red); }
+  .scnull { background: #576882; } .sc0 { background: var(--green); } .sc1 { background: var(--accent); } .sc2 { background: var(--red); }
 
   .seg { display: flex; flex-wrap: wrap; gap: 6px; }
   .seg button {
     border: 2px solid #CDD3E6; background: var(--white); color: var(--primary);
     padding: 9px 12px; border-radius: 8px; font-family: inherit; font-size: 0.88em;
-    font-weight: 600; cursor: pointer; transition: all 0.12s; text-align: left; flex: 1 1 200px; min-width: 0;
+    font-weight: 600; cursor: pointer; touch-action:manipulation; text-align: left; flex: 1 1 200px; min-width: 0;
   }
   .seg button .pt { display: inline-block; font-weight: 800; min-width: 16px; }
   .seg button:hover { border-color: var(--mid); }
@@ -128,7 +128,7 @@
   .warning-box { padding: 12px 14px; margin-bottom: 10px; border-radius: 6px; font-size: 0.9em; }
   .warning-box .head { font-weight: 700; margin-bottom: 4px; }
   .warning-box.caution { background: #fff8e1; border-left: 4px solid var(--orange); color: #5d4400; }
-  .warning-box.caution .head { color: var(--orange); }
+  .warning-box.caution .head { color: #834000; }
   .warning-box.info { background: #ECEFF9; border-left: 4px solid var(--mid); color: #1E2752; }
   .warning-box.info .head { color: var(--primary); }
   .warning-box.high { background: #fdecea; border-left: 4px solid var(--red); color: #6a1a1a; }
@@ -141,7 +141,23 @@
   }
   .copy-btn { background: var(--primary); }
   .copy-btn:hover { background: var(--dark); }
-  .copy-btn.copied { background: var(--green); }
+  .copy-btn:disabled { background:#596981; cursor:not-allowed; }
+  #copyStatus { font-size:.9em; margin-top:8px; }
+  .undo-item { padding:5px 9px; border:1px solid #b7c5d8; background:#fff; border-radius:6px; color:var(--primary); cursor:pointer; font-size:.85em; }
+  .item-tail { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:6px; }
+  .item-tail .hint { margin:0; }
+  .undo-item { flex:none; }
+  #riskPill { border-radius:10px; padding:10px 14px; width:100%; max-width:400px; background:rgba(255,255,255,.1); }
+  #riskPill .pair { display:flex; justify-content:center; gap:12px; flex-wrap:wrap; margin-top:6px; }
+  #riskPill .estimate { flex:1 1 105px; font-size:.9em; }
+  #riskPill .estimate strong { display:block; font-size:1.5em; font-variant-numeric:tabular-nums; }
+  #riskPill small { display:block; font-size:.82em; font-weight:500; }
+  @media (max-width:480px) {
+    .result-hero { padding:16px 10px; }
+    #riskPill { width:100%; padding:10px 5px; }
+    .risk-table th, .risk-table td { padding:7px 4px; }
+    .risk-table td:first-child { white-space:normal; }
+  }
   .reset-btn { background: var(--gray); }
   .reset-btn:hover { background: #555; }
 
@@ -271,7 +287,7 @@
 <div class="container">
 
   <div class="alert-disclaimer">
-    <strong>⚠ 使用上の注意</strong>：医療従事者向けの<strong>教育・参考用</strong>の計算機です。表示するリスクは、原著の多施設コホート（欧州を中心とする脳梗塞患者4,552人）から作られた予測値で、目の前の患者さんの発作の起こりやすさをそのまま表すものではありません<sup><a href="#ref2">2</a></sup>。SeLECT 2.0は施設をまたいだ内部検証のみで、別の集団での外部検証はまだ報告されていません<sup><a href="#ref2">2</a></sup>。
+    <strong>対象は脳梗塞後の成人です。</strong>脳出血や一過性脳虚血発作、脳梗塞前に発作の既往がある方は原著の対象外です。表示するのは研究集団から推定した遅発発作のリスクです。治療の開始や中止をこの点数だけで決めないでください<sup><a href="#ref2">2</a></sup>。
   </div>
 
   <!-- 入力 -->
@@ -286,12 +302,13 @@
   <div class="card">
     <div class="card-header">🧮 スコアと原著の遅発発作リスク</div>
     <div class="card-body">
-      <div class="result-hero">
+      <div class="result-hero" aria-live="polite" aria-atomic="true">
         <div class="label">SeLECT 2.0 スコア</div>
         <div class="value"><span id="totalScore">—</span><small> / 13 点</small></div>
         <div class="sub" id="origScore">旧SeLECT（0〜9点）に換算した値も表示します</div>
         <div class="risk-pill" id="riskPill">5項目すべてを選ぶと表示します</div>
       </div>
+      <div id="warningArea"></div>
       <div class="table-wrap">
         <table class="risk-table" id="riskTable">
           <thead><tr><th style="background:#34468A;color:#fff;">スコア</th><th style="background:#34468A;color:#fff;">1年以内</th><th style="background:#34468A;color:#fff;">5年以内</th><th style="background:#34468A;color:#fff;width:34%;">5年リスクの大きさ</th></tr></thead>
@@ -299,7 +316,6 @@
         </table>
       </div>
       <p class="hint" style="margin-bottom:12px;">発症7日より後に起こる誘因のない発作（遅発発作）のリスクで、かっこ内は95%信頼区間です。値はSinkaら（2023）の図2に示されたSeLECT 2.0の予測値を写したものです<sup><a href="#ref2">2</a></sup>。</p>
-      <div id="warningArea"></div>
     </div>
   </div>
 
@@ -310,9 +326,10 @@
       <div class="ics-copymode"></div>
       <div class="template-box" id="summaryBox"></div>
       <div class="btn-row">
-        <button class="copy-btn" id="copyBtn" type="button">📋 クリップボードにコピー</button>
+        <button class="copy-btn" id="copyBtn" type="button" disabled>📋 クリップボードにコピー</button>
         <button class="reset-btn" id="resetBtn" type="button">↺ リセット（未入力に戻す）</button>
       </div>
+      <p id="copyStatus" role="status"></p>
     </div>
   </div>
 
@@ -341,7 +358,7 @@
 
       <h3>原著の対象と成績</h3>
       <p><strong>旧SeLECT</strong>は、スイスの脳梗塞患者1,200人でつくられ、オーストリア・ドイツ・イタリアの3つのコホート（1,169人）で外部検証されました。遅発発作のリスクは全体で発症1年が4%、5年が8%でした。0点では1年0.7%・5年1.3%、9点では1年63%・5年83%で、検証コホートでのc統計量は0.77（0.71〜0.82）でした<sup><a href="#ref1">1</a></sup>。</p>
-      <p><strong>SeLECT 2.0</strong>は、9施設の脳梗塞患者4,552人の登録データでつくられました。早期発作は226人（5%）に起こり、そのうち重積状態は8人（0.2%）でした。脳卒中後てんかんの10年リスクは、重積状態だった人で81%、短い発作だった人で40%、早期発作がなかった人で13%でした。重積状態を起こした別の39人の再現コホートでも、10年リスクは88%でした<sup><a href="#ref2">2</a></sup>。</p>
+      <p><strong>SeLECT 2.0</strong>は、9施設の脳梗塞患者4,552人の登録データでつくられました。早期発作は226人（5%）に起こり、そのうち重積状態は8人（0.2%）でした。脳梗塞後の生存者でみた遅発発作の10年リスクは、重積状態だった人で81%、短い発作だった人で40%、早期発作がなかった人で13%でした。重積状態を起こした別の39人の再現コホートでも、10年リスクは88%でした<sup><a href="#ref2">2</a></sup>。</p>
       <p>楽観補正後のc統計量は、SeLECT 2.0と旧SeLECTがどちらも0.77で、全体の識別能は変わりません。重積状態がまれなためで、改訂の狙いはごく高リスクの人を取りこぼさないことにあります。原著によると、8点以上では10年以内の遅発発作のリスクが60%を超えます<sup><a href="#ref2">2</a></sup>。</p>
       <p>原著には次の計算例が載っています。65歳の男性で、心原性脳塞栓症による後大脳動脈領域の梗塞が皮質に及び、入院時NIHSSは6点、入院初日に重積状態を起こしました。旧SeLECTでは6点で5年リスク29%（24〜33%）ですが、SeLECT 2.0では10点で86%（73〜93%）になります<sup><a href="#ref2">2</a></sup>。</p>
 
@@ -353,7 +370,7 @@
           <thead><tr><th style="background:#34468A;color:#fff;">スコア</th><th style="background:#34468A;color:#fff;">SeLECTとの違い・項目</th><th style="background:#34468A;color:#fff;">対象と成績</th></tr></thead>
           <tbody>
             <tr><td>旧SeLECT<sup><a href="#ref1">1</a></sup></td><td>5項目。早期発作は種類を問わず3点で、合計0〜9点です。</td><td>スイスの1,200人で導出し、3か国の1,169人で外部検証。検証でのc統計量は0.77でした。</td></tr>
-            <tr><td>SeLECT 2.0<sup><a href="#ref2">2</a></sup></td><td>早期発作が重積状態なら7点。ほかは旧SeLECTと同じで、合計0〜13点です。</td><td>9施設の4,552人。楽観補正後のc統計量は0.77で、外部検証はまだ報告されていません。</td></tr>
+            <tr><td>SeLECT 2.0<sup><a href="#ref2">2</a></sup></td><td>早期発作が重積状態なら7点。ほかは旧SeLECTと同じで、合計0〜13点です。</td><td>9施設の4,552人。原著の楽観補正後のc統計量は0.77でした。若年成人の別の研究でも評価されています<sup><a href="#ref7">7</a></sup>。</td></tr>
             <tr><td>改変SeLECT 2.0<sup><a href="#ref3">3</a></sup></td><td>入院時NIHSSの代わりに、治療後72時間のNIHSSを使います。</td><td>イタリアの単施設で、静注血栓溶解療法や血管内治療を受けた1,094人の後ろ向き研究（遅発発作は65人＝5.9%）。36〜60か月時点の予測で、元のSeLECT 2.0より識別能が高く、再分類指標も改善しました。</td></tr>
             <tr><td>SeLECT-EEG<sup><a href="#ref4">4</a></sup></td><td>早期発作の項目を外し、発症7日以内の脳波所見を加えたもの。局在性徐波とてんかん様活動が各1点で、合計0〜8点です。</td><td>早期発作がなく、7日以内に脳波を記録した脳梗塞の人が対象です。c統計量は0.75で、SeLECT 2.0の0.71を上回りました。</td></tr>
           </tbody>
@@ -361,6 +378,9 @@
       </div>
       <p>2025年の系統的レビューは、11か国・1万人を超える患者を扱った15研究を集めています。中国ではIL-1β、トルコでは糖尿病の重症度と白質病変、日本では皮質表在性ヘモジデリン沈着をSeLECTに加える試みがあり、SeLECT-ASySという改変版も報告されています。研究どうしの違いが大きく、メタ解析はできませんでした<sup><a href="#ref5">5</a></sup>。</p>
 
+      <h3>別の患者集団での検証</h3>
+      <p>若年成人の脳梗塞を対象とした研究では、SeLECT 2.0のc統計量は0.78（95%信頼区間 0.71〜0.84）でした。観察された発症率は原著の予測値を下回りましたが、両者の95%信頼区間は多くの点数で重なっていました<sup><a href="#ref7">7</a></sup>。</p>
+      <p>一方、脳梗塞後に急性症候性発作があった人では、SeLECT 2.0が遅発発作のリスクを過小評価する場合があります。発作がいつ起きたか、どのような発作だったかも確認してください<sup><a href="#ref8">8</a></sup>。</p>
       <h3>使いどころと限界</h3>
       <ul>
         <li><strong>説明と経過観察の目安に使う</strong>：遅発発作が起こりうることを本人・家族に伝えるときや、どのくらいの頻度・方法で経過をみるかを考えるときの材料になります。著者らは、抗てんかん発作薬を続けるかどうかを考える参考にもなりうると述べています<sup><a href="#ref2">2</a></sup>。ただし原著は観察研究で、スコアに従って薬を始めたりやめたりした効果を確かめたものではありません。</li>
@@ -383,6 +403,8 @@
         <li id="ref4">Schubert KM, et al. The Role of Electroencephalography in Predicting Post-Stroke Seizures and an Updated Prognostic Model (SeLECT-EEG). Ann Neurol. 2025;98(4):814-825. <a href="https://pubmed.ncbi.nlm.nih.gov/40568812/" target="_blank" rel="noopener">PubMed</a> ｜ <a href="https://doi.org/10.1002/ana.27301" target="_blank" rel="noopener">DOI</a></li>
         <li id="ref5">Ayaz A, et al. To select or not to select: evaluating the effectiveness of SeLECT score in predicting the risk of post-stroke seizures: a systematic review. Epilepsy Behav. 2025;173:110794. <a href="https://pubmed.ncbi.nlm.nih.gov/41192047/" target="_blank" rel="noopener">PubMed</a> ｜ <a href="https://doi.org/10.1016/j.yebeh.2025.110794" target="_blank" rel="noopener">DOI</a></li>
         <li id="ref6">Ferreira-Atuesta C, et al. Seizures after Ischemic Stroke: A Matched Multicenter Study. Ann Neurol. 2021;90(5):808-820. <a href="https://pubmed.ncbi.nlm.nih.gov/34505305/" target="_blank" rel="noopener">PubMed</a> ｜ <a href="https://doi.org/10.1002/ana.26212" target="_blank" rel="noopener">DOI</a></li>
+        <li id="ref7">Verburgt E, et al. Risk of Poststroke Epilepsy Among Young Adults With Ischemic Stroke or Intracerebral Hemorrhage. JAMA Neurol. 2025;82(6):597-604. <a href="https://pubmed.ncbi.nlm.nih.gov/40227717/" target="_blank" rel="noopener">PubMed</a> ｜ <a href="https://jamanetwork.com/journals/jamaneurology/fullarticle/2832251" target="_blank" rel="noopener">本文・図3</a></li>
+        <li id="ref8">Schubert KM, et al. Association of the Timing and Type of Acute Symptomatic Seizures With Poststroke Epilepsy and Mortality. Stroke. 2025;56(7):1748-1757. <a href="https://pubmed.ncbi.nlm.nih.gov/40270248/" target="_blank" rel="noopener">PubMed</a> ｜ <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12180697/" target="_blank" rel="noopener">本文・図3</a></li>
       </ol>
     </div>
   </div>
@@ -426,6 +448,12 @@
   var state = [null, null, null, null, null]; // 未入力は null、入力済みは opts の添字
   var itemBody = document.getElementById('itemBody');
 
+  var copyBtn = document.getElementById('copyBtn');
+  var copyStatus = document.getElementById('copyStatus');
+  var copyRevision = 0;
+  var earlyNote = '早期発作がある場合、SeLECT 2.0は遅発発作のリスクを過小評価することがあります。';
+  var maximumNote = '100%は原著の予測値です。個々の患者さんに必ず発作が起きるという意味ではありません。';
+
   // 配点の大きさでボタン・バッジの色を分ける（0点＝緑、1〜3点＝橙、7点＝赤）
   function tone(pt){ return pt === 0 ? 0 : (pt >= 7 ? 2 : 1); }
 
@@ -440,10 +468,11 @@
       html += '</div>';
       html += '<div class="seg" data-idx="' + i + '">';
       for (var j = 0; j < it.opts.length; j++){
-        html += '<button type="button" data-opt="' + j + '"><span class="pt">' + it.opts[j].pt + '</span> ' + it.opts[j].label + '</button>';
+        html += '<button type="button" aria-pressed="false" data-opt="' + j + '"><span class="pt">' + it.opts[j].pt + '</span> ' + it.opts[j].label + '</button>';
       }
       html += '</div>';
-      html += '<div class="hint">' + it.hint + '</div>';
+      html += '<div class="item-tail"><div class="hint">' + it.hint + '</div>' +
+        '<button class="undo-item" type="button" data-clear-item="' + i + '" aria-label="' + it.ja + 'を未入力に戻す" hidden>選択解除</button></div>';
       html += '</div>';
     }
     itemBody.innerHTML = html;
@@ -455,8 +484,10 @@
     var btns = seg.querySelectorAll('button');
     for (var j = 0; j < btns.length; j++){
       var o = parseInt(btns[j].getAttribute('data-opt'), 10);
+      btns[j].setAttribute('aria-pressed', String(o === opt));
       btns[j].className = (opt !== null && o === opt) ? ('active s' + tone(ITEMS[idx].opts[o].pt)) : '';
     }
+    itemBody.querySelector('[data-clear-item="' + idx + '"]').hidden = opt === null;
     var badge = document.getElementById('b_' + idx);
     if (opt === null){
       badge.className = 'param-score-badge scnull'; badge.textContent = '未入力';
@@ -487,8 +518,10 @@
         body:'5項目すべてを選ぶと、スコアと原著のリスクを表示します。分からない項目を0点として扱うと、リスクを低く見積もるおそれがあります。' });
       return w;
     }
+    if (total === MAX) w.push({ level:'caution', head:'予測値の見方', body:maximumNote });
+    if (state[2] > 0) w.push({ level:'caution', head:'早期発作がある場合の注意', body:earlyNote + '<sup><a href="#ref8">8</a></sup>' });
     if (total >= 8){
-      w.push({ level:'high', head:'8点以上（' + total + '点：5年以内の遅発発作リスク ' + RISK5[total][0] + '%）',
+      w.push({ level:'high', head:'8点以上の場合の10年リスク',
         body:'原著では、SeLECT 2.0が8点以上なら10年以内の遅発発作のリスクが60%を超えるとされています<sup><a href="#ref2">2</a></sup>。発作が起こりうることを本人・家族に具体的に伝え、発作時の対応や受診の目安、運転など生活上の注意を共有しておくと役立ちます。' });
     } else {
       w.push({ level:'info', head:total + '点：遅発発作リスク 1年 ' + RISK1[total][0] + '%・5年 ' + RISK5[total][0] + '%',
@@ -496,7 +529,7 @@
     }
     if (isSE){
       w.push({ level:'high', head:'早期発作がてんかん重積状態だった場合',
-        body:'原著では、重積状態を起こした人の脳卒中後てんかんの10年リスクは81%、別の再現コホートでは88%でした。重積状態の人は全員が早期から抗てんかん発作薬を使っていた点にも注意が必要です<sup><a href="#ref2">2</a></sup>。' });
+        body:'重積状態を起こした脳梗塞の生存者では、遅発発作の10年リスクは原著の開発集団で81%、別の検証集団で88%でした。いずれも早期から抗てんかん発作薬を使用した集団の値です<sup><a href="#ref2">2</a></sup>。' });
     }
     return w;
   }
@@ -522,8 +555,13 @@
       L.push('合計：未確定（未入力' + missing + '項目）');
     } else {
       L.push('合計：' + total + ' / 13 点（旧SeLECT換算 ' + orig + ' / 9 点）');
-      L.push('原著の遅発発作リスク：1年 ' + RISK1[total][0] + '%（' + RISK1[total][1] + '）・5年 ' + RISK5[total][0] + '%（' + RISK5[total][1] + '）');
+      L.push('遅発発作の予測リスク（95%信頼区間）');
+      L.push('1年以内 ' + RISK1[total][0] + '%（' + RISK1[total][1] + '%）');
+      L.push('5年以内 ' + RISK5[total][0] + '%（' + RISK5[total][1] + '%）');
+      if (total === MAX) L.push(maximumNote);
+      if (state[2] > 0) L.push(earlyNote);
       L.push(ICSCopy.full('出典：Sinka 2023（JAMA Neurol）図2・SeLECT 2.0の予測値'));
+      if (state[2] > 0) L.push(ICSCopy.full('早期発作がある場合の注意：Schubert 2025（Stroke）図3'));
     }
     return L.join('\n');
   }
@@ -537,19 +575,35 @@
       if (ITEMS[i].key === 'E' && op.pt === 7) isSE = true;
     }
     var complete = missing === 0;
+    copyBtn.disabled = !complete;
+    clearCopyStatus();
     document.getElementById('totalScore').textContent = complete ? total : '—';
     document.getElementById('origScore').textContent = complete
       ? ('旧SeLECTに換算すると ' + orig + ' / 9 点')
       : '旧SeLECT（0〜9点）に換算した値も表示します';
-    document.getElementById('riskPill').textContent = complete
-      ? ('5年以内の遅発発作リスク ' + RISK5[total][0] + '%（1年 ' + RISK1[total][0] + '%）')
-      : ('あと' + missing + '項目を選ぶと表示します');
+    var pill = document.getElementById('riskPill');
+    if (complete){
+      pill.innerHTML = '遅発発作の予測リスク<div class="pair">' +
+        estimate('1年以内', RISK1[total]) + estimate('5年以内', RISK5[total]) +
+        '</div><small>かっこ内は95%信頼区間です</small>';
+    } else {
+      var pending = ITEMS.filter(function(it, idx){ return state[idx] === null; });
+      pill.textContent = 'あと' + missing + '項目　' + pending.map(function(it){ return it.ja; }).join('・');
+    }
     buildRiskTable(complete ? total : -1);
     renderWarnings(buildWarnings(total, missing, isSE));
     var box = document.getElementById('summaryBox');
     ICSCopy.set(box, buildSummary(total, orig, missing));
   }
 
+  function estimate(label, pair){
+    return '<div class="estimate">' + label + '<strong>' + pair[0] + '%</strong><small>（' + pair[1] + '%）</small></div>';
+  }
+  function clearCopyStatus(){
+    copyRevision++;
+    copyStatus.textContent = '';
+  }
+  ICSCopy.onChange(clearCopyStatus);
   // ---- イベント ----
   buildItems();
   update();
@@ -557,7 +611,15 @@
   itemBody.addEventListener('click', function(e){
     var t = e.target;
     while (t && t !== itemBody && t.tagName !== 'BUTTON') t = t.parentElement;
-    if (!t || t === itemBody || !t.parentElement || !t.parentElement.classList.contains('seg')) return;
+    if (!t || t === itemBody) return;
+    if (t && t.hasAttribute('data-clear-item')){
+      var clearIdx = Number(t.getAttribute('data-clear-item'));
+      setItem(clearIdx, null);
+      update();
+      itemBody.querySelector('.seg[data-idx="' + clearIdx + '"] button').focus();
+      return;
+    }
+    if (!t.parentElement || !t.parentElement.classList.contains('seg')) return;
     var idx = parseInt(t.parentElement.getAttribute('data-idx'), 10);
     var opt = parseInt(t.getAttribute('data-opt'), 10);
     setItem(idx, opt);
@@ -570,20 +632,33 @@
   });
 
   document.getElementById('copyBtn').addEventListener('click', function(){
-    var btn = this;
-    var box = document.getElementById('summaryBox');
-    var text = box.textContent;
+    if (this.disabled) return;
+    var version = ++copyRevision;
+    var status = document.getElementById('copyStatus');
+    var text = document.getElementById('summaryBox').textContent;
     text = text.replace(/[～〜–]/g, '-');
-    function done(){
-      btn.textContent = '✓ コピー完了'; btn.classList.add('copied');
-      setTimeout(function(){ btn.textContent = '📋 クリップボードにコピー'; btn.classList.remove('copied'); }, 1800);
+    status.textContent = '';
+    function finish(ok){
+      if (version !== copyRevision) return;
+      status.textContent = ok ? 'コピーしました。' : 'コピーできませんでした。上の要約を選択してコピーしてください。';
+    }
+    function fallback(){
+      if (version !== copyRevision) return;
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.top = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch(err){}
+      document.body.removeChild(ta);
+      document.getElementById('copyBtn').focus();
+      finish(ok);
     }
     if (navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(text).then(done, function(){ done(); });
-    } else {
-      var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta);
-      ta.select(); try { document.execCommand('copy'); } catch(err){} document.body.removeChild(ta); done();
-    }
+      navigator.clipboard.writeText(text).then(function(){ finish(true); }, fallback);
+    } else fallback();
   });
 })();
 </script><footer id="ics-footer" role="contentinfo"><div class="ics-footer-in"><nav aria-label="フッターリンク"><a href="index.html">ツール一覧</a><a href="https://blog.ichisouzo-lab.com/">解説ブログ</a><a href="https://ichisouzo-lab.com/">医知創造ラボ</a></nav><p>&copy; 医知創造ラボ</p></div></footer>
