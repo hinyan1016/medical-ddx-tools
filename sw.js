@@ -1,5 +1,21 @@
-const CACHE_NAME = 'ddx-tools-v658';
+const CACHE_NAME = 'ddx-tools-v659';
 const ASSETS = [
+  './infographics/b223-sleep-duration/index.html',
+  './infographics/b223-sleep-duration/overview.png',
+  './infographics/b223-vestibular-rehab/index.html',
+  './infographics/b223-vestibular-rehab/overview.png',
+  './infographics/b223-pd-swallowing/index.html',
+  './infographics/b223-pd-swallowing/overview.png',
+  './infographics/b224-acute-kidney-injury/index.html',
+  './infographics/b224-acute-kidney-injury/overview.png',
+  './infographics/b224-pregnancy-migraine/index.html',
+  './infographics/b224-pregnancy-migraine/overview.png',
+  './infographics/b224-embryo-ethics/index.html',
+  './infographics/b224-embryo-ethics/overview.png',
+  './infographics/b225-hand-tremor/index.html',
+  './infographics/b225-hand-tremor/overview.png',
+  './infographics/b225-antiseizure-transfer/index.html',
+  './infographics/b225-antiseizure-transfer/overview.png',
   './infographics/b222-34029597/index.html',
   './infographics/b222-34029597/infographic.png',
   './infographics/b221-japan-infectious-diseases-202504/index.html',
