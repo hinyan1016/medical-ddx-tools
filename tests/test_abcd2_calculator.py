@@ -1,5 +1,12 @@
 """abcd2_calculator.html の5つのスコアを各原著の配点と照合する。
 
+2026-12-13 改訂箇所の照合
+- Ildstad F, et al. 2021, Table 1（PMID 33708373、全文）で同側内頸動脈狭窄と急性期DWIの配点を確認。
+- Kelly PJ, et al. 2016（PMID 27751555、抄録 Findings）で同側の狭窄と7日以内の脳卒中との関連を確認。
+- NICE NG128 1.1.5–1.1.6 で紹介時期とスコア使用の制限を確認。
+- pubmed_verify.py --file abcd2_calculator.html で12件のPMIDの実在を確認。
+- 血圧の入力範囲と上下の整合性チェックは画面上の入力規則。ABCDとABCD2の閾値は従来どおり。
+
 原典:
 - ABCD: Rothwell PM, et al. Lancet 2005;366:29-36.
   年齢60以上1、血圧（収縮期>140 または 拡張期≥90）1、片側脱力2／脱力なしの言語障害1、
@@ -129,7 +136,59 @@ def test_abcd_family_random_combinations():
             check(page, f)
 
 
+def test_bp_input_safety():
+    with open_tool("abcd2_calculator.html") as page:
+        assert page.is_disabled("#copyBtn")
+        apply(page, dict(age="ge60", clin="speech", dur="10to59", dm=True,
+                         dual=False, img="dwi_neg", car=False, bp=(140, 80)))
+        for systolic, diastolic in [(80, 140), (90, 90), (140.5, 80), (130, 89.5),
+                                     (301, 85), (120, 19), ("1e2", 75)]:
+            fill(page, "#sbp", systolic)
+            fill(page, "#dbp", diastolic)
+            assert all(v is None for v in read_table(page).values())
+            assert text(page, "#badge_bp") == "要確認"
+            assert text(page, "#bpError")
+            assert page.is_disabled("#copyBtn")
+            assert "要確認" in text(page, "#summaryBox")
+            assert not page.locator("tr.current").count()
+        fill(page, "#sbp", 140)
+        fill(page, "#dbp", 89)
+        assert read_table(page)["abcd2"] == 5
+        assert page.is_enabled("#copyBtn")
+        assert not text(page, "#bpError")
+        page.click("#resetBtn")
+        assert not page.locator('#itemBody [aria-pressed="true"]').count()
+        assert text(page, "#badge_bp") == "未入力"
+        assert page.is_disabled("#copyBtn")
+
+
+def test_carotid_territory_and_record():
+    with open_tool("abcd2_calculator.html") as page:
+        apply(page, dict(age="lt60", clin="other", dur="lt10", dm=False,
+                         dual=False, img="dwi_neg", car=True, bp=(120, 70)))
+        assert read_table(page)["abcd3i"] == 2
+        assert "虚血領域と同側に50%以上の狭窄あり" in text(page, "#summaryBox")
+        click(page, "car", 3)
+        selected = page.locator('button[data-item="car"][aria-pressed="true"]')
+        assert selected.count() == 1 and selected.get_attribute("data-idx") == "3"
+        assert read_table(page) == dict(abcd=0, abcd2=0, abcd2i=0, abcd3=0, abcd3i=None)
+        assert "判定保留" in text(page, "#summaryBox")
+        assert "オッズ比4.7" not in text(page, "#warningArea")
+        assert page.is_enabled("#copyBtn")
+        page.evaluate("""Object.defineProperty(navigator, 'clipboard', {value:{
+          writeText: async () => {throw Error('blocked')}
+        }}); document.execCommand = () => false""")
+        page.click("#copyBtn")
+        assert "コピーできません" in text(page, "#copyStatus")
+        click(page, "car", 0)
+        assert read_table(page)["abcd3i"] == 0
+        assert not text(page, "#copyStatus")
+        assert "緊急度" in text(page, "#summaryBox")
+
+
 if __name__ == "__main__":
     test_abcd_family_boundaries()
     test_abcd_family_random_combinations()
+    test_bp_input_safety()
+    test_carotid_territory_and_record()
     print("PASS: ABCD / ABCD2 / ABCD2-I / ABCD3 / ABCD3-I")

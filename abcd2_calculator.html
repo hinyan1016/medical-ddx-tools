@@ -26,7 +26,7 @@
     --primary: #1F6391;
     --mid: #2E86C1;
     --light: #E8F1F8;
-    --accent: #D9822B;
+    --accent: #984A0D;
     --red: #C0392B;
     --orange: #E08600;
     --green: #2E7D32;
@@ -85,13 +85,13 @@
     font-size: 0.85em; padding: 3px 8px; border-radius: 999px; color: var(--white);
     font-variant-numeric: tabular-nums;
   }
-  .scnull { background: #A9B0BC; } .sc0 { background: var(--green); } .scp { background: var(--accent); } .scu { background: #8E99A8; }
+  .scnull { background: #586A7C; } .sc0 { background: var(--green); } .scp { background: var(--accent); } .scu { background: #536579; }
 
   .seg { display: flex; flex-wrap: wrap; gap: 6px; }
   .seg button {
     border: 2px solid #C9D6E2; background: var(--white); color: var(--primary);
     padding: 9px 12px; border-radius: 8px; font-family: inherit; font-size: 0.88em;
-    font-weight: 600; cursor: pointer; transition: all 0.12s; text-align: left; flex: 1 1 200px; min-width: 0;
+    font-weight: 600; cursor: pointer; touch-action:manipulation; text-align: left; flex: 1 1 200px; min-width: 0;
   }
   .seg button .pt { display: inline-block; font-weight: 800; min-width: 2.6em; }
   .seg button .pt-long { display: block; font-size: 0.82em; margin-bottom: 2px; }
@@ -99,7 +99,7 @@
   .seg button.active { background: var(--primary); border-color: var(--primary); color: var(--white); }
   .seg button.active.s0 { background: var(--green); border-color: var(--green); }
   .seg button.active.sp { background: var(--accent); border-color: var(--accent); }
-  .seg button.active.su { background: #8E99A8; border-color: #8E99A8; }
+  .seg button.active.su { background: #536579; border-color: #536579; }
   .hint { font-size: 0.8em; color: var(--gray); margin-top: 6px; }
 
   .bp-grid { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -143,7 +143,7 @@
   .warning-box { padding: 12px 14px; margin-bottom: 10px; border-radius: 6px; font-size: 0.9em; }
   .warning-box .head { font-weight: 700; margin-bottom: 4px; }
   .warning-box.caution { background: #fff8e1; border-left: 4px solid var(--orange); color: #5d4400; }
-  .warning-box.caution .head { color: var(--orange); }
+  .warning-box.caution .head { color:#814000; }
   .warning-box.info { background: #EAF2F8; border-left: 4px solid var(--mid); color: #173A52; }
   .warning-box.info .head { color: var(--primary); }
 
@@ -154,7 +154,10 @@
   }
   .copy-btn { background: var(--primary); }
   .copy-btn:hover { background: var(--dark); }
-  .copy-btn.copied { background: var(--green); }
+  .copy-btn:disabled { background:#566971; cursor:not-allowed; }
+  #bpError, #copyStatus { margin-top:8px; font-size:.9em; }
+  #bpError { color:#982e1b; font-weight:600; }
+  .bp-grid input[aria-invalid="true"] { border-color:#ad3829; }
   .reset-btn { background: var(--gray); }
   .reset-btn:hover { background: #555; }
 
@@ -208,7 +211,7 @@
 <div class="container">
 
   <div class="alert-disclaimer">
-    <strong>⚠ 使用上の注意</strong>：医療従事者向けの<strong>教育・参考用</strong>の計算機です。点数が低くても、TIAが疑われる患者さんの緊急評価を省いてよい根拠にはなりません。英国NICEのガイドラインは、TIAが疑われる人を24時間以内に専門医の評価へ回すこと、ABCD2などのスコアで紹介の緊急度を決めないことを推奨しています<sup><a href="#ref12">12</a></sup>。
+    <strong>⚠ 使用上の注意</strong>：医療従事者向けの<strong>教育・参考用</strong>の計算機です。点数が低くても、TIAが疑われる患者さんの緊急評価を省いてよい根拠にはなりません。英国NICEは、TIAを疑ったら直ちに紹介し、発症から24時間以内に専門医の評価を受けられるよう勧めています。TIAが疑われる人や診断された人の脳卒中リスクや紹介の緊急度の判断に、ABCD2などのスコアを使わないよう勧告しています<sup><a href="#ref12">12</a></sup>。
   </div>
 
   <!-- 入力 -->
@@ -263,9 +266,10 @@
     <div class="card-body">
       <div class="template-box" id="summaryBox"></div>
       <div class="btn-row">
-        <button class="copy-btn" id="copyBtn" type="button">📋 クリップボードにコピー</button>
+        <button class="copy-btn" id="copyBtn" type="button" disabled>📋 クリップボードにコピー</button>
         <button class="reset-btn" id="resetBtn" type="button">↺ リセット（未入力に戻す）</button>
       </div>
+      <p id="copyStatus" role="status"></p>
     </div>
   </div>
 
@@ -283,7 +287,7 @@
             <tr><td>ABCD2</td><td>（基本形）</td><td>0〜7点</td></tr>
             <tr><td>ABCD2-I</td><td>CTまたはDWIの梗塞 3点</td><td>0〜10点</td></tr>
             <tr><td>ABCD3</td><td>dual TIA 2点</td><td>0〜9点</td></tr>
-            <tr><td>ABCD3-I</td><td>dual TIA 2点、頸動脈狭窄50%以上 2点、DWI異常 2点</td><td>0〜13点</td></tr>
+            <tr><td>ABCD3-I</td><td>dual TIA 2点、今回の虚血領域と同側の内頸動脈に50%以上の狭窄があれば2点、急性期DWI高信号 2点<sup><a href="#ref13">13</a></sup></td><td>0〜13点</td></tr>
           </tbody>
         </table>
       </div>
@@ -325,6 +329,7 @@
         <li id="ref10">Amin HP, et al. Diagnosis, Workup, Risk Reduction of Transient Ischemic Attack in the Emergency Department Setting: A Scientific Statement From the American Heart Association. Stroke. 2023;54(3):e109-e121. <a href="https://pubmed.ncbi.nlm.nih.gov/36655570/" target="_blank" rel="noopener">PubMed</a></li>
         <li id="ref11">Johnston SC, et al. Clopidogrel and Aspirin in Acute Ischemic Stroke and High-Risk TIA. N Engl J Med. 2018;379(3):215-225. <a href="https://pubmed.ncbi.nlm.nih.gov/29766750/" target="_blank" rel="noopener">PubMed</a></li>
         <li id="ref12">NICE guideline NG128. Stroke and transient ischaemic attack in over 16s: diagnosis and initial management（2019年5月公開・2022年4月更新, 推奨1.1.5・1.1.6）. <a href="https://www.nice.org.uk/guidance/ng128/chapter/Recommendations" target="_blank" rel="noopener">NICE</a></li>
+        <li id="ref13">Ildstad F, et al. ABCD3-I and ABCD2 Scores in a TIA Population with Low Stroke Risk. Stroke Res Treat. 2021;2021:8845898. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7932764/" target="_blank" rel="noopener">配点表（Table 1）</a> ・ <a href="https://pubmed.ncbi.nlm.nih.gov/33708373/" target="_blank" rel="noopener">PubMed</a></li>
       </ol>
     </div>
   </div>
@@ -341,7 +346,7 @@
   // 解説記事のURL（はてなは公開時にURLを採番するため、公開後にここへ正規URLを入れる）
   var ARTICLE_URL = 'https://blog.ichisouzo-lab.com/entry/2026/10/27/052051';
 
-  // ---- 選択式の項目（配点は各原著の抄録の記載どおり） ----
+  // ---- 選択式の項目（参考文献1〜5・13） ----
   var ITEMS = [
     { id:'age', letter:'A', ja:'年齢', uses:'全スコア共通',
       opts:[ {v:0, pt:'0点', label:'60歳未満'}, {v:1, pt:'1点', label:'60歳以上'} ],
@@ -358,28 +363,34 @@
     { id:'dual', letter:'D', ja:'dual TIA（7日以内に繰り返したTIA）', uses:'ABCD3・ABCD3-I',
       opts:[ {v:0, pt:'0点', label:'なし'}, {v:2, pt:'2点', label:'今回のTIAの前7日以内に別のTIAがあった'} ],
       hint:'Merwickら（2010）の定義：今回のTIAより前、7日以内に起きたTIAです。' },
-    { id:'img', letter:'I', ja:'脳画像（梗塞の有無）', uses:'ABCD2-I（CTまたはDWIの梗塞）・ABCD3-I（DWI異常）',
+    { id:'img', letter:'I', ja:'脳画像（梗塞の有無）', uses:'ABCD2-I（CTまたはDWIの梗塞）・ABCD3-I（急性期DWI高信号）',
       opts:[
-        {v:'dwi_pos', pt:'ABCD2-I 3点／ABCD3-I 2点', label:'MRI拡散強調画像（DWI）で梗塞あり'},
-        {v:'dwi_neg', pt:'0点', label:'DWIで異常なし'},
+        {v:'dwi_pos', pt:'ABCD2-I 3点／ABCD3-I 2点', label:'MRI拡散強調画像（DWI）で急性期梗塞あり'},
+        {v:'dwi_neg', pt:'0点', label:'DWIで急性期梗塞なし'},
         {v:'ct_pos', pt:'ABCD2-I 3点／ABCD3-I 計算不可', label:'DWIは未施行・CTで梗塞あり'},
         {v:'ct_neg', pt:'ABCD2-I 0点／ABCD3-I 計算不可', label:'DWIは未施行・CTで梗塞なし'},
         {v:'none', pt:'—', label:'画像検査をしていない'}
       ],
-      hint:'ABCD2-IはCTまたはDWIの梗塞に3点、ABCD3-IはDWIの異常に2点を加えます。DWIを撮っていない場合、ABCD3-Iは計算しません。' },
-    { id:'car', letter:'I', ja:'頸動脈狭窄', uses:'ABCD3-I',
-      opts:[ {v:0, pt:'0点', label:'50%以上の狭窄なし'}, {v:2, pt:'2点', label:'頸動脈画像で50%以上の狭窄あり'}, {v:'none', pt:'—', label:'頸動脈の画像検査をしていない'} ],
-      hint:'原著の定義は「頸動脈画像で50%以上の狭窄」です。統合解析（Kelly 2016）では症状側と同じ側の狭窄を解析しています。' }
+      hint:'ABCD2-IはCTまたはDWIの梗塞に3点、ABCD3-Iは急性期のDWI高信号に2点を加えます。DWIを撮っていない場合、ABCD3-Iは計算しません。' },
+    { id:'car', letter:'I', ja:'内頸動脈狭窄（今回の虚血領域と同側）', uses:'ABCD3-I',
+      opts:[
+        {v:0, pt:'0点', label:'虚血領域と同側に50%以上の狭窄なし'},
+        {v:2, pt:'2点', label:'虚血領域と同側に50%以上の狭窄あり'},
+        {v:'none', pt:'—', label:'頸動脈の画像検査をしていない'},
+        {v:'unknown', pt:'判定保留', label:'虚血領域との左右の対応または狭窄率が不明'}
+      ],
+      hint:'「同側」は今回の虚血が疑われる脳・網膜の側を指します。手足に症状が出た側で判断しないでください。左右の対応や狭窄率が不明なら、ABCD3-Iの計算を保留します。' }
   ];
 
   var state = {};
-  var sbp = null, dbp = null;
+  var sbp = null, dbp = null, bpError = '';
+  var copyRevision = 0;
 
   function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
   function optClass(v){
     if (v === 0 || v === 'dwi_neg') return 's0';
-    if (v === 'none' || v === 'ct_neg') return 'su';
+    if (v === 'none' || v === 'unknown' || v === 'ct_neg') return 'su';
     return 'sp';
   }
 
@@ -408,7 +419,7 @@
       '<span class="uses">' + esc(it.uses) + '</span></div><span class="param-score-badge scnull" id="badge_' + it.id + '">未入力</span></div><div class="seg">';
     for (var j = 0; j < it.opts.length; j++) {
       var o = it.opts[j];
-      h += '<button type="button" class="' + optClass(o.v) + '" data-item="' + it.id + '" data-idx="' + j + '"><span class="pt' + (o.pt.length > 4 ? ' pt-long' : '') + '">' + esc(o.pt) + '</span> ' + esc(o.label) + '</button>';
+      h += '<button type="button" aria-pressed="false" class="' + optClass(o.v) + '" data-item="' + it.id + '" data-idx="' + j + '"><span class="pt' + (o.pt.length > 4 ? ' pt-long' : '') + '">' + esc(o.pt) + '</span> ' + esc(o.label) + '</button>';
     }
     h += '</div>';
     if (it.hint) h += '<div class="hint">' + esc(it.hint) + '</div>';
@@ -419,9 +430,9 @@
   function renderBp(){
     return '<div class="param"><div class="param-top"><div class="field-label"><span class="letter">B</span>血圧（mmHg）' +
       '<span class="uses">全スコア共通（ABCDとABCD2で基準が少し違います）</span></div><span class="param-score-badge scnull" id="badge_bp">未入力</span></div>' +
-      '<div class="bp-grid"><label>収縮期血圧<input type="number" id="sbp" inputmode="numeric" min="50" max="300" placeholder="例 150"></label>' +
-      '<label>拡張期血圧<input type="number" id="dbp" inputmode="numeric" min="20" max="200" placeholder="例 85"></label></div>' +
-      '<div class="bp-judge" id="bpJudge"></div>' +
+      '<div class="bp-grid"><label>収縮期血圧<input type="number" id="sbp" inputmode="numeric" step="1" autocomplete="off" aria-describedby="bpError" min="50" max="300" placeholder="例 150"></label>' +
+      '<label>拡張期血圧<input type="number" id="dbp" inputmode="numeric" step="1" autocomplete="off" aria-describedby="bpError" min="20" max="200" placeholder="例 85"></label></div>' +
+      '<div id="bpError" role="status"></div><div class="bp-judge" id="bpJudge"></div>' +
       '<div class="hint">ABCDは「収縮期140超または拡張期90以上」で1点、ABCD2は原著抄録で「140/90 mmHg以上」で1点です。抄録には判定の細則がないため、このツールではABCD2を収縮期140以上または拡張期90以上として計算しています。</div></div>';
   }
 
@@ -436,8 +447,10 @@
     var it = findItem(id);
     state[id] = it.opts[idx].v;
     var sibs = this.parentNode.querySelectorAll('button');
-    for (var k = 0; k < sibs.length; k++) sibs[k].classList.remove('active');
-    this.classList.add('active');
+    for (var k = 0; k < sibs.length; k++) {
+      sibs[k].classList.toggle('active', sibs[k] === this);
+      sibs[k].setAttribute('aria-pressed', String(sibs[k] === this));
+    }
     var badge = document.getElementById('badge_' + id);
     badge.textContent = it.opts[idx].pt;
     var cls = optClass(it.opts[idx].v);
@@ -445,22 +458,29 @@
     update();
   }
 
-  function readNum(elId, lo, hi){
-    var s = document.getElementById(elId).value;
-    if (s === '') return null;
-    var n = parseFloat(s);
-    if (isNaN(n) || n < lo || n > hi) return null;
-    return n;
-  }
-
   function onBp(){
-    sbp = readNum('sbp', 50, 300);
-    dbp = readNum('dbp', 20, 200);
+    var problems = [];
+    function readPressure(id, label){
+      var el = document.getElementById(id);
+      var invalid = el.validity.badInput || (el.value !== '' && (!/^\d+$/.test(el.value) || !el.validity.valid));
+      el.setAttribute('aria-invalid', String(invalid));
+      if (invalid) problems.push(label + 'の入力範囲は' + el.min + '〜' + el.max + ' mmHg（整数）です。');
+      return invalid || el.value === '' ? null : Number(el.value);
+    }
+    sbp = readPressure('sbp', '収縮期血圧');
+    dbp = readPressure('dbp', '拡張期血圧');
+    if (sbp !== null && dbp !== null && sbp <= dbp) {
+      problems.push('収縮期血圧が拡張期血圧以下です。測定値と入力欄を確認してください。');
+      document.getElementById('sbp').setAttribute('aria-invalid', 'true');
+      document.getElementById('dbp').setAttribute('aria-invalid', 'true');
+    }
+    bpError = problems.join(' ');
+    document.getElementById('bpError').textContent = bpError;
     update();
   }
 
   function bpPoints(){
-    if (sbp === null || dbp === null) return null;
+    if (bpError || sbp === null || dbp === null) return null;
     return {
       abcd: (sbp > 140 || dbp >= 90) ? 1 : 0,
       abcd2: (sbp >= 140 || dbp >= 90) ? 1 : 0
@@ -474,7 +494,7 @@
     var r = { bp: bp, missing: {} };
     var baseMissing = [];
     if (!has('age')) baseMissing.push('年齢');
-    if (bp === null) baseMissing.push('血圧');
+    if (bp === null) baseMissing.push(bpError ? '血圧（要確認）' : '血圧');
     if (!has('clin')) baseMissing.push('臨床症状');
     if (!has('dur')) baseMissing.push('持続時間');
 
@@ -505,7 +525,7 @@
     r.abcd3 = m3.length ? null : r.abcd2 + state.dual;
     r.missing.abcd3 = m3;
 
-    // ABCD3-I：DWI異常 2点＋頸動脈狭窄50%以上 2点
+    // ABCD3-I：急性期DWI高信号 2点＋虚血領域と同側の内頸動脈狭窄50%以上 2点
     var dwi = null;
     if (has('img')) {
       if (state.img === 'dwi_pos') dwi = 2;
@@ -516,6 +536,7 @@
     else if (dwi === null) m3i.push('DWI（未施行）');
     if (!has('car')) m3i.push('頸動脈狭窄');
     else if (state.car === 'none') m3i.push('頸動脈画像（未施行）');
+    else if (state.car === 'unknown') m3i.push('内頸動脈狭窄（判定保留）');
     r.abcd3i = m3i.length ? null : r.abcd3 + dwi + state.car;
     r.missing.abcd3i = m3i;
     return r;
@@ -526,7 +547,7 @@
     { key:'abcd2', name:'ABCD2', max:7, note:'5項目の基本形。検証コホートのc統計量0.62〜0.83<sup><a href="#ref2">2</a></sup>' },
     { key:'abcd2i', name:'ABCD2-I', max:10, note:'＋梗塞3点。プールAUCは0.66（ABCD2）から0.78へ<sup><a href="#ref3">3</a></sup>' },
     { key:'abcd3', name:'ABCD3', max:9, note:'＋dual TIA 2点。原著は追加の検証なしには推奨できないとした<sup><a href="#ref4">4</a></sup>' },
-    { key:'abcd3i', name:'ABCD3-I', max:13, note:'＋dual TIA・頸動脈狭窄・DWI異常 各2点。導出群のc統計量は2日0.90、7日0.92<sup><a href="#ref4">4</a></sup>' }
+    { key:'abcd3i', name:'ABCD3-I', max:13, note:'＋dual TIA・虚血領域と同側の内頸動脈狭窄（50%以上）・急性期DWI高信号 各2点<sup><a href="#ref13">13</a></sup>。導出群のc統計量は2日0.90、7日0.92<sup><a href="#ref4">4</a></sup>' }
   ];
 
   function abcd2Band(s){
@@ -544,7 +565,7 @@
     var bb = document.getElementById('badge_bp');
     if (r.bp === null) {
       j.innerHTML = '';
-      bb.textContent = '未入力'; bb.className = 'param-score-badge scnull';
+      bb.textContent = bpError ? '要確認' : '未入力'; bb.className = 'param-score-badge scnull';
     } else {
       j.innerHTML = '<span class="' + (r.bp.abcd ? 'on' : '') + '">ABCD：' + r.bp.abcd + '点</span>' +
         '<span class="' + (r.bp.abcd2 ? 'on' : '') + '">ABCD2系：' + r.bp.abcd2 + '点</span>';
@@ -555,7 +576,7 @@
     // ヒーロー
     var band = abcd2Band(r.abcd2);
     document.getElementById('heroScore').textContent = r.abcd2 === null ? '—' : r.abcd2;
-    document.getElementById('heroPill').textContent = band ? (band.name + '（' + band.range + '）') : 'ABCD2の5項目を入力すると表示します';
+    document.getElementById('heroPill').textContent = band ? (band.name + '（' + band.range + '）') : (bpError ? '血圧を確認してください' : 'ABCD2の5項目を入力すると表示します');
 
     // スコア表
     var h = '';
@@ -609,13 +630,17 @@
       w += '<div class="warning-box info"><div class="head">dual TIA</div>2176人の統合解析では、ABCD2で調整後もdual TIAは7日以内の脳卒中と関連していました（オッズ比3.3）<sup><a href="#ref5">5</a></sup>。</div>';
     }
     if (has('car') && state.car === 2) {
-      w += '<div class="warning-box info"><div class="head">頸動脈狭窄</div>同じ統合解析で、症状側と同じ側の頸動脈狭窄は7日以内の脳卒中と関連していました（オッズ比4.7）<sup><a href="#ref5">5</a></sup>。</div>';
+      w += '<div class="warning-box info"><div class="head">頸動脈狭窄</div>Kellyらの統合解析では、今回の虚血領域と同側の頸動脈狭窄は7日以内の脳卒中と関連していました（オッズ比4.7）<sup><a href="#ref5">5</a></sup>。</div>';
     }
-    w += '<div class="warning-box caution"><div class="head">点数だけで緊急度を決めない</div>NICE NG128は、TIAが疑われる人を発症から24時間以内に専門医が評価するよう推奨し、ABCD2などのスコアを紹介の緊急度の判断に使わないとしています<sup><a href="#ref12">12</a></sup>。</div>';
+    w += '<div class="warning-box caution"><div class="head">点数だけで緊急度を決めない</div>NICE NG128では、TIAを疑ったら直ちに紹介し、発症から24時間以内に専門医が評価するよう推奨しています。ここに示すリスク区分は研究集団での結果です<sup><a href="#ref12">12</a></sup>。</div>';
     document.getElementById('warningArea').innerHTML = w;
 
     // サマリ
-    document.getElementById('summaryBox').textContent = buildSummary(r);
+    copyRevision++;
+    document.getElementById('copyStatus').textContent = '';
+    document.getElementById('copyBtn').disabled = r.abcd === null;
+    document.getElementById('summaryBox').textContent = r.abcd === null ?
+      (bpError ? '血圧の入力が要確認です。' : '共通の4項目を入力すると、計算できたスコアをコピーできます。') : buildSummary(r);
   }
 
   function itemText(id){
@@ -641,7 +666,8 @@
     lines.push('・糖尿病: ' + itemText('dm'));
     lines.push('・dual TIA: ' + itemText('dual'));
     lines.push('・脳画像: ' + itemText('img'));
-    lines.push('・頸動脈狭窄: ' + itemText('car'));
+    lines.push('・内頸動脈狭窄: ' + itemText('car'));
+    lines.push('TIAを疑う場合は直ちに専門医に紹介し、点数で紹介の緊急度を判断しません。');
     return lines.join('\n');
   }
 
@@ -658,33 +684,49 @@
     state = {};
     document.getElementById('sbp').value = '';
     document.getElementById('dbp').value = '';
-    sbp = null; dbp = null;
     var btns = document.querySelectorAll('#itemBody .seg button');
-    for (var i = 0; i < btns.length; i++) btns[i].classList.remove('active');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.remove('active');
+      btns[i].setAttribute('aria-pressed', 'false');
+    }
     var badges = document.querySelectorAll('#itemBody .param-score-badge');
     for (var k = 0; k < badges.length; k++) { badges[k].textContent = '未入力'; badges[k].className = 'param-score-badge scnull'; }
-    update();
+    onBp();
   });
 
   document.getElementById('copyBtn').addEventListener('click', function(){
-    var btn = this;
+    if (this.disabled) return;
+    var version = ++copyRevision;
+    var status = document.getElementById('copyStatus');
     var text = document.getElementById('summaryBox').textContent;
     text = text.replace(/[～〜]/g, '-');
-    function done(){
-      btn.textContent = '✓ コピー完了'; btn.classList.add('copied');
-      setTimeout(function(){ btn.textContent = '📋 クリップボードにコピー'; btn.classList.remove('copied'); }, 1800);
+    status.textContent = '';
+    function finish(ok){
+      if (version !== copyRevision) return;
+      status.textContent = ok ? 'コピーしました。' : 'コピーできませんでした。上の要約を選択してコピーしてください。';
+    }
+    function fallback(){
+      if (version !== copyRevision) return;
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.top = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch(err){}
+      document.body.removeChild(ta);
+      document.getElementById('copyBtn').focus();
+      finish(ok);
     }
     if (navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(text).then(done, function(){ done(); });
-    } else {
-      var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta);
-      ta.select(); try { document.execCommand('copy'); } catch(err){} document.body.removeChild(ta); done();
-    }
+      navigator.clipboard.writeText(text).then(function(){ finish(true); }, fallback);
+    } else fallback();
   });
 
   buildItems();
   renderArticleLink();
-  update();
+  onBp();
 })();
 </script><footer id="ics-footer" role="contentinfo"><div class="ics-footer-in"><nav aria-label="フッターリンク"><a href="index.html">ツール一覧</a><a href="https://blog.ichisouzo-lab.com/">解説ブログ</a><a href="https://ichisouzo-lab.com/">医知創造ラボ</a></nav><p>&copy; 医知創造ラボ</p></div></footer>
 </body>
