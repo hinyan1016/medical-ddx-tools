@@ -9,9 +9,9 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>BFCRS 緊張病評価尺度 計算ツール（Bush-Francis Catatonia Rating Scale）</title>
-<meta name="description" content="Bush-Francis Catatonia Rating Scale（23項目）。スクリーニング14項目で2項目以上陽性→カタトニア疑い、総得点で重症度を評価します。">
+<meta name="description" content="カタトニア（緊張病）の評価を補助します。最初の14項目でBFCSIのスクリーニング結果を、全23項目でBFCRSの総得点を表示します。未評価と0点を区別し、評価した範囲を記録できます。">
 <meta property="og:title" content="BFCRS 緊張病評価尺度 計算ツール（Bush-Francis Catatonia Rating Scale）">
-<meta property="og:description" content="Bush-Francis Catatonia Rating Scale（23項目）。スクリーニング14項目で2項目以上陽性→カタトニア疑い、総得点で重症度を評価します。">
+<meta property="og:description" content="カタトニア（緊張病）の評価を補助します。最初の14項目でBFCSIのスクリーニング結果を、全23項目でBFCRSの総得点を表示します。未評価と0点を区別し、評価した範囲を記録できます。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tools.ichisouzo-lab.com/bfcrs_calculator.html">
 <meta property="og:image" content="https://tools.ichisouzo-lab.com/assets/og-tools.png">
@@ -73,11 +73,11 @@
   .param:last-child { border-bottom: none; }
   .param.screening { border-left: 3px solid var(--accent); padding-left: 12px; margin-left: -12px; }
   .param-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-  label.field-label { font-weight: 700; font-size: 0.95em; color: var(--primary); }
+  .field-label { font-weight: 700; font-size: 0.95em; color: var(--primary); }
   .field-label .en { font-weight: 600; font-size: 0.85em; color: var(--gray); }
   .field-label .scr-tag {
     display: inline-block; font-size: 0.66em; font-weight: 800; color: var(--white);
-    background: var(--accent); padding: 1px 6px; border-radius: 999px; margin-left: 6px; vertical-align: middle;
+    background: #985000; padding: 1px 6px; border-radius: 999px; margin-left: 6px; vertical-align: middle;
   }
   .field-label .bin-tag {
     display: inline-block; font-size: 0.66em; font-weight: 800; color: var(--white);
@@ -151,7 +151,35 @@
   }
   .copy-btn { background: var(--primary); }
   .copy-btn:hover { background: var(--dark); }
-  .copy-btn.copied { background: var(--green); }
+  .copy-btn:disabled { background: #56656b; cursor: not-allowed; }
+  #copyStatus:not(:empty) { margin-top: 10px; }
+  .assessment { padding: 14px 16px 0; }
+  .assessment label { font-weight: 700; color: var(--primary); }
+  #assessmentPeriod, .jump-btn {
+    font: inherit; font-size: 0.94em; max-width: 100%; padding: 8px 12px;
+    border-radius: 7px; background: white; color: var(--dark); border: 1px solid var(--primary);
+  }
+  #assessmentPeriod { display: block; margin: 6px 0; }
+  .jump-btn { cursor: pointer; font-weight: bold; }
+  .jump-btn:hover { background: var(--light); }
+  .checkpoint { border-radius: 8px; margin: 16px 0; background: var(--light); padding: 12px; color: var(--dark); }
+  .checkpoint .jump-btn { margin-top: 8px; }
+  #screenStatus { white-space: pre-line; }
+  #progressText { margin-bottom: 8px; font-size: 0.88em; color: #415961; }
+  .param-score-badge { white-space: nowrap; flex: none; }
+  .field-label { min-width: 0; overflow-wrap: anywhere; }
+  .scnull { background: #56656b; }
+  .sc1, .seg button.active.s1 { background: #806000; border-color: #806000; }
+  .sc2, .seg button.active.s2 { background: #a34d00; border-color: #a34d00; }
+  .warning-box.caution .head { color: #804200; }
+  .warning-box.info .head { color: var(--dark); }
+  .seg button { min-height: 42px; }
+  @media (max-width: 520px) {
+    .card-body { padding: 12px; }
+    .seg button { flex: 1 1 44%; padding: 8px; }
+    .param.screening { margin-left: -8px; padding-left: 8px; }
+    .param-top { align-items: flex-start; }
+  }
   .reset-btn { background: var(--gray); }
   .reset-btn:hover { background: #555; }
 
@@ -184,43 +212,56 @@
 <header>
   <div class="back-bar"><a href="index.html">← ツール一覧へ</a></div>
   <h1>BFCRS 緊張病評価尺度 計算ツール</h1>
-  <p>Bush-Francis Catatonia Rating Scale（23項目）｜スクリーニング14項目で2項目以上陽性 → カタトニア疑い・総得点で重症度を評価</p>
+  <p>最初の14項目でスクリーニング（BFCSI）、全23項目で重症度を評価（BFCRS）</p>
 </header>
 
 <div class="container">
 
   <div class="alert-disclaimer">
-    <strong>⚠ 使用上の注意</strong>：本ツールは Bush-Francis Catatonia Rating Scale（BFCRS, 1996）に基づく<strong>教育目的</strong>の参考計算機です。各項目はベッドサイドでの<strong>標準化された観察・診察手順</strong>に従って評価してください。スクリーニング陽性や総得点は診断の代替ではなく、確定診断は DSM-5（12徴候中3つ以上）等の臨床判断と併せて行ってください。
+    <strong>使用上の注意</strong>　本ツールは医療従事者向けの教育用計算機です。<a href="#references">原票と評価マニュアル</a>に沿って診察し、結果を転記してください。BFCSIの陽性基準（14項目中2項目以上）と、DSM-5-TRの診断に必要な徴候数（12徴候中3つ以上）は異なります。せん妄を伴う場合は、スクリーニング結果の解釈に注意してください。
   </div>
 
   <!-- 入力 -->
   <div class="card">
-    <div class="card-header">📝 23項目 評価入力（<span style="color:var(--accent)">橙ライン</span>＝スクリーニング版 BFCSI 14項目）</div>
+    <div class="card-header">評価の入力（全23項目）</div>
+    <div class="assessment">
+      <label for="assessmentPeriod">評価した期間（記録用・任意）</label>
+      <select id="assessmentPeriod">
+        <option value="">未指定</option>
+        <option value="state">今回の診察時のみ</option>
+        <option value="8">過去8時間</option>
+        <option value="12">過去12時間</option>
+        <option value="24">過去24時間</option>
+      </select>
+      <p>橙の線が付いた項目1〜14がスクリーニングの対象です。未評価の項目は選択せず、診察して所見がない場合は「0」を選びます。同じボタンをもう一度押すと未評価に戻ります。</p>
+    </div>
     <div class="card-body" id="itemBody">
       <!-- 項目は JS で生成 -->
     </div>
   </div>
 
   <!-- 結果 -->
-  <div class="card">
+  <div class="card" id="results" tabindex="-1">
     <div class="card-header">🧮 判定・スコア</div>
     <div class="card-body">
       <div class="result-hero">
         <div class="label">BFCRS 総得点（全23項目・重症度）</div>
-        <div class="value"><span id="totalScore">0</span><small> / 69 点</small></div>
-        <div class="risk-pill" id="screenPill">スクリーニング判定</div>
+        <div class="value"><span id="totalScore">—</span><small> / 69 点</small></div>
+        <div class="risk-pill" id="screenPill">スクリーニング未評価</div>
       </div>
       <div class="metric-row">
         <div class="metric">
           <div class="m-label">スクリーニング陽性項目（14項目中・スコア≥1）</div>
-          <div class="m-value"><span id="screenCount">0</span><small> / 14</small></div>
+          <div class="m-value"><span id="screenCount">—</span><small> / 14</small></div>
         </div>
         <div class="metric">
           <div class="m-label">陽性項目数（全23項目・スコア&gt;0）</div>
-          <div class="m-value"><span id="posCount">0</span><small> / 23</small></div>
+          <div class="m-value"><span id="posCount">—</span><small> / 23</small></div>
         </div>
       </div>
-      <div id="warningArea"></div>
+      <div id="progressText" aria-live="polite" class="hint"></div>
+      <button type="button" class="jump-btn" id="nextMissing">最初の未評価項目へ</button>
+      <div id="warningArea" style="margin-top:12px;"></div>
     </div>
   </div>
 
@@ -230,24 +271,26 @@
     <div class="card-body">
       <div class="template-box" id="summaryBox"></div>
       <div class="btn-row">
-        <button class="copy-btn" id="copyBtn">📋 クリップボードにコピー</button>
-        <button class="reset-btn" id="resetBtn">↺ リセット（全項目0に）</button>
+        <button class="copy-btn" id="copyBtn" disabled>記録をコピー</button>
+        <button class="reset-btn" id="resetBtn">↺ 全項目を未評価に戻す</button>
       </div>
+      <div id="copyStatus" role="status"></div>
     </div>
   </div>
 
   <!-- 関連情報 -->
   <div class="card">
-    <div class="card-header">📚 関連情報・参考文献</div>
+    <div class="card-header" id="references">📚 関連情報・参考文献</div>
     <div class="card-body">
       <p style="font-size:0.9em;margin-bottom:8px;">
         📝 ブログ解説: <a href="https://blog.ichisouzo-lab.com/entry/2026/06/16/003501" target="_blank" rel="noopener" style="color:var(--mid);">カタトニア（緊張病）の見方とBFCRSの使い方</a><br>
         📊 スライド資料: <a href="https://tools.ichisouzo-lab.com/slides/catatonia/" target="_blank" rel="noopener" style="color:var(--mid);">カタトニア スライド・Web閲覧／PDF</a><br>
-        📄 原票PDF（評価マニュアル付）: <a href="https://www.urmc.rochester.edu/MediaLibraries/URMCMedia/psychiatry/about/docs/BFCRS-with-Manual-links.pdf" target="_blank" rel="noopener" style="color:var(--mid);">BFCRS with Manual（URMC）</a>
+        📄 評価原票PDF: <a href="https://www.urmc.rochester.edu/MediaLibraries/URMCMedia/psychiatry/about/docs/BFCRS-with-Manual-links.pdf" target="_blank" rel="noopener" style="color:var(--mid);">BFCRS with Manual（URMC）</a>
       </p>
       <ol class="ref-list">
         <li>Bush G, Fink M, Petrides G, Dowling F, Francis A. Catatonia. I. Rating scale and standardized examination. Acta Psychiatr Scand. 1996;93(2):129-136. <a href="https://doi.org/10.1111/j.1600-0447.1996.tb09814.x" target="_blank" rel="noopener">DOI</a></li>
-        <li>Bush-Francis Catatonia Rating Scale（原票・評価マニュアル）. University of Rochester Medical Center. <a href="https://www.urmc.rochester.edu/MediaLibraries/URMCMedia/psychiatry/about/docs/BFCRS-with-Manual-links.pdf" target="_blank" rel="noopener">PDF</a></li>
+        <li>University of Rochester Medical Center. <a href="https://www.urmc.rochester.edu/MediaLibraries/URMCMedia/psychiatry/about/docs/BFCRS-with-Manual-links.pdf" target="_blank" rel="noopener">BFCRS 評価原票</a>、<a href="https://www.urmc.rochester.edu/MediaLibraries/URMCMedia/psychiatry/documents/BFCRS-Training-Manual.pdf#page=4" target="_blank" rel="noopener">評価マニュアル（評価期間と採点上の注意）</a></li>
+        <li>American Psychiatric Association. <a href="https://www.psychiatry.org/getattachment/bd1b5149-2c2e-472c-8fa9-1e5e79aeb4d5/Resource-Document-on-Catatonia.pdf#page=7" target="_blank" rel="noopener">Resource Document on Catatonia（スクリーニングと全項目評価）</a></li>
       </ol>
     </div>
   </div>
@@ -265,7 +308,7 @@
   // type: 'graded'（0/1/2/3）/ 'binary'（0 or 3）
   // screening: 項目1〜14（BFCSI スクリーニング版）
   var ITEMS = [
-    { n:1,  ja:'興奮', en:'Excitement', type:'graded', anchors:['なし','過剰な運動・間欠的','休みなく常時運動・運動亢進','本格的な緊張病性興奮・絶え間ない狂躁的運動'] },
+    { n:1,  ja:'興奮', en:'Excitement', note:'アカシジアや目的のある興奮は除きます。', type:'graded', anchors:['なし','ときどき過度に動く','休みなく動き続ける','激しい興奮があり、絶えず動き続ける'] },
     { n:2,  ja:'無動／昏迷', en:'Immobility/Stupor', type:'graded', anchors:['なし','異常に静止・短時間なら反応','外界とほぼ交流なし','昏迷・疼痛刺激にも無反応'] },
     { n:3,  ja:'無言症', en:'Mutism', type:'graded', anchors:['なし','大半の質問に無反応・聞き取れない囁き','5分で20語未満','発語なし'] },
     { n:4,  ja:'凝視', en:'Staring', type:'graded', anchors:['なし','視線が乏しい・20秒未満で注意移動・瞬目減少','20秒超注視・時折注意移動','固定凝視・無反応'] },
@@ -275,22 +318,25 @@
     { n:8,  ja:'常同症', en:'Stereotypy', type:'graded', anchors:['なし','時々','頻繁','常時'] },
     { n:9,  ja:'わざとらしさ', en:'Mannerisms', type:'graded', anchors:['なし','時々','頻繁','常時'] },
     { n:10, ja:'反復言語', en:'Verbigeration', type:'graded', anchors:['なし','時々','頻繁・中断困難','常時'] },
-    { n:11, ja:'筋強剛', en:'Rigidity', type:'graded', anchors:['なし','軽度抵抗','中等度','高度・姿勢変更不能（歯車・振戦があれば除外）'] },
+    { n:11, ja:'筋強剛', en:'Rigidity', note:'歯車様の抵抗や振戦がある場合は、この項目に加点しません。', type:'graded', anchors:['なし','軽度抵抗','中等度','高度で姿勢を変えられない'] },
     { n:12, ja:'拒絶症', en:'Negativism', type:'graded', anchors:['なし','軽度抵抗・時に反対行動','中等度抵抗・頻繁に反対','高度抵抗・持続的に反対'] },
-    { n:13, ja:'蝋屈症', en:'Waxy Flexibility', type:'binary', anchors:['なし','あり（再姿勢付け時に蝋燭を曲げるような初期抵抗）'] },
-    { n:14, ja:'拒絶（摂食・交流拒否）', en:'Withdrawal', type:'graded', anchors:['なし','経口摂取/交流が最小・1日未満','最小・1日超','1日以上 摂取/交流なし'] },
-    { n:15, ja:'衝動性', en:'Impulsivity', type:'graded', anchors:['なし','時々','頻繁','常時・誘導不能'] },
+    { n:13, ja:'蝋屈症', en:'Waxy Flexibility', type:'binary', anchors:['なし','あり（姿勢を変えようとすると、初めにろうそくを曲げるような抵抗がある）'] },
+    { n:14, ja:'拒絶（摂食・交流拒否）', en:'Withdrawal', type:'graded', anchors:['なし','飲食や交流がごくわずか（1日未満）','飲食や交流がごくわずか（1日超）','飲食や交流がない（1日以上）'] },
+    { n:15, ja:'衝動性', en:'Impulsivity', type:'graded', anchors:['なし','時々','頻繁','常にみられる、または誘導しても止められない'] },
     { n:16, ja:'自動的従順', en:'Automatic Obedience', type:'graded', anchors:['なし','時々','頻繁','常時'] },
-    { n:17, ja:'ミットゲーエン', en:'Mitgehen', type:'binary', anchors:['なし','あり（指の軽い圧で「電気スタンド」様に挙上）'] },
-    { n:18, ja:'ゲーゲンハルテン', en:'Gegenhalten', type:'binary', anchors:['なし','あり（刺激の強さに比例する自動的な受動運動抵抗）'] },
-    { n:19, ja:'両価運動', en:'Ambitendency', type:'binary', anchors:['なし','あり（優柔不断でためらい運動に「固まる」）'] },
+    { n:17, ja:'ミットゲーエン', en:'Mitgehen', type:'binary', anchors:['なし','あり（動かさないよう指示しても指の軽い圧で腕が上がる）'] },
+    { n:18, ja:'ゲーゲンハルテン', en:'Gegenhalten', type:'binary', anchors:['なし','あり（他動的に動かす力に比例して、自動的に抵抗が強くなる）'] },
+    { n:19, ja:'両価運動', en:'Ambitendency', type:'binary', anchors:['なし','あり（動くかどうかためらうように動作が止まる）'] },
     { n:20, ja:'把握反射', en:'Grasp Reflex', type:'binary', anchors:['なし','あり（神経学的所見）'] },
-    { n:21, ja:'保続', en:'Perseveration', type:'binary', anchors:['なし','あり（同じ話題/運動に繰り返し戻る）'] },
-    { n:22, ja:'好戦性', en:'Combativeness', type:'graded', anchors:['なし','時々殴りかかる・傷害可能性低','頻繁・中等度','他者に重大な危険'] },
-    { n:23, ja:'自律神経異常', en:'Autonomic Abnormality', type:'graded', anchors:['なし','1項目異常（既存高血圧は除外）','2項目','3項目以上（体温・血圧・脈拍・呼吸数・発汗）'] }
+    { n:21, ja:'保続', en:'Perseveration', type:'binary', anchors:['なし','あり（同じ話題に繰り返し戻る、または同じ動作を続ける）'] },
+    { n:22, ja:'好戦性', en:'Combativeness', type:'graded', anchors:['なし','時々殴りかかる・傷害可能性低','頻繁に殴りかかり、負傷のおそれは中等度','他者に重大な危険'] },
+    { n:23, ja:'自律神経異常', en:'Autonomic Abnormality', note:'体温・血圧・脈拍・呼吸数・発汗を確認します。既存の高血圧は除きます。', type:'graded', anchors:['なし','1項目','2項目','3項目以上'] }
   ];
 
-  var state = ITEMS.map(function(){ return 0; }); // 全項目スコア（初期0）
+  var SCREEN_SIZE = 14;
+  var state = ITEMS.map(function(){ return null; });
+  var period = document.getElementById('assessmentPeriod');
+  var copyRevision = 0;
 
   var itemBody = document.getElementById('itemBody');
 
@@ -299,25 +345,27 @@
     var html = '';
     for (var i = 0; i < ITEMS.length; i++){
       var it = ITEMS[i];
-      var isScr = it.n <= 14;
-      var tag = isScr ? '<span class="scr-tag">SCR</span>' : '';
+      var isScr = it.n <= SCREEN_SIZE;
+      var tag = isScr ? '<span class="scr-tag">BFCSI</span>' : '';
       if (it.type === 'binary') tag += '<span class="bin-tag">0/3</span>';
       html += '<div class="param' + (isScr ? ' screening' : '') + '" data-idx="' + i + '">';
       html += '<div class="param-top">';
-      html += '<label class="field-label">' + it.n + '. ' + it.ja + ' <span class="en">' + it.en + '</span>' + tag + '</label>';
-      html += '<span class="param-score-badge sc0" id="b_' + i + '">0 点</span>';
+      html += '<div class="field-label" id="label_' + i + '">' + it.n + '. ' + it.ja + ' <span class="en">' + it.en + '</span>' + tag + '</div>';
+      html += '<span class="param-score-badge scnull" id="b_' + i + '">未評価</span>';
       html += '</div>';
-      html += '<div class="seg" data-idx="' + i + '">';
-      if (it.type === 'binary'){
-        html += '<button type="button" data-val="0" class="active s0"><span class="pt">0</span> ' + it.anchors[0] + '</button>';
-        html += '<button type="button" data-val="3"><span class="pt">3</span> ' + it.anchors[1] + '</button>';
-      } else {
-        for (var s = 0; s < 4; s++){
-          html += '<button type="button" data-val="' + s + '"' + (s === 0 ? ' class="active s0"' : '') + '><span class="pt">' + s + '</span> ' + it.anchors[s] + '</button>';
-        }
+      if (it.note) html += '<p class="hint" id="note_' + i + '">' + it.note + '</p>';
+      html += '<div class="seg" role="group" aria-labelledby="label_' + i + '" data-idx="' + i + '"' +
+        (it.note ? ' aria-describedby="note_' + i + '"' : '') + '>';
+      for (var s = 0; s < it.anchors.length; s++){
+        var points = it.type === 'binary' && s === 1 ? 3 : s;
+        html += '<button type="button" data-val="' + points + '" aria-pressed="false"><span class="pt">' + points + '</span> ' + it.anchors[s] + '</button>';
       }
       html += '</div>';
       html += '</div>';
+      if (it.n === SCREEN_SIZE){
+        html += '<div class="checkpoint"><strong id="screenStatus" aria-live="polite"></strong><br>' +
+          '<button type="button" class="jump-btn" id="toResults">判定・記録へ移動</button></div>';
+      }
     }
     itemBody.innerHTML = html;
   }
@@ -327,47 +375,49 @@
   function setBadge(i, s){
     var el = document.getElementById('b_' + i);
     el.className = 'param-score-badge ' + scClass(s);
-    el.textContent = s + ' 点';
+    el.textContent = s === null ? '未評価' : s + ' 点';
   }
 
   function setActive(idx, val){
     var seg = itemBody.querySelector('.seg[data-idx="' + idx + '"]');
     var btns = seg.querySelectorAll('button');
     for (var j = 0; j < btns.length; j++){
-      btns[j].className = '';
-      if (parseInt(btns[j].getAttribute('data-val'), 10) === val){
-        btns[j].className = 'active s' + val;
-      }
+      var selected = Number(btns[j].getAttribute('data-val')) === val;
+      btns[j].className = selected ? 'active s' + val : '';
+      btns[j].setAttribute('aria-pressed', String(selected));
     }
   }
 
-  function buildSummary(total, screenCount, posCount, screenPositive){
-    var L = [];
-    L.push('【BFCRS（Bush-Francis Catatonia Rating Scale）評価】');
-    for (var i = 0; i < ITEMS.length; i++){
-      var it = ITEMS[i];
-      L.push((it.n < 10 ? ' ' : '') + it.n + '. ' + it.ja + '（' + it.en + '）：' + state[i] + ' 点');
-    }
-    L.push('────────────');
-    L.push('スクリーニング（項目1〜14でスコア≥1）：' + screenCount + ' / 14 項目');
-    L.push('スクリーニング判定：' + (screenPositive ? '陽性（2項目以上）→ カタトニア疑い' : '陰性（0〜1項目）'));
-    L.push('陽性項目数（全23項目・スコア>0）：' + posCount + ' / 23 項目');
-    L.push('総得点（重症度）：' + total + ' / 69 点');
-    return L.join('\n');
-  }
-
-  function buildWarnings(total, screenCount, posCount, screenPositive){
-    var w = [];
-    if (screenPositive){
-      w.push({ level:'pos', head:'🚩 スクリーニング陽性（' + screenCount + '/14 項目）：カタトニア疑い',
-        body:'スクリーニング版（項目1〜14）で<strong>2項目以上</strong>がスコア≥1です。Bush-Francis研究基準では陽性であり、<strong>全23項目の評価</strong>を推奨します。確定診断は DSM-5（12徴候中3つ以上）等の臨床判断と併せて行ってください。' });
+  function buildSummary(full, total, screenCount, posCount, verdict){
+    var lines = [full ? '【BFCRS 全23項目の評価】' : '【BFCSI スクリーニング14項目のみ】'];
+    lines.push('評価期間：' + period.options[period.selectedIndex].text);
+    lines.push('BFCSI：' + screenCount + ' / 14 項目が該当\n' + verdict);
+    if (full){
+      lines.push('BFCRS 総得点：' + total + ' / 69 点（1点以上の項目：' + posCount + ' / 23）');
     } else {
-      w.push({ level:'neg', head:'スクリーニング陰性（' + screenCount + '/14 項目）',
-        body:'スクリーニング版（項目1〜14）でスコア≥1の項目は<strong>0〜1項目</strong>です。Bush-Francis研究基準では陰性ですが、臨床的疑いが強い場合は経過観察・再評価を検討してください。' });
+      lines.push('項目15〜23の評価は未完了のため、この記録には含めていません。');
     }
-    w.push({ level:'info', head:'💡 解釈の注記',
-      body:'Bush-Francis研究基準では14項目中2項目以上で陽性。確定診断はDSM-5（12徴候中3つ以上）等の臨床判断と併せて行う。総得点は重症度の経時モニタリングに有用。本ツールは教育目的で診断の代替ではない。' });
-    return w;
+    lines.push('スクリーニングだけで診断や除外はできません。');
+    lines.push('────────────');
+    var length = full ? ITEMS.length : SCREEN_SIZE;
+    for (var i = 0; i < length; i++){
+      var it = ITEMS[i];
+      lines.push(it.n + '. ' + it.ja + '（' + it.en + '）：' + state[i] + ' 点');
+    }
+    return lines.join('\n');
+  }
+
+  function buildWarnings(ready, full, count){
+    if (!ready){
+      return [{ level:'caution', head:'スクリーニングは評価途中です',
+        body:'評価済みのうち、1点以上の所見が' + count + '項目あります。項目1〜14をすべて評価すると判定を表示します。' }];
+    }
+    var positive = count >= 2;
+    return [{ level:positive ? 'pos' : 'neg',
+      head:positive ? 'カタトニアが疑われます' : '通常のスクリーニング基準には該当しません',
+      body:'最初の14項目で1点以上の所見が2項目以上あれば陽性です。' +
+        (positive && !full ? '残りの項目も評価してください。' : '') +
+        '結果だけで診断や除外はできません。せん妄を伴う場合は特に慎重に解釈してください。' }];
   }
 
   function renderWarnings(ws){
@@ -380,33 +430,58 @@
 
   // ---- 計算（リアルタイム） ----
   function update(){
-    var total = 0;       // 全23項目合計
-    var screenCount = 0; // 項目1〜14でスコア≥1の数
-    var posCount = 0;    // 全23項目でスコア>0の数
+    copyRevision++;
+    document.getElementById('copyStatus').textContent = '';
+    var total = 0, screenCount = 0, posCount = 0, assessed = 0, screened = 0;
     for (var i = 0; i < ITEMS.length; i++){
-      var s = state[i];
-      total += s;
-      if (s > 0) posCount++;
-      if (ITEMS[i].n <= 14 && s >= 1) screenCount++;
+      var score = state[i];
+      if (score === null) continue;
+      assessed++;
+      total += score;
+      if (score > 0) posCount++;
+      if (i < SCREEN_SIZE){
+        screened++;
+        if (score > 0) screenCount++;
+      }
     }
-    var screenPositive = screenCount >= 2;
-
-    document.getElementById('totalScore').textContent = total;
-    document.getElementById('screenCount').textContent = screenCount;
-    document.getElementById('posCount').textContent = posCount;
-
-    var pill = document.getElementById('screenPill');
-    pill.textContent = screenPositive ? 'スクリーニング陽性（カタトニア疑い）' : 'スクリーニング陰性';
-
-    renderWarnings(buildWarnings(total, screenCount, posCount, screenPositive));
-
-    var box = document.getElementById('summaryBox');
-    box.textContent = buildSummary(total, screenCount, posCount, screenPositive);
-    box.dataset.plain = box.textContent;
+    var ready = screened === SCREEN_SIZE;
+    var full = assessed === ITEMS.length;
+    var verdict = ready ? (screenCount >= 2 ? 'スクリーニング陽性' : 'スクリーニング陰性')
+                        : '未評価 ' + (SCREEN_SIZE - screened) + ' 項目（判定保留）';
+    document.getElementById('totalScore').textContent = full ? total : '—';
+    document.getElementById('screenCount').textContent = ready ? screenCount : '—';
+    document.getElementById('posCount').textContent = full ? posCount : '—';
+    document.getElementById('screenPill').textContent = verdict;
+    document.getElementById('screenStatus').textContent = 'BFCSI ' + screened + ' / 14 項目を評価済み\n' + verdict;
+    document.getElementById('progressText').textContent = 'BFCRS ' + assessed + ' / 23 項目を評価済み' +
+      (full ? '' : '。総得点は全23項目の評価後に表示します。');
+    var next = document.getElementById('nextMissing');
+    next.hidden = full;
+    if (!full) next.textContent = '未評価の項目' + (state.indexOf(null) + 1) + 'へ移動';
+    renderWarnings(buildWarnings(ready, full, screenCount));
+    var copy = document.getElementById('copyBtn');
+    copy.disabled = !ready;
+    copy.textContent = full ? 'BFCRS 全23項目をコピー' : 'BFCSI 14項目のみコピー';
+    document.getElementById('summaryBox').textContent = ready
+      ? buildSummary(full, total, screenCount, posCount, verdict)
+      : '項目1〜14をすべて評価すると、スクリーニング結果をコピーできます。';
   }
 
   // ---- イベント ----
   buildItems();
+  period.addEventListener('change', update);
+  document.getElementById('toResults').addEventListener('click', function(){
+    var results = document.getElementById('results');
+    results.focus();
+    results.scrollIntoView({ block:'start' });
+  });
+  document.getElementById('nextMissing').addEventListener('click', function(){
+    var idx = state.indexOf(null);
+    if (idx < 0) return;
+    var group = itemBody.querySelector('.seg[data-idx="' + idx + '"]');
+    group.querySelector('button').focus();
+    group.parentElement.scrollIntoView({ block:'center' });
+  });
   itemBody.addEventListener('click', function(e){
     var btn = e.target.closest ? e.target.closest('button') : null;
     if (!btn) {
@@ -416,9 +491,11 @@
       if (!t || t.tagName !== 'BUTTON') return;
       btn = t;
     }
+    if (!btn.hasAttribute('data-val')) return;
     var seg = btn.parentElement;
     var idx = parseInt(seg.getAttribute('data-idx'), 10);
     var val = parseInt(btn.getAttribute('data-val'), 10);
+    if (state[idx] === val) val = null;
     state[idx] = val;
     setActive(idx, val);
     setBadge(idx, val);
@@ -427,27 +504,43 @@
 
   document.getElementById('resetBtn').addEventListener('click', function(){
     for (var i = 0; i < ITEMS.length; i++){
-      state[i] = 0;
-      setActive(i, 0);
-      setBadge(i, 0);
+      state[i] = null;
+      setActive(i, null);
+      setBadge(i, null);
     }
+    period.value = '';
     update();
   });
 
   document.getElementById('copyBtn').addEventListener('click', function(){
-    var btn = this;
-    var text = document.getElementById('summaryBox').dataset.plain || document.getElementById('summaryBox').textContent;
-    text = text.replace(/[～〜]/g, '-');
-    function done(){
-      btn.textContent = '✓ コピー完了'; btn.classList.add('copied');
-      setTimeout(function(){ btn.textContent = '📋 クリップボードにコピー'; btn.classList.remove('copied'); }, 1800);
+    if (this.disabled) return;
+    var version = ++copyRevision;
+    var status = document.getElementById('copyStatus');
+    var text = document.getElementById('summaryBox').textContent;
+    text = text.replace(/[～〜–]/g, '-');
+    status.textContent = '';
+    function finish(ok){
+      if (version !== copyRevision) return;
+      status.textContent = ok ? 'コピーしました。' : 'コピーできませんでした。上の要約を選択してコピーしてください。';
+    }
+    function fallback(){
+      if (version !== copyRevision) return;
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.top = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch(err){}
+      document.body.removeChild(ta);
+      document.getElementById('copyBtn').focus();
+      finish(ok);
     }
     if (navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(text).then(done, function(){ done(); });
-    } else {
-      var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta);
-      ta.select(); try { document.execCommand('copy'); } catch(e){} document.body.removeChild(ta); done();
-    }
+      navigator.clipboard.writeText(text).then(function(){ finish(true); }, fallback);
+    } else fallback();
+
   });
 
   update();
