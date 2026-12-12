@@ -3,8 +3,8 @@
 原典:
 - HIT-6: Kosinski M, et al. Qual Life Res 2003;12:963-74.
   回答の重み 6/8/10/11/13、合計36–78点。区分は 49以下・50–55・56–59・60以上。
-  変化量の目安: Coeytaux RR, et al. Health Qual Life Outcomes 2006;4:70（-2.5〜-6）、
-  慢性片頭痛での6点低下: Houts CR, et al. Headache 2020;60:28-39。
+  変化量の目安: Smelt AF, et al. Cephalalgia 2014;34:29-36（-2.5〜-6）。
+  慢性片頭痛での6点低下: Houts CR, et al. Headache 2020;60:2003-2013。
 - MIBS-4: Buse DC, et al. Neurology 2007;68:1764-72（外来版の採点）。
   まったくない0・めったにない1・ときどき2・しばしば3・ほとんど/いつも3、わからない/該当なし0。
   区分は 0 負担なし・1–2 軽度・3–4 中等度・5以上 重度。
@@ -73,16 +73,88 @@ def test_hit6_scoring_and_grades():
 def test_hit6_change_from_previous():
     with open_tool("hit6_calculator.html") as page:
         answer(page, hit6_answers_for(56), None)
-        for prev, delta, keyword in ((62, -6, "6点以上の低下"), (61, -5, "3〜5点の低下"), (59, -3, "3〜5点の低下"),
-                                     (58, -2, "ほぼ不変"), (54, 2, "ほぼ不変"), (53, 3, "3点以上の上昇")):
+        for prev in (62, 61, 59, 58, 56, 54, 53):
             fill(page, "#prevScore", prev)
-            assert text(page, "#deltaVal") == (f"+{delta}" if delta > 0 else str(delta)), prev
-            assert keyword in text(page, "#warningArea"), (prev, text(page, "#warningArea"))
-        # 36–78 の整数以外は受け付けない
-        for bad in (35, 79, 50.5):
-            fill(page, "#prevScore", bad)
-            assert text(page, "#deltaVal") == "—"
-            assert "前回の合計点を確認" in text(page, "#warningArea")
+            delta = 56 - prev
+            assert text(page, "#deltaVal") == (f"+{delta}" if delta > 0 else str(delta))
+            assert "前回" in text(page, "#summaryBox")
+            assert "改善" not in text(page, "#summaryBox")
+            assert "改善" not in text(page, "#warningArea")
+        for prev, expected in ((62, "目安に達しています"), (61, "目安に達していません"),
+                               (63, "目安に達しています"), (54, "目安に達していません")):
+            fill(page, "#prevScore", prev)
+            page.check("#chronicComparison")
+            assert text(page, "#comparisonLabel") == "治療開始時"
+            assert expected in text(page, "#warningArea")
+            for mode in ("brief", "full"):
+                page.evaluate("m => ICSCopy.setMode(m)", mode)
+                summary = text(page, "#summaryBox")
+                assert "慢性片頭痛" in summary and "12週" in summary and expected in summary
+            page.uncheck("#chronicComparison")
+            assert text(page, "#comparisonLabel") == "前回"
+            assert "慢性片頭痛" not in text(page, "#summaryBox")
+
+
+def test_hit6_reachable_scores():
+    totals = {sum(answers) for answers in itertools.product(HIT6_WEIGHTS, repeat=6)}
+    assert set(range(36, 79)) - totals == {37, 39, 77}
+    with open_tool("hit6_calculator.html") as page:
+        answer(page, hit6_answers_for(56), None)
+        for prev in (*range(35, 80), 50.5, "6e1"):
+            fill(page, "#prevScore", prev)
+            assert int_text(page, "#totalScore") == 56
+            if prev in totals:
+                assert int(text(page, "#deltaVal")) == 56 - prev
+                assert page.is_enabled("#copyBtn")
+                assert page.get_attribute("#prevScore", "aria-invalid") == "false"
+            else:
+                assert text(page, "#deltaVal") == "—"
+                assert "前回の合計点を確認" in text(page, "#warningArea")
+                assert page.get_attribute("#prevScore", "aria-invalid") == "true"
+                assert page.is_disabled("#copyBtn")
+                assert "56 / 78" not in text(page, "#summaryBox")
+        fill(page, "#prevScore", 62)
+        page.check("#chronicComparison")
+        fill(page, "#prevScore", "")
+        assert not page.is_checked("#chronicComparison")
+        assert page.is_disabled("#chronicComparison")
+        assert page.is_enabled("#copyBtn")
+        assert "前回" not in text(page, "#summaryBox")
+
+
+def test_hit6_copy_and_clear():
+    with open_tool("hit6_calculator.html") as page:
+        assert page.is_disabled("#copyBtn")
+        combo = (0,) * 6
+        answer(page, combo, None)
+        first = page.locator('#p_0 [data-opt="0"]')
+        assert first.get_attribute("aria-pressed") == "true"
+        page.evaluate("""Object.defineProperty(navigator, 'clipboard', {value:{
+            writeText: async t => {window.lastCopy=t}
+        }})""")
+        page.click("#copyBtn")
+        assert "36 / 78" in page.evaluate("window.lastCopy")
+        assert "コピーしました" in text(page, "#copyStatus")
+        page.evaluate("ICSCopy.setMode('brief')")
+        assert not text(page, "#copyStatus")
+        page.evaluate("""navigator.clipboard.writeText = async () => {throw Error()};
+                         document.execCommand = () => false""")
+        page.click("#copyBtn")
+        assert "コピーできません" in text(page, "#copyStatus")
+        first.press("Space")
+        assert first.get_attribute("aria-pressed") == "false"
+        assert page.is_disabled("#copyBtn")
+        assert "36 / 78" not in text(page, "#summaryBox")
+        assert not text(page, "#copyStatus")
+        first.press("Enter")
+        assert page.is_enabled("#copyBtn")
+        fill(page, "#prevScore", 42)
+        page.check("#chronicComparison")
+        page.click("#resetBtn")
+        assert not page.is_checked("#chronicComparison")
+        assert page.is_disabled("#copyBtn")
+        assert text(page, "#deltaVal") == "—"
+        assert text(page, "#totalScore") == "—"
 
 
 # ---------------- MIBS-4 ----------------
@@ -272,6 +344,8 @@ def test_midas_copy_reset():
 if __name__ == "__main__":
     test_hit6_scoring_and_grades()
     test_hit6_change_from_previous()
+    test_hit6_reachable_scores()
+    test_hit6_copy_and_clear()
     test_mibs4_scoring_and_grades()
     test_mibs4_incomplete_is_not_scored()
     test_midas_sum_and_grades()

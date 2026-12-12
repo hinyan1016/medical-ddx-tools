@@ -9,9 +9,9 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>HIT-6 頭痛インパクトテスト 採点ツール（Headache Impact Test）</title>
-<meta name="description" content="公式質問票に記入された6項目の回答を転記すると、合計点（36〜78点）と4段階の支障度（≦49／50〜55／56〜59／≧60）を判定。前回値を入れると変化量を、慢性片頭痛で推奨される「6点以上の低下」などの目安と照らして表示します。記録用サマリのコピーまで一画面で。">
+<meta name="description" content="公式質問票に記入された6項目の回答を転記すると、合計点（36〜78点）と4段階の支障度（≦49／50〜55／56〜59／≧60）を判定。前回からの変化を表示し、慢性片頭痛の研究で示された改善の目安（6点以上の低下）とも比較できます。結果は記録用にコピーできます。">
 <meta property="og:title" content="HIT-6 頭痛インパクトテスト 採点ツール（Headache Impact Test）">
-<meta property="og:description" content="公式質問票に記入された6項目の回答を転記すると、合計点（36〜78点）と4段階の支障度（≦49／50〜55／56〜59／≧60）を判定。前回値を入れると変化量を、慢性片頭痛で推奨される「6点以上の低下」などの目安と照らして表示します。記録用サマリのコピーまで一画面で。">
+<meta property="og:description" content="公式質問票に記入された6項目の回答を転記すると、合計点（36〜78点）と4段階の支障度（≦49／50〜55／56〜59／≧60）を判定。前回からの変化を表示し、慢性片頭痛の研究で示された改善の目安（6点以上の低下）とも比較できます。結果は記録用にコピーできます。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tools.ichisouzo-lab.com/hit6_calculator.html">
 <meta property="og:image" content="https://tools.ichisouzo-lab.com/assets/og-tools.png">
@@ -109,7 +109,14 @@
   .seg button:hover { border-color: var(--mid); }
   .seg button.active { background: var(--primary); color: var(--white); border-color: var(--primary); }
   .seg button.active .pt { opacity: 0.9; }
-  .unanswered .field-label { color: #9a8aa9; }
+  .unanswered .field-label { color: #695875; }
+  #prevScore[aria-invalid="true"] { border-color: #ae3325; background: #fff5f2; }
+  #prevError { color: #982b1c; font-weight: 700; font-size: 0.9em; }
+  .study-option { display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--primary); font-weight: 700; }
+  .study-option input { width: 20px; height: 20px; flex: none; accent-color: var(--primary); }
+  .study-note, #copyStatus { color: #4d4156; font-size: 0.9em; }
+  .study-note { margin: 4px 0 14px; }
+  #copyStatus:not(:empty) { margin-top: 10px; }
 
   /* 結果ヒーロー */
   .result-hero {
@@ -160,11 +167,11 @@
   .warning-box.red { background: #fdecea; border-left: 4px solid var(--red); color: #6a1a1a; }
   .warning-box.red .head { color: var(--red); }
   .warning-box.caution { background: #fff8e1; border-left: 4px solid var(--orange); color: #5d4400; }
-  .warning-box.caution .head { color: var(--orange); }
+  .warning-box.caution .head { color: #874000; }
   .warning-box.info { background: #f3edf8; border-left: 4px solid var(--mid); color: #3a2350; }
   .warning-box.info .head { color: var(--primary); }
   .warning-box.neg { background: #eef7ef; border-left: 4px solid var(--green); color: #1f4d22; }
-  .warning-box.neg .head { color: var(--green); }
+  .warning-box.neg .head { color: #1f5c33; }
   .warning-box a { color: var(--primary); }
   .nw { white-space: nowrap; }
 
@@ -175,7 +182,7 @@
   }
   .copy-btn { background: var(--primary); }
   .copy-btn:hover { background: var(--dark); }
-  .copy-btn.copied { background: var(--green); }
+  .copy-btn:disabled { background: #675c70; cursor: not-allowed; }
   .reset-btn { background: var(--gray); }
   .reset-btn:hover { background: #555; }
 
@@ -361,21 +368,24 @@
 
       <div class="row-top" style="margin-bottom:12px;">
         <div>
-          <label for="prevScore">前回の合計点（任意・36〜78）</label>
-          <input type="number" id="prevScore" min="36" max="78" step="1" inputmode="numeric" placeholder="例: 64" style="width:140px;">
+          <label for="prevScore"><span id="comparisonLabel">前回</span>の合計点（任意・36〜78点）</label>
+          <input type="number" id="prevScore" min="36" max="78" step="1" inputmode="numeric" placeholder="例 64" style="width:140px;" aria-describedby="prevError">
+          <div id="prevError"></div>
         </div>
       </div>
+      <label class="study-option"><input type="checkbox" id="chronicComparison" aria-describedby="studyNote" disabled>慢性片頭痛の研究と比較する</label>
+      <p class="study-note" id="studyNote">通常は前回からの変化を表示します。慢性片頭痛で治療開始時と12週後を比べる場合は、開始時の合計点を入力してチェックしてください<sup><a href="#ref4">4</a></sup>。</p>
       <div class="metric-row">
         <div class="metric">
           <div class="m-label">回答済み項目</div>
           <div class="m-value"><span id="answered">0</span><small> / 6</small></div>
         </div>
         <div class="metric">
-          <div class="m-label">前回からの変化</div>
+          <div class="m-label" id="deltaLabel">前回からの変化</div>
           <div class="m-value"><span id="deltaVal">—</span><small> 点</small></div>
         </div>
       </div>
-      <div id="warningArea"></div>
+      <div id="warningArea" aria-live="polite"></div>
     </div>
   </div>
 
@@ -386,9 +396,10 @@
       <div class="ics-copymode"></div>
       <div class="template-box" id="summaryBox"></div>
       <div class="btn-row">
-        <button class="copy-btn" id="copyBtn">📋 クリップボードにコピー</button>
+        <button class="copy-btn" id="copyBtn" disabled>📋 クリップボードにコピー</button>
         <button class="reset-btn" id="resetBtn">↺ リセット</button>
       </div>
+      <div id="copyStatus" role="status"></div>
     </div>
   </div>
 
@@ -403,8 +414,8 @@
       </div>
       <div class="warning-box info">
         <div class="head">変化量の目安</div>
-        個人の改善として意味のある変化（MIC）は、プライマリケアの片頭痛患者で <strong class="nw">−2.5〜−6点</strong>と推定され、どちらを採るかは偽陽性・偽陰性の影響で選ぶとされています<sup><a href="#ref3">3</a></sup>。慢性片頭痛では <strong>6点以上の低下</strong>が推奨閾値です<sup><a href="#ref4">4</a></sup>。
-        一方、個人の得点の95%信頼区間はおよそ <strong>±5点</strong>です<sup><a href="#ref1">1</a></sup>。数点の変化は測定誤差の範囲に入りうるため、頭痛日数などと併せて判断してください。
+        慢性片頭痛の研究では、治療開始時と12週後を比べ、<strong>6点以上の低下</strong>を個人にとって意味のある改善の目安としています<sup><a href="#ref4">4</a></sup>。プライマリケアで片頭痛患者を対象にした別の研究では、推定方法によって改善の目安は2.5点または6点の低下でした<sup><a href="#ref3">3</a></sup>。
+        HIT-6の開発研究では、回答者の88%で個人の得点の95%信頼区間が約±5点でした<sup><a href="#ref1">1</a></sup>。点数の変化は頭痛日数や急性期治療薬の使用日数と併せて評価してください。
       </div>
       <div class="warning-box info">
         <div class="head">項目ごとの改善（慢性片頭痛）</div>
@@ -462,6 +473,14 @@
     { label:'常にある', pt:13 }
   ];
   var MIN = 36, MAX = 78;
+  // 6問すべてに回答したときに取り得る合計点を配点から求める。
+  var validTotals = ITEMS.reduce(function(totals){
+    var next = new Set();
+    totals.forEach(function(sum){
+      OPTIONS.forEach(function(option){ next.add(sum + option.pt); });
+    });
+    return next;
+  }, new Set([0]));
 
   var state = [];
   for (var k = 0; k < ITEMS.length; k++) state.push(null); // null＝未回答
@@ -469,6 +488,12 @@
   var itemBody = document.getElementById('itemBody');
   var prevInput = document.getElementById('prevScore');
   var dateInput = document.getElementById('evalDate');
+  var studyInput = document.getElementById('chronicComparison');
+  var copyRevision = 0;
+  function clearCopyStatus(){
+    copyRevision++;
+    document.getElementById('copyStatus').textContent = '';
+  }
 
   function pad2(n){ return (n < 10 ? '0' : '') + n; }
   function todayStr(){
@@ -484,13 +509,13 @@
       var it = ITEMS[i];
       html += '<div class="param unanswered" id="p_' + i + '">';
       html += '<div class="param-top">';
-      html += '<div class="field-label">' + it.n + '. ' + it.label + (it.recall ? '<span class="recall-tag">4週</span>' : '');
+      html += '<div class="field-label" id="label_' + i + '">' + it.n + '. ' + it.label + (it.recall ? '<span class="recall-tag">4週</span>' : '');
       html += '<span class="sub">' + it.sub + '</span></div>';
       html += '<span class="param-score-badge" id="b_' + i + '">未回答</span>';
       html += '</div>';
-      html += '<div class="seg" data-idx="' + i + '">';
+      html += '<div class="seg" role="group" aria-labelledby="label_' + i + '" data-idx="' + i + '">';
       for (var s = 0; s < OPTIONS.length; s++){
-        html += '<button type="button" data-opt="' + s + '">' + OPTIONS[s].label + '<span class="pt">' + OPTIONS[s].pt + '点</span></button>';
+        html += '<button type="button" aria-pressed="false" data-opt="' + s + '">' + OPTIONS[s].label + '<span class="pt">' + OPTIONS[s].pt + '点</span></button>';
       }
       html += '</div>';
       html += '</div>';
@@ -503,7 +528,9 @@
     var seg = itemBody.querySelector('.seg[data-idx="' + idx + '"]');
     var btns = seg.querySelectorAll('button');
     for (var j = 0; j < btns.length; j++){
-      btns[j].className = (opt !== null && parseInt(btns[j].getAttribute('data-opt'), 10) === opt) ? 'active' : '';
+      var selected = opt !== null && Number(btns[j].getAttribute('data-opt')) === opt;
+      btns[j].classList.toggle('active', selected);
+      btns[j].setAttribute('aria-pressed', String(selected));
     }
     var badge = document.getElementById('b_' + idx);
     var row = document.getElementById('p_' + idx);
@@ -525,31 +552,30 @@
     return { cls:'g4', name:'重度の支障あり', range:'60以上' };
   }
 
-  // 前回値：36〜78の整数のみ受け付ける
   function readPrev(){
     var raw = prevInput.value;
-    if (raw === '' || raw === null) return { ok:false, empty:true };
-    var v = Number(raw);
-    if (isNaN(v) || Math.floor(v) !== v || v < MIN || v > MAX) return { ok:false, empty:false };
-    return { ok:true, value:v };
+    if (!prevInput.validity.badInput && raw === '') return { ok:false };
+    var value = Number(raw);
+    if (!/^[0-9]+$/.test(raw) || value < MIN || value > MAX){
+      return { error:'36〜78点の整数を入力するか、空欄にしてください。' };
+    }
+    if (!validTotals.has(value)){
+      return { error:value + '点は6項目の配点（6・8・10・11・13点）から得られません。転記した点数を確認してください。' };
+    }
+    return { ok:true, value:value };
   }
 
-  function deltaText(d){
-    if (d <= -6) return { level:'neg', head:'6点以上の低下（改善）',
-      body:'慢性片頭痛で推奨される「意味のある改善」の閾値（6点以上の低下）<sup><a href="#ref4">4</a></sup>を満たします。プライマリケアでの推定値（−2.5〜−6点）<sup><a href="#ref3">3</a></sup>の範囲も満たします。',
-      copy:'6点以上の低下（意味のある改善の目安を満たす）' };
-    if (d <= -3) return { level:'info', head:'3〜5点の低下（改善傾向）',
-      body:'プライマリケアの片頭痛患者で推定された個人内の意味のある変化（−2.5〜−6点）<sup><a href="#ref3">3</a></sup>の範囲ですが、慢性片頭痛の推奨閾値（6点以上の低下）<sup><a href="#ref4">4</a></sup>には届きません。個人の得点の95%信頼区間は約±5点<sup><a href="#ref1">1</a></sup>のため、頭痛日数などと併せて判断してください。',
-      copy:'3-5点の低下（改善傾向。慢性片頭痛の推奨閾値6点には未達）' };
-    if (d <= 2) return { level:'info', head:'ほぼ不変（±2点以内）',
-      body:'前回とほぼ同じ水準です。',
-      copy:'ほぼ不変（±2点以内）' };
-    return { level:'caution', head:'3点以上の上昇（悪化方向）',
-      body:'支障度が上がっています。本ツールでは悪化方向の変化量の判定閾値は設けていません。頭痛日数・急性期治療薬の使用日数（薬剤の使用過多による頭痛を含む）と併せて評価してください。',
-      copy:'3点以上の上昇（悪化方向）' };
+  function studyResult(delta){
+    var reached = delta <= -6;
+    return {
+      level:reached ? 'neg' : 'info',
+      head:reached ? '改善の目安に達しています' : '改善の目安に達していません',
+      body:'慢性片頭痛の研究では、治療開始時から12週後に6点以上低下した場合を改善の目安としています<sup><a href="#ref4">4</a></sup>。頭痛日数なども併せて評価してください。'
+    };
   }
 
   function update(){
+    clearCopyStatus();
     var answered = 0, total = 0;
     for (var i = 0; i < ITEMS.length; i++){
       if (state[i] !== null){ answered++; total += OPTIONS[state[i]].pt; }
@@ -575,17 +601,21 @@
     }
 
     var prev = readPrev();
+    prevInput.setAttribute('aria-invalid', String(!!prev.error));
+    document.getElementById('prevError').textContent = prev.error || '';
+    studyInput.disabled = !prev.ok;
+    if (!prev.ok) studyInput.checked = false;
+    var reference = studyInput.checked ? '治療開始時' : '前回';
+    document.getElementById('comparisonLabel').textContent = reference;
+    document.getElementById('deltaLabel').textContent = reference + 'からの変化';
     var w = [];
-    var delta = null, dInfo = null;
-    if (!prev.ok && !prev.empty){
+    var delta = complete && prev.ok ? total - prev.value : null;
+    var study = delta !== null && studyInput.checked ? studyResult(delta) : null;
+    if (prev.error){
       w.push({ level:'caution', head:'前回の合計点を確認してください',
-        body:'HIT-6 の合計点は36〜78点の整数です。' });
+        body:'前回値を修正してください。比較しない場合は空欄にしてください。' });
     }
-    if (complete && prev.ok){
-      delta = total - prev.value;
-      dInfo = deltaText(delta);
-      w.push(dInfo);
-    }
+    if (study) w.push(study);
     if (!complete){
       w.push({ level:'caution', head:'6項目すべてを入力してください',
         body:'未回答の項目があると合計点は算出しません（未回答を補完して採点すると支障度を過小評価するため）。' });
@@ -594,7 +624,10 @@
     renderWarnings(w);
 
     var box = document.getElementById('summaryBox');
-    ICSCopy.set(box, buildSummary(complete, total, grade, prev, delta, dInfo));
+    var canCopy = complete && !prev.error;
+    document.getElementById('copyBtn').disabled = !canCopy;
+    var pending = complete ? '前回の合計点を確認してください。' : '6項目をすべて入力すると記録用の文面が表示されます。';
+    ICSCopy.set(box, canCopy ? buildSummary(total, grade, prev, delta, study) : pending);
   }
 
   function renderWarnings(ws){
@@ -605,25 +638,20 @@
     document.getElementById('warningArea').innerHTML = html;
   }
 
-  function buildSummary(complete, total, grade, prev, delta, dInfo){
+  function buildSummary(total, grade, prev, delta, study){
     var L = [];
     L.push('【HIT-6（頭痛インパクトテスト）】' + (dateInput.value ? ' 評価日 ' + dateInput.value : ''));
     for (var i = 0; i < ITEMS.length; i++){
       var it = ITEMS[i];
-      var a = (state[i] === null) ? '未回答' : (OPTIONS[state[i]].label + '（' + OPTIONS[state[i]].pt + '）');
+      var a = OPTIONS[state[i]].label + '（' + OPTIONS[state[i]].pt + '）';
       L.push(it.n + '. ' + it.label + '：' + a);
     }
     L.push('────────────');
-    if (complete){
-      L.push('合計：' + total + ' / 78 点（範囲 36-78）');
-      L.push('判定：' + grade.name + '（' + grade.range + '）');
-      if (prev.ok){
-        L.push('前回：' + prev.value + ' 点 → 変化 ' + (delta > 0 ? '+' : '') + delta + ' 点：' + dInfo.copy);
-      }
-    } else {
-      var n = 0;
-      for (var j = 0; j < state.length; j++) if (state[j] === null) n++;
-      L.push('合計：算出不可（未回答 ' + n + ' 項目）');
+    L.push('合計：' + total + ' / 78 点（範囲 36-78）');
+    L.push('判定：' + grade.name + '（' + grade.range + '）');
+    if (prev.ok){
+      L.push((study ? '治療開始時' : '前回') + '：' + prev.value + ' 点 → 変化 ' + (delta > 0 ? '+' : '') + delta + ' 点');
+      if (study) L.push('慢性片頭痛の研究との比較（開始時と12週後、基準は6点以上の低下）：' + study.head);
     }
     L.push(ICSCopy.full('判定区分：49以下 ほとんど/まったく支障なし・50-55 いくらか支障あり・56-59 かなり支障あり・60以上 重度の支障あり'));
     return L.join('\n');
@@ -642,7 +670,9 @@
     update();
   });
   prevInput.addEventListener('input', update);
-  dateInput.addEventListener('change', update);
+  dateInput.addEventListener('input', update);
+  studyInput.addEventListener('change', update);
+  ICSCopy.onChange(clearCopyStatus);
 
   document.getElementById('resetBtn').addEventListener('click', function(){
     for (var i = 0; i < ITEMS.length; i++) setItem(i, null);
@@ -652,22 +682,34 @@
   });
 
   document.getElementById('copyBtn').addEventListener('click', function(){
-    var btn = this;
+    if (this.disabled) return;
+    var version = ++copyRevision;
+    var status = document.getElementById('copyStatus');
     var text = document.getElementById('summaryBox').textContent;
-    text = text.replace(/[～〜]/g, '-');
-    function done(){
-      btn.textContent = '✓ コピー完了'; btn.className = 'copy-btn copied';
-      setTimeout(function(){ btn.textContent = '📋 クリップボードにコピー'; btn.className = 'copy-btn'; }, 1800);
+    text = text.replace(/[～〜–]/g, '-');
+    status.textContent = '';
+    function finish(ok){
+      if (version !== copyRevision) return;
+      status.textContent = ok ? 'コピーしました。' : 'コピーできませんでした。上の要約を選択してコピーしてください。';
     }
     function fallback(){
-      var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta);
-      ta.select(); try { document.execCommand('copy'); } catch(err){} document.body.removeChild(ta); done();
+      if (version !== copyRevision) return;
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.top = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch(err){}
+      document.body.removeChild(ta);
+      document.getElementById('copyBtn').focus();
+      finish(ok);
     }
     if (navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(text).then(done, fallback);
-    } else {
-      fallback();
-    }
+      navigator.clipboard.writeText(text).then(function(){ finish(true); }, fallback);
+    } else fallback();
+
   });
 
   update();
