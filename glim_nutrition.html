@@ -6,12 +6,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#2C6E49">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="description" content="GLIM基準による低栄養診断ツール。表現型基準3項目（意図しない体重減少・低BMI・筋肉量減少）と病因基準2項目（食事摂取量減少/消化吸収・疾患負荷/炎症）を入力すると、低栄養の有無と重症度（中等度/重度）を自動判定します。BMIは身長体重から自動計算。管理栄養士・NST・看護師向け。">
+<meta name="description" content="成人の栄養スクリーニング後に、GLIMの表現型3項目と病因2項目を評価します。アジア人の低BMI基準を用い、重症度には体重減少と施設で判定した低BMI・筋肉量減少の程度を反映します。">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>GLIM基準 低栄養診断ツール（表現型×病因・重症度判定）</title>
 <meta property="og:title" content="GLIM基準 低栄養診断ツール（表現型×病因・重症度判定）">
-<meta property="og:description" content="GLIM基準による低栄養診断ツール。表現型基準3項目（意図しない体重減少・低BMI・筋肉量減少）と病因基準2項目（食事摂取量減少/消化吸収・疾患負荷/炎症）を入力すると、低栄養の有無と重症度（中等度/重度）を自動判定します。BMIは身長体重から自動計算。管理栄養士・NST・看護師向け。">
+<meta property="og:description" content="成人の栄養スクリーニング後に、GLIMの表現型3項目と病因2項目を評価します。アジア人の低BMI基準を用い、重症度には体重減少と施設で判定した低BMI・筋肉量減少の程度を反映します。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tools.ichisouzo-lab.com/glim_nutrition.html">
 <meta property="og:image" content="https://tools.ichisouzo-lab.com/assets/og-tools.png">
@@ -142,7 +142,27 @@
     border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.85em; font-weight: 600;
   }
   .copy-btn:hover { background: var(--dark); }
-  .copy-btn.copied { background: var(--green); }
+  .actions { display:flex; flex-wrap:wrap; gap:10px; }
+  .copy-btn { min-height:42px; }
+  #resetBtn, .copy-btn:disabled { background:#52645d; }
+  .copy-btn:disabled { cursor:not-allowed; }
+  #copyStatus:not(:empty) { margin-top:10px; }
+  .number-field { display:inline-flex; align-items:center; gap:6px; }
+  .input-row input[aria-invalid="true"] { border-color:#ad3024; background:#fff5f2; }
+  #bmiError, .warning-box.caution .head { color:#923619; font-weight:700; }
+  #bmiSeverity { margin-top:12px; padding:12px; background:var(--light); border-radius:8px; }
+  #bmiSeverity .field-label { color:var(--primary); font-weight:bold; margin-bottom:8px; }
+  .result-hero.is-pending, .bg-null { background:#52645d; }
+  .bg-hit, .seg button.active.hitsel { background:#9d4d00; border-color:#9d4d00; }
+  .seg button { min-height:42px; line-height:1.45; }
+  .lookup-table { overflow-wrap:anywhere; }
+  .lookup-table .chip { white-space:nowrap; }
+  @media (max-width:520px){
+    .seg button { padding:8px 10px; }
+    .result-hero .value { font-size:1.5em; text-wrap:balance; }
+    .lookup-table th, .lookup-table td { padding:6px 4px; }
+    .card-body { padding:12px; }
+  }
 
   .ref-list { font-size: 0.82em; color: var(--gray); line-height: 1.7; padding-left: 18px; }
   .ref-list li { margin-bottom: 4px; }
@@ -167,13 +187,13 @@
 <header>
   <div class="back-bar"><a href="index.html">← ツール一覧へ</a></div>
   <h1>GLIM基準 低栄養診断ツール</h1>
-  <p>表現型基準3項目＋病因基準2項目を入力 → 低栄養の有無・重症度を自動判定（JSPEN 2024 / 2025 5年アップデート対応）</p>
+  <p>成人の栄養スクリーニング後に、低栄養の診断基準と重症度を確認します</p>
 </header>
 
 <div class="container">
 
   <div class="alert-disclaimer">
-    <strong>⚠ 使用上の注意</strong>：本ツールはGLIM基準（Cederholm 2019・2025／JSPEN 2024改訂版）に基づく教育・参考用です。診断は<strong>栄養スクリーニングでリスクありと判定された症例</strong>に行うのが前提です。重症度の低BMI・筋肉量「高度減少」は<strong>日本人カットオフが未確定</strong>のため、本ツールの重症度は<strong>体重減少</strong>で判定し、BMIの研究値は参考表示にとどめます。最終判断は主治医・施設プロトコルに従ってください。
+    <strong>使用上の注意</strong>　このツールは医療従事者向けの評価補助用です。アジア人の低BMI基準を使用します。重症度の判定には体重減少に加え、<strong>低BMIと筋肉量減少について各施設で定めた重度基準</strong>を用います。<a href="#references">参考文献を見る</a>
   </div>
 
   <!-- スクリーニング -->
@@ -183,10 +203,11 @@
       <div class="param">
         <div class="param-top"><label class="field-label">検証済みツールでのリスク判定</label></div>
         <div class="seg" id="segScreen">
-          <button type="button" data-val="risk" class="active">リスクあり</button>
-          <button type="button" data-val="unknown">未確認 / 未実施</button>
+          <button type="button" data-val="unknown">未確認・未実施</button>
+          <button type="button" data-val="risk">リスクあり</button>
+          <button type="button" data-val="no">リスクなし</button>
         </div>
-        <p class="hint">MNA®-SF・NRS-2002・MUST など。スクリーニングは入口であって診断ではありません。「未確認」でも下の評価は行えますが、まずスクリーニングの実施を推奨します。</p>
+        <p class="hint">MNA®-SF、NRS-2002、MUSTなどで栄養リスクを確認してください。「リスクあり」を選ぶと以下の入力をもとに判定します。</p>
       </div>
     </div>
   </div>
@@ -199,45 +220,58 @@
 
       <!-- 体重減少 -->
       <div class="param">
-        <div class="param-top"><label class="field-label">① 意図しない体重減少</label><span class="param-badge bg-no" id="b_wl">非該当</span></div>
+        <div class="param-top"><label class="field-label">① 意図しない体重減少</label><span class="param-badge bg-null" id="b_wl">未評価</span></div>
         <div class="seg" id="segWL">
-          <button type="button" data-val="none" class="active">なし</button>
-          <button type="button" data-val="mod">中等度（6ヶ月以内5〜10% / 6ヶ月超10〜20%）</button>
-          <button type="button" data-val="sev">高度（6ヶ月以内＞10% / 6ヶ月超＞20%）</button>
+          <button type="button" data-val="unknown">未評価</button>
+          <button type="button" data-val="none">非該当</button>
+          <button type="button" data-val="mod">6か月以内で5%超〜10%以下、または6か月超で10%超〜20%以下</button>
+          <button type="button" data-val="sev">6か月以内で10%超、または6か月超で20%超</button>
         </div>
-        <p class="hint">ダイエット等の意図的な減量は除く。重症度（重度/中等度）はこの項目で判定します。</p>
+        <p class="hint">意図的な減量は除きます。2025年のGLIM更新版では、6か月以内でちょうど5%、6か月を超える期間でちょうど10%の減少は、それぞれ診断の閾値を超えません。</p>
       </div>
 
       <!-- 低BMI -->
       <div class="param">
         <div class="param-top"><label class="field-label">② 低BMI</label><span class="param-badge bg-null" id="b_bmi">— </span></div>
         <div class="input-row" style="margin-bottom:8px;">
-          <span class="unit">年齢</span><input type="number" id="age" value="75" min="18" max="120" step="1"><span class="unit">歳</span>
+          <div class="number-field"><label class="unit" for="age">年齢</label><input type="number" id="age" aria-describedby="bmiError" min="18" max="120" step="1"><span class="unit">歳</span></div>
         </div>
         <div class="seg" id="segBmiMode" style="margin-bottom:10px;">
-          <button type="button" data-val="hw" class="active">身長×体重で計算</button>
+          <button type="button" data-val="hw" class="active">身長・体重から計算</button>
           <button type="button" data-val="direct">BMIを直接入力</button>
         </div>
         <div id="bmiHW" class="input-row">
-          <span class="unit">身長</span><input type="number" id="height" value="160" min="100" max="220" step="0.1"><span class="unit">cm</span>
-          <span class="unit">体重</span><input type="number" id="weight" value="48" min="20" max="200" step="0.1"><span class="unit">kg</span>
+          <div class="number-field"><label class="unit" for="height">身長</label><input type="number" id="height" aria-describedby="bmiError" min="100" max="220" step="0.1"><span class="unit">cm</span></div>
+          <div class="number-field"><label class="unit" for="weight">体重</label><input type="number" id="weight" aria-describedby="bmiError" min="20" max="200" step="0.1"><span class="unit">kg</span></div>
         </div>
         <div id="bmiDirect" class="input-row" style="display:none;">
-          <span class="unit">BMI</span><input type="number" id="bmiVal" value="18.0" min="8" max="50" step="0.1"><span class="unit">kg/m²</span>
+          <div class="number-field"><label class="unit" for="bmiVal">BMI</label><input type="number" id="bmiVal" aria-describedby="bmiError" min="8" max="50" step="0.01"><span class="unit">kg/m²</span></div>
         </div>
-        <div class="bmi-readout" id="bmiReadout">BMI — ／ <span class="thr">カットオフ —</span></div>
-        <p class="hint">診断カットオフ（アジア人）：<b>70歳未満 18.5未満／70歳以上 20未満</b>。研究レベルの重度値（参考・未確定）：70歳未満 17.0未満／70歳以上 17.8未満。</p>
+        <div id="bmiError" role="status"></div>
+        <div class="bmi-readout" id="bmiReadout">BMI —</div>
+        <p class="hint">低BMIは70歳未満で18.5未満、70歳以上で20未満です。身長と体重からの判定には丸める前の値を使います。</p>
+        <div id="bmiSeverity" hidden>
+          <div class="field-label">低BMIが施設の重度基準に該当しますか？</div>
+          <div class="seg" id="segBmiSeverity">
+            <button type="button" data-val="unknown">未確認</button>
+            <button type="button" data-val="no">該当しない</button>
+            <button type="button" data-val="sev">該当する</button>
+          </div>
+          <p class="hint">施設で重度基準を定めていない場合は「未確認」のままにしてください。研究での参考値は自動判定に用いません。</p>
+        </div>
       </div>
 
       <!-- 筋肉量減少 -->
       <div class="param">
-        <div class="param-top"><label class="field-label">③ 筋肉量減少</label><span class="param-badge bg-no" id="b_mus">非該当</span></div>
+        <div class="param-top"><label class="field-label">③ 筋肉量減少</label><span class="param-badge bg-null" id="b_mus">未評価</span></div>
         <div class="seg" id="segMus">
-          <button type="button" data-val="none" class="active">なし</button>
-          <button type="button" data-val="mild">あり（軽〜中等度）</button>
-          <button type="button" data-val="sev">高度減少（参考）</button>
+          <button type="button" data-val="unknown">未評価</button>
+          <button type="button" data-val="none">なし</button>
+          <button type="button" data-val="yes">あり（重症度未確認）</button>
+          <button type="button" data-val="mild">あり（施設の重度基準に非該当）</button>
+          <button type="button" data-val="sev">あり（施設の重度基準に該当）</button>
         </div>
-        <p class="hint">DEXA・CT・BIAで定量評価。機器がなければ下腿周囲長などの身体計測で代用可。<b>握力など筋機能は筋肉量の代用にしない</b>（サルコペニア評価項目）。「高度減少」は日本人カットオフ未確定のため参考。</p>
+        <p class="hint">DXA・CT・BIAや下腿周囲長などで評価します。握力は筋肉量の代わりには使いません。施設の重度基準がない場合は、減少が確認できても「あり（重症度未確認）」を選びます。</p>
       </div>
 
     </div>
@@ -251,19 +285,21 @@
 
       <!-- 摂取/吸収 -->
       <div class="param">
-        <div class="param-top"><label class="field-label">④ 食事摂取量減少／消化吸収能低下</label><span class="param-badge bg-no" id="b_intake">非該当</span></div>
+        <div class="param-top"><label class="field-label">④ 食事摂取量減少／消化吸収能低下</label><span class="param-badge bg-null" id="b_intake">未評価</span></div>
         <div class="seg" id="segIntake">
-          <button type="button" data-val="no" class="active">なし</button>
+          <button type="button" data-val="unknown">未評価</button>
+          <button type="button" data-val="no">なし</button>
           <button type="button" data-val="yes">あり</button>
         </div>
-        <p class="hint">・1週間以上、必要栄養量の50%以下の摂取／・2週間以上の摂取量減少／・消化吸収に悪影響を及ぼす慢性的な消化管の状態（短腸症候群・膵機能不全 等）。</p>
+        <p class="hint">JSPENの手順では、必要量の50%以下の食事摂取が1週間以上続く、摂取量の減少が2週間以上続く、または消化吸収に影響する慢性的な消化管の病態がある場合が該当します。</p>
       </div>
 
       <!-- 疾患負荷/炎症 -->
       <div class="param">
-        <div class="param-top"><label class="field-label">⑤ 疾患負荷／炎症</label><span class="param-badge bg-no" id="b_dis">非該当</span></div>
+        <div class="param-top"><label class="field-label">⑤ 疾患負荷／炎症</label><span class="param-badge bg-null" id="b_dis">未評価</span></div>
         <div class="seg" id="segDis">
-          <button type="button" data-val="no" class="active">なし</button>
+          <button type="button" data-val="unknown">未評価</button>
+          <button type="button" data-val="no">なし</button>
           <button type="button" data-val="yes">あり</button>
         </div>
         <p class="hint">急性疾患・外傷による炎症（敗血症・大手術・重症外傷 等）／慢性疾患による炎症（がん・COPD・慢性心不全・CKD 等）。炎症は数値必須ではなく臨床判断で可。</p>
@@ -276,7 +312,7 @@
   <div class="card">
     <div class="card-header">🧮 判定結果</div>
     <div class="card-body">
-      <div class="result-hero" id="resultHero">
+      <div class="result-hero" id="resultHero" aria-live="polite">
         <div class="label">GLIM基準による判定</div>
         <div class="value" id="resultValue">入力してください</div>
         <div class="risk-pill" id="severityPill">重症度 —</div>
@@ -293,7 +329,7 @@
         <thead><tr><th class="left">基準</th><th class="left">入力</th><th>判定</th></tr></thead>
         <tbody id="breakdownBody"></tbody>
       </table>
-      <p class="hint" style="margin-top:8px;">低栄養＝<b>表現型1つ以上 ＋ 病因1つ以上</b>。重症度は表現型基準で判定し、より高度な基準を1つでも超えれば重度（ステージ2）、なければ中等度（ステージ1）。</p>
+      <p class="hint">低栄養の診断には表現型と病因が各1項目以上必要です。原則として5項目すべてを評価します。やむを得ず評価できない項目がある場合も、両方の基準を満たせば診断できます。低栄養の除外には全5項目の評価が必要です。</p>
     </div>
   </div>
 
@@ -302,13 +338,17 @@
     <div class="card-header">📋 記録用サマリ（コピー可）</div>
     <div class="card-body">
       <div class="template-box" id="summaryBox"></div>
-      <button class="copy-btn" id="copyBtn">📋 クリップボードにコピー</button>
+      <div class="actions">
+        <button class="copy-btn" id="copyBtn" disabled>記録をコピー</button>
+        <button class="copy-btn" id="resetBtn">入力をリセット</button>
+      </div>
+      <div id="copyStatus" role="status"></div>
     </div>
   </div>
 
   <!-- 関連情報 -->
   <div class="card">
-    <div class="card-header">📚 関連情報・参考文献</div>
+    <div class="card-header" id="references">📚 関連情報・参考文献</div>
     <div class="card-body">
       <p style="font-size:0.9em;margin-bottom:8px;">
         🎬 動画解説: <a href="https://youtu.be/p_5ozQOQicE" target="_blank" rel="noopener" style="color:var(--mid);">GLIM基準を5分で｜表現型・病因・重症度カットオフを図解</a><br>
@@ -318,8 +358,9 @@
       <ol class="ref-list">
         <li>日本栄養治療学会(JSPEN) GLIMワーキンググループ. GLIM基準による低栄養診断のプロセス（2024.10.10改訂版）. <a href="https://www.jspen.or.jp/glim/glim_overview" target="_blank" rel="noopener">JSPEN</a></li>
         <li>Cederholm T, et al. GLIM criteria for the diagnosis of malnutrition. Clin Nutr. 2019;38(1):1-9. <a href="https://doi.org/10.1016/j.clnu.2018.08.002" target="_blank" rel="noopener">DOI</a></li>
-        <li>Cederholm T, et al. The GLIM consensus approach: A 5-year update. Clin Nutr. 2025;49:11-20. <a href="https://doi.org/10.1016/j.clnu.2025.03.018" target="_blank" rel="noopener">DOI</a></li>
-        <li>Maeda K, et al. Reference BMI values and prevalence of malnutrition according to GLIM. Clin Nutr. 2019;39(1):180-184. <a href="https://doi.org/10.1016/j.clnu.2019.01.011" target="_blank" rel="noopener">DOI</a></li>
+        <li>Jensen GL, et al. GLIM consensus approach to diagnosis of malnutrition: A 5-year update. JPEN J Parenter Enteral Nutr. 2025;49(4):414-427. <a href="https://doi.org/10.1002/jpen.2756" target="_blank" rel="noopener">DOI</a></li>
+        <li>日本栄養治療学会（JSPEN）. <a href="https://www.jspen.or.jp/glim/glim_severityqa" target="_blank" rel="noopener">重症度判定に関するQ＆A</a></li>
+        <li>Maeda K, et al. Reference body mass index values and the prevalence of malnutrition according to the Global Leadership Initiative on Malnutrition criteria. Clin Nutr. 2020;39(1):180-184. <a href="https://doi.org/10.1016/j.clnu.2019.01.011" target="_blank" rel="noopener">DOI</a></li>
       </ol>
     </div>
   </div>
@@ -333,223 +374,231 @@
 
 <script>
 (function(){
-  var st = { screen:'risk', wl:'none', bmiMode:'hw', mus:'none', intake:'no', dis:'no' };
-  var ageEl = document.getElementById('age');
-  var heightEl = document.getElementById('height');
-  var weightEl = document.getElementById('weight');
-  var bmiValEl = document.getElementById('bmiVal');
+  var $ = function(id){ return document.getElementById(id); };
+  var defaults = { Screen:'unknown', WL:'unknown', BmiMode:'hw', BmiSeverity:'unknown',
+                   Mus:'unknown', Intake:'unknown', Dis:'unknown' };
+  var st = Object.assign({}, defaults);
+  var copyRevision = 0;
+  var fields = { age:'年齢', height:'身長', weight:'体重', bmiVal:'BMI' };
 
-  function num(el){ var v = parseFloat(el.value); return isNaN(v) ? null : v; }
-
-  // ---- BMI 計算・分類 ----
-  function computeBMI(){
-    if (st.bmiMode === 'direct') return num(bmiValEl);
-    var h = num(heightEl), w = num(weightEl);
-    if (h == null || w == null || h <= 0) return null;
-    var m = h / 100;
-    return Math.round((w / (m * m)) * 10) / 10;
-  }
-  function ageBand(){ var a = num(ageEl); if (a == null) return null; return a >= 70 ? 'old' : 'young'; }
-  function bmiDiagThreshold(){ var b = ageBand(); return b == null ? null : (b === 'old' ? 20 : 18.5); }
-  function bmiSevereThreshold(){ var b = ageBand(); return b == null ? null : (b === 'old' ? 17.8 : 17.0); }
-  function bmiHit(){
-    var bmi = computeBMI(), thr = bmiDiagThreshold();
-    if (bmi == null || thr == null) return null;
-    return bmi < thr;
-  }
-  function bmiSevereResearch(){
-    var bmi = computeBMI(), thr = bmiSevereThreshold();
-    if (bmi == null || thr == null) return false;
-    return bmi < thr;
+  function paintButtons(){
+    Object.keys(st).forEach(function(key){
+      var group = $('seg' + key);
+      group.querySelectorAll('button').forEach(function(btn){
+        var selected = btn.dataset.val === st[key];
+        btn.setAttribute('aria-pressed', String(selected));
+        btn.classList.toggle('active', selected);
+        btn.classList.toggle('hitsel', selected && ['yes','mod','mild','sev'].includes(st[key]));
+      });
+    });
   }
 
-  // ---- 該当判定 ----
-  function wlHit(){ return st.wl !== 'none'; }
-  function musHit(){ return st.mus !== 'none'; }
-  function intakeHit(){ return st.intake === 'yes'; }
-  function disHit(){ return st.dis === 'yes'; }
-
-  function setBadge(id, state){
-    var el = document.getElementById(id);
-    if (state === true){ el.className = 'param-badge bg-hit'; el.textContent = '該当'; }
-    else if (state === false){ el.className = 'param-badge bg-no'; el.textContent = '非該当'; }
-    else { el.className = 'param-badge bg-null'; el.textContent = '—'; }
-  }
-
-  function chip(hit){
-    if (hit === true) return '<span class="chip" style="background:var(--accent)">該当</span>';
-    if (hit === false) return '<span class="chip" style="background:var(--gray)">非該当</span>';
-    return '<span class="chip" style="background:#b9c4c7">—</span>';
-  }
-
-  function wlLabel(){ return st.wl === 'sev' ? '高度' : (st.wl === 'mod' ? '中等度' : 'なし'); }
-  function musLabel(){ return st.mus === 'sev' ? '高度減少（参考）' : (st.mus === 'mild' ? 'あり' : 'なし'); }
-
-  function renderWarnings(boxes){
-    var html = '';
-    for (var i = 0; i < boxes.length; i++){
-      html += '<div class="warning-box ' + boxes[i].cls + '"><div class="head">' + boxes[i].head + '</div><div>' + boxes[i].body + '</div></div>';
+  function readBMI(){
+    var direct = st.BmiMode === 'direct';
+    $('bmiHW').style.display = direct ? 'none' : 'flex';
+    $('bmiDirect').style.display = direct ? 'flex' : 'none';
+    var values = {}, errors = [];
+    Object.keys(fields).forEach(function(key){
+      var el = $(key);
+      var active = key === 'age' || (direct ? key === 'bmiVal' : key !== 'bmiVal');
+      var bad = active && (el.validity.badInput || (el.value !== '' &&
+        (!el.validity.valid || !/^[0-9]+(\.[0-9]+)?$/.test(el.value))));
+      el.setAttribute('aria-invalid', String(bad));
+      if (bad) errors.push(fields[key] + 'は' + el.min + '〜' + el.max + 'の範囲に収まる' +
+        (key === 'age' ? '整数' : '数値（' + el.step + '刻み）') + 'を入力してください。');
+      values[key] = active && !bad && el.value !== '' ? Number(el.value) : null;
+    });
+    $('bmiError').textContent = errors.join(' ');
+    var age = values.age, h = values.height, w = values.weight;
+    var threshold = age === null ? null : (age >= 70 ? 20 : 18.5);
+    var research = age >= 70 ? 17.8 : 17;
+    var bmi = values.bmiVal;
+    if (!direct && h !== null && w !== null) bmi = w * 10000 / (h * h);
+    // 身長はmm、体重と閾値は10倍の整数で比較し、境界での丸め誤差を避ける。
+    function below(limit){
+      if (direct) return bmi < limit;
+      return Math.round(w * 10) * 1000000 < Math.round(limit * 10) * Math.pow(Math.round(h * 10), 2);
     }
-    document.getElementById('warningArea').innerHTML = html;
+    var known = bmi !== null && threshold !== null;
+    var hit = known ? below(threshold) : null;
+    var display = bmi === null ? '—' : bmi.toFixed(2);
+    if (known && hit && Number(display) >= threshold) display = threshold + '未満';
+    else if (known && below(research) && Number(display) >= research) display = research.toFixed(1) + '未満';
+    var label = 'BMI ' + display;
+    $('bmiReadout').textContent = label + (threshold === null ? ' ／ 年齢未入力または範囲外' :
+      ' ／ 低BMIの基準は' + threshold + '未満');
+    $('bmiSeverity').hidden = !hit;
+    if (!hit) st.BmiSeverity = 'unknown';
+    var detail = (age === null ? '年齢未確定' : age + '歳') + '、' +
+      (direct ? '直接入力' : (h === null ? '—' : h) + 'cm・' + (w === null ? '—' : w) + 'kg') + '、' + label;
+    if (hit) detail += '（施設基準での重度判定：' +
+      ({unknown:'未確認', no:'非該当', sev:'該当'})[st.BmiSeverity] + '）';
+    return {hit:hit, detail:detail, invalid:errors.length > 0, research:known && below(research) ? research : null};
+  }
+
+  function criterion(id, name, key, absent, labels){
+    var value = st[key];
+    return {id:id, name:name, hit:value === 'unknown' ? null : value !== absent,
+            detail:labels[value] || '未評価'};
+  }
+
+  function criteria(bmi){
+    var yesNo = {yes:'あり', no:'なし'};
+    return [
+      criterion('wl', '体重減少', 'WL', 'none', {none:'非該当', mod:'中等度', sev:'重度'}),
+      {id:'bmi', name:'低BMI', hit:bmi.hit, detail:bmi.detail},
+      criterion('mus', '筋肉量減少', 'Mus', 'none', {none:'なし', yes:'あり（重症度未確認）',
+        mild:'あり（施設基準で重度に非該当）', sev:'あり（施設基準で重度に該当）'}),
+      criterion('intake', '摂取量減少・消化吸収能低下', 'Intake', 'no', yesNo),
+      criterion('dis', '疾患負荷・炎症', 'Dis', 'no', yesNo)
+    ];
+  }
+
+  function renderCriteria(rows, invalid){
+    var body = $('breakdownBody');
+    body.textContent = '';
+    rows.forEach(function(row, i){
+      var status = row.id === 'bmi' && invalid ? '入力エラー' :
+        row.hit === null ? '未評価' : row.hit ? '該当' : '非該当';
+      var color = row.hit === null ? 'bg-null' : row.hit ? 'bg-hit' : 'bg-no';
+      var badge = $('b_' + row.id);
+      badge.className = 'param-badge ' + color;
+      badge.textContent = status;
+      var tr = body.insertRow();
+      var title = tr.insertCell(), value = tr.insertCell();
+      title.className = value.className = 'left';
+      title.textContent = (i < 3 ? '表現型' : '病因') + '・' + row.name;
+      value.textContent = row.detail;
+      var chip = document.createElement('span');
+      chip.textContent = status;
+      chip.className = 'chip ' + color;
+      tr.insertCell().appendChild(chip);
+    });
+  }
+
+  function grade(bmi){
+    var severe = [], pending = [];
+    if (st.WL === 'sev') severe.push('体重減少');
+    if (st.BmiSeverity === 'sev') severe.push('低BMI（施設基準）');
+    if (st.Mus === 'sev') severe.push('筋肉量減少（施設基準）');
+    if (severe.length) return '重度（ステージ2）／' + severe.join('・');
+    if (st.WL === 'unknown') pending.push('体重減少');
+    if (bmi.hit === null) pending.push('低BMI');
+    else if (bmi.hit && st.BmiSeverity === 'unknown') pending.push('低BMIの重度基準');
+    if (st.Mus === 'unknown') pending.push('筋肉量減少');
+    else if (st.Mus === 'yes') pending.push('筋肉量減少の重度基準');
+    if (pending.length) return '判定保留（' + pending.join('・') + 'の確認が必要）';
+    return '中等度（ステージ1）';
   }
 
   function update(){
-    // BMI readout
-    var bmi = computeBMI(), thr = bmiDiagThreshold();
-    var bh = bmiHit();
-    var ro = document.getElementById('bmiReadout');
-    if (bmi == null || thr == null){
-      ro.innerHTML = 'BMI — ／ <span class="thr">カットオフ —</span>';
+    copyRevision++;
+    $('copyStatus').textContent = '';
+    var bmi = readBMI();
+    paintButtons();
+    var rows = criteria(bmi);
+    renderCriteria(rows, bmi.invalid);
+    var pheno = rows.slice(0,3).filter(function(r){ return r.hit; }).length;
+    var etio = rows.slice(3).filter(function(r){ return r.hit; }).length;
+    var missing = rows.filter(function(r){ return r.hit === null; }).map(function(r){ return r.name; });
+    var meets = pheno > 0 && etio > 0;
+    var ready = !bmi.invalid && st.Screen === 'risk' && (meets || missing.length === 0);
+    var result, severity = '—', note = '';
+    if (bmi.invalid){
+      result = '入力値を確認してください';
+      note = $('bmiError').textContent;
+    } else if (st.Screen !== 'risk'){
+      result = st.Screen === 'no' ? 'スクリーニングでリスクなし' : 'スクリーニング未確認';
+      note = '栄養リスクが確認された方を対象に判定します。';
+    } else if (meets){
+      result = '低栄養（GLIM基準を満たす）';
+      severity = grade(bmi);
+      note = '表現型' + pheno + '項目と病因' + etio + '項目が該当します。';
+    } else if (missing.length){
+      result = '判定保留';
+      note = '未評価の項目があるため、低栄養を除外できません。';
     } else {
-      ro.innerHTML = 'BMI <b>' + bmi.toFixed(1) + '</b> ／ <span class="thr">診断カットオフ ' + thr + '未満（' + (ageBand()==='old'?'70歳以上':'70歳未満') + '）</span>';
+      result = '低栄養の基準を満たしません';
+      note = '表現型と病因の両方で、それぞれ1項目以上が該当する必要があります。';
     }
-    setBadge('b_bmi', bh);
-    setBadge('b_wl', wlHit());
-    setBadge('b_mus', musHit());
-    setBadge('b_intake', intakeHit());
-    setBadge('b_dis', disHit());
-
-    // counts
-    var phenoList = [wlHit(), bh, musHit()];
-    var phenoCount = 0, phenoUnknown = false;
-    for (var i=0;i<phenoList.length;i++){ if (phenoList[i] === true) phenoCount++; else if (phenoList[i] == null) phenoUnknown = true; }
-    var etioCount = (intakeHit()?1:0) + (disHit()?1:0);
-
-    var hero = document.getElementById('resultHero');
-    var val = document.getElementById('resultValue');
-    var pill = document.getElementById('severityPill');
-
-    var diagnosed = (phenoCount >= 1 && etioCount >= 1);
-    var boxes = [];
-
-    if (diagnosed){
-      hero.className = 'result-hero is-malnut';
-      val.textContent = '低栄養（GLIM基準を満たす）';
-      // 重症度：体重減少で判定
-      var severe = (st.wl === 'sev');
-      var stage = severe ? '重度（ステージ2）' : '中等度（ステージ1）';
-      pill.textContent = '重症度：' + stage;
-      boxes.push({cls:'red', head:'✅ GLIM基準を満たします', body:'表現型基準 ' + phenoCount + ' 項目 ＋ 病因基準 ' + etioCount + ' 項目が該当。栄養介入の対象です。'});
-      if (severe){
-        boxes.push({cls:'caution', head:'重度（ステージ2）', body:'体重減少が高度基準（6ヶ月以内＞10% / 6ヶ月超＞20%）を超えています。'});
-      } else {
-        boxes.push({cls:'info', head:'中等度（ステージ1）', body:'体重減少は高度基準に達していません。重症度は体重減少で判定しています。'});
-      }
-      // BMI 研究値の参考
-      if (bmiSevereResearch()){
-        boxes.push({cls:'caution', head:'参考：BMIは研究上の重度域', body:'BMIが研究レベルの重度値（70歳未満17.0／70歳以上17.8未満・Maeda 2019）を下回ります。ただし日本人の重症度カットオフは公式未確定のため、参考所見です。'});
-      }
-      if (st.mus === 'sev'){
-        boxes.push({cls:'info', head:'参考：筋肉量 高度減少', body:'筋肉量の高度減少も重度を示唆しますが、日本人カットオフは未確定のため参考としています。'});
-      }
-    } else {
-      val.textContent = '低栄養の基準を満たしません';
-      pill.textContent = '重症度 —';
-      if (phenoUnknown){
-        hero.className = 'result-hero';
-        val.textContent = '入力を確認してください';
-        boxes.push({cls:'info', head:'入力未完了', body:'低BMIの判定に必要な値（年齢・身長/体重 または BMI）が未入力です。'});
-      } else {
-        hero.className = 'result-hero is-normal';
-        var msg = [];
-        if (phenoCount < 1) msg.push('表現型基準が0項目');
-        if (etioCount < 1) msg.push('病因基準が0項目');
-        boxes.push({cls:'info', head:'現時点では低栄養の基準を満たしません', body:msg.join('・') + '。GLIMは「表現型1つ以上＋病因1つ以上」が揃って初めて低栄養と診断します（片方だけでは診断しない）。'});
-      }
+    if (!bmi.invalid && missing.length) note += ' 未評価：' + missing.join('、') + '。';
+    var research = bmi.research === null ? '' : '参考：BMIが国内の研究で示された' +
+      bmi.research.toFixed(1) + '未満です。この値は重症度の判定に用いていません。';
+    $('resultHero').className = 'result-hero ' + (!ready ? 'is-pending' : meets ? 'is-malnut' : 'is-normal');
+    $('resultValue').textContent = result;
+    $('severityPill').textContent = '重症度：' + severity;
+    $('warningArea').className = 'warning-box ' + (ready && !missing.length ? 'info' : 'caution');
+    $('warningArea').textContent = note + (research ? ' ' + research : '');
+    $('copyBtn').disabled = !ready;
+    if (!ready){
+      $('summaryBox').textContent = result + '。' + note;
+      return;
     }
-
-    if (st.screen === 'unknown'){
-      boxes.push({cls:'caution', head:'スクリーニング未確認', body:'GLIM診断はスクリーニングでリスクありと判定された症例に行うのが前提です。MNA®-SF・NRS-2002・MUST等の実施を推奨します。'});
-    }
-
-    renderWarnings(boxes);
-
-    // breakdown
-    var bmiInputStr = (st.bmiMode==='direct') ? ('BMI ' + (bmi==null?'—':bmi.toFixed(1)) + ' 直接入力') : ((num(heightEl)==null?'—':num(heightEl))+'cm / '+(num(weightEl)==null?'—':num(weightEl))+'kg → BMI '+(bmi==null?'—':bmi.toFixed(1)));
-    var rows = [
-      { name:'［表現型①］意図しない体重減少', val: wlLabel(), hit: wlHit() },
-      { name:'［表現型②］低BMI（'+(ageBand()==='old'?'70歳以上':(ageBand()==='young'?'70歳未満':'年齢—'))+'）', val: bmiInputStr, hit: bh },
-      { name:'［表現型③］筋肉量減少', val: musLabel(), hit: musHit() },
-      { name:'［病因④］食事摂取量減少/消化吸収能低下', val: intakeHit()?'あり':'なし', hit: intakeHit() },
-      { name:'［病因⑤］疾患負荷/炎症', val: disHit()?'あり':'なし', hit: disHit() }
-    ];
-    var html = '';
-    for (var r=0;r<rows.length;r++){
-      html += '<tr><td class="left">'+rows[r].name+'</td><td class="left">'+rows[r].val+'</td><td>'+chip(rows[r].hit)+'</td></tr>';
-    }
-    document.getElementById('breakdownBody').innerHTML = html;
-
-    // summary
-    var L = [];
-    L.push('【GLIM基準 低栄養診断】');
-    L.push('スクリーニング：' + (st.screen==='risk'?'リスクあり':'未確認/未実施'));
-    L.push('────────────');
-    L.push('表現型基準（該当 '+phenoCount+' / 3）');
-    L.push('・体重減少：' + wlLabel() + '（' + (wlHit()?'該当':'非該当') + '）');
-    L.push('・低BMI：' + bmiInputStr + '（' + (bh===true?'該当':(bh===false?'非該当':'—')) + '）');
-    L.push('・筋肉量減少：' + musLabel() + '（' + (musHit()?'該当':'非該当') + '）');
-    L.push('病因基準（該当 '+etioCount+' / 2）');
-    L.push('・食事摂取/消化吸収：' + (intakeHit()?'あり（該当）':'なし'));
-    L.push('・疾患負荷/炎症：' + (disHit()?'あり（該当）':'なし'));
-    L.push('────────────');
-    if (diagnosed){
-      L.push('判定：低栄養（GLIM基準を満たす）');
-      L.push('重症度：' + (st.wl==='sev'?'重度（ステージ2）':'中等度（ステージ1）'));
-      if (bmiSevereResearch()) L.push('参考：BMIは研究上の重度域（17.0/17.8未満・公式未確定）');
-    } else if (phenoUnknown){
-      L.push('判定：入力未完了（BMI関連の値を確認）');
-    } else {
-      L.push('判定：低栄養の基準を満たさない（表現型1つ以上＋病因1つ以上が必要）');
-    }
-    var box = document.getElementById('summaryBox');
-    box.textContent = L.join('\n');
-    box.dataset.plain = box.textContent;
+    var lines = ['【GLIM基準による低栄養評価】', 'スクリーニング：リスクあり'];
+    rows.forEach(function(row, i){
+      if (i === 0) lines.push('表現型基準（該当 ' + pheno + ' / 3）');
+      if (i === 3) lines.push('病因基準（該当 ' + etio + ' / 2）');
+      var status = row.hit === null ? '未評価' : row.hit ? '該当' : '非該当';
+      lines.push('・' + row.name + '：' + (row.id === 'bmi' ? status + '／' : '') + row.detail);
+    });
+    lines.push('判定：' + result);
+    if (meets) lines.push('重症度：' + severity);
+    if (missing.length) lines.push('未評価：' + missing.join('、'));
+    if (research) lines.push(research);
+    $('summaryBox').textContent = lines.join('\n');
   }
 
-  function bindSeg(containerId, onSelect, hitVals){
-    var c = document.getElementById(containerId);
-    var btns = c.querySelectorAll('button');
-    for (var i = 0; i < btns.length; i++){
-      btns[i].addEventListener('click', function(){
-        var grp = this.parentElement.querySelectorAll('button');
-        for (var j = 0; j < grp.length; j++){ grp[j].classList.remove('active'); grp[j].classList.remove('hitsel'); }
-        this.classList.add('active');
-        var v = this.getAttribute('data-val');
-        if (hitVals && hitVals.indexOf(v) !== -1) this.classList.add('hitsel');
-        onSelect(v, this);
-        update();
-      });
-    }
-  }
-
-  bindSeg('segScreen', function(v){ st.screen = v; });
-  bindSeg('segWL', function(v){ st.wl = v; }, ['mod','sev']);
-  bindSeg('segMus', function(v){ st.mus = v; }, ['mild','sev']);
-  bindSeg('segIntake', function(v){ st.intake = v; }, ['yes']);
-  bindSeg('segDis', function(v){ st.dis = v; }, ['yes']);
-  bindSeg('segBmiMode', function(v){
-    st.bmiMode = v;
-    document.getElementById('bmiHW').style.display = (v === 'hw') ? 'flex' : 'none';
-    document.getElementById('bmiDirect').style.display = (v === 'direct') ? 'flex' : 'none';
+  Object.keys(st).forEach(function(key){
+    var group = $('seg' + key);
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', ({Screen:'栄養リスク', WL:'体重減少', BmiMode:'BMIの入力方法',
+      BmiSeverity:'低BMIの重度基準', Mus:'筋肉量減少', Intake:'食事摂取量減少・消化吸収能低下', Dis:'疾患負荷・炎症'})[key]);
+    group.addEventListener('click', function(event){
+      var btn = event.target.closest('button');
+      if (!btn) return;
+      var value = btn.dataset.val;
+      if (key === 'BmiMode' && st.BmiMode !== value) st.BmiSeverity = 'unknown';
+      st[key] = value;
+      update();
+    });
   });
-
-  var inputs = [ageEl, heightEl, weightEl, bmiValEl];
-  for (var k = 0; k < inputs.length; k++) inputs[k].addEventListener('input', update);
-
-  document.getElementById('copyBtn').addEventListener('click', function(){
-    var btn = this;
-    var text = document.getElementById('summaryBox').dataset.plain || document.getElementById('summaryBox').textContent;
-    text = text.replace(/[～〜]/g, '-');
-    function done(){
-      btn.textContent = '✓ コピー完了'; btn.classList.add('copied');
-      setTimeout(function(){ btn.textContent = '📋 クリップボードにコピー'; btn.classList.remove('copied'); }, 1800);
+  Object.keys(fields).forEach(function(key){
+    $(key).addEventListener('input', function(){ st.BmiSeverity = 'unknown'; update(); });
+  });
+  $('resetBtn').addEventListener('click', function(){
+    st = Object.assign({}, defaults);
+    Object.keys(fields).forEach(function(key){ $(key).value = ''; });
+    update();
+  });
+  $('copyBtn').addEventListener('click', function(){
+    if (this.disabled) return;
+    var version = ++copyRevision;
+    var status = document.getElementById('copyStatus');
+    var text = document.getElementById('summaryBox').textContent;
+    text = text.replace(/[～〜–]/g, '-');
+    status.textContent = '';
+    function finish(ok){
+      if (version !== copyRevision) return;
+      status.textContent = ok ? 'コピーしました。' : 'コピーできませんでした。上の要約を選択してコピーしてください。';
+    }
+    function fallback(){
+      if (version !== copyRevision) return;
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.top = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch(err){}
+      document.body.removeChild(ta);
+      document.getElementById('copyBtn').focus();
+      finish(ok);
     }
     if (navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(text).then(done, function(){ done(); });
-    } else {
-      var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta);
-      ta.select(); try { document.execCommand('copy'); } catch(e){} document.body.removeChild(ta); done();
-    }
+      navigator.clipboard.writeText(text).then(function(){ finish(true); }, fallback);
+    } else fallback();
+
   });
 
   update();

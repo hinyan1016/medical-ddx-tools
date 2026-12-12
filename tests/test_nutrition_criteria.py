@@ -3,7 +3,8 @@
 原典:
 - GLIM: Cederholm T, et al. Clin Nutr 2019;38:1-9.
   表現型（体重減少・低BMI・筋肉量減少）1つ以上 ＋ 病因（摂取量減少/吸収不良・疾患負荷/炎症）1つ以上で低栄養。
-  重症度（ステージ2）は体重減少 6か月以内>10% / 6か月超>20%。
+  体重減少 6か月以内>10% / 6か月超>20%、施設の低BMI・筋肉量の重度基準のいずれかでステージ2。
+  GLIM 5-year update (Jensen 2025) と JSPEN「重症度判定に関するQ＆A」を参照。
   アジア人の低BMI: 70歳未満 <18.5、70歳以上 <20 kg/m2。
 - NICE CG32（2006, 2017更新）Box 1 / 1.4.8:
   高リスク＝大基準（BMI<16、3–6か月で>15%の体重減少、摂取ほぼ無し>10日、投与前の K/P/Mg 低値）1つ以上、
@@ -25,7 +26,9 @@ def glim_ref(age, bmi, wl, mus, intake, dis):
     pheno = (wl != "none") + low_bmi + (mus != "none")
     etio = intake + dis
     if pheno >= 1 and etio >= 1:
-        return True, ("重度" if wl == "sev" else "中等度")
+        if wl == "sev" or mus == "sev":
+            return True, "重度"
+        return True, "保留" if low_bmi else "中等度"
     return False, None
 
 
@@ -41,12 +44,13 @@ GLIM_CASES = [
     (50, 22.0, "none", "none", True, True),     # 病因のみ → 診断しない
     (50, 22.0, "mod", "none", True, False),     # 中等度
     (80, 22.0, "sev", "none", False, True),     # 重度（体重減少で判定）
-    (80, 17.0, "mod", "sev", True, True),       # BMI・筋肉量が低くても重症度は体重減少で判定
+    (80, 17.0, "mod", "sev", True, True),       # 施設基準で筋肉量が重度
 ]
 
 
 def test_glim_diagnosis_and_severity():
     with open_tool("glim_nutrition.html") as page:
+        seg_click(page, "segScreen", "risk")
         seg_click(page, "segBmiMode", "direct")
         for age, bmi, wl, mus, intake, dis in GLIM_CASES:
             fill(page, "#age", age)
@@ -67,6 +71,10 @@ def test_glim_diagnosis_and_severity():
 
 def test_glim_bmi_from_height_weight():
     with open_tool("glim_nutrition.html") as page:
+        seg_click(page, "segScreen", "risk")
+        seg_click(page, "segWL", "none")
+        seg_click(page, "segMus", "none")
+        seg_click(page, "segDis", "no")
         seg_click(page, "segBmiMode", "hw")
         seg_click(page, "segIntake", "yes")
         fill(page, "#age", 75)
@@ -76,6 +84,108 @@ def test_glim_bmi_from_height_weight():
             fill(page, "#weight", weight)
             assert f"BMI {bmi}" in text(page, "#bmiReadout")
             assert ("GLIM基準を満たす" in text(page, "#resultValue")) == hit, weight
+
+
+def test_glim_partial_and_screening():
+    with open_tool("glim_nutrition.html") as page:
+        assert page.is_disabled("#copyBtn")
+        assert not page.input_value("#age")
+        assert "満たしません" not in text(page, "#resultValue")
+        seg_click(page, "segWL", "mod")
+        seg_click(page, "segIntake", "yes")
+        assert "スクリーニング" in text(page, "#resultValue")
+        assert page.is_disabled("#copyBtn")
+        seg_click(page, "segScreen", "risk")
+        assert "GLIM基準を満たす" in text(page, "#resultValue")
+        assert "保留" in text(page, "#severityPill")
+        assert "未評価" in text(page, "#summaryBox")
+        seg_click(page, "segWL", "sev")
+        assert "重度" in text(page, "#severityPill")
+        seg_click(page, "segIntake", "no")
+        assert "判定保留" in text(page, "#resultValue")
+        assert page.is_disabled("#copyBtn")
+        seg_click(page, "segDis", "no")
+        assert "満たしません" not in text(page, "#resultValue")
+        seg_click(page, "segMus", "none")
+        seg_click(page, "segBmiMode", "direct")
+        fill(page, "#age", 70)
+        fill(page, "#bmiVal", 20)
+        assert "満たしません" in text(page, "#resultValue")
+        seg_click(page, "segScreen", "no")
+        assert page.is_disabled("#copyBtn")
+        assert "満たしません" not in text(page, "#resultValue")
+
+
+def test_glim_precision_and_local_severity():
+    with open_tool("glim_nutrition.html") as page:
+        for key, val in (("Screen", "risk"), ("WL", "none"), ("Mus", "none"),
+                         ("Intake", "yes"), ("Dis", "no")):
+            seg_click(page, "seg" + key, val)
+        fill(page, "#age", 70)
+        fill(page, "#height", 160)
+        fill(page, "#weight", 51.1)
+        assert "19.96" in text(page, "#bmiReadout")
+        assert "該当" == text(page, "#b_bmi")
+        assert "保留" in text(page, "#severityPill")
+        seg_click(page, "segBmiSeverity", "sev")
+        assert "重度" in text(page, "#severityPill")
+        assert "施設基準" in text(page, "#summaryBox")
+        fill(page, "#weight", 51.2)
+        assert "非該当" == text(page, "#b_bmi")
+        assert page.is_hidden("#bmiSeverity")
+        fill(page, "#weight", 51.1)
+        assert "保留" in text(page, "#severityPill")
+        seg_click(page, "segBmiSeverity", "no")
+        assert "中等度" in text(page, "#severityPill")
+        seg_click(page, "segBmiMode", "direct")
+        fill(page, "#age", 69)
+        fill(page, "#bmiVal", 18.49)
+        assert text(page, "#b_bmi") == "該当"
+        fill(page, "#bmiVal", 18.5)
+        assert text(page, "#b_bmi") == "非該当"
+        seg_click(page, "segMus", "yes")
+        assert "保留" in text(page, "#severityPill")
+        seg_click(page, "segMus", "mild")
+        assert "中等度" in text(page, "#severityPill")
+        seg_click(page, "segMus", "sev")
+        assert "重度" in text(page, "#severityPill")
+
+
+def test_glim_invalid_and_reset():
+    with open_tool("glim_nutrition.html") as page:
+        seg_click(page, "segScreen", "risk")
+        seg_click(page, "segWL", "sev")
+        seg_click(page, "segDis", "yes")
+        for key, value in (("age", 17), ("age", 70.5), ("age", 121), ("height", 0),
+                           ("weight", -1), ("weight", "5e1"), ("weight", 201)):
+            fill(page, "#" + key, value)
+            assert page.get_attribute("#" + key, "aria-invalid") == "true"
+            assert page.is_disabled("#copyBtn")
+            assert "GLIM基準を満たす" not in text(page, "#summaryBox")
+            fill(page, "#" + key, "")
+        seg_click(page, "segBmiMode", "direct")
+        fill(page, "#bmiVal", 51)
+        assert page.is_disabled("#copyBtn")
+        fill(page, "#bmiVal", "")
+        assert page.is_enabled("#copyBtn")
+        page.evaluate("""Object.defineProperty(navigator, 'clipboard', {value:{
+            writeText: async t => {window.lastCopy=t}
+        }})""")
+        page.click("#copyBtn")
+        assert "未評価" in page.evaluate("window.lastCopy")
+        assert "コピーしました" in text(page, "#copyStatus")
+        seg_click(page, "segMus", "none")
+        assert not text(page, "#copyStatus")
+        page.evaluate("""navigator.clipboard.writeText = async () => {throw Error()};
+                         document.execCommand = () => false""")
+        page.click("#copyBtn")
+        assert "コピーできません" in text(page, "#copyStatus")
+        page.click("#resetBtn")
+        assert not text(page, "#copyStatus")
+        assert page.is_disabled("#copyBtn")
+        assert page.is_visible("#bmiHW")
+        assert "未評価" in text(page, "#b_wl")
+        assert "スクリーニング" in text(page, "#resultValue")
 
 
 # ---------------- リフィーディング ----------------
@@ -180,6 +290,9 @@ def test_refeeding_aspen_exact_boundaries():
 if __name__ == "__main__":
     test_glim_diagnosis_and_severity()
     test_glim_bmi_from_height_weight()
+    test_glim_partial_and_screening()
+    test_glim_precision_and_local_severity()
+    test_glim_invalid_and_reset()
     test_refeeding_nice_high_risk_and_start_rate()
     test_refeeding_aspen_severity()
     test_refeeding_aspen_exact_boundaries()
