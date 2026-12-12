@@ -1,5 +1,11 @@
-const CACHE_NAME = 'ddx-tools-v643';
+const CACHE_NAME = 'ddx-tools-v644';
 const ASSETS = [
+  './infographics/b218-epilepsy-transition/index.html',
+  './infographics/b218-epilepsy-transition/infographic.png',
+  './infographics/b218-reflux-sleep/index.html',
+  './infographics/b218-reflux-sleep/infographic.png',
+  './infographics/b218-mmt-localization/index.html',
+  './infographics/b218-mmt-localization/infographic.png',
   './infographics/b216-prednisolone/index.html',
   './infographics/b216-prednisolone/infographic.png',
   './infographics/b217-dropped-head/index.html',
