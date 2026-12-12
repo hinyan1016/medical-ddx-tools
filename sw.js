@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v649';
+const CACHE_NAME = 'ddx-tools-v650';
 const ASSETS = [
   './infographics/b221-japan-infectious-diseases-202504/index.html',
   './infographics/b221-japan-infectious-diseases-202504/infographic.png',
@@ -1512,15 +1512,19 @@ self.addEventListener('fetch', e => {
                  url.pathname.endsWith('/handouts/manifest.json');
 
   if (isHTML) {
-    // Network-first for HTML pages
+    // 一覧は URL の検索条件をブラウザ内で処理する。検索語ごとのキャッシュを作らない。
+    const isCatalog = url.origin === self.location.origin &&
+      (url.pathname === new URL('./', self.registration.scope).pathname ||
+       url.pathname === new URL('index.html', self.registration.scope).pathname);
+    const cacheKey = isCatalog ? url.origin + url.pathname : e.request;
     e.respondWith(
       fetch(e.request).then(response => {
         if (response && response.status === 200) {
           const clone = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(e.request, clone));
+          caches.open(CACHE_NAME).then(cache => cache.put(cacheKey, clone));
         }
         return response;
-      }).catch(() => caches.match(e.request))
+      }).catch(() => caches.match(cacheKey))
     );
   } else {
     // Cache-first for static assets (icons, manifest, etc.)

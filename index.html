@@ -77,7 +77,17 @@ button, select, input { font:inherit; color:inherit; }
 .tb-right { margin-left:auto; display:flex; gap:10px; align-items:center; }
 .field { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--sub); white-space:nowrap; }
 .field select { height:36px; border:1px solid var(--line-2); border-radius:9px; background:#fff; padding:0 30px 0 10px; font-size:14px; color:var(--ink); }
-.mini-search { display:none; }
+.find-again { position:fixed; right:16px; bottom:20px; bottom:calc(20px + env(safe-area-inset-bottom)); z-index:18; display:flex; align-items:center; gap:7px; padding:10px 16px; border:1px solid #fff; border-radius:24px; background:var(--navy); color:white; font-size:14px; font-weight:600; cursor:pointer; box-shadow:0 3px 12px rgba(20,48,77,.22); }
+.find-again:hover { background:var(--navy-2); }
+.find-again svg { width:18px; height:18px; }
+#alternatives { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-bottom:16px; }
+#alternatives .btn { color:var(--navy); background:#edf4fc; overflow-wrap:anywhere; }
+#alternatives .btn:hover { border-color:var(--accent); }
+#loadStatus a { color:var(--accent); }
+#retryHandouts { margin:6px 8px 6px 0; }
+.chips, .chip, .section-head h2 { min-width:0; overflow-wrap:anywhere; }
+.chip button, .section-head .n { flex:none; }
+#sort { min-width:9.5em; }
 .filter-toggle { display:none; }
 .theme-picker { display:none; }
 
@@ -104,7 +114,7 @@ button, select, input { font:inherit; color:inherit; }
 .count b { color:var(--ink); font-size:16px; font-variant-numeric:tabular-nums; }
 .chips { display:flex; gap:6px; flex-wrap:wrap; }
 .chip { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--line-2); background:#fff; border-radius:999px; padding:2px 6px 2px 11px; font-size:12.5px; color:var(--sub); }
-.chip button { border:0; background:#eef2f6; width:20px; height:20px; border-radius:50%; cursor:pointer; font-size:12px; line-height:1; color:var(--sub); }
+.chip button { border:0; background:#eef2f6; width:28px; height:28px; border-radius:50%; cursor:pointer; font-size:12px; line-height:1; color:var(--sub); }
 .reset { border:0; background:none; color:var(--accent); font-size:13px; cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
 
 /* ── 上段の個人用エリア ── */
@@ -246,12 +256,21 @@ noscript p, .load-status { font-size:13px; color:var(--sub); margin-bottom:14px;
 @media (max-width:1100px) and (min-width:641px) { .toolbar-inner { gap:8px; } .tb-right { gap:7px; } .seg button { padding:6px 9px; } }
 @media (max-width:640px) {
  .toolbar-inner { flex-wrap:wrap; }
+ .tb-right.open { max-height:calc(100vh - 130px); overflow:auto; }
+ .pin { width:44px; height:44px; top:5px; right:5px; }
+ .toast { bottom:84px; width:max-content; max-width:90%; }
+ .quick button { min-height:36px; }
  .tb-right .view-switch { flex:1; }
  .view-switch button { flex:1; min-height:40px; }
  .card-top { flex-wrap:wrap; gap:4px 8px; }
 }
+@media (max-width:359px) {
+ .toolbar-inner { padding-inline:8px; gap:4px; }
+ .seg button { padding-inline:3px; }
+ .filter-toggle { padding-inline:6px; }
+}
 @media print {
- .hero .search, .shelf, .chips, .toast, .empty, .load-status { display:none !important; }
+ .find-again, .hero .search, .shelf, .chips, .toast, .empty, .load-status { display:none !important; }
  .hero { background:#fff; color:#000; } .lead, .lead b, .eyebrow { color:#333; }
  .grid { display:block; } .card { margin-bottom:10px; transform:none; }
  #catalog.compact .desc { display:block; } #catalog.compact .tags { display:flex; }
@@ -321,7 +340,13 @@ noscript p, .load-status { font-size:13px; color:var(--sub); margin-bottom:14px;
 
   <main id="main">
     <noscript><p>JavaScriptが無効のため、診療ツールを一覧表示しています。配布資料は下の専用一覧からお探しください。</p></noscript>
-    <p class="load-status" id="loadStatus" role="status" hidden>配布資料の検索データを読み込んでいます。</p>
+    <div class="load-status" id="loadStatus" hidden>
+      <p role="status" id="loadMessage">配布資料の検索データを読み込んでいます。</p>
+      <div id="loadActions" hidden>
+        <button type="button" class="btn" id="retryHandouts">再読み込み</button>
+        <a href="handouts/">配布資料の専用一覧を開く</a>
+      </div>
+    </div>
     <div class="status" data-js hidden>
       <p class="count" id="count" role="status" aria-live="polite" aria-atomic="true" tabindex="-1"></p>
       <div class="chips" id="chips"></div>
@@ -1066,7 +1091,8 @@ noscript p, .load-status { font-size:13px; color:var(--sub); margin-bottom:14px;
     </div>
     <div class="empty" id="empty" hidden>
       <h2>条件に合うものが見つかりませんでした</h2>
-      <p>言葉を短くするか、テーマ・用途の条件を外してみてください。</p>
+      <p>検索語を短くするか、条件を減らしてください。</p>
+      <div id="alternatives" hidden></div>
       <button class="btn primary" id="searchEverywhere" type="button" hidden></button>
       <button class="btn" type="button" data-reset>条件をすべて外す</button>
     </div>
@@ -1082,6 +1108,10 @@ noscript p, .load-status { font-size:13px; color:var(--sub); margin-bottom:14px;
     配布資料は一般的な情報です。個別の診断・治療については主治医にご相談ください。
   </div>
 </footer>
+<button type="button" class="find-again" id="findAgain" hidden>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+  再検索
+</button>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -1302,19 +1332,20 @@ if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js', { 
   var input = $('searchInput'), purposeSel = $('purposeFilter'), sortSel = $('sort');
 
   // ── 一致判定と並べ替え ──
-  function words() { return normalize(state.q).trim().split(/\s+/).filter(Boolean); }
-  function matchesWords(it, queryWords) {
-    return queryWords.every(function (word) { return it.nAll.indexOf(word) !== -1; });
+  // 1回の描画で件数・並び順・強調表示に同じ検索語を使う。
+  var queryWords = [];
+  function matchesWords(it, terms) {
+    return terms.every(function (word) { return it.nAll.indexOf(word) !== -1; });
   }
-  function match(it, ignore) {
+  function match(it, ignore, terms) {
     if (ignore !== 'kind' && state.kind !== 'all' && it.kind !== state.kind) return false;
     if (ignore !== 'theme' && state.theme !== 'all' && it.themes.indexOf(state.theme) === -1) return false;
     if (ignore !== 'purpose' && state.purpose !== 'all' && it.purposes.indexOf(state.purpose) === -1) return false;
-    return matchesWords(it, words());
+    return matchesWords(it, terms || queryWords);
   }
   function score(it) {
-    var w = words(), s = 0;
-    w.forEach(function (x) {
+    var s = 0;
+    queryWords.forEach(function (x) {
       if (it.nTitle.indexOf(x) === 0) s += 10;
       else if (it.nTitle.indexOf(x) !== -1) s += 8;
       else if (it.nTerms.indexOf(x) !== -1) s += 6;
@@ -1338,7 +1369,7 @@ if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js', { 
       for (j = 0; j < part.length; j++) { starts.push(i); ends.push(i + 1); }
       normalized += part;
     }
-    words().forEach(function (word) {
+    queryWords.forEach(function (word) {
       var at = normalized.indexOf(word);
       while (at !== -1) {
         ranges.push([starts[at], ends[at + word.length - 1]]);
@@ -1410,15 +1441,42 @@ if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js', { 
     return (primary.length ? '<div class="grid">' + primary.join('') + '</div>' : '') +
       (related.length ? '<div class="mini-grid related-grid">' + related.join('') + '</div>' : '');
   }
+  function renderAlternatives(show) {
+    var box = $('alternatives');
+    box.textContent = '';
+    box.hidden = true;
+    if (!show || queryWords.length < 2) return;
+    var seen = [];
+    state.q.trim().split(/\s+/).slice(0, 6).forEach(function (word) {
+      var term = normalize(word);
+      if (seen.indexOf(term) !== -1) return;
+      seen.push(term);
+      var n = items.filter(function (it) { return match(it, null, [term]); }).length;
+      if (!n) return;
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'btn';
+      button.textContent = '「' + word + '」だけで検索（' + n + '件）';
+      button.addEventListener('click', function () {
+        input.value = state.q = word;
+        render(); $('count').focus(); scrollToResults();
+      });
+      box.appendChild(button);
+      box.hidden = false;
+    });
+  }
   function render() {
+    queryWords = normalize(state.q).trim().split(/\s+/).filter(Boolean);
     var focused = document.activeElement;
     var focusTheme = focused && focused.getAttribute('data-theme');
     var list = items.filter(function (it) { return match(it); });
-    var searching = words().length > 0;
+    var searching = queryWords.length > 0;
+    sortSel.options[0].textContent = searching ? '関連の高い順' : 'テーマ別';
     var html = '';
-    if (searching) {
-      list.sort(function (a, b) { return score(b) - score(a) || byName(a, b); });
-      html += '<section class="section" style="--c:#14304d"><div class="section-head"><span class="bar"></span><h2>「' + esc(state.q.trim()) + '」の検索結果</h2><span class="n">関連の高い順</span></div><div class="grid">' + list.map(card).join('') + '</div></section>';
+    if (searching && list.length) {
+      var alphabetical = state.sort === 'name';
+      list.sort(alphabetical ? byName : function (a, b) { return score(b) - score(a) || byName(a, b); });
+      html += '<section class="section" style="--c:#14304d"><div class="section-head"><span class="bar"></span><h2>「' + esc(state.q.trim()) + '」の検索結果</h2><span class="n">' + (alphabetical ? '名前順' : '関連の高い順') + '</span></div><div class="grid">' + list.map(card).join('') + '</div></section>';
     } else if (state.sort === 'name') {
       ['tool','handout'].forEach(function (k) {
         var g = list.filter(function (it) { return it.kind === k; }).sort(byName);
@@ -1442,10 +1500,11 @@ if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js', { 
       });
     }
     $('catalog').innerHTML = html;
-    $('empty').hidden = list.length > 0 || handoutState === 'loading';
+    $('empty').hidden = list.length > 0 || handoutState === 'loading' ||
+      (handoutState === 'error' && (state.kind === 'handout' || state.purpose === 'handout'));
+    renderAlternatives(!$('empty').hidden);
     var elsewhere = 0;
     if (!list.length && searching && (state.theme !== 'all' || state.kind !== 'all' || state.purpose !== 'all')) {
-      var queryWords = words();
       elsewhere = items.filter(function (it) { return matchesWords(it, queryWords); }).length;
     }
     $('searchEverywhere').hidden = elsewhere === 0;
@@ -1515,11 +1574,35 @@ if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js', { 
     state.kind = 'all'; state.theme = 'all'; state.purpose = 'all'; purposeSel.value = 'all';
     render(); $('count').focus(); scrollToResults();
   });
-  input.addEventListener('input', function () { state.q = input.value; render(); });
-  input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { state.q = input.value; render(); scrollToResults(); input.blur(); } if (e.key === 'Escape') { input.value = ''; state.q = ''; render(); } });
+  var composing = false;
+  function updateQuery() {
+    if (state.q === input.value) return;
+    state.q = input.value;
+    render();
+  }
+  input.addEventListener('compositionstart', function () { composing = true; });
+  input.addEventListener('compositionend', function () { composing = false; updateQuery(); });
+  input.addEventListener('input', function (e) { if (!composing && !e.isComposing) updateQuery(); });
+  input.addEventListener('keydown', function (e) {
+    if (composing || e.isComposing || e.keyCode === 229) return;
+    if (e.key === 'Enter') {
+      e.preventDefault(); updateQuery(); $('count').focus(); scrollToResults();
+    } else if (e.key === 'Escape') {
+      e.preventDefault(); input.value = ''; updateQuery();
+    }
+  });
   $('clearQ').addEventListener('click', function () { input.value = ''; state.q = ''; render(); input.focus(); });
-  purposeSel.addEventListener('change', function () { state.purpose = purposeSel.value; render(); });
-  sortSel.addEventListener('change', function () { state.sort = sortSel.value; render(); });
+  function renderFiltered() {
+    var scrolled = $('toolbar').getBoundingClientRect().top <= 0;
+    render();
+    if (scrolled) scrollToResults();
+  }
+  purposeSel.addEventListener('change', function () { state.purpose = this.value; renderFiltered(); });
+  sortSel.addEventListener('change', function () { state.sort = this.value; renderFiltered(); });
+  function closeFilters() {
+    $('tbRight').classList.remove('open');
+    $('filterToggle').setAttribute('aria-expanded', 'false');
+  }
   $('filterToggle').addEventListener('click', function () {
     var box = $('tbRight'), open = !box.classList.contains('open');
     box.classList.toggle('open', open); this.setAttribute('aria-expanded', String(open));
@@ -1537,14 +1620,15 @@ if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js', { 
   document.addEventListener('click', function (e) {
     var t = e.target.nodeType === 1 ? e.target : e.target.parentElement;
     if (!t) return;
+    if ($('tbRight').classList.contains('open') && !closest(t, '#tbRight, #filterToggle')) closeFilters();
     var b = closest(t, '[data-view]');
     if (b) {
       view = b.getAttribute('data-view');
       try { localStorage.setItem('ics-tools-view', view); } catch (err) {}
-      render(); return;
+      renderFiltered(); return;
     }
     b = closest(t, '[data-kind]');
-    if (b) { state.kind = b.getAttribute('data-kind'); render(); return; }
+    if (b) { state.kind = b.getAttribute('data-kind'); renderFiltered(); return; }
     b = closest(t, '[data-theme]');
     if (b) {
       state.theme = b.getAttribute('data-theme'); render();
@@ -1578,9 +1662,22 @@ if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js', { 
       setTimeout(function () { renderShelves(!document.querySelector('#chips .chip')); }, 50);
     }
   });
-  // 「/」で検索欄へ
+  function focusSearch() {
+    closeFilters();
+    window.scrollTo(0, 0);
+    input.focus(); input.select();
+  }
+  function showSearchButton() {
+    $('findAgain').hidden = input.getBoundingClientRect().bottom > 0;
+  }
+  $('findAgain').addEventListener('click', focusSearch);
+  window.addEventListener('scroll', showSearchButton, {passive:true});
+  window.addEventListener('resize', showSearchButton);
   document.addEventListener('keydown', function (e) {
-    if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing && document.activeElement !== input && !document.activeElement.isContentEditable && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); input.focus(); input.select(); }
+    if (e.key === 'Escape' && !e.isComposing && $('tbRight').classList.contains('open')) {
+      closeFilters(); $('filterToggle').focus(); return;
+    }
+    if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing && document.activeElement !== input && !document.activeElement.isContentEditable && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); focusSearch(); }
   });
   window.addEventListener('popstate', function () {
     readUrl(); input.value = state.q; purposeSel.value = state.purpose; sortSel.value = state.sort; render();
@@ -1591,10 +1688,13 @@ if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js', { 
     $('leadCounts').hidden = false;
   }
   Array.prototype.forEach.call(document.querySelectorAll('[data-js]'), function (el) { el.hidden = false; });
-  $('loadStatus').hidden = false;
-  updateLead();
-  render();
-  if (window.fetch) {
+  function loadHandouts() {
+    handoutState = 'loading';
+    $('loadStatus').hidden = false;
+    $('loadMessage').textContent = '配布資料の検索データを読み込んでいます。';
+    $('loadActions').hidden = true;
+    updateLead(); render();
+    if (!window.fetch) { handoutError(); return; }
     fetch('handouts/manifest.json', {cache:'no-cache'}).then(function (response) {
       if (!response.ok) throw new Error('manifest');
       return response.json();
@@ -1618,11 +1718,19 @@ if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js', { 
       recent = recent.filter(function (id) { return !!byId[id]; });
       $('loadStatus').hidden = true; updateLead(); render();
     }).catch(handoutError);
-  } else handoutError();
+  }
+  $('retryHandouts').addEventListener('click', function () {
+    $('count').focus();
+    loadHandouts();
+  });
+  loadHandouts();
+  showSearchButton();
   function handoutError() {
     handoutState = 'error';
     $('loadStatus').hidden = false;
-    $('loadStatus').textContent = '配布資料の検索データを読み込めませんでした。下の「配布資料の専用一覧」からお探しください。表示件数は読み込めたツールのみです。';
+    $('loadMessage').textContent = '配布資料を読み込めませんでした。現在は診療ツールだけを検索できます。';
+    $('loadActions').hidden = false;
+    $('retryHandouts').hidden = !window.fetch;
     updateLead(); render();
   }
 })();
