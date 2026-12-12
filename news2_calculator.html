@@ -9,9 +9,9 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>NEWS2 計算ツール（早期警告スコア・RCP 2017）</title>
-<meta name="description" content="呼吸数・SpO2（Scale 1/2）・酸素投与・血圧・脈拍・意識（ACVPU）・体温を入力すると、NEWS2合計点を自動計算。単項目3点の警戒フラグ、リスク区分とエスカレーション基準（RRS起動トリガー）、記録用サマリのコピーまで一画面で確認できます（RCP 2017準拠）。">
+<meta name="description" content="妊娠中を除き、16歳以上の患者さんを対象にNEWS2を計算します。SpO2のスケールを確認し、各項目の点数とリスク区分、観察・対応の目安を表示します。全項目の入力後に記録用の要約をコピーできます。">
 <meta property="og:title" content="NEWS2 計算ツール（早期警告スコア・RCP 2017）">
-<meta property="og:description" content="呼吸数・SpO2（Scale 1/2）・酸素投与・血圧・脈拍・意識（ACVPU）・体温を入力すると、NEWS2合計点を自動計算。単項目3点の警戒フラグ、リスク区分とエスカレーション基準（RRS起動トリガー）、記録用サマリのコピーまで一画面で確認できます（RCP 2017準拠）。">
+<meta property="og:description" content="妊娠中を除き、16歳以上の患者さんを対象にNEWS2を計算します。SpO2のスケールを確認し、各項目の点数とリスク区分、観察・対応の目安を表示します。全項目の入力後に記録用の要約をコピーできます。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tools.ichisouzo-lab.com/news2_calculator.html">
 <meta property="og:image" content="https://tools.ichisouzo-lab.com/assets/og-tools.png">
@@ -143,8 +143,27 @@
     background: var(--primary); color: var(--white); border: none; padding: 8px 14px;
     border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.85em; font-weight: 600;
   }
-  .copy-btn:hover { background: var(--dark); }
-  .copy-btn.copied { background: var(--green); }
+  .copy-btn:enabled:hover { background: var(--dark); }
+  .copy-btn:disabled { background:#566971; cursor:not-allowed; }
+  .news-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+  #resetNews { background:white; border:1px solid var(--mid); border-radius:6px; padding:8px 12px; color:var(--primary); cursor:pointer; }
+  #confirmScale:not([hidden]) { display:flex; gap:10px; align-items:flex-start; padding:12px; background:#fff6dc; margin-top:10px; font-size:.92em; }
+  #scaleConfirmed { flex:none; margin-top:3px; }
+  .input-row input[aria-invalid="true"] { border-color:#a33324; }
+  .input-problem { color:#962c1c; font-size:.88em; margin-top:6px; }
+  #progress, #copyStatus { margin-top:8px; font-size:.9em; }
+  #progress { overflow-wrap:anywhere; }
+  .hint { color:#465f68; font-size:.88em; }
+  .sc1 { color:#302600; }
+  .sc2 { color:#361900; }
+  .warning-box.caution .head { color:#824000; }
+  @media (max-width:480px) {
+    .lookup-table th, .lookup-table td { padding:6px 4px; overflow-wrap:anywhere; }
+    #escTable { table-layout:fixed; font-size:.82em; }
+    #escTable th:first-child { width:19%; }
+    #escTable th:nth-child(2) { width:15%; }
+    #escTable th:nth-child(3) { width:26%; }
+  }
 
   .info-list { list-style: none; padding: 0; margin: 0; }
   .info-list li { padding: 8px 0 8px 22px; border-bottom: 1px solid #eee; position: relative; font-size: 0.92em; }
@@ -175,47 +194,51 @@
 <header>
   <div class="back-bar"><a href="index.html">← ツール一覧へ</a></div>
   <h1>NEWS2 計算ツール</h1>
-  <p>National Early Warning Score 2（RCP 2017）｜バイタル入力 → 合計点・起動基準を自動判定</p>
+  <p>National Early Warning Score 2（RCP 2017）</p>
 </header>
 
 <div class="container">
 
   <div class="alert-disclaimer">
-    <strong>⚠ 使用上の注意</strong>：本ツールは英国王立内科医協会（RCP）NEWS2（2017）に基づく参考計算機です。実際のエスカレーション基準・起動カットオフは<strong>施設の運用に従って</strong>ください。スコアが低くても、出血・けいれん・胸痛・「何かおかしい（worried criteria）」など臨床的な違和感があれば起動の根拠になります。
+    <strong>対象は16歳以上です。妊娠中の方には使用しません。</strong><br>
+    急変が疑われるときは、入力の完了を待たずに院内の手順に従って対応してください。NEWS2の点数だけでRRSの起動を判断せず、スタッフの懸念も重視します。
   </div>
 
   <!-- 入力 -->
   <div class="card">
-    <div class="card-header">📝 バイタルサイン入力</div>
+    <div class="card-header news-head">バイタルサイン入力<button type="button" id="resetNews">入力をリセット</button></div>
     <div class="card-body">
 
       <!-- 呼吸数 -->
       <div class="param">
         <div class="param-top"><label class="field-label" for="resp">① 呼吸数</label><span class="param-score-badge scnull" id="b_resp">— 点</span></div>
-        <div class="input-row"><input type="number" id="resp" value="16" min="0" max="80" step="1"><span class="unit">回/分</span></div>
+        <div class="input-row"><input type="number" id="resp" autocomplete="off" inputmode="numeric" aria-describedby="error_resp" min="0" max="80" step="1"><span class="unit">回/分</span></div>
+        <p id="error_resp" class="input-problem" hidden></p>
       </div>
 
       <!-- SpO2 スケール -->
       <div class="param">
         <div class="param-top"><label class="field-label">② SpO2 スケール</label></div>
-        <div class="seg" id="segScale">
+        <div class="seg" role="group" aria-label="SpO2 スケール" id="segScale">
           <button type="button" data-val="1" class="active">Scale 1（標準）</button>
-          <button type="button" data-val="2">Scale 2（高炭酸ガス血症リスク）</button>
+          <button type="button" data-val="2">Scale 2（要確認）</button>
         </div>
-        <p class="hint">COPD等で高炭酸ガス血症性呼吸不全のリスクがある患者は、医師の指示のもと Scale 2（目標88〜92%）を使用します。</p>
+        <p class="hint">通常はScale 1を使います。COPDという診断だけではScale 2を選びません。今回または過去の入院時の血液ガス検査で高二酸化炭素血症性呼吸不全が確認され、酸素投与時の目標SpO2が88〜92%に設定されている場合に、医師の判断と診療録の記載を確認します。</p>
+        <label id="confirmScale" hidden><input type="checkbox" id="scaleConfirmed" autocomplete="off">血液ガス検査の結果、目標SpO2、診療録のScale 2使用指示を確認しました</label>
       </div>
 
       <!-- SpO2 値 -->
       <div class="param">
         <div class="param-top"><label class="field-label" for="spo2">③ SpO2（酸素飽和度）</label><span class="param-score-badge scnull" id="b_spo2">— 点</span></div>
-        <div class="input-row"><input type="number" id="spo2" value="98" min="50" max="100" step="1"><span class="unit">%</span></div>
+        <div class="input-row"><input type="number" id="spo2" autocomplete="off" inputmode="numeric" aria-describedby="error_spo2" min="50" max="100" step="1"><span class="unit">%</span></div>
+        <p id="error_spo2" class="input-problem" hidden></p>
       </div>
 
       <!-- 酸素投与 -->
       <div class="param">
-        <div class="param-top"><label class="field-label">④ 酸素投与の有無</label><span class="param-score-badge sc0" id="b_o2">0 点</span></div>
-        <div class="seg" id="segO2">
-          <button type="button" data-val="air" class="active">空気（なし）</button>
+        <div class="param-top"><label class="field-label">④ 酸素投与の有無</label><span class="param-score-badge scnull" id="b_o2">— 点</span></div>
+        <div class="seg" role="group" aria-label="酸素投与の有無" id="segO2">
+          <button type="button" data-val="air">室内気（投与なし）</button>
           <button type="button" data-val="o2">酸素投与あり（＋2点）</button>
         </div>
       </div>
@@ -223,32 +246,35 @@
       <!-- 収縮期血圧 -->
       <div class="param">
         <div class="param-top"><label class="field-label" for="sbp">⑤ 収縮期血圧</label><span class="param-score-badge scnull" id="b_sbp">— 点</span></div>
-        <div class="input-row"><input type="number" id="sbp" value="120" min="40" max="300" step="1"><span class="unit">mmHg</span></div>
+        <div class="input-row"><input type="number" id="sbp" autocomplete="off" inputmode="numeric" aria-describedby="error_sbp" min="40" max="300" step="1"><span class="unit">mmHg</span></div>
+        <p id="error_sbp" class="input-problem" hidden></p>
       </div>
 
       <!-- 脈拍 -->
       <div class="param">
         <div class="param-top"><label class="field-label" for="hr">⑥ 脈拍</label><span class="param-score-badge scnull" id="b_hr">— 点</span></div>
-        <div class="input-row"><input type="number" id="hr" value="75" min="0" max="250" step="1"><span class="unit">回/分</span></div>
+        <div class="input-row"><input type="number" id="hr" autocomplete="off" inputmode="numeric" aria-describedby="error_hr" min="0" max="250" step="1"><span class="unit">回/分</span></div>
+        <p id="error_hr" class="input-problem" hidden></p>
       </div>
 
       <!-- 意識 ACVPU -->
       <div class="param">
-        <div class="param-top"><label class="field-label">⑦ 意識（ACVPU）</label><span class="param-score-badge sc0" id="b_acvpu">0 点</span></div>
-        <div class="seg" id="segAcvpu">
-          <button type="button" data-val="A" class="active">A 清明</button>
-          <button type="button" data-val="C">C 混乱/せん妄</button>
+        <div class="param-top"><label class="field-label">⑦ 意識（ACVPU）</label><span class="param-score-badge scnull" id="b_acvpu">— 点</span></div>
+        <div class="seg" role="group" aria-label="意識（ACVPU）" id="segAcvpu">
+          <button type="button" data-val="A">A 清明</button>
+          <button type="button" data-val="C">C 新たな混乱・せん妄</button>
           <button type="button" data-val="V">V 声に反応</button>
           <button type="button" data-val="P">P 痛みに反応</button>
           <button type="button" data-val="U">U 無反応</button>
         </div>
-        <p class="hint">A 以外（C/V/P/U）はすべて 3 点。C は「新規発症の混乱・せん妄」。</p>
+        <p class="hint">C・V・P・Uはいずれも3点です。混乱が以前からあると確認できない場合は、新たな変化として扱います。</p>
       </div>
 
       <!-- 体温 -->
       <div class="param">
         <div class="param-top"><label class="field-label" for="temp">⑧ 体温</label><span class="param-score-badge scnull" id="b_temp">— 点</span></div>
-        <div class="input-row"><input type="number" id="temp" value="36.8" min="30" max="43" step="0.1"><span class="unit">℃</span></div>
+        <div class="input-row"><input type="number" id="temp" autocomplete="off" inputmode="decimal" aria-describedby="error_temp" min="30" max="43" step="0.1"><span class="unit">℃</span></div>
+        <p id="error_temp" class="input-problem" hidden></p>
       </div>
 
     </div>
@@ -258,10 +284,11 @@
   <div class="card">
     <div class="card-header">🧮 NEWS2 合計・リスク判定</div>
     <div class="card-body">
-      <div class="result-hero">
+      <div class="result-hero" aria-live="polite" aria-atomic="true">
         <div class="label">NEWS2 合計スコア</div>
-        <div class="value"><span id="totalScore">0</span><small> / 20 点</small></div>
-        <div class="risk-pill" id="riskPill">低リスク</div>
+        <div class="value"><span id="totalScore">—</span><small> / 20 点</small></div>
+        <div class="risk-pill" id="riskPill">未入力</div>
+        <p id="progress"></p>
       </div>
       <div id="warningArea"></div>
     </div>
@@ -283,16 +310,16 @@
     <div class="card-header">🚦 エスカレーション基準（RCP 2017）</div>
     <div class="card-body">
       <table class="lookup-table" id="escTable">
-        <thead><tr><th>NEWS2</th><th class="left">リスク</th><th class="left">モニタリング頻度</th><th class="left">対応</th></tr></thead>
+        <thead><tr><th>点数</th><th class="left">リスク</th><th class="left">観察頻度</th><th class="left">対応</th></tr></thead>
         <tbody>
-          <tr data-key="zero"><td>0</td><td class="left">低</td><td class="left">12時間ごと</td><td class="left">観察を継続</td></tr>
-          <tr data-key="low"><td>1〜4</td><td class="left">低</td><td class="left">4〜6時間ごと</td><td class="left">看護師が評価し、必要ならエスカレーション検討</td></tr>
-          <tr data-key="single3"><td>単項目3</td><td class="left">低〜中</td><td class="left">最低1時間ごと</td><td class="left">担当医（病棟チーム）の評価</td></tr>
+          <tr data-key="zero"><td>0</td><td class="left">低</td><td class="left">少なくとも12時間ごと</td><td class="left">観察を継続</td></tr>
+          <tr data-key="low"><td>1〜4</td><td class="left">低</td><td class="left">少なくとも4〜6時間ごと</td><td class="left">看護師が評価し、必要ならエスカレーション検討</td></tr>
+          <tr data-key="single3"><td>単項目<br>3点</td><td class="left">低〜中</td><td class="left">最低1時間ごと</td><td class="left">担当医（病棟チーム）の評価</td></tr>
           <tr data-key="medium"><td>5〜6</td><td class="left">中</td><td class="left">最低1時間ごと</td><td class="left">医師・対応チームの緊急評価</td></tr>
-          <tr data-key="high"><td>7以上</td><td class="left">高</td><td class="left">持続モニタリング</td><td class="left">救急・集中治療チームの緊急評価 ＝ <strong>RRS起動の典型トリガー</strong></td></tr>
+          <tr data-key="high"><td>7以上</td><td class="left">高</td><td class="left">持続モニタリング</td><td class="left">集中治療に対応できるチームによる緊急評価</td></tr>
         </tbody>
       </table>
-      <p class="hint">※ 合計点が低くても「単一の項目が3点」なら警戒ライン。具体的な起動カットオフは施設基準に従ってください。</p>
+      <p class="hint">合計が3〜4点で、いずれかの項目が3点なら「単項目3点」の行を参照します。合計が5点以上の場合は合計点に応じた対応を優先し、RRSの起動は施設の基準に従ってください。</p>
     </div>
   </div>
 
@@ -301,7 +328,8 @@
     <div class="card-header">📋 記録用サマリ（コピー可）</div>
     <div class="card-body">
       <div class="template-box" id="summaryBox"></div>
-      <button class="copy-btn" id="copyBtn">📋 クリップボードにコピー</button>
+      <button class="copy-btn" type="button" id="copyBtn" disabled>📋 クリップボードにコピー</button>
+      <p id="copyStatus" role="status"></p>
     </div>
   </div>
 
@@ -315,9 +343,9 @@
         📊 スライド資料: <a href="https://tools.ichisouzo-lab.com/slides/news2-rrs/" target="_blank" rel="noopener" style="color:var(--mid);">全15枚・Web閲覧／PDF</a>
       </p>
       <ol class="ref-list">
-        <li>Royal College of Physicians. National Early Warning Score (NEWS) 2. London: RCP, 2017. <a href="https://www.rcp.ac.uk/improving-care/resources/national-early-warning-score-news-2/" target="_blank" rel="noopener">RCP</a></li>
-        <li>Smith GB, et al. The ability of the NEWS to discriminate patients at risk of early cardiac arrest, unanticipated ICU admission, and death. Resuscitation. 2013;84(4):465-470. <a href="https://doi.org/10.1016/j.resuscitation.2012.12.016" target="_blank" rel="noopener">DOI</a></li>
-        <li>日本集中治療医学会・日本臨床救急医学会 合同. Rapid Response System運用指針. 2025. <a href="https://www.jsicm.org/publication/pdf/JSICM_RRS_20250315.pdf" target="_blank" rel="noopener">PDF</a></li>
+        <li>Royal College of Physicians. National Early Warning Score (NEWS) 2. London: RCP, 2017. <a href="https://www.rcp.ac.uk/improving-care/resources/national-early-warning-score-news-2/" target="_blank" rel="noopener">RCP</a> ・ <a href="https://www.rcp.ac.uk/media/a4ibkkbf/news2-final-report_0_0.pdf" target="_blank" rel="noopener">報告書（推奨1・2・25〜27、対応基準）</a> ・ <a href="https://www.rcp.ac.uk/media/alxev00t/news2-chart-1_the-news-scoring-system_0_0.pdf" target="_blank" rel="noopener">配点表</a></li>
+        <li>Smith GB, et al. The ability of the National Early Warning Score (NEWS) to discriminate patients at risk of early cardiac arrest, unanticipated intensive care unit admission, and death. Resuscitation. 2013;84(4):465-470. <a href="https://doi.org/10.1016/j.resuscitation.2012.12.016" target="_blank" rel="noopener">DOI</a></li>
+        <li>日本集中治療医学会RRS運用指針作成ワーキンググループ. Rapid Response System運用指針. 2025. <a href="https://www.jsicm.org/publication/pdf/JSICM_RRS_20250315.pdf" target="_blank" rel="noopener">PDF</a></li>
       </ol>
     </div>
   </div>
@@ -338,8 +366,12 @@
   var tempEl = document.getElementById('temp');
 
   var scale = 1;     // 1 or 2
-  var onOxygen = false;
-  var acvpu = 'A';
+  var onOxygen = null;
+  var acvpu = null;
+  var scaleConfirmed = document.getElementById('scaleConfirmed');
+  var copyBtn = document.getElementById('copyBtn');
+  var copyStatus = document.getElementById('copyStatus');
+  var revision = 0;
 
   // ---- スコアリング（RCP NEWS2 2017） ----
   function scoreResp(v){
@@ -370,9 +402,10 @@
     return 3;                        // 酸素下 ≥97
   }
   function scoreSpo2(v){
+    if (scale === 2 && (!scaleConfirmed.checked || onOxygen === null)) return null;
     return scale === 2 ? scoreSpo2Scale2(v, onOxygen) : scoreSpo2Scale1(v);
   }
-  function scoreOxygen(){ return onOxygen ? 2 : 0; }
+  function scoreOxygen(){ return onOxygen === null ? null : (onOxygen ? 2 : 0); }
   function scoreSBP(v){
     if (v == null || isNaN(v)) return null;
     if (v <= 90) return 3;
@@ -390,7 +423,7 @@
     if (v <= 130) return 2;
     return 3;
   }
-  function scoreACVPU(){ return acvpu === 'A' ? 0 : 3; }
+  function scoreACVPU(){ return acvpu === null ? null : (acvpu === 'A' ? 0 : 3); }
   function scoreTemp(v){
     if (v == null || isNaN(v)) return null;
     if (v <= 35.0) return 3;
@@ -400,7 +433,18 @@
     return 2;
   }
 
-  function num(el){ var v = parseFloat(el.value); return isNaN(v) ? null : v; }
+  // min/max はこの画面の入力範囲。RCP の配点境界とは区別する。
+  function num(el){
+    var error = document.getElementById('error_' + el.id);
+    var decimal = el === tempEl;
+    var pattern = decimal ? /^\d+(\.\d)?$/ : /^\d+$/;
+    var bad = el.validity.badInput || (el.value !== '' && (!pattern.test(el.value) || !el.validity.valid));
+    el.setAttribute('aria-invalid', String(bad));
+    error.hidden = !bad;
+    error.textContent = bad ? 'この欄は' + el.min + '〜' + el.max + 'の' +
+      (decimal ? '数値（小数第1位まで）' : '整数') + 'で入力してください。実測値が範囲外の場合は原表で確認してください。' : '';
+    return bad || !el.value ? null : Number(el.value);
+  }
   function scClass(s){ return s == null ? 'scnull' : ('sc' + s); }
   function badgeText(s){ return s == null ? '— 点' : (s + ' 点'); }
 
@@ -411,7 +455,7 @@
   }
 
   function getRisk(total, single3, complete){
-    if (!complete) return { key:'', label:'未入力あり', cls:'' };
+    if (!complete) return { key:'', label:'未入力・要確認' };
     if (total >= 7) return { key:'high', label:'高リスク（≥7）' };
     if (total >= 5) return { key:'medium', label:'中リスク（5〜6）' };
     if (single3)    return { key:'single3', label:'低〜中リスク（単項目3点）' };
@@ -419,24 +463,26 @@
     return { key:'zero', label:'低リスク（0）' };
   }
 
-  function buildWarnings(total, single3, single3names, complete){
+  function buildWarnings(total, single3, single3names, complete, missing){
     var w = [];
     if (!complete){
-      w.push({ level:'caution', head:'⚠ 未入力の項目があります', body:'すべてのバイタル（数値項目）を入力すると、正しい合計点・リスク判定が表示されます。' });
+      w.push({ level:'caution', head:'入力が完了していません',
+        body:'要確認　' + missing.join('・') + '。急変時は採点の完了を待たずに対応してください。' });
     }
     if (single3){
       w.push({ level:'red', head:'🚩 単一項目で3点：' + single3names.join(' / '),
-        body:'合計点が低くても、<strong>単一項目が3点</strong>なら警戒ラインです。最低1時間ごとの観察と担当医（病棟チーム）の評価を検討してください。' });
+        body:total >= 5 ? '合計点に応じた緊急対応を優先してください。' :
+          '担当の医療チームに報告して評価を依頼し、少なくとも1時間ごとに観察します。' });
     }
-    if (complete && total >= 7){
-      w.push({ level:'red', head:'🛑 NEWS2 ≥ 7：緊急評価＝RRS起動の典型トリガー',
-        body:'持続モニタリングのうえ、救急・集中治療の能力をもつチームによる緊急評価を。高度ケア環境への移動を検討します（施設基準に従う）。' });
-    } else if (complete && total >= 5){
-      w.push({ level:'caution', head:'⚠ NEWS2 5〜6：医師・対応チームの緊急評価',
-        body:'最低1時間ごとの観察。医師または対応チームによる緊急評価と、モニタリング設備のある環境を検討します。' });
+    if (total >= 7){
+      w.push({ level:'red', head: (complete ? 'NEWS2が7点以上です' : '入力済みの項目だけで7点以上です'),
+        body:'直ちに担当の医療チームに連絡し、集中治療に対応できるチームに緊急評価を依頼します。バイタルサインを持続的に監視し、集中治療室などへの移動を検討します。' });
+    } else if (total >= 5){
+      w.push({ level:'caution', head: (complete ? 'NEWS2が5〜6点です' : '入力済みの項目だけで5点以上です'),
+        body:'担当の医療チームに直ちに連絡し、急性期診療に対応できる医師またはチームに緊急評価を依頼します。モニタリング可能な環境で少なくとも1時間ごとに観察します。' });
     }
-    w.push({ level:'info', head:'💡 スコアだけに頼らない（worried criteria）',
-      body:'出血・けいれん・胸痛・「何かおかしい」といった、点数に表れない危険サインはスコアと並行して起動の根拠になります。「数字＋臨床的な違和感」で動くのが原則です。' });
+    w.push({ level:'info', head:'臨床所見と施設の基準を優先してください',
+      body:'点数が低くても、患者さんの変化が気になる場合は院内の手順に従って相談してください。' });
     return w;
   }
 
@@ -472,7 +518,7 @@
     }
   }
 
-  function buildSummary(vals, scores, total, riskLabel, complete){
+  function buildSummary(vals, scores, total, riskLabel){
     var L = [];
     L.push('【NEWS2（RCP 2017）評価】');
     L.push('呼吸数 ' + fmt(vals.resp, ' 回/分') + '：' + badgeText(scores.resp));
@@ -483,7 +529,7 @@
     L.push('意識（ACVPU）：' + acvpu + '：' + badgeText(scores.acvpu));
     L.push('体温 ' + fmt(vals.temp, ' ℃') + '：' + badgeText(scores.temp));
     L.push('────────────');
-    L.push('NEWS2 合計：' + total + ' / 20 点' + (complete ? '' : '（未入力あり）'));
+    L.push('NEWS2 合計：' + total + ' / 20 点');
     L.push('リスク判定：' + riskLabel);
     return L.join('\n');
   }
@@ -509,84 +555,126 @@
     setBadge('b_temp', scores.temp);
 
     var list = [scores.resp, scores.spo2, scores.o2, scores.sbp, scores.hr, scores.acvpu, scores.temp];
-    var total = 0, complete = true, single3 = false;
+    var total = 0, single3 = false;
     var single3names = [];
     var nameMap = ['呼吸数','SpO2','酸素投与','収縮期血圧','脈拍','意識','体温'];
     for (var i = 0; i < list.length; i++){
-      if (list[i] == null){ complete = false; continue; }
+      if (list[i] == null) continue;
       total += list[i];
       if (list[i] === 3){ single3 = true; single3names.push(nameMap[i]); }
     }
 
-    document.getElementById('totalScore').textContent = complete ? total : total + '＊';
+    var missing = [];
+    var values = [vals.resp, vals.spo2, onOxygen, vals.sbp, vals.hr, acvpu, vals.temp];
+    for (var j = 0; j < values.length; j++){
+      if (values[j] === null) missing.push(nameMap[j]);
+    }
+    document.getElementById('confirmScale').hidden = scale !== 2;
+    if (scale === 2 && !scaleConfirmed.checked) missing.push('Scale 2の使用条件');
+    var complete = missing.length === 0 && list.indexOf(null) === -1;
+    document.getElementById('progress').textContent = missing.length ? '要確認　' + missing.join('・') : '';
+    document.getElementById('totalScore').textContent = complete ? total : '—';
 
     var risk = getRisk(total, single3, complete);
     var pill = document.getElementById('riskPill');
     pill.textContent = risk.label;
     highlightEsc(complete ? risk.key : '');
 
-    renderWarnings(buildWarnings(total, single3, single3names, complete));
+    renderWarnings(buildWarnings(total, single3, single3names, complete, missing));
 
     buildBreakdown([
-      { name:'① 呼吸数', val: fmt(vals.resp, ' 回/分'), score: scores.resp },
-      { name:'② SpO2（Scale ' + scale + '）', val: fmt(vals.spo2, ' %'), score: scores.spo2 },
-      { name:'③ 酸素投与', val: onOxygen ? 'あり' : '空気', score: scores.o2 },
-      { name:'④ 収縮期血圧', val: fmt(vals.sbp, ' mmHg'), score: scores.sbp },
-      { name:'⑤ 脈拍', val: fmt(vals.hr, ' 回/分'), score: scores.hr },
-      { name:'⑥ 意識（ACVPU）', val: acvpu, score: scores.acvpu },
-      { name:'⑦ 体温', val: fmt(vals.temp, ' ℃'), score: scores.temp }
+      { name:'呼吸数', val: fmt(vals.resp, ' 回/分'), score: scores.resp },
+      { name:'SpO2（Scale ' + scale + '）', val: fmt(vals.spo2, ' %'), score: scores.spo2 },
+      { name:'酸素投与', val: onOxygen === null ? '—' : (onOxygen ? 'あり' : '室内気'), score: scores.o2 },
+      { name:'収縮期血圧', val: fmt(vals.sbp, ' mmHg'), score: scores.sbp },
+      { name:'脈拍', val: fmt(vals.hr, ' 回/分'), score: scores.hr },
+      { name:'意識（ACVPU）', val: acvpu || '—', score: scores.acvpu },
+      { name:'体温', val: fmt(vals.temp, ' ℃'), score: scores.temp }
     ]);
 
     var box = document.getElementById('summaryBox');
-    box.textContent = buildSummary(vals, scores, total, risk.label, complete);
-    box.dataset.plain = box.textContent;
+    revision++;
+    copyStatus.textContent = '';
+    copyBtn.disabled = !complete;
+    box.textContent = complete ? buildSummary(vals, scores, total, risk.label) :
+      'すべての項目を入力し、必要な確認を終えると、記録用の要約が表示されます。';
   }
 
-  // セグメント共通ハンドラ
-  function bindSeg(containerId, onSelect){
-    var c = document.getElementById(containerId);
-    var btns = c.querySelectorAll('button');
+  function selectButton(group, value){
+    var btns = document.getElementById(group).querySelectorAll('button');
     for (var i = 0; i < btns.length; i++){
-      btns[i].addEventListener('click', function(){
-        var grp = this.parentElement.querySelectorAll('button');
-        for (var j = 0; j < grp.length; j++) grp[j].classList.remove('active');
-        this.classList.add('active');
-        onSelect(this.getAttribute('data-val'), this);
-        update();
-      });
+      var selected = btns[i].getAttribute('data-val') === value;
+      btns[i].setAttribute('aria-pressed', String(selected));
+      btns[i].classList.toggle('active', selected);
+      btns[i].classList.toggle('warnsel', selected && group === 'segAcvpu' && value !== 'A');
     }
   }
-
-  bindSeg('segScale', function(v){ scale = parseInt(v, 10); });
-  bindSeg('segO2', function(v){ onOxygen = (v === 'o2'); });
-  bindSeg('segAcvpu', function(v, btn){
-    acvpu = v;
-    // A以外は警告色
-    var grp = btn.parentElement.querySelectorAll('button');
-    for (var j = 0; j < grp.length; j++) grp[j].classList.remove('warnsel');
-    if (v !== 'A') btn.classList.add('warnsel');
+  function bindSeg(group, onSelect){
+    document.getElementById(group).addEventListener('click', function(e){
+      var value = e.target.getAttribute('data-val');
+      if (!value) return;
+      selectButton(group, value);
+      onSelect(value);
+      update();
+    });
+  }
+  bindSeg('segScale', function(v){
+    scale = Number(v);
+    if (scale === 1) scaleConfirmed.checked = false;
   });
+  bindSeg('segO2', function(v){ onOxygen = v === 'o2'; });
+  bindSeg('segAcvpu', function(v){ acvpu = v; });
+  scaleConfirmed.addEventListener('change', update);
 
   var inputs = [respEl, spo2El, sbpEl, hrEl, tempEl];
   for (var k = 0; k < inputs.length; k++) inputs[k].addEventListener('input', update);
 
-  document.getElementById('copyBtn').addEventListener('click', function(){
-    var btn = this;
-    var text = document.getElementById('summaryBox').dataset.plain || document.getElementById('summaryBox').textContent;
-    text = text.replace(/[～〜]/g, '-');
-    function done(){
-      btn.textContent = '✓ コピー完了'; btn.classList.add('copied');
-      setTimeout(function(){ btn.textContent = '📋 クリップボードにコピー'; btn.classList.remove('copied'); }, 1800);
-    }
-    if (navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(text).then(done, function(){ done(); });
-    } else {
-      var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta);
-      ta.select(); try { document.execCommand('copy'); } catch(e){} document.body.removeChild(ta); done();
-    }
+  function resetNews(){
+    scale = 1;
+    scaleConfirmed.checked = false;
+    onOxygen = acvpu = null;
+    selectButton('segScale', '1');
+    selectButton('segO2', null);
+    selectButton('segAcvpu', null);
+    for (var i = 0; i < inputs.length; i++) inputs[i].value = '';
+    update();
+  }
+  document.getElementById('resetNews').addEventListener('click', function(){
+    if (!window.confirm('この画面の入力をすべて消して、次の評価を始めますか？')) return;
+    resetNews();
+    respEl.focus();
   });
 
-  update();
+  copyBtn.addEventListener('click', function(){
+    if (copyBtn.disabled) return;
+    var version = ++revision;
+    var text = document.getElementById('summaryBox').textContent;
+    text = text.replace(/[～〜]/g, '-');
+    function finish(ok){
+      if (version !== revision) return;
+      copyStatus.textContent = ok ? 'コピーしました。' : 'コピーできませんでした。上の要約を選択してコピーしてください。';
+    }
+    function fallback(){
+      if (version !== revision) return;
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.top = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch(e){}
+      document.body.removeChild(ta);
+      copyBtn.focus();
+      finish(ok);
+    }
+    copyStatus.textContent = '';
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ finish(true); }, fallback);
+    } else fallback();
+  });
+
+  resetNews();
 })();
 </script><footer id="ics-footer" role="contentinfo"><div class="ics-footer-in"><nav aria-label="フッターリンク"><a href="index.html">ツール一覧</a><a href="https://blog.ichisouzo-lab.com/">解説ブログ</a><a href="https://ichisouzo-lab.com/">医知創造ラボ</a></nav><p>&copy; 医知創造ラボ</p></div></footer>
 </body>
