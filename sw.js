@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v644';
+const CACHE_NAME = 'ddx-tools-v645';
 const ASSETS = [
   './infographics/b218-epilepsy-transition/index.html',
   './infographics/b218-epilepsy-transition/infographic.png',
