@@ -1,5 +1,11 @@
-const CACHE_NAME = 'ddx-tools-v647';
+const CACHE_NAME = 'ddx-tools-v648';
 const ASSETS = [
+  './infographics/b220-refeeding-syndrome-nutrition/index.html',
+  './infographics/b220-refeeding-syndrome-nutrition/infographic.png',
+  './infographics/b220-oculomotor-nerve-palsy/index.html',
+  './infographics/b220-oculomotor-nerve-palsy/infographic.png',
+  './infographics/b220-google-translate-neurology/index.html',
+  './infographics/b220-google-translate-neurology/infographic.png',
   './infographics/b219-68702300/index.html',
   './infographics/b219-68702300/infographic.png',
   './infographics/b219-17184425/index.html',
