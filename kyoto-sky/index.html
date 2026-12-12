@@ -1,0 +1,53 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>京都空覧｜京都を巡る3D地図</title><meta name="robots" content="noindex"><style>
+*{box-sizing:border-box}body{margin:0;background:#10232c;color:#fff8e8;font:15px/1.65 "Yu Gothic UI",Meiryo,sans-serif}main{height:100vh;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;background:linear-gradient(#081b2866,#0b1d28af 42%,#091e29ee 85%),url('./east.jpg') center/cover;text-align:center}small{letter-spacing:.25em;color:#ffdea6;font:600 12px Georgia,serif;letter-spacing:.22em}h1{font:bold clamp(32px,8vmin,68px)/1.3 "Yu Mincho",serif;letter-spacing:.12em;margin:6px 0}p{margin:5px 0 14px;max-width:34em;text-wrap:balance}button,a{font:inherit;font-weight:600;cursor:pointer;border-radius:9px;color:inherit;line-height:1.45}button{background:#132c36eb;min-height:45px;border:1px solid #e7d6b7;padding:10px 15px}button:first-child{background:#ffdaa0;color:#18303c;border-color:#ffdaa0}button:hover,a:hover{filter:brightness(1.1);text-decoration:underline}button:disabled{opacity:.6;cursor:wait}.row{display:flex;gap:9px;flex-wrap:wrap;justify-content:center}#status{font-size:13px;max-width:37em;margin:12px auto 3px;min-height:2.8em}#other{font-size:13px;text-underline-offset:4px;margin:4px auto}iframe{position:fixed;inset:0;width:100%;height:100%;border:none;background:#10232c}footer{position:absolute;bottom:7px;font-size:10px;color:#dee9e6}progress{width:min(80%,300px);accent-color:#efbc75;margin-top:9px}#save{background:#ffdaa0;color:#18303c;padding:10px 20px;margin:10px auto;text-decoration:none}
+@media(max-width:450px){body{font-size:14px}button{padding:10px 11px}.row{gap:8px}main{padding:10px}}@media(max-height:370px){small,footer,#tag{display:none}h1{font-size:26px}#status{min-height:0}}
+</style></head><body><main>
+<small>KYOTO SKY ATLAS</small><h1>京都空覧</h1><p id="tag">清水寺の舞台を回り込み、京都の街を見渡そう。</p>
+<div class="row"><button id="play">▶ 地図を起動</button><button id="get">↓ ZIPで保存</button></div>
+<progress hidden id="bar" max="100"></progress><div id="status" role="status">どちらも約46.4MBを読み込みます。Wi-Fi環境のパソコンがおすすめです。</div>
+<a id="save" hidden download="Kyoto-Sky.zip">ZIPをダウンロード</a>
+<a id="other" href="./" target="_blank" rel="noopener">別のタブで大きく開く ↗</a>
+<footer>国土地理院「標高タイル」「地理院地図Vector」を加工　地形の高さは約2.6倍</footer></main>
+<script>
+'use strict';
+const by=id=>document.getElementById(id),statusEl=by('status'),bar=by('bar');
+if(self===top)by('other').hidden=true;
+let zip=null,link=null;
+const hex=async a=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',a)),x=>x.toString(16).padStart(2,'0')).join('');
+async function fetchZip(){
+ if(zip)return zip;
+ const chunks=[["sky-39412c3aaa-0.bin", 16777216], ["sky-39412c3aaa-1.bin", 16777216], ["sky-39412c3aaa-2.bin", 12876456]],parts=[];
+ let n=0;
+ for(const [name,size] of chunks){
+  const r=await fetch('./'+name);
+  if(!r.ok)throw Error('http');
+  const reader=r.body.getReader();let len=0;
+  while(true){const {done,value}=await reader.read();if(done)break;
+  parts.push(value);len+=value.byteLength;n+=value.byteLength;
+  bar.value=Math.round(100*n/46430888);statusEl.textContent='地図を読み込んでいます　'+bar.value+'%'}
+  if(len!==size)throw Error('size');
+ }
+ const b=new Blob(parts,{type:'application/zip'});
+ if(await hex(await b.arrayBuffer())!=='39412c3aaa4dd27a9167a32a5f63847368e93c2a5f9c232bd517961b717c1c05')throw Error('check');
+ zip=b;return b
+}
+async function start(play){
+ by('play').disabled=by('get').disabled=true;bar.hidden=false;statusEl.textContent='読み込みを始めます…';
+ try{
+ const data=await fetchZip();
+ if(!play){
+ if(!link)link=URL.createObjectURL(data);
+ by('save').href=link;by('save').hidden=false;
+ statusEl.textContent='保存後、ZIPをすべて展開し、中の「京都空覧.html」を開いてください。保存が始まらない場合は下のリンクを押してください。';
+ by('save').click();return
+ }
+ statusEl.textContent='街並みを準備しています…';
+ const html=await new Response(data.slice(47,46429355).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+ if(await hex(html)!=='2c5b75cdd2492a67b298715b9ed3062fe73f7ed98dc470cafb989cd789632325')throw Error('content');
+ const frame=document.createElement('iframe');frame.title='京都空覧の操作画面';frame.allowFullscreen=true;frame.srcdoc=new TextDecoder().decode(html);document.body.append(frame);frame.focus();
+ document.querySelector('main').hidden=true;zip=null;
+ }catch(e){statusEl.textContent='読み込めませんでした。通信を確認し、最新版のChromeかEdgeで開くか、ZIPで保存してください。'}
+ finally{bar.hidden=true;by('play').disabled=by('get').disabled=false}
+}
+by('play').onclick=()=>start(true);by('get').onclick=()=>start(false);
+</script></body></html>
