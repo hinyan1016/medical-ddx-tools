@@ -201,8 +201,10 @@ def nice_ref(bmi=None, wl=None, days=None, lyte=False, drug=False):
 def set_refeeding(page, bmi=None, weight=None, wl=None, days=None, lyte=False, drug=False):
     fill(page, "#bmiVal", bmi)
     fill(page, "#weight2", weight)
-    fill(page, "#wloss", wl)
-    fill(page, "#days", days)
+    fill(page, "#wloss", 0 if wl is None else wl)
+    fill(page, "#days", 0 if days is None else days)
+    if days is not None and days > 15:
+        seg_click(page, "segNegligible", "yes")
     seg_click(page, "segLyte", "yes" if lyte else "no")
     seg_click(page, "segDrug", "yes" if drug else "no")
 
@@ -241,7 +243,7 @@ def test_refeeding_nice_high_risk_and_start_rate():
 
 
 def aspen_ref(max_drop, organ):
-    if organ and max_drop >= 10: return "重症"
+    if organ: return "重症"
     if max_drop > 30: return "重症"
     if max_drop >= 20: return "中等症"
     if max_drop >= 10: return "軽症"
@@ -255,6 +257,7 @@ def check_aspen(page, p, k, mg, organ, drop):
     for (b_id, c_id), pair in zip(ASPEN_IDS, (p, k, mg)):
         fill(page, "#" + b_id, None if pair is None else pair[0])
         fill(page, "#" + c_id, None if pair is None else pair[1])
+    seg_click(page, "segWindow", "yes")
     seg_click(page, "segOrgan", "yes" if organ else "no")
     expected = aspen_ref(drop, organ)
     summary = text(page, "#summaryBox")
@@ -272,14 +275,14 @@ def test_refeeding_aspen_severity():
         (None, (4.0, 2.6), None, False, 35),
         (None, None, (2.0, 1.38), False, 31),
         ((1.0, 0.88), None, None, True, 12),          # 臓器障害ありは重症
-        ((1.0, 0.95), None, None, True, 5),           # 臓器障害ありでも10%未満は基準未満
+        ((1.0, 0.95), None, None, True, 5),           # 原因の確認された臓器障害は低下率10%未満でも重症
     ]
     with open_tool("refeeding_risk.html") as page:
         for case in cases:
             check_aspen(page, *case)
 
 
-# 1.0→0.9 のような値は浮動小数では 9.999…% になる。表示と同じ小数1桁で判定することを確かめる。
+# 1.0→0.9 のような値は浮動小数では 9.999…% になる。元の値で境界を正しく判定する。
 def test_refeeding_aspen_exact_boundaries():
     with open_tool("refeeding_risk.html") as page:
         check_aspen(page, (1.0, 0.9), None, None, False, 10)    # 10% ちょうど → 軽症
@@ -287,7 +290,93 @@ def test_refeeding_aspen_exact_boundaries():
         check_aspen(page, None, (4.0, 2.8), None, False, 30)    # 30% ちょうど → 中等症（重症は30%超）
 
 
+def test_refeeding_pending_and_reset():
+    with open_tool("refeeding_risk.html") as page:
+        assert "保留" in text(page, "#verdictBox")
+        assert "kcal" not in text(page, "#planBody")
+        assert page.is_disabled("#copyBtn")
+        fill(page, "#days", 6)
+        assert "50%以下" not in text(page, "#planBody")
+        fill(page, "#days", None)
+        seg_click(page, "segLyte", "yes")
+        assert "判定: 高リスク" in text(page, "#summaryBox")
+        assert "未評価" in text(page, "#summaryBox")
+        assert "kcal" not in text(page, "#planBody")
+        fill(page, "#height", 160)
+        fill(page, "#weight", 40.9)  # 15.976… を16.0扱いしない
+        seg_click(page, "segLyte", "no")
+        assert "判定: 高リスク" in text(page, "#summaryBox")
+        assert "kcal" not in text(page, "#planBody")
+        fill(page, "#days", 0)
+        assert "最大 10 kcal" in text(page, "#summaryBox")
+        fill(page, "#days", 16)
+        assert "kcal" not in text(page, "#planBody")
+        seg_click(page, "segNegligible", "yes")
+        assert "最大 5 kcal" in text(page, "#summaryBox")
+        seg_click(page, "segNegligible", "no")
+        assert "最大 10 kcal" in text(page, "#summaryBox")
+        fill(page, "#weight", 35.8)  # 13.984… は14未満
+        assert "最大 5 kcal" in text(page, "#summaryBox")
+        page.click("#resetBtn")
+        assert page.is_disabled("#copyBtn")
+        assert not page.input_value("#weight")
+        assert "保留" in text(page, "#verdictBox")
+
+
+def test_refeeding_invalid_and_caution():
+    with open_tool("refeeding_risk.html") as page:
+        seg_click(page, "segBmiMode", "direct")
+        set_refeeding(page, bmi=22, weight=45, wl=0, days=6)
+        assert "慎重開始" in text(page, "#verdictBox")
+        assert "50%以下" in text(page, "#summaryBox")
+        seg_click(page, "segLyte", "yes")
+        assert "50%以下" not in text(page, "#summaryBox")
+        for field, bad, valid in [
+            ("weight2", -1, 45), ("days", 1.5, 6), ("bmiVal", 0, 22),
+            ("wloss", 100, 0), ("pBase", 0, None), ("kCur", -2, None),
+        ]:
+            fill(page, "#" + field, bad)
+            assert page.is_disabled("#copyBtn"), field
+            assert "kcal" not in text(page, "#summaryBox")
+            assert page.get_attribute("#" + field, "aria-invalid") == "true"
+            fill(page, "#" + field, valid)
+            assert not page.is_disabled("#copyBtn")
+
+
+def test_refeeding_aspen_timing_and_precision():
+    with open_tool("refeeding_risk.html") as page:
+        fill(page, "#pBase", 3.01)
+        fill(page, "#pCur", 2.71)  # 9.966…%
+        assert "保留" in text(page, "#aspenResult")
+        seg_click(page, "segWindow", "yes")
+        seg_click(page, "segOrgan", "no")
+        assert "基準未満" in text(page, "#summaryBox")
+        assert "未評価" in text(page, "#aspenResult")
+        fill(page, "#pBase", 2.99)
+        fill(page, "#pCur", 2.09)  # 30.10…%
+        assert "重症" in text(page, "#aspenResult")
+        fill(page, "#pBase", 6.03)
+        fill(page, "#pCur", 4.22)  # 30.016…%
+        assert "→ 重症（30%超の低下）" in text(page, "#summaryBox")
+        seg_click(page, "segWindow", "no")
+        for box in ["#aspenResult", "#summaryBox"]:
+            assert "時間枠外" in text(page, box)
+            assert "重症" not in text(page, box).split("【再開後の評価（ASPEN 2020）】")[-1]
+        seg_click(page, "segWindow", "yes")
+        fill(page, "#pCur", 6.5)
+        assert "上昇" in text(page, "#summaryBox")
+        assert "−-" not in text(page, "#summaryBox")
+        fill(page, "#pCur", None)
+        fill(page, "#pBase", None)
+        seg_click(page, "segOrgan", "yes")
+        assert "重症" in text(page, "#aspenResult")
+        assert "→ 重症（関連する臓器障害あり）" in text(page, "#summaryBox")
+
+
 if __name__ == "__main__":
+    test_refeeding_pending_and_reset()
+    test_refeeding_invalid_and_caution()
+    test_refeeding_aspen_timing_and_precision()
     test_glim_diagnosis_and_severity()
     test_glim_bmi_from_height_weight()
     test_glim_partial_and_screening()

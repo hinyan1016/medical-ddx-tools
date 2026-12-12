@@ -6,12 +6,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#1C7C72">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="description" content="リフィーディング症候群のリスク判定ツール。NICE CG32 Box 1の高リスク基準を自動判定し、開始エネルギー量（最大10 kcal/kg/日、極端例5 kcal/kg/日）・チアミン・K/P/Mg補充量を体重から実数で計算します。ASPEN 2020基準による発症判定も搭載。NST・病棟医向け。">
+<meta name="description" content="成人の栄養再開前はNICE CG32で高リスクを評価し、再開後はASPEN 2020の時間条件・電解質の変化・臓器障害を確認します。未評価項目と計算の根拠を記録できます。">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>リフィーディング症候群 リスク判定ツール</title>
 <meta property="og:title" content="リフィーディング症候群 リスク判定ツール">
-<meta property="og:description" content="リフィーディング症候群のリスク判定ツール。NICE CG32 Box 1の高リスク基準を自動判定し、開始エネルギー量（最大10 kcal/kg/日、極端例5 kcal/kg/日）・チアミン・K/P/Mg補充量を体重から実数で計算します。ASPEN 2020基準による発症判定も搭載。NST・病棟医向け。">
+<meta property="og:description" content="成人の栄養再開前はNICE CG32で高リスクを評価し、再開後はASPEN 2020の時間条件・電解質の変化・臓器障害を確認します。未評価項目と計算の根拠を記録できます。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tools.ichisouzo-lab.com/refeeding_risk.html">
 <meta property="og:image" content="https://tools.ichisouzo-lab.com/assets/og-tools.png">
@@ -79,7 +79,20 @@
   }
   .bg-hit { background: var(--red); }
   .bg-no { background: var(--gray); }
-  .bg-null { background: #b9c4c7; }
+  .bg-null, .v-pending { background:#536671; }
+  .actions { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin:0 0 14px; }
+  .actions a { color:var(--primary); font-weight:bold; }
+  #resetBtn { padding:8px 12px; background:white; color:var(--primary); border:1px solid var(--primary); border-radius:8px; }
+  .input-row input[aria-invalid="true"] { border-color:#a62c14; background:#fff4eb; }
+  .field-error:empty { display:none; }
+  .field-error { flex-basis:100%; color:#98280d; font-size:0.9em; font-weight:bold; }
+  .copy-btn:disabled { background:#536671; cursor:not-allowed; }
+  .verdict, .template-box, .plan-box, .lookup-table { overflow-wrap:anywhere; }
+  #directRow .unit:last-child { flex:1; min-width:3em; }
+  @media (max-width:480px) {
+    .param-top { flex-wrap:wrap; }
+    .verdict .verdict-badge { font-size:1.1em; text-wrap:balance; }
+  }
 
   .input-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .input-row input[type="number"] {
@@ -119,7 +132,14 @@
   table.lookup-table th.left, table.lookup-table td.left { text-align: left; }
   table.lookup-table td.hit { color: var(--red); font-weight: 800; }
   table.lookup-table td.no { color: var(--gray); }
-  table.lookup-table td.nullv { color: #b9c4c7; }
+  table.lookup-table td.nullv { color:#536671; }
+  table.lookup-table td:not(:first-child) { min-width:4.5em; }
+  @media (max-width:480px) {
+    .input-row { gap:5px; }
+    .input-row input[type="number"] { width:88px; padding:8px 4px; }
+    #directRow .unit:last-child { flex-basis:2em; }
+    table.lookup-table td { padding:7px 4px; }
+  }
   .tbl-wrap { overflow-x: auto; }
 
   .plan-box { background: #FDF3E7; border-left: 4px solid var(--accent); padding: 12px 14px; border-radius: 6px; margin-bottom: 12px; }
@@ -172,15 +192,16 @@
 <header>
   <div class="back-bar"><a href="index.html">← ツール一覧へ</a></div>
   <h1>リフィーディング症候群 リスク判定ツール</h1>
-  <p>NICE CG32 Box 1 で高リスクを判定 → 開始エネルギー量・チアミン・K/P/Mg補充量を体重から自動計算</p>
+  <p>成人の栄養再開前のリスクと、再開後の変化を別々に評価します。</p>
 </header>
 
 <div class="container">
 
   <div class="alert-disclaimer">
-    <strong>⚠ 使用上の注意</strong>：本ツールは <strong>NICE CG32</strong>（英国・2006年発行／2017年更新）の高リスク基準と処方推奨、および <strong>ASPEN 2020 コンセンサス</strong>の診断基準に基づく教育・参考用です。<strong>NICE Box 1 は「リフィーディング問題を起こしやすい人」を拾う基準であって、症候群そのものの診断基準ではありません。</strong>投与量は<strong>実体重</strong>で計算しています（肥満例では調整が必要）。最終判断は主治医・施設プロトコル・最新の添付文書に従ってください。
+    <strong>医療従事者向け・成人用</strong>　①〜⑤は栄養開始前のリスク評価（NICE CG32）、⑥は再開後の評価（ASPEN 2020）です。高リスクの判定だけで発症とは診断できません。計算値は入力体重を用いた参考値です。体液量や腎機能、肥満などを考慮し、個々の処方は専門チームと施設の手順に沿って決めてください。
   </div>
 
+  <div class="actions"><a href="#afterFeeding">⑥ 再開後の評価へ</a><button type="button" id="resetBtn">全項目をリセット</button></div>
   <!-- (1) 患者情報 -->
   <div class="card">
     <div class="card-header">① 患者情報</div>
@@ -197,8 +218,9 @@
           <input type="number" id="weight" placeholder="体重" step="0.1" inputmode="decimal"><span class="unit">kg</span>
         </div>
         <div id="directRow" class="input-row" style="display:none;">
-          <input type="number" id="bmiVal" placeholder="BMI" step="0.1" inputmode="decimal"><span class="unit">kg/m<sup>2</sup></span>
-          <input type="number" id="weight2" placeholder="体重" step="0.1" inputmode="decimal"><span class="unit">kg（投与量計算用・任意）</span>
+          <div style="flex-basis:100%" class="hint">BMIと体重（任意）を入力します。体重は開始量の計算に使用します。</div>
+          <input type="number" id="bmiVal" placeholder="BMI" step="0.01" inputmode="decimal"><span class="unit">kg/m<sup>2</sup></span>
+          <input type="number" id="weight2" placeholder="体重" step="0.1" inputmode="decimal"><span class="unit">kg</span>
         </div>
         <div class="readout" id="bmiReadout">BMI: <span class="thr">未入力</span></div>
       </div>
@@ -206,17 +228,25 @@
       <div class="param">
         <div class="param-top"><label class="field-label">意図しない体重減少（過去3〜6か月）</label></div>
         <div class="input-row">
-          <input type="number" id="wloss" placeholder="0" step="0.1" inputmode="decimal"><span class="unit">%</span>
+          <input type="number" id="wloss" placeholder="未入力" step="0.1" inputmode="decimal"><span class="unit">%</span>
         </div>
-        <p class="hint">ダイエット等の意図的な減量は含めません。NICE Box 1 は <b>15%超＝大基準</b> ／ <b>10%超＝小基準</b>。未入力は「該当なし」として扱います。</p>
+        <p class="hint">ダイエット等の意図的な減量は含めません。NICE Box 1 は <b>15%超＝大基準</b> ／ <b>10%超＝小基準</b>。減少がない場合は0を入力してください。空欄は未評価です。</p>
       </div>
 
       <div class="param">
-        <div class="param-top"><label class="field-label">栄養摂取がほとんど無い期間</label></div>
+        <div class="param-top"><label class="field-label">栄養摂取がごく少ないか、ない期間</label></div>
         <div class="input-row">
-          <input type="number" id="days" placeholder="0" step="1" inputmode="numeric"><span class="unit">日</span>
+          <input type="number" id="days" placeholder="未入力" step="1" inputmode="numeric"><span class="unit">日</span>
         </div>
-        <p class="hint">NICE Box 1 は <b>10日超＝大基準</b> ／ <b>5日超＝小基準</b>。絶食・経口摂取ほぼ不能・大幅な摂取低下のいずれも含めます。</p>
+        <p class="hint">NICE Box 1 は <b>10日超＝大基準</b> ／ <b>5日超＝小基準</b>。経口以外も含め、栄養摂取がごく少ないか、ない期間です。該当しない場合は0を入力してください。</p>
+        <div id="negligibleRow" hidden>
+          <p class="readout">このうち、摂取量がほぼゼロの期間は15日を超えますか？</p>
+          <div class="seg" id="segNegligible">
+            <button type="button" data-val="unknown" class="active">未確認</button>
+            <button type="button" data-val="no">いいえ</button>
+            <button type="button" data-val="yes">はい</button>
+          </div>
+        </div>
       </div>
 
     </div>
@@ -228,30 +258,33 @@
     <div class="card-body">
 
       <div class="param">
-        <div class="param-top"><label class="field-label">栄養投与を始める前の K・P・Mg のいずれかが低値</label><span class="param-badge bg-no" id="b_lyte">非該当</span></div>
+        <div class="param-top"><label class="field-label">栄養投与を始める前の K・P・Mg のいずれかが低値</label><span class="param-badge bg-null" id="b_lyte">未評価</span></div>
         <div class="seg" id="segLyte">
-          <button type="button" data-val="no" class="active">いいえ</button>
+          <button type="button" data-val="unknown" class="active">未評価</button>
+          <button type="button" data-val="no">いいえ</button>
           <button type="button" data-val="yes">はい（いずれか低値）</button>
         </div>
         <p class="hint">NICE Box 1 の<b>大基準</b>。これ1つで高リスクになります。</p>
       </div>
 
       <div class="param">
-        <div class="param-top"><label class="field-label">アルコール多飲歴、または該当薬剤の使用歴</label><span class="param-badge bg-no" id="b_drug">非該当</span></div>
+        <div class="param-top"><label class="field-label">アルコール多飲歴、または該当薬剤の使用歴</label><span class="param-badge bg-null" id="b_drug">未評価</span></div>
         <div class="seg" id="segDrug">
-          <button type="button" data-val="no" class="active">いいえ</button>
+          <button type="button" data-val="unknown" class="active">未評価</button>
+          <button type="button" data-val="no">いいえ</button>
           <button type="button" data-val="yes">はい</button>
         </div>
         <p class="hint">NICE Box 1 の<b>小基準</b>。該当薬剤は原文で <b>インスリン・化学療法・制酸薬・利尿薬</b>。</p>
       </div>
 
       <div class="param">
-        <div class="param-top"><label class="field-label">重症・外傷で、経管栄養または静脈栄養が必要</label><span class="param-badge bg-no" id="b_crit">非該当</span></div>
+        <div class="param-top"><label class="field-label">重症・外傷で、経管栄養または静脈栄養が必要</label><span class="param-badge bg-null" id="b_crit">未評価</span></div>
         <div class="seg" id="segCrit">
-          <button type="button" data-val="no" class="active">いいえ</button>
+          <button type="button" data-val="unknown" class="active">未評価</button>
+          <button type="button" data-val="no">いいえ</button>
           <button type="button" data-val="yes">はい</button>
         </div>
-        <p class="hint">Box 1 とは別枠。NICE 1.4.4（必要量の50%以下で開始し、24〜48時間かけて必要量まで増量）が適用されます。</p>
+        <p class="hint">Box 1 とは別枠。NICE 1.4.4に該当するかを確認します。</p>
       </div>
 
     </div>
@@ -260,7 +293,7 @@
   <!-- (3) 判定 -->
   <div class="card">
     <div class="card-header">③ 判定（NICE CG32 Box 1）</div>
-    <div class="verdict" id="verdictBox"></div>
+    <div class="verdict" id="verdictBox" aria-live="polite"></div>
   </div>
 
   <!-- (4) 内訳 -->
@@ -273,62 +306,65 @@
           <tbody id="breakdownBody"></tbody>
         </table>
       </div>
-      <p class="hint" style="margin-top:8px;">高リスク＝<b>大基準1つ以上</b>、<b>または</b> <b>小基準2つ以上</b>。BMI・体重減少率・絶食日数は1回の入力から大基準・小基準の両方を自動判定しています。</p>
+      <p class="hint" style="margin-top:8px;">高リスク＝<b>大基準1つ以上</b>、<b>または</b> <b>小基準2つ以上</b>。BMI・体重減少率・摂取がごく少ない日数は1回の入力から大基準・小基準の両方を自動判定しています。</p>
     </div>
   </div>
 
   <!-- (5) 開始プラン -->
   <div class="card">
-    <div class="card-header">⑤ 栄養開始プラン（NICE 1.4.4 / 1.4.5 / 1.4.8）</div>
+    <div class="card-header">⑤ 栄養開始時の注意点（NICE CG32）</div>
     <div class="card-body" id="planBody"></div>
   </div>
 
   <!-- (6) 発症判定 -->
   <div class="card">
-    <div class="card-header">⑥ 発症したか（ASPEN 2020 診断基準）</div>
+    <div class="card-header" id="afterFeeding">⑥ 栄養再開後の評価（ASPEN 2020）</div>
     <div class="card-body">
-      <p class="axis-note">ASPEN 2020 は<b>絶対値ではなくベースラインからの低下率</b>で判定します。P・K・Mg のうち<b>最も低下した項目</b>で重症度が決まります。</p>
+      <p class="axis-note">電解質ごとに、<b>再開前と再開後の値を同じ単位</b>で入力してください。未測定の項目は空欄にします。低下率に加え、変化の時期と臓器障害の原因を確認します。</p>
 
       <div class="param">
         <div class="param-top"><label class="field-label">リン（P）</label><span class="param-badge bg-null" id="b_p">未入力</span></div>
         <div class="input-row">
           <input type="number" id="pBase" placeholder="開始前" step="0.01" inputmode="decimal"><span class="unit">→</span>
-          <input type="number" id="pCur" placeholder="現在" step="0.01" inputmode="decimal"><span class="unit">（単位は問いません）</span>
+          <input type="number" id="pCur" placeholder="現在" step="0.01" inputmode="decimal"><span class="unit">（同じ単位）</span>
         </div>
       </div>
       <div class="param">
         <div class="param-top"><label class="field-label">カリウム（K）</label><span class="param-badge bg-null" id="b_k">未入力</span></div>
         <div class="input-row">
           <input type="number" id="kBase" placeholder="開始前" step="0.01" inputmode="decimal"><span class="unit">→</span>
-          <input type="number" id="kCur" placeholder="現在" step="0.01" inputmode="decimal"><span class="unit">（単位は問いません）</span>
+          <input type="number" id="kCur" placeholder="現在" step="0.01" inputmode="decimal"><span class="unit">（同じ単位）</span>
         </div>
       </div>
       <div class="param">
         <div class="param-top"><label class="field-label">マグネシウム（Mg）</label><span class="param-badge bg-null" id="b_mg">未入力</span></div>
         <div class="input-row">
           <input type="number" id="mgBase" placeholder="開始前" step="0.01" inputmode="decimal"><span class="unit">→</span>
-          <input type="number" id="mgCur" placeholder="現在" step="0.01" inputmode="decimal"><span class="unit">（単位は問いません）</span>
+          <input type="number" id="mgCur" placeholder="現在" step="0.01" inputmode="decimal"><span class="unit">（同じ単位）</span>
         </div>
       </div>
 
       <div class="param">
-        <div class="param-top"><label class="field-label">カロリー再開から5日以内の変化か</label></div>
+        <div class="param-top"><label class="field-label">栄養再開から電解質の変化・臓器障害が生じるまでの期間</label></div>
         <div class="seg" id="segWindow">
-          <button type="button" data-val="yes" class="active">5日以内</button>
-          <button type="button" data-val="no">5日を超えている・不明</button>
+          <button type="button" data-val="unknown" class="active">未評価</button>
+          <button type="button" data-val="yes">5日以内</button>
+          <button type="button" data-val="no">5日超</button>
         </div>
       </div>
 
       <div class="param">
         <div class="param-top"><label class="field-label">電解質低下またはチアミン欠乏による臓器障害</label></div>
         <div class="seg" id="segOrgan">
-          <button type="button" data-val="no" class="active">なし</button>
+          <button type="button" data-val="unknown" class="active">未評価</button>
+          <button type="button" data-val="no">なし</button>
           <button type="button" data-val="yes">あり</button>
         </div>
-        <p class="hint">不整脈・心不全・肺水腫・呼吸不全・意識障害（Wernicke脳症）など。ASPEN 2020 では<b>臓器障害があれば重症</b>に分類されます。</p>
+        <p class="hint">電解質低下またはチアミン欠乏が原因と判断できる場合のみ「あり」を選択してください。関連が不明な場合は「未評価」にします。</p>
       </div>
 
-      <div id="aspenResult" style="margin-top:14px;"></div>
+      <p class="hint">再開後5日以内の変化が対象です。ASPENの軽症（10〜20%低下）と中等症（20〜30%低下）は20%で重なるため、本ツールでは20%ちょうどを中等症とします。30%超の低下、または上記の原因による臓器障害は重症です。入力した電解質のうち、最大の低下率を丸める前に判定します。</p>
+      <div class="verdict" id="aspenResult" aria-live="polite" style="margin-top:14px;"></div>
     </div>
   </div>
 
@@ -337,7 +373,8 @@
     <div class="card-header">📋 記録用サマリ（コピー可）</div>
     <div class="card-body">
       <div class="template-box" id="summaryBox"></div>
-      <button class="copy-btn" id="copyBtn">📋 クリップボードにコピー</button>
+      <button class="copy-btn" id="copyBtn" disabled>📋 クリップボードにコピー</button>
+      <div id="copyStatus" role="status"></div>
     </div>
   </div>
 
@@ -354,7 +391,7 @@
         <li>日本集中治療医学会 重症患者の栄養管理ガイドライン作成委員会. <b>日本版重症患者の栄養療法ガイドライン</b>. 日集中医誌 2016;23:185-281.（CQ5「Refeeding syndromeを起こすことが予測される患者には血中リン，マグネシウム，カリウムのモニタリングを推奨する（1C）」）<a href="https://www.jstage.jst.go.jp/article/jsicm/23/2/23_185/_pdf" target="_blank" rel="noopener">J-Stage 全文PDF</a></li>
         <li>Vignaud M, Constantin JM, Ruivard M, et al. <b>Refeeding syndrome influences outcome of anorexia nervosa patients in intensive care unit: an observational study</b>. Crit Care. 2010;14(5):R172. <a href="https://pubmed.ncbi.nlm.nih.gov/20920160/" target="_blank" rel="noopener">PMID 20920160</a></li>
       </ol>
-      <p class="hint" style="margin-top:10px;">ASPEN 2020 のリスク層別化表は本文が非公開のため本ツールでは採用していません。リスク判定は全面的に NICE CG32 Box 1 の原文に基づいています。</p>
+      <p class="hint" style="margin-top:10px;">再開前のリスク判定にはNICE CG32 Box 1を使用します。ASPEN 2020は再開後の評価に用いています。</p>
     </div>
   </div>
 
@@ -367,300 +404,326 @@
 
 <script>
 (function(){
-  var st = { bmiMode:'hw', lyte:'no', drug:'no', crit:'no', win:'yes', organ:'no' };
+  var $ = function(id){ return document.getElementById(id); };
+  var defaults = {BmiMode:'hw', Lyte:'unknown', Drug:'unknown', Crit:'unknown',
+                  Negligible:'unknown', Window:'unknown', Organ:'unknown'};
+  var st = Object.assign({}, defaults);
+  var copyRevision = 0;
+  var labels = {BmiMode:'BMIの入力方法', Lyte:'開始前の電解質低値', Drug:'飲酒・薬剤歴',
+    Crit:'重症・外傷で経管・静脈栄養が必要', Negligible:'摂取量がほぼゼロの期間が15日超',
+    Window:'再開からの期間', Organ:'電解質低下またはチアミン欠乏による臓器障害'};
+  // 桁や単位の取り違えを防ぐためのツールの入力範囲。診断の閾値とは別。
+  var fields = {
+    height:['身長（cm）',80,250], weight:['体重（kg）',10,350],
+    bmiVal:['BMI',5,100], weight2:['計算用体重（kg）',10,350],
+    wloss:['意図しない体重減少（%）',0,99.9], days:['摂取がごく少ない日数',0,3650],
+    pBase:['リン（開始前）',0.01], pCur:['リン（再開後）',0],
+    kBase:['カリウム（開始前）',0.01], kCur:['カリウム（再開後）',0],
+    mgBase:['マグネシウム（開始前）',0.01], mgCur:['マグネシウム（再開後）',0]
+  };
+  var answers = {yes:'あり', no:'なし', unknown:'未評価'};
+  function choice(key){ return st[key] === 'unknown' ? null : st[key] === 'yes'; }
 
-  function $(id){ return document.getElementById(id); }
-  function num(el){ if(!el) return null; var v = parseFloat(el.value); return isNaN(v) ? null : v; }
-  function r1(v){ return Math.round(v * 10) / 10; }
-
-  function bindSeg(segId, key){
-    var seg = $(segId);
-    if (!seg) return;
-    var btns = seg.getElementsByTagName('button');
-    for (var i = 0; i < btns.length; i++) {
-      (function(btn){
-        btn.addEventListener('click', function(){
-          for (var j = 0; j < btns.length; j++) { btns[j].className = ''; }
-          btn.className = 'active';
-          st[key] = btn.getAttribute('data-val');
-          if (key === 'bmiMode') {
-            $('hwRow').style.display = (st.bmiMode === 'hw') ? 'flex' : 'none';
-            $('directRow').style.display = (st.bmiMode === 'direct') ? 'flex' : 'none';
-          }
-          render();
-        });
-      })(btns[i]);
+  function readFields(){
+    var direct = st.BmiMode === 'direct';
+    $('hwRow').style.display = direct ? 'none' : 'flex';
+    $('directRow').style.display = direct ? 'flex' : 'none';
+    var values = {}, errors = [];
+    Object.keys(fields).forEach(function(id){
+      var el = $(id), label = fields[id][0];
+      var active = !(direct ? ['height','weight'] : ['weight2','bmiVal']).includes(id);
+      var bad = active && (el.validity.badInput || (el.value !== '' &&
+        (!el.validity.valid || !Number.isSafeInteger(Math.round(el.valueAsNumber*10000)) || !/^[0-9]+(\.[0-9]+)?$/.test(el.value))));
+      el.setAttribute('aria-invalid', String(bad));
+      if (bad) errors.push(id);
+      $(id+'Error').textContent = bad ? label + 'は' + (el.max ? el.min+'〜'+el.max : el.min+'以上') +
+        (el.step === '1' ? 'の整数' : '（'+el.step+'刻み）') + 'で入力してください。' : '';
+      values[id] = active && !bad && el.value !== '' ? Number(el.value) : null;
+    });
+    var h = values.height, w = values.weight;
+    var bmi = values.bmiVal;
+    if (h !== null && w !== null) {
+      bmi = w * 10000 / (h * h);
+      if (bmi < 5 || bmi > 100) {
+        errors.push('weight');
+        $('weightError').textContent = '計算したBMIが本ツールの範囲（5〜100）外です。身長と体重の単位を確認してください。';
+        $('weight').setAttribute('aria-invalid', 'true');
+        bmi = null;
+      }
     }
-  }
-  bindSeg('segBmiMode', 'bmiMode');
-  bindSeg('segLyte', 'lyte');
-  bindSeg('segDrug', 'drug');
-  bindSeg('segCrit', 'crit');
-  bindSeg('segWindow', 'win');
-  bindSeg('segOrgan', 'organ');
-
-  var inputIds = ['height','weight','bmiVal','weight2','wloss','days','pBase','pCur','kBase','kCur','mgBase','mgCur'];
-  for (var i = 0; i < inputIds.length; i++) {
-    (function(el){ if (el) el.addEventListener('input', render); })($(inputIds[i]));
-  }
-
-  function computeBMI(){
-    if (st.bmiMode === 'direct') return num($('bmiVal'));
-    var h = num($('height')), w = num($('weight'));
-    if (h == null || w == null || h <= 0) return null;
-    var m = h / 100;
-    return Math.round((w / (m * m)) * 10) / 10;
-  }
-  function bodyWeight(){
-    return (st.bmiMode === 'direct') ? num($('weight2')) : num($('weight'));
+    // 身長はmm、体重は100g単位に換算して境界を整数で比較する。
+    function below(limit){
+      if (bmi === null) return null;
+      if (direct) return bmi < limit;
+      return Math.round(w*10)*1000000 < Math.round(limit*10)*Math.pow(Math.round(h*10),2);
+    }
+    var bmiText = bmi === null ? '未評価' : bmi.toFixed(2);
+    [14,16,18.5].forEach(function(limit){
+      if (below(limit) && Number(bmiText) === limit) bmiText = limit + '未満';
+    });
+    $('bmiReadout').textContent = 'BMI ' + bmiText + '（大基準 16未満 ／ 小基準 18.5未満）';
+    $('negligibleRow').hidden = !(values.days > 15);
+    if ($('negligibleRow').hidden) st.Negligible = 'unknown';
+    return {v:values, wt:direct ? values.weight2 : w, bmi:bmiText, below:below, errors:errors};
   }
 
-  function badge(el, state){
-    if (!el) return;
-    if (state === null) { el.className = 'param-badge bg-null'; el.textContent = '未入力'; }
-    else if (state) { el.className = 'param-badge bg-hit'; el.textContent = '該当'; }
-    else { el.className = 'param-badge bg-no'; el.textContent = '非該当'; }
+  function badge(id, hit){
+    var el = $(id);
+    el.className = 'param-badge ' + (hit === null ? 'bg-null' : hit ? 'bg-hit' : 'bg-no');
+    el.textContent = hit === null ? '未評価' : hit ? '該当' : '非該当';
   }
 
-  function pct(base, cur){
-    if (base == null || cur == null || base <= 0) return null;
-    // 表示と同じ小数1桁に丸めてから判定する（1.0→0.9 が 9.999…% になり境界で一段ずれるのを防ぐ）
-    return Math.round(((base - cur) / base) * 1000) / 10;
+  function verdict(id, title, color, detail){
+    var box = $(id);
+    box.replaceChildren();
+    var pill = document.createElement('span'), sub = document.createElement('div');
+    pill.className = 'verdict-badge v-' + color;
+    pill.textContent = title;
+    sub.className = 'verdict-sub';
+    sub.textContent = detail;
+    box.append(pill, sub);
+  }
+
+  function assessRisk(data, lines){
+    var wl = data.v.wloss, days = data.v.days;
+    function above(val, limit){ return val === null ? null : val > limit; }
+    var loss = wl === null ? '未評価' : wl + '%';
+    var intake = days === null ? '未評価' : days + '日';
+    var criteria = [
+      ['BMI 16未満',data.bmi,data.below(16)],
+      ['体重減少 15%超（3〜6か月）',loss,above(wl,15)],
+      ['栄養摂取がごく少ない期間 10日超',intake,above(days,10)],
+      ['開始前のK・P・Mgのいずれかが低値',answers[st.Lyte],choice('Lyte')],
+      ['BMI 18.5未満',data.bmi,data.below(18.5)],
+      ['体重減少 10%超（3〜6か月）',loss,above(wl,10)],
+      ['栄養摂取がごく少ない期間 5日超',intake,above(days,5)],
+      ['アルコール多飲歴・該当薬剤',answers[st.Drug],choice('Drug')]
+    ];
+    var major = [], minor = [], missing = [];
+    var body = $('breakdownBody');
+    body.replaceChildren();
+    criteria.forEach(function(row,i){
+      var tr = body.insertRow(), hit = row[2];
+      tr.insertCell().textContent = (i < 4 ? '【大】' : '【小】') + row[0];
+      tr.insertCell().textContent = row[1];
+      tr.cells[0].className = tr.cells[1].className = 'left';
+      var mark = tr.insertCell();
+      mark.className = hit === null ? 'nullv' : hit ? 'hit' : 'no';
+      mark.textContent = hit === null ? '未評価' : hit ? '該当' : '非該当';
+      if (hit) (i < 4 ? major : minor).push(row[0]);
+      if (hit === null && i !== 4 && i !== 5 && i !== 6)
+        missing.push(['BMI','体重減少','摂取日数','電解質低値',null,null,null,'飲酒・薬剤歴'][i]);
+    });
+    var high = major.length > 0 || minor.length >= 2;
+    var caution = days > 5 || st.Crit === 'yes';
+    var pending = !high && missing.length > 0;
+    var result = high ? '高リスク' : pending ? '判定保留' :
+      caution ? 'Box 1 非該当・慎重開始' : 'Box 1 高リスク基準に該当せず';
+    var detail = '大基準 ' + major.length + ' / 4 ・ 小基準 ' + minor.length + ' / 4';
+    if (missing.length) detail += '。未評価：' + missing.join('、');
+    verdict('verdictBox',result,high?'high':pending?'pending':caution?'caution':'none',detail);
+    lines.push('【栄養開始前のリスク評価（NICE CG32 Box 1）】',
+      'BMI ' + data.bmi + ' ／ 体重 ' + (data.wt === null ? '未入力' : data.wt + ' kg'),
+      '体重減少（3〜6か月） ' + loss + ' ／ 栄養摂取がごく少ない期間 ' + intake,
+      '投与前の電解質低値：' + answers[st.Lyte] + ' ／ 飲酒・該当薬剤歴：' + answers[st.Drug],
+      '判定: ' + result + '（' + detail + '）');
+    if (major.length) lines.push('大基準：' + major.join('、'));
+    if (minor.length) lines.push('小基準：' + minor.join('、'));
+    if (days > 15) lines.push('摂取がほぼゼロの期間が15日超：' + answers[st.Negligible]);
+    lines.push('重症・外傷で経管・静脈栄養が必要：' + answers[st.Crit]);
+    plan(data, high, pending, lines);
+    return !pending;
+  }
+
+  function plan(data, high, pending, lines){
+    var container = $('planBody'), wt = data.wt, days = data.v.days;
+    container.replaceChildren();
+    function add(message, style){
+      var el = document.createElement('div');
+      el.className = style || 'plan-box calm';
+      el.textContent = message;
+      container.appendChild(el);
+      lines.push(message);
+    }
+    if (high) {
+      var extreme = data.below(14) || (days > 15 && st.Negligible === 'yes');
+      var unknown = data.below(14) === null || days === null || (days > 15 && st.Negligible === 'unknown');
+      add('高リスク例は栄養療法に精通した医療者が管理します。投与前と開始後にK・P・Mgを測定し、循環血液量、水分出納、全身状態を継続して評価してください（NICE 1.4.7–8）。','warn-line');
+      if (!extreme && unknown) {
+        add('開始量は保留です。BMIと摂取期間を確認し、摂取がほぼゼロの期間が15日を超えるか評価してください。');
+        return;
+      }
+      var rate = extreme ? 5 : 10;
+      add('開始エネルギーの参考値（NICE 1.4.8）：最大 ' + rate + ' kcal/kg/日' +
+        (wt === null ? '（体重未入力）' : '（約 ' + amount(rate) + ' kcal/日）') +
+        (extreme ? '。極端な例に該当します。心電図を連続監視してください。' :
+          '。状態を確認しながら4〜7日かけて必要量を目指します。不整脈がある場合は心電図を連続監視してください。'),'plan-box');
+      add('栄養開始直前から開始後10日間は、チアミン経口200〜300 mg/日、ビタミンB群、総合ビタミンまたは微量元素の補給を検討します。','hint');
+      function amount(factor){ return Number((wt*factor).toFixed(2)); }
+      var total = wt === null ? '' :
+        '（K 約'+amount(2)+'〜'+amount(4)+' ／ P 約'+amount(0.3)+'〜'+amount(0.6)+
+        ' ／ Mg 静注約'+amount(0.2)+'・経口約'+amount(0.4)+' mmol/日）';
+      add('投与前から高値の電解質は補充の対象外です。腎機能・検査値と他の投与源を確認し、個別に調整してください。' +
+        'NICEの必要量の目安はK 2〜4 ／ P 0.3〜0.6 ／ Mg 静注0.2・経口0.4 mmol/kg/日' + total + '。','warn-line');
+      return;
+    }
+    if (pending) {
+      add('高リスクの判定が済むまで開始量の計算を保留します。上の未評価項目を確認してください。');
+      if (days > 5 || st.Crit === 'yes') add('慎重な開始が必要です。摂取歴と全身状態を確認してください。','warn-line');
+      return;
+    }
+    if (days > 5) add('NICE 1.4.5：最初の2日は必要量の50%以下で開始し、臨床所見と検査値で問題がないことを確かめてから増量します。','warn-line');
+    if (st.Crit === 'yes') add('NICE 1.4.4：重症・外傷で経管・静脈栄養が必要な場合は、推定必要エネルギー量とたんぱく質量の50%以下から開始します。' +
+      (days !== null && days <= 5 ? '代謝・消化管の耐容性を確認し、最初の24〜48時間で必要量を目指します。' : '増量時期は摂取歴と全身状態を含めて判断します。'),'warn-line');
+    if (st.Crit === 'unknown') add('重症・外傷に伴う経管・静脈栄養の必要性は未評価です。NICE 1.4.4の対象か確認してください。');
+    if (st.Crit === 'no' && days <= 5) add('入力上、NICE 1.4.4・1.4.5・Box 1に該当しません。経過に応じて再評価してください。');
+  }
+
+  function assessChange(data, lines){
+    var v = data.v, missing = [], changes = [];
+    var invalid = data.errors.some(function(id){ return /Base$|Cur$/.test(id); });
+    ['p','k','mg'].forEach(function(key,i){
+      var name = ['リン','カリウム','マグネシウム'][i], el = $('b_'+key);
+      var base = v[key+'Base'], cur = v[key+'Cur'];
+      if (base === null || cur === null) {
+        badge('b_'+key,null);
+        missing.push(name);
+        return;
+      }
+      // 0.01単位に整数化。低下率の丸めは表示のみに使う。
+      var start = Math.round(base*100);
+      var drop = (start - Math.round(cur*100))*100 / start;
+      var shown = Math.abs(drop).toFixed(1);
+      if ([10,20,30].some(function(n){ return drop !== n && Number(shown) === n; }))
+        shown = Number(shown) + '%' + (drop < Number(shown) ? '未満' : '超');
+      else shown = (drop !== 0 && Number(shown) === 0) ? '0.1%未満' : shown+'%';
+      var change = drop > 0 ? (shown.endsWith('%') ? '−'+shown : shown+'の低下') :
+        drop < 0 ? '上昇 '+shown : '変化なし';
+      el.textContent = change;
+      el.className = 'param-badge ' + (drop >= 10 ? 'bg-hit' : 'bg-no');
+      changes.push({name:name,drop:drop,change:change});
+    });
+    if (invalid) {
+      verdict('aspenResult','入力値を確認してください','pending','電解質の入力に誤りがあります。');
+      return false;
+    }
+    var peak = changes.slice().sort(function(a,b){ return b.drop - a.drop; })[0];
+    var details = changes.map(function(c){ return c.name+' '+c.change; });
+    if (missing.length) details.push('未評価（両方の測定値が必要）：'+missing.join('、'));
+    details.push('関連する臓器障害：'+answers[st.Organ]);
+    var grade, color = 'pending', valid = false;
+    if (st.Window === 'unknown') grade = '判定保留（再開からの期間を確認）';
+    else if (st.Window === 'no') grade = '時間枠外（5日超）。他の原因も評価してください。';
+    else if (st.Organ === 'yes' || (peak && peak.drop > 30)) {
+      grade = st.Organ === 'yes' ? '重症（関連する臓器障害あり）' : '重症（30%超の低下）';
+      color = 'high';
+      valid = true;
+    } else if (!peak || st.Organ === 'unknown') {
+      grade = '判定保留（'+(!peak ? '電解質の測定値' : '臓器障害の有無')+'を確認）';
+    } else {
+      grade = peak.drop >= 20 ? '中等症' : peak.drop >= 10 ? '軽症' : '基準未満';
+      color = peak.drop >= 10 ? 'caution' : missing.length ? 'pending' : 'none';
+      if (missing.length) grade += '（入力済み項目のみ）';
+      valid = true;
+    }
+    var windowLabel = {unknown:'時期未確認',yes:'再開後5日以内',no:'再開後5日超'}[st.Window];
+    if (st.Organ === 'yes' || (peak && peak.drop > 30)) details.push('速やかに全身状態と原因を評価してください。');
+    if (missing.length) details.push('未測定の電解質の低下は除外できません。');
+    verdict('aspenResult',grade,color,details.join(' ／ '));
+    lines.push('【再開後の評価（ASPEN 2020）】'+windowLabel+' → '+grade,details.join(' ／ '));
+    return valid || st.Window === 'no';
   }
 
   function render(){
-    var bmi = computeBMI();
-    var wt = bodyWeight();
-    var wl = num($('wloss'));
-    var dy = num($('days'));
-
-    var bmiOut = $('bmiReadout');
-    if (bmi == null) { bmiOut.innerHTML = 'BMI: <span class="thr">未入力</span>'; }
-    else { bmiOut.innerHTML = 'BMI: ' + bmi.toFixed(1) + ' kg/m<sup>2</sup> <span class="thr">（大基準 16未満 ／ 小基準 18.5未満）</span>'; }
-
-    var majorBmi  = (bmi != null) ? (bmi < 16) : null;
-    var majorWl   = (wl  != null) ? (wl > 15)  : false;
-    var majorDays = (dy  != null) ? (dy > 10)  : false;
-    var majorLyte = (st.lyte === 'yes');
-
-    var minorBmi  = (bmi != null) ? (bmi < 18.5) : null;
-    var minorWl   = (wl  != null) ? (wl > 10)    : false;
-    var minorDays = (dy  != null) ? (dy > 5)     : false;
-    var minorDrug = (st.drug === 'yes');
-
-    badge($('b_lyte'), majorLyte);
-    badge($('b_drug'), minorDrug);
-    badge($('b_crit'), st.crit === 'yes');
-
-    var majorHits = [];
-    if (majorBmi === true) majorHits.push('BMI 16未満');
-    if (majorWl)           majorHits.push('体重減少 15%超');
-    if (majorDays)         majorHits.push('栄養摂取ほぼ無し 10日超');
-    if (majorLyte)         majorHits.push('開始前のK/P/Mg低値');
-
-    var minorHits = [];
-    if (minorBmi === true) minorHits.push('BMI 18.5未満');
-    if (minorWl)           minorHits.push('体重減少 10%超');
-    if (minorDays)         minorHits.push('栄養摂取ほぼ無し 5日超');
-    if (minorDrug)         minorHits.push('アルコール多飲歴・該当薬剤');
-
-    var isHigh = (majorHits.length >= 1) || (minorHits.length >= 2);
-    var rule145 = (dy != null && dy > 5);
-    var rule144 = (st.crit === 'yes');
-
-    var vb = $('verdictBox');
-    var html = '';
-    if (isHigh) {
-      html += '<span class="verdict-badge v-high">高リスク</span>';
-      html += '<div class="verdict-sub">NICE CG32 Box 1 の高リスク基準を満たします（';
-      html += (majorHits.length >= 1 ? '<b>大基準 ' + majorHits.length + '項目</b>該当' : '<b>小基準 2項目以上</b>該当');
-      html += '）。</div>';
-    } else if (rule145 || rule144) {
-      html += '<span class="verdict-badge v-caution">Box 1 は非該当 — ただし慎重開始</span>';
-      html += '<div class="verdict-sub">高リスク基準は満たしませんが、';
-      html += (rule145 ? '<b>5日を超えてほとんど食べていない</b>ため NICE 1.4.5' : '');
-      html += (rule145 && rule144 ? '、' : '');
-      html += (rule144 ? '<b>重症・外傷</b>のため NICE 1.4.4' : '');
-      html += ' が適用されます。</div>';
+    copyRevision++;
+    $('copyStatus').textContent = '';
+    var data = readFields();
+    Object.keys(st).forEach(function(key){
+      $('seg'+key).querySelectorAll('button').forEach(function(btn){
+        var active = btn.dataset.val === st[key];
+        btn.classList.toggle('active',active);
+        btn.setAttribute('aria-pressed',String(active));
+      });
+    });
+    ['Lyte','Drug','Crit'].forEach(function(key){ badge('b_'+key.toLowerCase(), choice(key)); });
+    var lines = [];
+    var badRisk = data.errors.some(function(id){ return !/Base$|Cur$/.test(id); });
+    var riskReady = false;
+    if (badRisk) {
+      verdict('verdictBox','入力値を確認してください','pending','患者情報の入力に誤りがあります。');
+      $('breakdownBody').replaceChildren();
+      $('planBody').textContent = '患者情報を修正してください。';
     } else {
-      html += '<span class="verdict-badge v-none">高リスク基準に該当なし</span>';
-      html += '<div class="verdict-sub">現在の入力では Box 1 の高リスク基準を満たしません。経過中に条件が変われば再評価してください。</div>';
+      riskReady = assessRisk(data, lines);
     }
-    html += '<div class="verdict-count">大基準 ' + majorHits.length + ' / 4 ・ 小基準 ' + minorHits.length + ' / 4';
-    if (bmi == null) html += '（BMI未入力のため2項目が未評価）';
-    html += '</div>';
-    vb.innerHTML = html;
-
-    var rows = [
-      ['【大】BMI 16 kg/m<sup>2</sup> 未満', (bmi == null ? '未入力' : bmi.toFixed(1)), majorBmi],
-      ['【大】意図しない体重減少 15%超（3〜6か月）', (wl == null ? '未入力' : wl + '%'), (wl == null ? null : majorWl)],
-      ['【大】栄養摂取がほとんど無い期間 10日超', (dy == null ? '未入力' : dy + '日'), (dy == null ? null : majorDays)],
-      ['【大】栄養投与前の K・P・Mg いずれかが低値', (majorLyte ? 'はい' : 'いいえ'), majorLyte],
-      ['【小】BMI 18.5 kg/m<sup>2</sup> 未満', (bmi == null ? '未入力' : bmi.toFixed(1)), minorBmi],
-      ['【小】意図しない体重減少 10%超（3〜6か月）', (wl == null ? '未入力' : wl + '%'), (wl == null ? null : minorWl)],
-      ['【小】栄養摂取がほとんど無い期間 5日超', (dy == null ? '未入力' : dy + '日'), (dy == null ? null : minorDays)],
-      ['【小】アルコール多飲歴／インスリン・化学療法・制酸薬・利尿薬', (minorDrug ? 'はい' : 'いいえ'), minorDrug]
-    ];
-    var tb = '';
-    for (var i = 0; i < rows.length; i++) {
-      var cls = (rows[i][2] === null) ? 'nullv' : (rows[i][2] ? 'hit' : 'no');
-      var mark = (rows[i][2] === null) ? '—' : (rows[i][2] ? '該当' : '非該当');
-      tb += '<tr><td class="left">' + rows[i][0] + '</td><td class="left">' + rows[i][1] + '</td><td class="' + cls + '">' + mark + '</td></tr>';
-    }
-    $('breakdownBody').innerHTML = tb;
-
-    var extreme = ((bmi != null && bmi < 14) || (dy != null && dy > 15));
-    var rate = extreme ? 5 : 10;
-    var p = '';
-
-    if (isHigh) {
-      p += '<div class="plan-box">';
-      p += '<div class="plan-label">開始エネルギー量（NICE 1.4.8・上限）</div>';
-      p += '<div class="plan-key">' + rate + ' kcal/kg/日';
-      if (wt != null) p += '　＝　約 ' + Math.round(wt * rate) + ' kcal/日（体重 ' + wt + ' kg）';
-      p += '</div>';
-      if (extreme) {
-        p += '<p class="hint" style="color:#7a1c12;font-weight:700;">極端な例（BMI 14未満、または栄養摂取ほぼ無しが15日超）に該当するため 5 kcal/kg/日。心リズムの連続モニタリングを併用します。</p>';
-      } else {
-        p += '<p class="hint">4〜7日かけてゆっくり増量し、必要量に到達または超過させます。</p>';
-      }
-      if (wt == null) p += '<p class="hint">体重を入力すると1日あたりの実数（kcal・mmol）を表示します。</p>';
-      p += '</div>';
-
-      p += '<ul class="plan-list">';
-      p += '<li><b>チアミン</b>：経口 200〜300 mg/日。<b>栄養開始の直前から、開始後10日間</b>継続。あわせてビタミンB群製剤（強力な複合ビタミンB 1〜2錠を1日3回、または静注製剤を1日1回全量）と、バランスの取れた総合ビタミン・微量元素製剤を1日1回。</li>';
-      var kL = (wt != null) ? ('（約 ' + r1(wt * 2) + '〜' + r1(wt * 4) + ' mmol/日）') : '';
-      var pL = (wt != null) ? ('（約 ' + r1(wt * 0.3) + '〜' + r1(wt * 0.6) + ' mmol/日）') : '';
-      var mL = (wt != null) ? ('（静注 約 ' + r1(wt * 0.2) + ' mmol/日、経口 約 ' + r1(wt * 0.4) + ' mmol/日）') : '';
-      p += '<li><b>カリウム</b>：2〜4 mmol/kg/日 ' + kL + '</li>';
-      p += '<li><b>リン</b>：0.3〜0.6 mmol/kg/日 ' + pL + '</li>';
-      p += '<li><b>マグネシウム</b>：静注 0.2 mmol/kg/日 ／ 経口 0.4 mmol/kg/日 ' + mL + '</li>';
-      p += '<li><b>循環血液量を回復</b>させ、水分バランスと全身状態を綿密にモニタリングします。</li>';
-      p += '<li><b>モニタリング</b>：血中リン・マグネシウム・カリウムを測定（日本版重症患者の栄養療法ガイドライン CQ5・推奨度1C）。</li>';
-      p += '</ul>';
-
-      p += '<div class="warn-line"><b>よくある誤解</b>：NICE の原文は「投与前の血中濃度が高い場合を除き補充する」とした上で、<b>「投与開始前に低値を正常化しておく必要はない（pre-feeding correction of low plasma levels is unnecessary）」</b>と明記しています。電解質の補正待ちで栄養開始を遅らせるのではなく、<b>補充しながら少量で開始</b>します。</div>';
-      p += '<div class="warn-line" style="background:#F4F6F8;border-left-color:#6C757D;color:#333;">高リスク例は、栄養必要量と栄養療法に精通した医療者が担当します（NICE 1.4.7）。NSTへの相談を検討してください。</div>';
-    } else {
-      p += '<div class="plan-box calm">';
-      p += '<div class="plan-label">NICE Box 1 の高リスク基準には該当しません</div>';
-      p += '<div class="plan-key calm">10 kcal/kg/日の制限は適用外</div>';
-      p += '<p class="hint">ただし下記の条件に当てはまる場合は、別途 NICE の慎重開始ルールが適用されます。</p>';
-      p += '</div>';
-      p += '<ul class="plan-list">';
-      p += '<li><b>重症でも高リスクでもない場合</b>の総投与量の目安（NICE 1.4.2）：エネルギー 25〜35 kcal/kg/日、たんぱく質 0.8〜1.5 g/kg/日、水分 30〜35 mL/kg/日、これに電解質・ビタミン・微量元素・必要に応じて食物繊維を加えます。</li>';
-      p += '</ul>';
-    }
-
-    if (rule145) {
-      p += '<div class="warn-line" style="background:#FDF3E7;border-left-color:#E07000;color:#6b3b00;"><b>NICE 1.4.5 が適用されます</b>：5日を超えてほとんど食べていないため、<b>最初の2日は必要量の50%以下</b>で開始し、臨床所見と血液検査でリフィーディング問題が無いことを確認してから必要量まで増量します。';
-      if (wt != null && !isHigh) {
-        p += '（体重 ' + wt + ' kg・25〜35 kcal/kg/日を必要量とすると、最初の2日は 約 ' + Math.round(wt * 25 * 0.5) + '〜' + Math.round(wt * 35 * 0.5) + ' kcal/日 以下）';
-      }
-      p += '</div>';
-    }
-    if (rule144) {
-      p += '<div class="warn-line" style="background:#FDF3E7;border-left-color:#E07000;color:#6b3b00;"><b>NICE 1.4.4 が適用されます</b>：重症・外傷で経管栄養または静脈栄養が必要な場合は、<b>推定必要エネルギー量・たんぱく質量の50%以下</b>から開始し、代謝と消化管の耐性をみながら<b>最初の24〜48時間</b>で必要量まで増やします。水分・電解質・ビタミン・ミネラルは<b>開始時から全量</b>投与します。</div>';
-    }
-    $('planBody').innerHTML = p;
-
-    var dP = pct(num($('pBase')), num($('pCur')));
-    var dK = pct(num($('kBase')), num($('kCur')));
-    var dM = pct(num($('mgBase')), num($('mgCur')));
-
-    function lyteBadge(el, d){
-      if (d == null) { badge(el, null); return; }
-      var s = (d >= 0 ? '−' : '+') + Math.abs(d).toFixed(1) + '%';
-      el.className = (d >= 10) ? 'param-badge bg-hit' : 'param-badge bg-no';
-      el.textContent = s;
-    }
-    lyteBadge($('b_p'), dP);
-    lyteBadge($('b_k'), dK);
-    lyteBadge($('b_mg'), dM);
-
-    var maxD = null, maxName = '';
-    var cand = [[dP,'リン'],[dK,'カリウム'],[dM,'マグネシウム']];
-    for (var c = 0; c < cand.length; c++) {
-      if (cand[c][0] != null && (maxD == null || cand[c][0] > maxD)) { maxD = cand[c][0]; maxName = cand[c][1]; }
-    }
-
-    var a = '';
-    if (maxD == null) {
-      a = '<div class="plan-box calm"><div class="plan-label">開始前と現在の値を入力すると、低下率から重症度を判定します。</div></div>';
-    } else {
-      var sev = '', cls = 'v-none', note = '';
-      if (st.organ === 'yes' && maxD >= 10) { sev = '重症'; cls = 'v-high'; note = '臓器障害があるため重症に分類されます。'; }
-      else if (maxD > 30) { sev = '重症'; cls = 'v-high'; }
-      else if (maxD >= 20) { sev = '中等症'; cls = 'v-caution'; }
-      else if (maxD >= 10) { sev = '軽症'; cls = 'v-caution'; }
-      else { sev = '基準に達しない'; cls = 'v-none'; note = '低下率が10%未満のため、ASPEN 2020 の診断基準は満たしません。'; }
-
-      a += '<div class="verdict" style="padding:12px 0;">';
-      a += '<span class="verdict-badge ' + cls + '">' + sev + '</span>';
-      a += '<div class="verdict-sub">最大の低下は <b>' + maxName + ' −' + maxD.toFixed(1) + '%</b>' + (note ? '。' + note : '') + '</div>';
-      if (st.win === 'no') {
-        a += '<div class="verdict-count" style="color:#C0392B;">カロリー再開から5日を超えている・不明のため、<b>ASPEN 2020 の時間枠（5日以内）を外れています</b>。他の原因も鑑別してください。</div>';
-      }
-      a += '</div>';
-      a += '<p class="hint">ASPEN 2020：P・K・Mg のいずれか1〜3項目が、カロリー再開から5日以内に <b>10〜20%低下＝軽症</b>／<b>20〜30%＝中等症</b>／<b>30%超、または電解質低下・チアミン欠乏による臓器障害＝重症</b>。</p>';
-      if (st.organ === 'yes' && maxD < 10) {
-        a += '<p class="hint" style="color:#C0392B;">臓器障害ありとしていますが、電解質の低下率が10%未満です。ASPEN の定義は電解質低下を前提とするため、他の原因も検討してください。</p>';
-      }
-    }
-    $('aspenResult').innerHTML = a;
-
-    var s = '【リフィーディング症候群 リスク評価（NICE CG32 Box 1）】\n';
-    s += 'BMI: ' + (bmi == null ? '未入力' : bmi.toFixed(1) + ' kg/m2');
-    s += ' ／ 体重: ' + (wt == null ? '未入力' : wt + ' kg') + '\n';
-    s += '体重減少: ' + (wl == null ? '未入力' : wl + '%（3〜6か月）');
-    s += ' ／ 栄養摂取ほぼ無し: ' + (dy == null ? '未入力' : dy + '日') + '\n';
-    s += '開始前のK/P/Mg低値: ' + (majorLyte ? 'あり' : 'なし');
-    s += ' ／ アルコール多飲歴・該当薬剤: ' + (minorDrug ? 'あり' : 'なし') + '\n';
-    s += '該当: 大基準 ' + majorHits.length + '項目' + (majorHits.length ? '（' + majorHits.join('・') + '）' : '');
-    s += ' ／ 小基準 ' + minorHits.length + '項目' + (minorHits.length ? '（' + minorHits.join('・') + '）' : '') + '\n';
-    s += '判定: ' + (isHigh ? '高リスク' : 'Box 1 高リスク基準に該当せず') + '\n';
-    if (isHigh) {
-      s += '開始エネルギー: 最大 ' + rate + ' kcal/kg/日' + (wt != null ? '（約 ' + Math.round(wt * rate) + ' kcal/日）' : '') + '、4〜7日かけて増量\n';
-      s += 'チアミン 経口200〜300 mg/日（開始直前〜10日間）＋ビタミンB群＋総合ビタミン・微量元素\n';
-      s += 'K 2〜4 ／ P 0.3〜0.6 ／ Mg 静注0.2・経口0.4 mmol/kg/日';
-      if (wt != null) {
-        s += '（K 約' + r1(wt*2) + '〜' + r1(wt*4) + ' ／ P 約' + r1(wt*0.3) + '〜' + r1(wt*0.6) + ' ／ Mg 静注約' + r1(wt*0.2) + '・経口約' + r1(wt*0.4) + ' mmol/日）';
-      }
-      s += '\n';
-      s += '※開始前に低値を正常化する必要はない（NICE 1.4.8）。補充しながら少量で開始。\n';
-    }
-    if (rule145) s += '※NICE 1.4.5: 最初の2日は必要量の50%以下で開始\n';
-    if (rule144) s += '※NICE 1.4.4: 重症・外傷のため必要量の50%以下から開始、24〜48時間で必要量へ\n';
-    if (maxD != null) {
-      s += '【発症判定（ASPEN 2020）】最大低下 ' + maxName + ' −' + maxD.toFixed(1) + '%';
-      s += ' → ' + ((st.organ === 'yes' && maxD >= 10) ? '重症（臓器障害あり）' : (maxD > 30 ? '重症' : (maxD >= 20 ? '中等症' : (maxD >= 10 ? '軽症' : '基準未満'))));
-      s += (st.win === 'no' ? '（※5日の時間枠外）' : '') + '\n';
-    }
-    $('summaryBox').textContent = s;
+    var changeReady = assessChange(data, lines);
+    $('copyBtn').disabled = data.errors.length > 0 || !(riskReady || changeReady);
+    $('summaryBox').textContent = data.errors.length ?
+      '次の入力値を修正してください。'+data.errors.map(function(id){return fields[id][0];}).join('、') :
+      lines.join('\n');
   }
 
-  function fallbackCopy(t, cb){
-    var ta = document.createElement('textarea');
-    ta.value = t; ta.style.position = 'fixed'; ta.style.top = '-1000px';
-    document.body.appendChild(ta); ta.select();
-    try { document.execCommand('copy'); cb(); } catch(e) {}
-    document.body.removeChild(ta);
-  }
-
-  $('copyBtn').addEventListener('click', function(){
-    var t = $('summaryBox').textContent.replace(/[～〜]/g, '-');
-    var btn = this;
-    function done(){
-      btn.textContent = '✓ コピーしました';
-      setTimeout(function(){ btn.textContent = '📋 クリップボードにコピー'; }, 1600);
-    }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(t).then(done, function(){ fallbackCopy(t, done); });
-    } else {
-      fallbackCopy(t, done);
-    }
+  Object.keys(fields).forEach(function(id){
+    var el = $(id), spec = fields[id], error = document.createElement('div');
+    error.id = id+'Error';
+    error.className = 'field-error';
+    error.setAttribute('role','status');
+    el.parentElement.appendChild(error);
+    el.min = spec[1];
+    if (spec.length > 2) el.max = spec[2];
+    el.setAttribute('aria-label',spec[0]);
+    el.setAttribute('aria-describedby',error.id);
+    el.addEventListener('input',function(){
+      if (id === 'days') st.Negligible = 'unknown';
+      render();
+    });
   });
+  Object.keys(st).forEach(function(key){
+    var group = $('seg'+key);
+    group.setAttribute('role','group');
+    group.setAttribute('aria-label',labels[key]);
+    group.addEventListener('click',function(event){
+      var btn = event.target.closest('button');
+      if (!btn) return;
+      st[key] = btn.dataset.val;
+      render();
+    });
+  });
+  $('resetBtn').addEventListener('click',function(){
+    st = Object.assign({},defaults);
+    Object.keys(fields).forEach(function(id){ $(id).value = ''; });
+    render();
+  });
+  $('copyBtn').addEventListener('click', function(){
+    if (this.disabled) return;
+    var version = ++copyRevision;
+    var status = document.getElementById('copyStatus');
+    var text = document.getElementById('summaryBox').textContent;
+    text = text.replace(/[～〜–]/g, '-');
+    status.textContent = '';
+    function finish(ok){
+      if (version !== copyRevision) return;
+      status.textContent = ok ? 'コピーしました。' : 'コピーできませんでした。上の要約を選択してコピーしてください。';
+    }
+    function fallback(){
+      if (version !== copyRevision) return;
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.top = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch(err){}
+      document.body.removeChild(ta);
+      document.getElementById('copyBtn').focus();
+      finish(ok);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ finish(true); }, fallback);
+    } else fallback();
 
+  });
   render();
 })();
 </script><footer id="ics-footer" role="contentinfo"><div class="ics-footer-in"><nav aria-label="フッターリンク"><a href="index.html">ツール一覧</a><a href="https://blog.ichisouzo-lab.com/">解説ブログ</a><a href="https://ichisouzo-lab.com/">医知創造ラボ</a></nav><p>&copy; 医知創造ラボ</p></div></footer>

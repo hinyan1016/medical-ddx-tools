@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v663';
+const CACHE_NAME = 'ddx-tools-v664';
 const ASSETS = [
   './infographics/b223-sleep-duration/index.html',
   './infographics/b223-sleep-duration/overview.png',
