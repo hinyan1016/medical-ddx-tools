@@ -9,9 +9,9 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>MIBS-4 片頭痛発作間欠期負担スケール 採点ツール（Migraine Interictal Burden Scale）</title>
-<meta name="description" content="過去4週間の「頭痛のない日」の負担を測る4項目の回答を転記すると、合計点（0〜12点）となし／軽度／中等度／重度の区分、原著（Buse 2009）の対応目安（非薬物療法・急性期治療の最適化・予防薬の検討／提案）を表示。0〜16点版との違いの注意つき。">
+<meta name="description" content="過去4週間の頭痛のない日の負担を、MIBS-4外来版（0〜12点）で採点します。「わからない／該当なし」を含む場合は注意点を表示し、前回も同じ版か確認してから変化を表示します。">
 <meta property="og:title" content="MIBS-4 片頭痛発作間欠期負担スケール 採点ツール（Migraine Interictal Burden Scale）">
-<meta property="og:description" content="過去4週間の「頭痛のない日」の負担を測る4項目の回答を転記すると、合計点（0〜12点）となし／軽度／中等度／重度の区分、原著（Buse 2009）の対応目安（非薬物療法・急性期治療の最適化・予防薬の検討／提案）を表示。0〜16点版との違いの注意つき。">
+<meta property="og:description" content="過去4週間の頭痛のない日の負担を、MIBS-4外来版（0〜12点）で採点します。「わからない／該当なし」を含む場合は注意点を表示し、前回も同じ版か確認してから変化を表示します。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tools.ichisouzo-lab.com/mibs4_calculator.html">
 <meta property="og:image" content="https://tools.ichisouzo-lab.com/assets/og-tools.png">
@@ -93,7 +93,7 @@
   .param-score-badge {
     flex-shrink: 0; min-width: 58px; text-align: center; font-weight: 800;
     font-size: 0.9em; padding: 3px 8px; border-radius: 999px; color: var(--white);
-    font-variant-numeric: tabular-nums; background: #AEBBD2;
+    font-variant-numeric: tabular-nums; background: #596d8f;
   }
   .param-score-badge.done { background: var(--primary); }
 
@@ -109,7 +109,15 @@
   .seg button:hover { border-color: var(--mid); }
   .seg button.active { background: var(--primary); color: var(--white); border-color: var(--primary); border-style: solid; }
   .seg button.active .pt { opacity: 0.9; }
-  .unanswered .field-label { color: #8a98b3; }
+  .unanswered .field-label { color: #526484; }
+  #prevScore[aria-invalid="true"] { border-color: #ae3325; background: #fff5f2; }
+  #prevError { color: #982b1c; font-weight: 700; font-size: 0.9em; }
+  .scale-option { display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--primary); font-weight: 700; }
+  .scale-option input { width: 20px; height: 20px; flex: none; accent-color: var(--primary); }
+  .scale-note, #copyStatus { color: #384d6c; font-size: 0.9em; }
+  .scale-note { margin: 4px 0 14px; }
+  #copyStatus:not(:empty) { margin-top: 10px; }
+  #naNote:not(:empty) { margin: 0 0 14px; background: #fff6df; color: #654000; padding: 12px; border-left: 4px solid var(--orange); border-radius: 6px; }
 
   .result-hero {
     background: linear-gradient(135deg, var(--dark), var(--mid));
@@ -124,8 +132,8 @@
     font-weight: 800; font-size: 1.0em; background: rgba(255,255,255,0.18);
   }
   .risk-pill.g0 { background: var(--green); }
-  .risk-pill.g1 { background: var(--yellow); }
-  .risk-pill.g2 { background: var(--orange); }
+  .risk-pill.g1 { background: #806000; }
+  .risk-pill.g2 { background: #a54b00; }
   .risk-pill.g3 { background: var(--red); }
 
   /* 区分表（Buse 2009 の採点キー） */
@@ -150,7 +158,7 @@
   .warning-box { padding: 12px 14px; margin-bottom: 10px; border-radius: 6px; font-size: 0.92em; word-break: auto-phrase; }
   .warning-box .head { font-weight: 700; margin-bottom: 4px; }
   .warning-box.caution { background: #fff8e1; border-left: 4px solid var(--orange); color: #5d4400; }
-  .warning-box.caution .head { color: var(--orange); }
+  .warning-box.caution .head { color: #874000; }
   .warning-box.info { background: #edf2fa; border-left: 4px solid var(--mid); color: #1c2f52; }
   .warning-box.info .head { color: var(--primary); }
   .warning-box a { color: var(--primary); }
@@ -163,7 +171,7 @@
   }
   .copy-btn { background: var(--primary); }
   .copy-btn:hover { background: var(--dark); }
-  .copy-btn.copied { background: var(--green); }
+  .copy-btn:disabled { background: #55657a; cursor: not-allowed; }
   .reset-btn { background: var(--gray); }
   .reset-btn:hover { background: #555; }
 
@@ -294,7 +302,7 @@
       <ol>
         <li>患者さんに<strong>公式の MIBS-4 質問票（日本語版）</strong>に記入してもらいます。</li>
         <li>記入された回答を、下の4項目にそのまま転記します（各項目は設問の要旨のみ表示しています）。</li>
-        <li>4項目すべてを入力すると合計点と区分が出ます。</li>
+        <li>4項目すべてを入力すると合計点が出ます。「わからない／該当なし」は0点で計算し、未回答の項目がある間は採点しません。</li>
       </ol>
       <div class="license-note">
         MIBS-4 は Buse DC、Lipton RB らが作成した質問票です<sup><a href="#ref1">1</a></sup>。本ツールは設問文を掲載せず、公式質問票に記入された回答の採点・記録だけを行います。質問票の入手・使用条件は作成者または配布元の案内に従ってください。
@@ -327,10 +335,11 @@
         <div class="risk-pill" id="gradePill">未回答 4 項目</div>
       </div>
 
+      <div id="naNote" role="status"></div>
       <table class="key-table" id="keyTable">
         <thead><tr><th style="background:#2F5597;color:#fff;">点数</th><th class="lv" style="background:#2F5597;color:#fff;">負担</th><th style="background:#2F5597;color:#fff;">原著の対応目安<sup><a href="#ref1" style="color:#fff;">1</a></sup></th></tr></thead>
         <tbody>
-          <tr data-g="0"><td class="sc">0</td><td class="lv">なし</td><td class="act">対応不要</td></tr>
+          <tr data-g="0"><td class="sc">0</td><td class="lv">なし</td><td class="act">発作間欠期の負担に対する追加対応は不要</td></tr>
           <tr data-g="1"><td class="sc">1〜2</td><td class="lv">軽度</td><td class="act">発作間欠期の負担を減らす非薬物療法を提案／急性期治療薬を提案・最適化</td></tr>
           <tr data-g="2"><td class="sc">3〜4</td><td class="lv">中等度</td><td class="act">上記に加えて、予防薬を検討</td></tr>
           <tr data-g="3"><td class="sc">5以上</td><td class="lv">重度</td><td class="act">上記に加えて、予防薬を提案</td></tr>
@@ -339,10 +348,13 @@
 
       <div class="row-top" style="margin-bottom:12px;">
         <div>
-          <label for="prevScore">前回の合計点（任意・0〜12）</label>
-          <input type="number" id="prevScore" min="0" max="12" step="1" inputmode="numeric" placeholder="例: 6" style="width:140px;">
+          <label for="prevScore">前回の合計点（任意・0〜12点）</label>
+          <input type="number" id="prevScore" min="0" max="12" step="1" inputmode="numeric" placeholder="例 6" style="width:140px;" aria-describedby="prevError scaleNote">
+          <div id="prevError"></div>
         </div>
       </div>
+      <label class="scale-option"><input id="sameScale" type="checkbox" disabled aria-describedby="scaleNote">前回も0〜12点版で採点した</label>
+      <p class="scale-note" id="scaleNote">0〜16点版とは比較できません<sup><a href="#ref4">4</a></sup>。前回の採点方法が不明な場合は、前回の合計点を空欄にしてください。</p>
       <div class="metric-row">
         <div class="metric">
           <div class="m-label">回答済み項目</div>
@@ -353,7 +365,7 @@
           <div class="m-value"><span id="deltaVal">—</span><small> 点</small></div>
         </div>
       </div>
-      <div id="warningArea"></div>
+      <div id="warningArea" aria-live="polite"></div>
     </div>
   </div>
 
@@ -364,9 +376,10 @@
       <div class="ics-copymode"></div>
       <div class="template-box" id="summaryBox"></div>
       <div class="btn-row">
-        <button class="copy-btn" id="copyBtn">📋 クリップボードにコピー</button>
+        <button class="copy-btn" id="copyBtn" disabled>📋 クリップボードにコピー</button>
         <button class="reset-btn" id="resetBtn">↺ リセット</button>
       </div>
+      <div id="copyStatus" role="status"></div>
     </div>
   </div>
 
@@ -381,7 +394,7 @@
       <div class="warning-box info">
         <div class="head">採点のしかた（原著の外来版）</div>
         「わからない／該当なし」と「まったくない」は0点、「めったにない」1点、「ときどき」2点、「しばしば」と「ほとんど／いつも」はどちらも3点で、合計<span class="nw">0〜12点</span>です<sup><a href="#ref1">1</a></sup>。
-        「わからない／該当なし」は0点として数えるため、この回答が多いと合計点は低めに出ます。
+        「わからない／該当なし」を含むと、実際の負担より低い点数になることがあります。このツールでは、こうした回答を含んで合計が0点の場合、負担の有無の判定と前回との比較を保留します。
       </div>
       <div class="warning-box caution">
         <div class="head">別の採点法の版に注意</div>
@@ -436,7 +449,7 @@
     { label:'ほとんど／いつも', pt:3 }
   ];
   var GRADES = [
-    { cls:'g0', name:'負担なし', range:'0', action:'対応不要' },
+    { cls:'g0', name:'負担なし', range:'0', action:'発作間欠期の負担に対する追加対応は不要' },
     { cls:'g1', name:'軽度の負担', range:'1-2', action:'非薬物療法を提案／急性期治療薬を提案・最適化' },
     { cls:'g2', name:'中等度の負担', range:'3-4', action:'非薬物療法・急性期治療薬の最適化に加え、予防薬を検討' },
     { cls:'g3', name:'重度の負担', range:'5以上', action:'非薬物療法・急性期治療薬の最適化に加え、予防薬を提案' }
@@ -448,6 +461,12 @@
   var itemBody = document.getElementById('itemBody');
   var prevInput = document.getElementById('prevScore');
   var dateInput = document.getElementById('evalDate');
+  var sameScale = document.getElementById('sameScale');
+  var copyRevision = 0;
+  function clearCopyStatus(){
+    copyRevision++;
+    document.getElementById('copyStatus').textContent = '';
+  }
 
   function pad2(n){ return (n < 10 ? '0' : '') + n; }
   function todayStr(){
@@ -462,12 +481,12 @@
       var it = ITEMS[i];
       html += '<div class="param unanswered" id="p_' + i + '">';
       html += '<div class="param-top">';
-      html += '<div class="field-label">' + it.n + '. ' + it.label + '<span class="sub">' + it.sub + '</span></div>';
+      html += '<div class="field-label" id="label_' + i + '">' + it.n + '. ' + it.label + '<span class="sub">' + it.sub + '</span></div>';
       html += '<span class="param-score-badge" id="b_' + i + '">未回答</span>';
       html += '</div>';
-      html += '<div class="seg" data-idx="' + i + '">';
+      html += '<div class="seg" role="group" aria-labelledby="label_' + i + '" data-idx="' + i + '">';
       for (var s = 0; s < OPTIONS.length; s++){
-        html += '<button type="button" data-opt="' + s + '"' + (OPTIONS[s].na ? ' class="na"' : '') + '>' + OPTIONS[s].label.replace('／', '／<wbr>') + '<span class="pt">' + OPTIONS[s].pt + '点</span></button>';
+        html += '<button type="button" aria-pressed="false" data-opt="' + s + '"' + (OPTIONS[s].na ? ' class="na"' : '') + '>' + OPTIONS[s].label.replace('／', '／<wbr>') + '<span class="pt">' + OPTIONS[s].pt + '点</span></button>';
       }
       html += '</div>';
       html += '</div>';
@@ -484,6 +503,7 @@
       var cls = OPTIONS[o].na ? 'na' : '';
       if (opt !== null && o === opt) cls += (cls ? ' ' : '') + 'active';
       btns[j].className = cls;
+      btns[j].setAttribute('aria-pressed', String(o === opt));
     }
     var badge = document.getElementById('b_' + idx);
     var row = document.getElementById('p_' + idx);
@@ -507,10 +527,9 @@
 
   function readPrev(){
     var raw = prevInput.value;
-    if (raw === '' || raw === null) return { ok:false, empty:true };
-    var v = Number(raw);
-    if (isNaN(v) || Math.floor(v) !== v || v < 0 || v > 12) return { ok:false, empty:false };
-    return { ok:true, value:v };
+    if (!prevInput.validity.badInput && raw === '') return { empty:true };
+    if (!/^[0-9]+$/.test(raw) || Number(raw) > 12) return { error:true };
+    return { ok:true, value:Number(raw) };
   }
 
   function highlightKey(gi){
@@ -521,6 +540,7 @@
   }
 
   function update(){
+    clearCopyStatus();
     var answered = 0, total = 0, naCount = 0;
     for (var i = 0; i < ITEMS.length; i++){
       if (state[i] !== null){
@@ -532,35 +552,44 @@
     var complete = (answered === ITEMS.length);
     document.getElementById('answered').textContent = answered;
 
+    var uncertainZero = complete && total === 0 && naCount > 0;
+    var note = '';
+    if (complete && naCount > 0){
+      note = '要確認：「わからない／該当なし」' + naCount + '項目を0点として計算しました。';
+      note += uncertainZero ? '負担の判定と前回との比較は保留します。' : '実際の負担より低い点数になっている可能性があります。';
+    }
+    document.getElementById('naNote').textContent = note;
     var pill = document.getElementById('gradePill');
-    var gi = null;
+    var gi = complete && !uncertainZero ? gradeIndex(total) : null;
     if (complete){
-      gi = gradeIndex(total);
       document.getElementById('totalScore').textContent = total;
-      pill.className = 'risk-pill ' + GRADES[gi].cls;
-      pill.textContent = GRADES[gi].name + '（' + GRADES[gi].range + '）';
+      pill.className = uncertainZero ? 'risk-pill' : 'risk-pill ' + GRADES[gi].cls;
+      pill.textContent = uncertainZero ? '要確認（判定保留）' : GRADES[gi].name + '（' + GRADES[gi].range + '）';
     } else {
       document.getElementById('totalScore').textContent = '—';
       pill.className = 'risk-pill';
       pill.textContent = '未回答 ' + (ITEMS.length - answered) + ' 項目';
     }
-    highlightKey(gi);
+    // 判定保留時に0点の対応目安が個別の判定と誤解されないようにする。
+    document.getElementById('keyTable').hidden = uncertainZero;
+    highlightKey(naCount ? null : gi);
 
     var prev = readPrev();
+    prevInput.setAttribute('aria-invalid', String(!!prev.error));
+    document.getElementById('prevError').textContent = prev.error ? '0〜12の整数を入力するか、空欄にしてください。' : '';
+    sameScale.disabled = !prev.ok || uncertainZero;
+    if (sameScale.disabled) sameScale.checked = false;
+    var needsScale = prev.ok && !uncertainZero && !sameScale.checked;
     var w = [];
     var delta = null;
-    if (!prev.ok && !prev.empty){
-      w.push({ level:'caution', head:'前回の合計点を確認してください',
-        body:'本ツール（原著の0〜12点版）の合計点は0〜12点の整数です。0〜16点版の結果とは比較できません。' });
+    if (prev.error || needsScale){
+      w.push({ level:'caution', head:prev.error ? '前回の合計点を確認してください' : '前回の採点方法を確認してください',
+        body:'0〜16点版とは比較できません。前回も0〜12点版の場合はチェックし、比較しない場合は前回の合計点を空欄にしてください。' });
     }
-    if (complete && prev.ok){
+    if (complete && prev.ok && sameScale.checked && !uncertainZero){
       delta = total - prev.value;
       w.push({ level:'info', head:'前回からの変化：' + (delta > 0 ? '+' : '') + delta + ' 点',
-        body:'本ツールでは変化量の判定閾値は設けていません。区分の移動（例：重度→中等度）と、頭痛日数・急性期治療薬の使用日数を併せて評価してください。' });
-    }
-    if (complete && naCount > 0){
-      w.push({ level:'caution', head:'「わからない／該当なし」が ' + naCount + ' 項目あります',
-        body:'この回答は0点として計算されるため、負担が低めに出ている可能性があります。' });
+        body:'点数の変化だけで改善や悪化を判定せず、頭痛日数や急性期治療薬の使用日数も併せて評価してください。' });
     }
     if (!complete){
       w.push({ level:'caution', head:'4項目すべてを入力してください',
@@ -569,7 +598,12 @@
     document.getElementById('deltaVal').textContent = (delta === null) ? '—' : ((delta > 0 ? '+' : '') + delta);
     renderWarnings(w);
 
-    ICSCopy.set(document.getElementById('summaryBox'), buildSummary(complete, total, gi, prev, delta, naCount));
+    var canCopy = complete && !prev.error && !needsScale;
+    document.getElementById('copyBtn').disabled = !canCopy;
+    var pending = !complete ? '4項目をすべて入力すると記録用の文面が表示されます。'
+      : '前回の合計点と採点方法を確認するか、前回の合計点を空欄にしてください。';
+    ICSCopy.set(document.getElementById('summaryBox'), canCopy
+      ? buildSummary(total, gi, prev, delta, note) : pending);
   }
 
   function renderWarnings(ws){
@@ -580,28 +614,25 @@
     document.getElementById('warningArea').innerHTML = html;
   }
 
-  function buildSummary(complete, total, gi, prev, delta, naCount){
+  function buildSummary(total, gi, prev, delta, note){
     var L = [];
     L.push('【MIBS-4（片頭痛発作間欠期負担スケール）】' + (dateInput.value ? ' 評価日 ' + dateInput.value : ''));
     L.push('対象期間：過去4週間の頭痛のない日');
     for (var i = 0; i < ITEMS.length; i++){
       var it = ITEMS[i];
-      var a = (state[i] === null) ? '未回答' : (OPTIONS[state[i]].label + '（' + OPTIONS[state[i]].pt + '）');
+      var a = OPTIONS[state[i]].label + '（' + OPTIONS[state[i]].pt + '）';
       L.push(it.n + '. ' + it.label + '：' + a);
     }
     L.push('────────────');
-    if (complete){
-      L.push('合計：' + total + ' / 12 点（原著の0-12点版）');
-      L.push('区分：' + GRADES[gi].name + '（' + GRADES[gi].range + '）');
-      L.push(ICSCopy.full('原著の対応目安：' + GRADES[gi].action));
-      if (naCount > 0) L.push('注：「わからない/該当なし」' + naCount + '項目（0点として計算）');
-      if (prev.ok) L.push('前回：' + prev.value + ' 点 → 変化 ' + (delta > 0 ? '+' : '') + delta + ' 点');
+    L.push('合計：' + total + ' / 12 点（原著の0-12点版）');
+    if (gi !== null) L.push('区分：' + GRADES[gi].name + '（' + GRADES[gi].range + '）');
+    if (note){
+      L.push(note);
     } else {
-      var n = 0;
-      for (var j = 0; j < state.length; j++) if (state[j] === null) n++;
-      L.push('合計：算出不可（未回答 ' + n + ' 項目）');
+      L.push(ICSCopy.full('原著の対応目安（Buse 2009）：' + GRADES[gi].action));
+      L.push(ICSCopy.full('区分：0 なし・1-2 軽度・3-4 中等度・5以上 重度'));
     }
-    L.push(ICSCopy.full('区分：0 なし・1-2 軽度・3-4 中等度・5以上 重度（Buse 2009）'));
+    if (delta !== null) L.push('前回（同じ0-12点版）：' + prev.value + ' 点 → 変化 ' + (delta > 0 ? '+' : '') + delta + ' 点');
     return L.join('\n');
   }
 
@@ -616,8 +647,13 @@
     setItem(idx, state[idx] === opt ? null : opt);
     update();
   });
-  prevInput.addEventListener('input', update);
-  dateInput.addEventListener('change', update);
+  prevInput.addEventListener('input', function(){
+    sameScale.checked = false;
+    update();
+  });
+  sameScale.addEventListener('change', update);
+  dateInput.addEventListener('input', update);
+  ICSCopy.onChange(clearCopyStatus);
 
   document.getElementById('resetBtn').addEventListener('click', function(){
     for (var i = 0; i < ITEMS.length; i++) setItem(i, null);
@@ -627,22 +663,34 @@
   });
 
   document.getElementById('copyBtn').addEventListener('click', function(){
-    var btn = this;
+    if (this.disabled) return;
+    var version = ++copyRevision;
+    var status = document.getElementById('copyStatus');
     var text = document.getElementById('summaryBox').textContent;
-    text = text.replace(/[～〜]/g, '-');
-    function done(){
-      btn.textContent = '✓ コピー完了'; btn.className = 'copy-btn copied';
-      setTimeout(function(){ btn.textContent = '📋 クリップボードにコピー'; btn.className = 'copy-btn'; }, 1800);
+    text = text.replace(/[～〜–]/g, '-');
+    status.textContent = '';
+    function finish(ok){
+      if (version !== copyRevision) return;
+      status.textContent = ok ? 'コピーしました。' : 'コピーできませんでした。上の要約を選択してコピーしてください。';
     }
     function fallback(){
-      var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta);
-      ta.select(); try { document.execCommand('copy'); } catch(err){} document.body.removeChild(ta); done();
+      if (version !== copyRevision) return;
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.top = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch(err){}
+      document.body.removeChild(ta);
+      document.getElementById('copyBtn').focus();
+      finish(ok);
     }
     if (navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(text).then(done, fallback);
-    } else {
-      fallback();
-    }
+      navigator.clipboard.writeText(text).then(function(){ finish(true); }, fallback);
+    } else fallback();
+
   });
 
   update();

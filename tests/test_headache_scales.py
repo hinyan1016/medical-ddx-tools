@@ -5,7 +5,7 @@
   回答の重み 6/8/10/11/13、合計36–78点。区分は 49以下・50–55・56–59・60以上。
   変化量の目安: Smelt AF, et al. Cephalalgia 2014;34:29-36（-2.5〜-6）。
   慢性片頭痛での6点低下: Houts CR, et al. Headache 2020;60:2003-2013。
-- MIBS-4: Buse DC, et al. Neurology 2007;68:1764-72（外来版の採点）。
+- MIBS-4: Buse DC, et al. Mayo Clin Proc 2009;84:422-435（図2の外来版）。
   まったくない0・めったにない1・ときどき2・しばしば3・ほとんど/いつも3、わからない/該当なし0。
   区分は 0 負担なし・1–2 軽度・3–4 中等度・5以上 重度。
 - MIDAS: Stewart WF, et al. Neurology 2001;56(6 Suppl 1):S20-8.
@@ -178,7 +178,8 @@ def test_mibs4_scoring_and_grades():
             prev = answer(page, combo, prev)
             total = sum(MIBS4_POINTS[o] for o in combo)
             assert int_text(page, "#totalScore") == total, combo
-            assert mibs4_grade(total) in text(page, "#gradePill"), (combo, text(page, "#gradePill"))
+            expected = "要確認" if total == 0 and 0 in combo else mibs4_grade(total)
+            assert expected in text(page, "#gradePill"), (combo, text(page, "#gradePill"))
         # 「しばしば」と「ほとんど/いつも」はどちらも3点、最大12点
         assert int_text(page, "#totalScore") == sum(MIBS4_POINTS[o] for o in cases[-1])
 
@@ -189,6 +190,99 @@ def test_mibs4_incomplete_is_not_scored():
             click_opt(page, idx, 5)
         assert text(page, "#totalScore") == "—"
         assert "未回答 1 項目" in text(page, "#gradePill")
+
+
+def test_mibs4_unknown_vs_never():
+    with open_tool("mibs4_calculator.html") as page:
+        assert page.is_disabled("#copyBtn")
+        prev = None
+        for combo in ((0, 0, 0, 0), (1, 1, 1, 0), (1, 1, 1, 1)):
+            prev = answer(page, combo, prev)
+            assert int_text(page, "#totalScore") == 0
+            assert page.is_enabled("#copyBtn")
+            for mode in ("brief", "full"):
+                page.evaluate("m => ICSCopy.setMode(m)", mode)
+                summary = text(page, "#summaryBox")
+                if 0 in combo:
+                    assert "要確認" in summary and f"{combo.count(0)}項目" in summary
+                    assert "負担なし" not in summary and "対応不要" not in summary
+                    assert page.is_hidden("#keyTable")
+                    assert page.locator("#keyTable tr.hit").count() == 0
+                else:
+                    assert page.is_visible("#keyTable")
+                    assert "負担なし" in summary and "要確認" not in summary
+                    assert page.locator('#keyTable tr.hit[data-g="0"]').count() == 1
+        answer(page, (0, 2, 4, 5), prev)
+        assert int_text(page, "#totalScore") == 7
+        assert "重度" in text(page, "#gradePill")
+        assert "要確認" in text(page, "#summaryBox")
+        assert "予防薬を提案" not in text(page, "#summaryBox")
+
+
+def test_mibs4_previous_scale():
+    with open_tool("mibs4_calculator.html") as page:
+        prev = answer(page, (1, 2, 3, 4), None)
+        fill(page, "#prevScore", 8)
+        assert text(page, "#deltaVal") == "—"
+        assert "0〜16点版" in text(page, "#warningArea")
+        assert page.is_disabled("#copyBtn")
+        page.check("#sameScale")
+        assert text(page, "#deltaVal") == "-2"
+        assert page.is_enabled("#copyBtn")
+        assert "前回" in text(page, "#summaryBox")
+        page.uncheck("#sameScale")
+        assert text(page, "#deltaVal") == "—"
+        assert page.is_disabled("#copyBtn")
+        for score in (0, 12):
+            fill(page, "#prevScore", score)
+            page.check("#sameScale")
+            assert int(text(page, "#deltaVal")) == 6 - score
+        prev = answer(page, (0, 0, 0, 0), prev)
+        assert text(page, "#deltaVal") == "—"
+        assert "変化 -12" not in text(page, "#summaryBox")
+        assert page.is_enabled("#copyBtn")
+        answer(page, (1, 2, 3, 4), prev)
+        for invalid in (13, 16, -1, 2.5, "1e1"):
+            fill(page, "#prevScore", invalid)
+            assert int_text(page, "#totalScore") == 6
+            assert text(page, "#deltaVal") == "—"
+            assert page.get_attribute("#prevScore", "aria-invalid") == "true"
+            assert page.is_disabled("#copyBtn")
+            assert not page.is_checked("#sameScale")
+        fill(page, "#prevScore", "")
+        assert page.is_enabled("#copyBtn")
+        assert "前回" not in text(page, "#summaryBox")
+
+
+def test_mibs4_copy_and_reset():
+    with open_tool("mibs4_calculator.html") as page:
+        answer(page, (0, 1, 1, 1), None)
+        first = page.locator('#p_0 [data-opt="0"]')
+        assert first.get_attribute("aria-pressed") == "true"
+        page.evaluate("""Object.defineProperty(navigator, 'clipboard', {value:{
+            writeText: async t => {window.lastCopy=t}
+        }})""")
+        page.click("#copyBtn")
+        assert "要確認" in page.evaluate("window.lastCopy")
+        assert "コピーしました" in text(page, "#copyStatus")
+        page.evaluate("ICSCopy.setMode('brief')")
+        assert not text(page, "#copyStatus")
+        page.evaluate("""navigator.clipboard.writeText = async () => {throw Error()};
+                         document.execCommand = () => false""")
+        page.click("#copyBtn")
+        assert "コピーできません" in text(page, "#copyStatus")
+        first.press("Space")
+        assert first.get_attribute("aria-pressed") == "false"
+        assert not text(page, "#copyStatus")
+        assert page.is_disabled("#copyBtn")
+        assert "/ 12" not in text(page, "#summaryBox")
+        click_opt(page, 0, 5)
+        fill(page, "#prevScore", 3)
+        page.check("#sameScale")
+        page.click("#resetBtn")
+        assert page.is_disabled("#copyBtn")
+        assert not page.is_checked("#sameScale")
+        assert text(page, "#totalScore") == text(page, "#deltaVal") == "—"
 
 
 # ---------------- MIDAS ----------------
@@ -348,6 +442,9 @@ if __name__ == "__main__":
     test_hit6_copy_and_clear()
     test_mibs4_scoring_and_grades()
     test_mibs4_incomplete_is_not_scored()
+    test_mibs4_unknown_vs_never()
+    test_mibs4_previous_scale()
+    test_mibs4_copy_and_reset()
     test_midas_sum_and_grades()
     test_midas_ahs_2021_improvement()
     test_midas_days_and_record_safety()
