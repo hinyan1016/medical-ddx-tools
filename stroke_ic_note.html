@@ -2,16 +2,16 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<script>if('serviceWorker'in navigator){navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(reg){reg.update()})});navigator.serviceWorker.addEventListener('message',function(e){if(e.data&&e.data.type==='SW_UPDATED')window.location.reload()})}</script>
+<script>if(location.protocol==='https:' && 'serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(list => list.forEach(reg => reg.update())).catch(()=>{});}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#1A5276">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>脳梗塞 病状説明記録ツール</title>
-<meta name="description" content="脳梗塞の病型（アテローム血栓性・心原性・ラクナ・BAD・精査中）、症状、治療、今後の注意点、再発予防などを選ぶと、カルテに貼り付けられる病状説明の記録文を作ります。入力内容は保存も送信もしません。">
+<meta name="description" content="脳梗塞・一過性脳虚血発作（TIA）の病状説明をカルテ用の下書きにします。初回説明から経過報告、病状変化、退院・転院まで、実際に伝えた項目を選択できます。">
 <meta property="og:title" content="脳梗塞 病状説明記録ツール">
-<meta property="og:description" content="脳梗塞の病型（アテローム血栓性・心原性・ラクナ・BAD・精査中）、症状、治療、今後の注意点、再発予防などを選ぶと、カルテに貼り付けられる病状説明の記録文を作ります。入力内容は保存も送信もしません。">
+<meta property="og:description" content="脳梗塞・一過性脳虚血発作（TIA）の病状説明をカルテ用の下書きにします。初回説明から経過報告、病状変化、退院・転院まで、実際に伝えた項目を選択できます。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tools.ichisouzo-lab.com/stroke_ic_note.html">
 <meta property="og:image" content="https://tools.ichisouzo-lab.com/assets/og-tools.png">
@@ -21,142 +21,116 @@
 <meta property="og:locale" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
 <style>
-  :root {
-    --dark: #1A5276;
-    --primary: #2E86C1;
-    --accent: #C0392B;
-    --light: #EAF2F8;
-    --paper: #FFFFFF;
-    --ink: #1F2D3A;
-    --muted: #5B6B7A;
-    --line: #D5DFE8;
-    --shadow: 0 2px 12px rgba(26,82,118,0.12);
-    --radius: 12px;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: "游ゴシック", "Yu Gothic", "Hiragino Kaku Gothic ProN", "Segoe UI", sans-serif;
-    background: linear-gradient(135deg, #EAF2F8 0%, #F5F7FA 100%);
-    color: var(--ink);
-    min-height: 100vh;
-    padding: 0 0 60px;
-    line-height: 1.7;
-  }
-  header {
-    background: linear-gradient(135deg, var(--dark), var(--primary));
-    color: #fff;
-    padding: 26px 20px 22px;
-    text-align: center;
-    box-shadow: 0 4px 16px rgba(26,82,118,0.2);
-  }
-  header h1 { font-size: 1.5em; font-weight: 700; letter-spacing: 0.02em; }
-  header p { font-size: 0.9em; margin-top: 6px; opacity: 0.92; }
-  header .back { display:inline-block; margin-top:12px; font-size:0.82em; color:#d6e9f6; text-decoration:none; }
-
-  .layout { max-width: 1240px; margin: 0 auto; padding: 22px 16px; display: flex; gap: 20px; align-items: flex-start; }
-  .col-input { flex: 1 1 56%; min-width: 0; }
-  .col-output { flex: 1 1 44%; min-width: 0; position: sticky; top: 12px; }
-
-  .panel {
-    background: var(--paper);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow);
-    padding: 18px 18px 8px;
-    margin-bottom: 18px;
-  }
-  .panel h2 {
-    font-size: 1.05em; color: var(--dark); margin-bottom: 10px;
-    padding-bottom: 6px; border-bottom: 2px solid var(--light);
-  }
-  .panel .sub { font-size: 0.82em; color: var(--muted); margin: -4px 0 12px; }
-
-  .field { margin-bottom: 14px; }
-  .field > label, .field .label { display:block; font-size:0.86em; font-weight:700; color:var(--dark); margin-bottom:6px; }
-  .hint { font-weight: 400; color: var(--muted); font-size: 0.92em; }
-  input[type=text], input[type=number], input[type=date], input[type=time], select, textarea {
-    width: 100%;
-    padding: 9px 11px;
-    border: 2px solid var(--line);
-    border-radius: 9px;
-    font-size: 0.95em;
-    font-family: inherit;
-    color: var(--ink);
-    background: #fff;
-    outline: none;
-  }
-  input:focus, select:focus, textarea:focus { border-color: var(--primary); }
-  textarea { resize: vertical; min-height: 64px; line-height: 1.6; }
-  .row { display:flex; gap:12px; flex-wrap:wrap; }
-  .row > .field { flex:1; min-width: 150px; }
-
-  /* 選択肢（チップ型） */
-  .chips { display:flex; flex-wrap:wrap; gap:7px; }
-  .chip { position: relative; }
-  .chip input { position:absolute; opacity:0; width:1px; height:1px; }
-  .chip span {
-    display:inline-block; padding:7px 12px; border-radius:20px;
-    border:2px solid var(--line); background:#fff; color:var(--ink);
-    font-size:0.88em; cursor:pointer; user-select:none; line-height:1.4;
-  }
-  .chip input:checked + span { background: var(--primary); border-color: var(--primary); color:#fff; font-weight:700; }
-  .chip input:focus-visible + span { outline: 3px solid #F5B041; outline-offset: 1px; }
-  .chips.stack { flex-direction: column; gap:6px; }
-  .chips.stack .chip span { border-radius:9px; display:block; }
-
-  .type-chips .chip span { font-size: 0.95em; padding: 9px 14px; }
-  .typebox { display:none; background:#F7FAFC; border:1px dashed #BFD3E3; border-radius:10px; padding:12px 12px 2px; margin-bottom:14px; }
-  .typebox.show { display:block; }
-  .note { font-size:0.8em; color:var(--muted); margin:-4px 0 12px; }
-
-  .privacy-note {
-    font-size:0.82em; color:#154360; background:#EAF2F8;
-    border:1px solid #BBD6EA; border-radius:9px; padding:10px 13px; margin-bottom:16px; line-height:1.6;
-  }
-
-  /* 出力 */
-  .out-head { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
-  .out-head h2 { border:none; margin:0; padding:0; flex:1; }
-  .btn {
-    display:inline-flex; align-items:center; justify-content:center; gap:6px;
-    border:none; border-radius:9px; cursor:pointer;
-    font-family:inherit; font-size:0.92em; font-weight:700;
-    padding:10px 16px; -webkit-tap-highlight-color:transparent;
-  }
-  .btn-primary { background: var(--primary); color:#fff; }
-  .btn-primary:hover { background: var(--dark); }
-  .btn-ghost { background: var(--light); color: var(--dark); }
-  .btn-ghost:hover { background: #D6E6F2; }
-  #copyMsg { font-size:0.85em; color:#1E8449; font-weight:700; min-height:1.2em; }
-  #note {
-    width:100%; min-height: 520px; max-height: 72vh;
-    font-family: "MS Gothic", "Osaka-Mono", monospace; font-size: 13px; line-height: 1.65;
-    background:#FCFDFE; border:2px solid var(--line); border-radius:9px; padding:12px; resize: vertical;
-  }
-  .warn { font-size:0.84em; color:#922B21; background:#FDEDEC; border-radius:8px; padding:8px 11px; margin-bottom:10px; display:none; }
-  .warn.show { display:block; }
-
-  .disclaimer, .refs {
-    font-size:0.8em; color:var(--muted); background:#FBFCFD;
-    border:1px solid var(--line); border-radius:9px; padding:12px 14px; margin-bottom:12px; line-height:1.65;
-  }
-  .refs ol { padding-left: 1.4em; }
-  .refs li { margin-bottom: 4px; }
-  .refs a { color: var(--primary); }
-  #selftest { display:none; margin: 12px 16px 0; padding: 12px 14px; border-radius: 9px; font-size: 0.9em; }
-
-  footer { text-align:center; margin-top:24px; font-size:0.8em; color:#99A3AD; padding:0 16px; }
-
-  @media (max-width: 900px) {
-    .layout { flex-direction: column; }
-    .col-input, .col-output { flex: 1 1 auto; width: 100%; }
-    .col-output { position: static; }
-    #note { min-height: 360px; max-height: none; }
-  }
-  @media (max-width: 600px) {
-    header h1 { font-size: 1.22em; }
-    .layout { padding: 14px 10px; }
-    .panel { padding: 14px 12px 4px; }
-  }
+:root{--ink:#15324e;--muted:#50687d;--line:#d6e1e8;--accent:#006f69;--wash:#e6f5f2;--paper:#fff}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:#eff4f7;font-size:15px;line-height:1.6}
+h1,h2,p,fieldset{margin:0}
+h1{font-size:clamp(21px,2.15vw,30px);letter-spacing:.025em;line-height:1.35}
+h2{font-size:18px}
+a{color:#176494}
+button,input,select,textarea{color:inherit;font:inherit;min-width:0;max-width:100%}
+button{background:white;border:1px solid #c4d3de;border-radius:7px;min-height:40px;padding:7px 14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+button:hover:not(:disabled),.choice:hover{border-color:var(--accent);background:#eff9f7;color:var(--accent)}
+button.primary{background:var(--accent);color:white;border-color:var(--accent)}
+button.primary:hover:not(:disabled){color:white;background:#005953}
+button:disabled{cursor:default;opacity:.52}
+svg{vertical-align:middle;flex:none}
+[hidden]{display:none!important}
+.wrap{max-width:1280px;padding:0 26px;margin:auto}
+header,.bar,.row,.actions,.step,.heading{display:flex;align-items:center;gap:12px}
+header,.bar,.step{justify-content:space-between}
+header{padding:25px 0 21px}
+.heading svg{color:var(--accent)}
+.caption,.help,small{color:var(--muted);font-size:13px}
+.caption{margin-top:4px}
+#btn-reset{background:none;font-size:14px}
+.layout{display:grid;grid-template-columns:minmax(0,1.48fr) minmax(360px,1fr);gap:22px;align-items:start}
+.sheet,#output{background:var(--paper);border-radius:13px;border:1px solid var(--line);min-width:0;box-shadow:0 3px 8px #15324e06}
+#sections{display:flex;position:sticky;top:0;background:#fff;border-radius:13px 13px 0 0;z-index:2;scroll-margin-top:12px;border-bottom:1px solid var(--line);padding:0 12px}
+#sections button{border:none;color:var(--muted);flex:1;position:relative;background:none;border-radius:0;min-height:58px;padding:8px 2px;font-size:14px;gap:0}
+#sections button[aria-current]{color:var(--accent);box-shadow:0 3px var(--accent)}
+#sections button.filled:after{content:"";width:6px;height:6px;background:var(--accent);border-radius:50%}
+.page :is(input,textarea,select),fieldset{scroll-margin-block:85px}
+#sections button span+span:before{content:"・"}
+#sections button.filled:after{position:absolute;bottom:5px}
+#suggestions{border-left:3px solid var(--accent);padding:12px;background:#f0f8f7;color:#275c58;font-size:14px}
+#course .related{border-style:dashed;border-color:var(--accent);color:#005952}
+#course .related:has(:checked){border-style:solid}
+#course .related:before{content:"";width:6px;height:6px;background:var(--accent);border-radius:50%}
+#mechanism .choice{align-items:start}
+#mechanism input{margin-top:2px}
+@media(max-height:570px) and (min-width:851px){body .layout #output{position:static;max-height:none}}
+.page{padding:22px 25px 25px}
+.field,fieldset{min-width:0;border:none;padding:0;display:block}
+.page>*+*,.group>*+*{margin-top:19px}
+.row{align-items:flex-start;flex-wrap:wrap}
+.row>.field{flex:1 1 130px}
+.row>.grow{flex:1.55 1 175px}
+.field>span,legend{display:block;padding:0;margin:0 0 6px;font-size:14px;font-weight:650}
+input:not([type=checkbox],[type=radio]),select,textarea{background:white;border:1px solid #bfcfda;width:100%;padding:8px 10px;min-height:43px;border-radius:7px;display:block}
+input::placeholder,textarea::placeholder{color:#718393}
+textarea{resize:vertical}
+.choices{display:flex;gap:8px;flex-wrap:wrap}
+.choice{display:flex;align-items:center;gap:7px;position:relative;cursor:pointer;min-height:39px;padding:7px 12px;border-radius:7px;border:1px solid #cbd8e1;font-size:14px;line-height:1.45}
+.choice input{margin:0;accent-color:var(--accent);width:16px;height:16px;flex:none}
+.choice:has(:checked){color:#005952;background:var(--wash);border-color:var(--accent);box-shadow:inset 0 0 0 .5px var(--accent)}
+.choice:has(:focus-visible){outline:3px solid #3281d6;outline-offset:2px}
+.choice input[type=radio]{position:absolute;opacity:0}
+.choice input[type=radio]:focus-visible{outline:0}
+.choice input[type=radio]:checked+span:before{content:"✓ ";font-weight:bold}
+#stage .choice{flex:1;justify-content:center;font-weight:600;min-height:45px}
+.clear{background:none;color:var(--accent);border:none;padding:0 7px;font-size:12px;min-height:22px;margin-left:5px;text-decoration:underline}
+.group{padding:16px;background:#f3f8fa;border-radius:8px}
+.group .choice:not(:has(:checked)){background:white}
+.rule{border-top:1px solid var(--line);padding-top:19px}
+.step{padding:15px 25px;border-top:1px solid var(--line)}
+#output{position:sticky;top:12px;display:flex;flex-direction:column;max-height:calc(100dvh - 24px);padding:18px 20px;gap:13px}
+#output h2{display:flex;align-items:center;gap:8px}
+.switch{display:flex;background:#eaf0f4;padding:3px;border-radius:8px}
+.switch button{background:none;border:0;padding:4px 12px;min-height:31px;color:var(--muted);font-size:13px}
+.switch [aria-pressed=true]{background:white;box-shadow:0 1px 4px #15324e20;color:var(--ink)}
+.paper{position:relative;min-height:100px;display:flex;flex:1 1 auto}
+#note{min-height:0;height:clamp(210px,55dvh,680px);padding:16px;line-height:1.8;resize:none;background:#fbfcfe;border-color:var(--line);border-radius:6px}
+#empty{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;color:var(--muted);text-align:center;pointer-events:none;font-size:14px;gap:6px}
+#empty svg{color:#60958f;margin-bottom:6px}
+#empty b{font-size:16px;color:var(--ink)}
+#btn-copy{width:100%;min-height:46px;font-size:16px}
+#copyMsg{color:var(--accent);font-weight:bold}
+#warn{color:#84410c;background:#fff4e3;padding:10px 14px;border-radius:6px;font-size:14px;overflow:auto;max-height:21dvh}
+#warn:empty{display:none}
+#warn button{display:block;text-align:left;color:inherit;background:none;text-decoration:underline;padding:3px 0;border:none;min-height:32px}
+#dock,#return{display:none}
+.info{margin:22px 0 0;font-size:14px;color:var(--muted)}
+.info summary{font-weight:bold;color:var(--ink);width:fit-content}
+.info li{margin-top:.4em;overflow-wrap:anywhere}
+#selftest:not(:empty){padding:12px;background:#fff}
+@media(max-width:1050px){
+ .wrap{padding:0 14px}.layout{gap:14px}.page,.step,#output{padding:16px}#stage .choice{flex:auto}.choice{padding:7px 10px}
+}
+@media(max-width:850px){
+ .wrap{max-width:740px;padding:0 12px}body{padding-bottom:calc(75px + env(safe-area-inset-bottom))}
+ header{padding:16px 0;align-items:start;gap:8px}.heading>svg{display:none}
+ #btn-reset{font-size:13px;padding:4px 8px;flex:none;min-height:36px}
+ .layout{display:block}#output{display:none;position:static;max-height:none}
+ body.review #output{display:flex}body.review .sheet,body.review #dock{display:none}
+ #return{display:flex}#note{height:48dvh}#dock{position:fixed;z-index:3;bottom:0;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:12px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:white;box-shadow:0 -2px 10px #15324e16}
+ #dock button{flex:1;max-width:500px}
+ .choice{min-height:43px}input,textarea,select{font-size:16px}
+ .page{padding:16px}.step{padding:14px}
+}
+@media(max-width:560px){
+ #sections{padding:0 3px}#sections button{font-size:13px;line-height:1.35;padding:9px 0;flex-direction:column;gap:0}
+ #sections button.filled:after{top:4px;bottom:auto}
+ #sections span{display:block}#sections button span+span:before{content:none}#stage .choices{display:grid;grid-template-columns:1fr 1fr}
+ .caption{font-size:12px}.heading h1{font-size:19px}#btn-reset svg{display:none}
+ #output .bar{gap:4px}#output h2{font-size:16px}.switch button{padding:4px 8px}
+ .choices{gap:7px}.row{gap:12px 8px}.row>.field{flex-basis:118px}.row>.grow{flex-basis:100%}
+ #ics-globalnav a:nth-last-child(1){display:none}
+}
+@media(max-width:375px){
+ .page,.step,#output{padding:12px}#output h2 svg{display:none}.wrap{padding:0 7px}
+ #sections button{font-size:12px}.heading h1{font-size:17px}
+}
 </style>
 <style id="ics-base">/* 全ツール共通の基本スタイル（:where で詳細度0にし、各ツール固有の指定を優先） */html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","游ゴシック","Meiryo",system-ui,sans-serif}:where(button,input,select,textarea){font-family:inherit}:where(img,svg,video,canvas){max-width:100%}:where(input[type=checkbox],input[type=radio]){width:18px;height:18px;accent-color:#1f6fd1;vertical-align:middle;cursor:pointer}:where(button,select,summary,label){cursor:pointer}:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid #1f6fd1;outline-offset:2px}@media (pointer:coarse){:where(button,select,input[type=text],input[type=number],input[type=search],input[type=date]):where(:not(table *)){min-height:40px}}#ics-footer{display:block;position:static;width:auto;max-width:none;margin:40px 0 0;padding:0;background:#fff;border:0;border-top:1px solid #e2e8ef;border-radius:0;box-shadow:none;color:#5b6b7b;font-size:12.5px;line-height:1.8;text-align:left}#ics-footer .ics-footer-in{max-width:1040px;margin:0 auto;padding:18px 16px 28px}#ics-footer nav{position:static;background:none;padding:0;border:0;justify-content:flex-start;display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:8px}#ics-footer nav a{color:#1a5276;text-decoration:none;font-weight:600}#ics-footer nav a:hover{text-decoration:underline}#ics-footer p{margin:0;padding:0;text-align:left}@media print{#ics-footer{display:none!important}}</style>
 </head>
@@ -171,840 +145,559 @@
 </div>
 </nav>
 
+
+<main class="wrap">
 <header>
-  <h1>🧠 脳梗塞 病状説明記録ツール</h1>
-  <p>選択と短い入力で、カルテに貼り付けられる病状説明の記録文を作ります</p>
-  <a class="back" href="index.html">← ツール一覧へ</a>
+  <div class="heading">
+    <svg width="42" height="46" viewBox="0 0 42 46" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+      <rect x="5" y="6" width="31" height="37" rx="5" fill="#fff"/><rect x="14" y="2" width="13" height="8" rx="3" fill="#e6f5f2"/>
+      <path d="M11 22h5l3-7 4 13 3-6h4M12 34h17"/>
+    </svg>
+    <div><h1>脳梗塞 病状説明記録ツール</h1>
+    <p class="caption">患者さんの氏名・IDは入力しないでください。入力内容を保存・送信する機能はありません。</p></div>
+  </div>
+  <button id="btn-reset"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7"/></svg>クリア</button>
 </header>
-
-<div id="selftest"></div>
-
+<div id="selftest" role="status"></div>
+<noscript>このツールには JavaScript が必要です。</noscript>
 <div class="layout">
-<form class="col-input" id="form" autocomplete="off" onsubmit="return false;">
-
-  <div class="privacy-note">🔒 入力内容は保存も送信もしません（ページを閉じると消えます）。患者さんの氏名やIDは入力しないでください。</div>
-
-  <!-- 1. 基本情報 -->
-  <div class="panel">
-    <h2>1. 説明の場</h2>
-    <div class="row">
-      <div class="field"><label for="date">説明した日</label><input type="date" id="date"></div>
-      <div class="field"><label for="time">時刻 <span class="hint">（任意）</span></label><input type="time" id="time"></div>
-      <div class="field"><label for="explainer">説明者</label><input type="text" id="explainer" placeholder="例：脳神経内科 ○○"></div>
-    </div>
-    <div class="field">
-      <span class="label">同席した家族など</span>
-      <div class="chips" id="attendFamily"></div>
-    </div>
-    <div class="field">
-      <label for="attendOther">その他の同席者 <span class="hint">（続柄などを自由記載）</span></label>
-      <input type="text" id="attendOther" placeholder="例：長男の妻">
-    </div>
-    <div class="field">
-      <span class="label">同席した医療者</span>
-      <div class="chips" id="attendStaff"></div>
-    </div>
+  <div class="sheet">
+    <nav id="sections" aria-label="入力項目"></nav>
+    <form id="form" autocomplete="off" spellcheck="false" novalidate></form>
+    <div class="step"><button id="prev">前へ</button><small id="position"></small><button class="primary" id="next"></button></div>
   </div>
-
-  <!-- 2. 診断 -->
-  <div class="panel">
-    <h2>2. 診断</h2>
-    <div class="field">
-      <span class="label">病型</span>
-      <div class="chips type-chips" id="types"></div>
+  <section id="output" aria-label="カルテ記載用の下書き">
+    <div class="bar">
+      <h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 3h9l5 5v13H5zM14 3v6h5M8 13h8M8 17h6"/></svg>カルテ用下書き</h2>
+      <div class="switch" role="group" aria-label="記録の書式"><button id="standard" aria-pressed="true">標準</button><button id="compact" aria-pressed="false">簡潔</button></div>
     </div>
-    <p class="note">病型を選ぶと、「今後の経過で気をつけること」と「再発を防ぐ薬」が病型に合わせて入れ替わります（精査中では検査の項目も足します）。あとから自由に変えられます。</p>
-    <div class="row">
-      <div class="field">
-        <label for="side">左右</label>
-        <select id="side">
-          <option value="">（指定しない）</option>
-          <option value="右">右</option>
-          <option value="左">左</option>
-          <option value="両側">両側</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="region">血管領域</label>
-        <select id="region">
-          <option value="">（指定しない）</option>
-          <option>中大脳動脈領域</option>
-          <option>前大脳動脈領域</option>
-          <option>後大脳動脈領域</option>
-          <option>椎骨脳底動脈領域</option>
-          <option>穿通枝領域</option>
-          <option>複数の血管領域</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="site">部位 <span class="hint">（任意）</span></label>
-        <input type="text" id="site" placeholder="例：放線冠、橋">
+    <div id="warn" aria-live="polite"></div>
+    <div class="paper">
+      <textarea id="note" readonly spellcheck="false" autocomplete="off" aria-label="カルテ記載用テキスト"></textarea>
+      <div id="empty">
+        <svg width="76" height="76" viewBox="0 0 76 76" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+          <circle cx="38" cy="38" r="37" fill="#e7f3f1" stroke="none"/><rect x="21" y="15" width="34" height="46" rx="4" fill="white"/>
+          <path d="M29 26h18M29 34h14M29 42h8M40 53l2-7 18-18 5 5-18 18z" fill="#e7f3f1"/>
+        </svg>
+        <b>選んだ内容がここに入ります</b>
+        <p>実際に説明した項目だけを<br>必要なところから入力できます。</p>
       </div>
     </div>
-    <div class="row">
-      <div class="field"><label for="onset">発症した日時</label><input type="text" id="onset" placeholder="例：10/14 朝 7時ごろ"></div>
-      <div class="field"><label for="nihss">来院時のNIHSS <span class="hint">（任意）</span></label><input type="number" id="nihss" min="0" max="42" inputmode="numeric"></div>
-    </div>
-    <div class="field">
-      <span class="label">症状</span>
-      <div class="chips" id="symptoms"></div>
-    </div>
-    <div class="field">
-      <label for="symptomNote">症状の補足 <span class="hint">（任意）</span></label>
-      <input type="text" id="symptomNote" placeholder="例：右上下肢の麻痺、歩行は介助が必要">
-    </div>
-    <div class="field">
-      <label for="imaging">画像所見 <span class="hint">（任意）</span></label>
-      <input type="text" id="imaging" placeholder="例：MRI拡散強調画像で左放線冠に新しい梗塞">
-    </div>
-  </div>
-
-  <!-- 3. 原因 -->
-  <div class="panel">
-    <h2>3. 原因</h2>
-    <p class="sub" id="causeHint">先に病型を選んでください。</p>
-
-    <div class="typebox" id="box-athero">
-      <div class="row">
-        <div class="field">
-          <label for="atheroVessel">原因の血管</label>
-          <select id="atheroVessel">
-            <option value="">（指定しない）</option>
-            <option>頸部内頸動脈</option>
-            <option>頭蓋内の内頸動脈</option>
-            <option>中大脳動脈</option>
-            <option>前大脳動脈</option>
-            <option>後大脳動脈</option>
-            <option>椎骨動脈</option>
-            <option>脳底動脈</option>
-          </select>
-        </div>
-        <div class="field">
-          <span class="label">血管の状態</span>
-          <div class="chips" id="atheroLesion"></div>
-        </div>
-      </div>
-      <div class="field">
-        <span class="label">発症のしかた（機序）</span>
-        <div class="chips stack" id="atheroMech"></div>
-      </div>
-    </div>
-
-    <div class="typebox" id="box-ce">
-      <div class="field">
-        <span class="label">血栓ができた原因</span>
-        <div class="chips stack" id="ceSource"></div>
-      </div>
-      <div class="field" id="ceOtherWrap" style="display:none;">
-        <label for="ceOther">その他の心疾患</label>
-        <input type="text" id="ceOther" placeholder="例：心筋梗塞後の左室内血栓">
-      </div>
-    </div>
-
-    <div class="field">
-      <label for="causeNote">原因の補足 <span class="hint">（任意）</span></label>
-      <input type="text" id="causeNote" placeholder="自由記載">
-    </div>
-  </div>
-
-  <!-- 4. 治療 -->
-  <div class="panel">
-    <h2>4. これまでに行った治療</h2>
-    <div class="field"><div class="chips" id="treatments"></div></div>
-    <div class="field">
-      <label for="treatNote">治療の補足 <span class="hint">（任意）</span></label>
-      <input type="text" id="treatNote" placeholder="例：左中大脳動脈は再開通した">
-    </div>
-  </div>
-
-  <!-- 5. 検査 -->
-  <div class="panel">
-    <h2>5. これから行う検査</h2>
-    <div class="field"><div class="chips" id="tests"></div></div>
-    <div class="field">
-      <label for="testNote">検査の補足 <span class="hint">（任意）</span></label>
-      <input type="text" id="testNote" placeholder="自由記載">
-    </div>
-  </div>
-
-  <!-- 6. 注意点 -->
-  <div class="panel">
-    <h2>6. 今後の経過で気をつけること</h2>
-    <div class="field"><div class="chips stack" id="course"></div></div>
-    <div class="field">
-      <label for="courseNote">補足 <span class="hint">（任意）</span></label>
-      <input type="text" id="courseNote" placeholder="自由記載">
-    </div>
-  </div>
-
-  <!-- 7. 再発予防 -->
-  <div class="panel">
-    <h2>7. 再発予防</h2>
-    <div class="field">
-      <span class="label">再発を防ぐ薬の方針</span>
-      <div class="chips stack" id="drug"></div>
-    </div>
-    <div class="field">
-      <span class="label">危険因子 <span class="hint">（選ぶと対策の一文が入ります）</span></span>
-      <div class="chips" id="risks"></div>
-    </div>
-    <div class="field">
-      <span class="label">そのほかに伝えたこと</span>
-      <div class="chips stack" id="preventExtra"></div>
-    </div>
-    <div class="field">
-      <label for="preventNote">補足 <span class="hint">（任意）</span></label>
-      <input type="text" id="preventNote" placeholder="自由記載">
-    </div>
-  </div>
-
-  <!-- 8. 方針 -->
-  <div class="panel">
-    <h2>8. 今後の見通しと方針</h2>
-    <div class="field">
-      <span class="label">後遺症の見込み</span>
-      <div class="chips stack" id="outlook"></div>
-    </div>
-    <div class="field">
-      <span class="label">退院の見込み</span>
-      <div class="chips stack" id="discharge"></div>
-    </div>
-    <div class="field">
-      <span class="label">リハビリ</span>
-      <div class="chips" id="rehabPlan"></div>
-    </div>
-    <div class="field">
-      <span class="label">急変時の対応</span>
-      <div class="chips stack" id="code"></div>
-    </div>
-    <div class="field">
-      <label for="planNote">方針の補足 <span class="hint">（任意）</span></label>
-      <input type="text" id="planNote" placeholder="自由記載">
-    </div>
-  </div>
-
-  <!-- 9. 理解と質問 -->
-  <div class="panel">
-    <h2>9. 理解と質問</h2>
-    <div class="field">
-      <span class="label">説明への理解</span>
-      <div class="chips stack" id="understanding"></div>
-    </div>
-    <div class="field">
-      <label for="qa">質問と回答 <span class="hint">（任意・改行はそのまま反映）</span></label>
-      <textarea id="qa" rows="4" placeholder="例：&#10;Q：仕事に戻れるか&#10;A：回復の程度をみて、リハビリの担当者と一緒に考える"></textarea>
-    </div>
-    <div class="field">
-      <label for="free">その他 <span class="hint">（任意）</span></label>
-      <textarea id="free" rows="3" placeholder="自由記載"></textarea>
-    </div>
-  </div>
-
-  <div class="disclaimer">
-    出力は、説明した内容を記録するための下書きです。実際に説明した内容と違うところは、カルテに貼り付けたあとで直してください。定型文は個々の患者さんへの治療方針を決めるものではありません。
-  </div>
-
-  <div class="refs">
-    <b>定型文の根拠とした資料</b>
-    <ol>
-      <li>Miyamoto S, et al. Japan Stroke Society Guideline 2021 for the Treatment of Stroke. Int J Stroke. 2022. 17(9):1039-1049. <a href="https://pubmed.ncbi.nlm.nih.gov/35443847/" target="_blank" rel="noopener">PubMed</a></li>
-      <li>Wang Y, et al. Clopidogrel with aspirin in acute minor stroke or transient ischemic attack. N Engl J Med. 2013. 369(1):11-9. <a href="https://pubmed.ncbi.nlm.nih.gov/23803136/" target="_blank" rel="noopener">PubMed</a></li>
-      <li>Johnston SC, et al. Clopidogrel and Aspirin in Acute Ischemic Stroke and High-Risk TIA. N Engl J Med. 2018. 379(3):215-225. <a href="https://pubmed.ncbi.nlm.nih.gov/29766750/" target="_blank" rel="noopener">PubMed</a></li>
-      <li>Fischer U, et al. Early versus Later Anticoagulation for Stroke with Atrial Fibrillation. N Engl J Med. 2023. 388(26):2411-2421. <a href="https://pubmed.ncbi.nlm.nih.gov/37222476/" target="_blank" rel="noopener">PubMed</a></li>
-      <li>Yamamoto Y, et al. Characteristics of intracranial branch atheromatous disease and its association with progressive motor deficits. J Neurol Sci. 2011. 304(1-2):78-82. <a href="https://pubmed.ncbi.nlm.nih.gov/21402390/" target="_blank" rel="noopener">PubMed</a></li>
-    </ol>
-  </div>
-</form>
-
-<div class="col-output">
-  <div class="panel">
-    <div class="out-head">
-      <h2>カルテ記載用テキスト</h2>
-      <button type="button" class="btn btn-primary" id="btn-copy">📋 コピー</button>
-      <button type="button" class="btn btn-ghost" id="btn-reset">クリア</button>
-    </div>
-    <div class="warn" id="warn"></div>
-    <div id="copyMsg"></div>
-    <textarea id="note" readonly spellcheck="false" aria-label="カルテ記載用テキスト"></textarea>
-    <p class="note" style="margin:8px 0 10px;">入力を変えると、その場で文章が書き換わります。</p>
-  </div>
+    <div class="bar"><small id="copyMsg" role="status"></small><small id="count"></small></div>
+    <button class="primary" id="btn-copy" disabled><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V3H3v13h2"/></svg>記録文をコピー</button>
+    <button id="return">入力に戻る</button>
+    <p class="help">治療の適応や同意の有無は自動判定しません。貼り付ける前に、説明内容と記録文を照合してください。</p>
+  </section>
 </div>
-</div>
-
-<footer>医知創造ラボ ｜ 脳梗塞 病状説明記録ツール</footer>
-
+<div id="dock"><small id="mobileCount"></small><button class="primary" id="review">下書きを確認</button></div>
+<details class="info">
+  <summary>使い方と参考資料（クリック／タップで開閉）</summary>
+  <p>上の項目から必要な画面へ直接移れます。緑の点は入力済みの印です。単一選択は「解除」で外せます。「簡潔」では見出しと改行を減らし、自由記載と選んだ内容を残します。説明日は本日が初期値です。</p>
+  <p>病型や場面を変えたときは、共通の入力欄も見直してください。非表示になった専用欄の内容は下書きに含めません。元の選択に戻すと再表示されます。次の患者さんに移るときは「クリア」を押してください。</p>
+  <ol>
+    <li>日本脳卒中学会『脳卒中治療ガイドライン2021』<a href="https://www.jsts.gr.jp/img/guideline2021_kaitei2023.pdf" target="_blank" rel="noopener">改訂2023</a>、<a href="https://www.jsts.gr.jp/img/guideline2021_kaitei2025_kaiteikoumoku.pdf" target="_blank" rel="noopener">改訂2025の改訂項目</a></li>
+    <li>日本集中治療医学会 <a href="https://jsicm.org/publication/kankoku_dnar.html" target="_blank" rel="noopener">DNAR指示のあり方についての勧告</a></li>
+    <li>NINDS <a href="https://www.ninds.nih.gov/health-information/stroke/assess-and-treat/nih-stroke-scale" target="_blank" rel="noopener">NIH Stroke Scale</a></li>
+    <li>Miyamoto S, et al. Japan Stroke Society Guideline 2021 for the Treatment of Stroke. Int J Stroke. 2022. 17(9):1039-1049. <a href="https://pubmed.ncbi.nlm.nih.gov/35443847/" target="_blank" rel="noopener">PubMed</a></li>
+    <li>Wang Y, et al. Clopidogrel with aspirin in acute minor stroke or transient ischemic attack. N Engl J Med. 2013. 369(1):11-9. <a href="https://pubmed.ncbi.nlm.nih.gov/23803136/" target="_blank" rel="noopener">PubMed</a></li>
+    <li>Johnston SC, et al. Clopidogrel and Aspirin in Acute Ischemic Stroke and High-Risk TIA. N Engl J Med. 2018. 379(3):215-225. <a href="https://pubmed.ncbi.nlm.nih.gov/29766750/" target="_blank" rel="noopener">PubMed</a></li>
+    <li>Fischer U, et al. Early versus Later Anticoagulation for Stroke with Atrial Fibrillation. N Engl J Med. 2023. 388(26):2411-2421. <a href="https://pubmed.ncbi.nlm.nih.gov/37222476/" target="_blank" rel="noopener">PubMed</a></li>
+    <li>Yamamoto Y, et al. Characteristics of intracranial branch atheromatous disease and its association with progressive motor deficits. J Neurol Sci. 2011. 304(1-2):78-82. <a href="https://pubmed.ncbi.nlm.nih.gov/21402390/" target="_blank" rel="noopener">PubMed</a></li>
+  </ol>
+</details>
+</main>
 <script>
-(function () {
-  function $(id) { return document.getElementById(id); }
-
-  /* ================= 定型文データ ================= */
-
-  var TYPES = [
-    { id: 'athero', label: 'アテローム血栓性脳梗塞', diag: 'アテローム血栓性脳梗塞',
-      cause: '首や脳の太い血管に動脈硬化が起こり、そこにできた血栓で血管が詰まったり、はがれた血栓がその先の血管を詰まらせたり、血流が足りなくなったりして起こる脳梗塞である。',
-      causeShort: '首や脳の太い血管に起こった動脈硬化がもとになって起こる脳梗塞である。' },
-    { id: 'ce', label: '心原性脳塞栓症', diag: '心原性脳塞栓症',
-      cause: '心臓の中でできた血栓が血流に乗って脳に運ばれ、脳の血管を詰まらせて起こる脳梗塞である。突然発症し、梗塞の範囲が大きくなりやすい。' },
-    { id: 'lacunar', label: 'ラクナ梗塞', diag: 'ラクナ梗塞',
-      cause: '脳の深い部分に血液を送る細い血管（穿通枝）が、主に高血圧による変化で詰まって起こる小さな脳梗塞である。' },
-    { id: 'bad', label: 'BAD（分枝粥腫型梗塞）', diag: '分枝粥腫型梗塞（BAD）',
-      cause: '脳の深い部分に血液を送る細い血管（穿通枝）が、太い血管から枝分かれする根元の動脈硬化で詰まって起こる脳梗塞である。ラクナ梗塞より、梗塞の範囲が長くなりやすい。' },
-    { id: 'undetermined', label: '病型は精査中', diag: '脳梗塞（病型は精査中）',
-      cause: '脳梗塞の原因（病型）は、いま検査を進めて調べている。原因によって再発を防ぐ薬の選び方が変わるため、検査の結果がそろってから改めて説明する。' }
-  ];
-
-  var FAMILY = ['本人', '配偶者', '子', '親', 'きょうだい', '孫'];
-  var STAFF = ['看護師', 'MSW', 'リハビリ担当', '研修医'];
-
-  var SYMPTOMS = ['片麻痺', '感覚障害', '構音障害', '失語', '半側空間無視', '嚥下障害', '視野障害', '複視', '失調', '意識障害'];
-
-  var ATHERO_LESION = [
-    { id: 'stenosis', label: '狭窄', text: '狭くなっている' },
-    { id: 'occlusion', label: '閉塞', text: '詰まっている' }
-  ];
-
-  /* アテローム血栓性の発症機序 */
-  var ATHERO_MECH = [
-    { id: 'thrombotic', label: '血栓性（狭窄部でその場で詰まる）',
-      text: '動脈硬化で狭くなった部分に血栓ができ、その場で血管が詰まったと考えられる。' },
-    { id: 'a2a', label: '塞栓性（artery to artery）',
-      text: '動脈硬化を起こした部分にできた血栓がはがれて血流に乗り、その先の脳の血管を詰まらせたと考えられる（artery to artery塞栓）。' },
-    { id: 'hemodynamic', label: '血行力学性（狭窄の先で血流不足）',
-      text: '血管が強く狭くなっているため、その先の脳に流れる血液が足りなくなったと考えられる。' }
-  ];
-
-  var CE_SOURCE = [
-    { id: 'af_known', label: '心房細動（以前から指摘あり）', text: '血栓ができた原因は、以前から指摘されていた心房細動と考えられる。' },
-    { id: 'af_new', label: '心房細動（今回初めて判明）', text: '血栓ができた原因は心房細動と考えられ、今回の入院で初めて見つかった。' },
-    { id: 'af_suspect', label: '心房細動などを疑い精査中', text: '心房細動などの不整脈が隠れていないか、検査を続けている。' },
-    { id: 'other', label: 'その他の心疾患', text: '' }
-  ];
-
-  var TREATMENTS = [
-    { id: 'tpa', label: '血栓溶解療法（rt-PA静注）', text: '血栓溶解療法（rt-PA静注）を行った。' },
-    { id: 'evt', label: '血栓回収療法', text: 'カテーテルで血栓を取り除く治療（血栓回収療法）を行った。' },
-    { id: 'noreperf', label: '再開通療法の対象外', text: '発症からの時間や病状から、血栓溶解療法や血栓回収療法の対象にはならなかった。' },
-    { id: 'ap1', label: '抗血小板薬（1剤）', text: '抗血小板薬を開始した。' },
-    { id: 'dapt', label: '抗血小板薬（2剤併用）', text: '抗血小板薬を2種類併用して開始した。' },
-    { id: 'argatroban', label: 'アルガトロバン点滴', text: '血栓ができるのを抑える点滴（アルガトロバン）を開始した。' },
-    { id: 'anticoag', label: '抗凝固薬', text: '抗凝固薬を開始した。' },
-    { id: 'edaravone', label: 'エダラボン点滴', text: '脳を保護する点滴（エダラボン）を開始した。' },
-    { id: 'fluid', label: '輸液', text: '点滴で水分を補っている。' },
-    { id: 'bpglu', label: '血圧・血糖の管理', text: '血圧と血糖を管理している。' },
-    { id: 'rehab', label: '早期リハビリ', text: '早い時期からリハビリを始めている。' }
-  ];
-
-  var TESTS = [
-    { id: 'holter', label: '心電図モニター・ホルター心電図', text: '心電図モニター・ホルター心電図（不整脈がないか）' },
-    { id: 'tte', label: '心エコー', text: '心エコー（心臓の動き、心臓の中の血栓）' },
-    { id: 'tee', label: '経食道心エコー', text: '経食道心エコー（心臓の中や大動脈をくわしく見る）' },
-    { id: 'carotid', label: '頸動脈エコー', text: '頸動脈エコー（首の血管の動脈硬化）' },
-    { id: 'mra', label: 'MRA・CTA', text: 'MRA・CTA（脳や首の血管の狭窄・閉塞）' },
-    { id: 'blood', label: '血液検査', text: '血液検査（血液の固まりやすさなど）' }
-  ];
-
-  var COURSE = [
-    { id: 'progress', label: '数日は症状が悪くなることがある', text: '発症から数日のあいだは、治療をしていても症状が悪くなることがある。',
-      textBad: '発症から数日のあいだは、治療をしていても麻痺が進むことがある。BADはラクナ梗塞と比べて、症状が進みやすい。' },
-    { id: 'recur', label: '入院中の再発', text: '入院中に再発する可能性もある。' },
-    { id: 'hemorrhagic', label: '出血性梗塞', text: '梗塞を起こした部分に出血が起こること（出血性梗塞）がある。' },
-    { id: 'edema', label: '脳浮腫（大きな梗塞）', text: '梗塞が大きいため、数日のうちに脳がむくみ（脳浮腫）、意識が悪くなるおそれがある。' },
-    { id: 'pneumonia', label: '誤嚥性肺炎', text: '飲み込む力が落ちている間は、誤嚥性肺炎に注意が必要である。' },
-    { id: 'seizure', label: 'けいれん', text: '梗塞の部位によっては、けいれんが起こりうる。' },
-    { id: 'dvt', label: '深部静脈血栓症', text: '体を動かしにくい間は、足の静脈に血栓（深部静脈血栓症）ができやすい。' },
-    { id: 'bleeding', label: '抗血栓薬による出血', text: '血栓を防ぐ薬を使うため、脳や胃腸などからの出血に気をつける必要がある。' },
-    { id: 'fall', label: '転倒', text: '麻痺やふらつきのため、転びやすい。' },
-    { id: 'depression', label: '気分の落ち込み', text: '脳卒中のあとは、気分が落ち込みやすい時期がある。' }
-  ];
-
-  var DRUG = [
-    { id: 'ap1', label: '抗血小板薬（1剤）を続ける', text: '抗血小板薬（血小板の働きを抑えて血栓をできにくくする薬）を続ける。' },
-    { id: 'dapt', label: '抗血小板薬2剤を期間を区切って使い、1剤に減らす', text: '当面は抗血小板薬を2種類使い、一定の期間がたったら1種類に減らす。2種類を長く続けると出血が増えるため、期間を区切って使う。' },
-    { id: 'ac_start', label: '抗凝固薬を始める（時期は状態をみて判断）', text: '抗凝固薬（心臓の中で血栓ができるのを防ぐ薬）を使う。飲み始める時期は、梗塞の大きさと出血の有無をみて決める。' },
-    { id: 'ac_continue', label: '抗凝固薬を続ける', text: '抗凝固薬（心臓の中で血栓ができるのを防ぐ薬）を続ける。' },
-    { id: 'later', label: '病型が決まってから決める', text: '再発を防ぐ薬を抗血小板薬にするか抗凝固薬にするかは、検査で原因がわかってから決める。' },
-    { id: 'none', label: '記載しない', text: '' }
-  ];
-
-  var RISKS = [
-    { id: 'htn', label: '高血圧', text: '高血圧：血圧を下げる治療を続ける。', textStrong: '高血圧：再発を防ぐうえで特に大切なため、血圧をしっかり下げる。' },
-    { id: 'dm', label: '糖尿病', text: '糖尿病：血糖の管理を続ける。' },
-    { id: 'dl', label: '脂質異常症', text: '脂質異常症：コレステロールを下げる治療を続ける。' },
-    { id: 'smoke', label: '喫煙', text: '喫煙：たばこをやめる。' },
-    { id: 'alcohol', label: '多量飲酒', text: '飲酒：お酒の量を減らす。' },
-    { id: 'af', label: '心房細動', text: '心房細動：抗凝固薬の飲み忘れがないようにする。' },
-    { id: 'ckd', label: '慢性腎臓病', text: '慢性腎臓病：腎臓の働きをみながら、薬の種類や量を調整する。' },
-    { id: 'obesity', label: '肥満', text: '肥満：食事と運動で体重を減らす。' },
-    { id: 'sas', label: '睡眠時無呼吸', text: '睡眠時無呼吸：検査と治療を受ける。' }
-  ];
-
-  var PREVENT_EXTRA = [
-    { id: 'carotidSurg', label: '頸動脈の手術・ステントを検討', text: '頸動脈の狭窄に対して、頸動脈内膜剥離術またはステント留置術を検討する。', only: 'athero' },
-    { id: 'adherence', label: '薬を自己判断でやめない・手術や抜歯の前は相談', text: '血栓を防ぐ薬は自己判断でやめないこと、手術や抜歯の前には主治医に相談することを伝えた。' },
-    { id: 'fast', label: '再発のサインと救急車', text: '顔のゆがみ、片側の手足の麻痺、言葉のもつれが急に出たときは、すぐに救急車を呼ぶようお願いした。' }
-  ];
-
-  var OUTLOOK = [
-    { id: 'good', label: '症状は軽くなっていく見込み', text: '症状は軽くなっていく見込みである。' },
-    { id: 'residual', label: '後遺症がある程度残る可能性', text: '麻痺などの後遺症が、ある程度残る可能性がある。' },
-    { id: 'unknown', label: '現時点では予測が難しい', text: '後遺症がどの程度残るかは、現時点では予測が難しい。' },
-    { id: 'none', label: '記載しない', text: '' }
-  ];
-
-  var DISCHARGE = [
-    { id: 'home', label: '自宅への退院をめざす', text: '自宅への退院をめざす。' },
-    { id: 'rehabHosp', label: '回復期リハビリ病院への転院を検討', text: '回復期リハビリテーション病院への転院を検討する。' },
-    { id: 'unknown', label: '回復をみて相談', text: '退院先は、今後の回復をみて相談する。' },
-    { id: 'none', label: '記載しない', text: '' }
-  ];
-
-  var REHAB_PLAN = [ { id: 'rehab', label: 'リハビリを続ける', text: 'リハビリを続け、生活に必要な動作の回復をめざす。' } ];
-
-  var CODE = [
-    { id: 'none', label: '記載しない', text: '' },
-    { id: 'full', label: '急変時も全面的な治療を希望', text: '急変時には、心肺蘇生を含めてできる限りの治療を希望された。' },
-    { id: 'later', label: '改めて相談する', text: '急変時の対応については、改めて相談することにした。' },
-    { id: 'dnar', label: '心肺蘇生を行わない方針（DNAR）を確認', text: '急変時に心肺蘇生を行わない方針（DNAR）を確認した。' }
-  ];
-
-  var UNDERSTANDING = [
-    { id: 'both', label: '本人と家族は理解された様子', text: '本人と家族は、説明の内容を理解された様子であった。' },
-    { id: 'family', label: '家族は理解（本人は病状のため理解が難しい）', text: '家族は説明の内容を理解された。本人は病状のため、十分な理解は難しい状態であった。' },
-    { id: 'patient', label: '本人は理解された様子（家族の同席なし）', text: '本人は、説明の内容を理解された様子であった。' },
-    { id: 'insufficient', label: '理解が十分でなく、改めて説明する', text: '理解が十分でない様子があり、改めて説明する予定とした。' },
-    { id: 'none', label: '記載しない', text: '' }
-  ];
-
-  /* 病型ごとの初期値 */
-  var DEFAULTS = {
-    athero:       { course: ['progress', 'recur', 'pneumonia', 'bleeding'], drug: 'ap1', tests: [] },
-    ce:           { course: ['progress', 'recur', 'hemorrhagic', 'pneumonia', 'bleeding'], drug: 'ac_start', tests: [] },
-    lacunar:      { course: ['progress', 'recur', 'bleeding'], drug: 'ap1', tests: [] },
-    bad:          { course: ['progress', 'recur', 'bleeding'], drug: 'ap1', tests: [] },
-    undetermined: { course: ['progress', 'recur', 'bleeding'], drug: 'later', tests: ['holter', 'tte', 'carotid'] }
-  };
-
-  /* ================= 画面の組み立て ================= */
-
-  function chipHtml(type, name, value, label, checked) {
-    return '<label class="chip"><input type="' + type + '" name="' + name + '" value="' + value + '"' +
-      (checked ? ' checked' : '') + '><span>' + label + '</span></label>';
+'use strict';
+(() => {
+const $ = id => document.getElementById(id);
+const form = $('form');
+const pages = ['説明の場','診断・症状','治療・検査','経過・方針','意向・質問'];
+let current = 0;
+let compact = false;
+let scrollBeforeReview = 0;
+const items = new Map();
+const el = (tag, text, cls) => {
+  const node = document.createElement(tag);
+  if (text != null) node.textContent = text;
+  if (cls) node.className = cls;
+  return node;
+};
+const panels = pages.map((title, i) => {
+  const tab = el('button');
+  const [first, last] = title.split('・');
+  tab.append(el('span',first));
+  if (last) tab.append(el('span',last));
+  tab.setAttribute('aria-label', title);
+  tab.setAttribute('aria-controls','page'+i);
+  tab.onclick = () => show(i);
+  $('sections').append(tab);
+  const part = el('section',null,'page');
+  part.id = 'page'+i;
+  part.setAttribute('aria-label',title);
+  form.append(part);
+  return part;
+});
+function container(parent, cls = 'group') {
+  const div = el('div', null, cls);
+  parent.append(div);
+  return div;
+}
+function field(parent,id,title,hint='',kind='text',cls='') {
+  const label = el('label',null,'field '+cls);
+  const input = el(kind === 'area' ? 'textarea' : Array.isArray(kind) ? 'select' : 'input');
+  input.id = id;
+  if (input.tagName === 'SELECT') {
+    input.add(new Option('指定なし',''));
+    kind.forEach(value => input.add(new Option(value,value)));
+  } else {
+    if (kind === 'area') input.rows = 3;
+    else input.type = kind;
+    input.placeholder = hint;
   }
-  function buildChips(containerId, items, type, name, defaultId) {
-    var html = '';
-    for (var i = 0; i < items.length; i++) {
-      var it = items[i];
-      var id = (typeof it === 'string') ? it : it.id;
-      var label = (typeof it === 'string') ? it : it.label;
-      html += chipHtml(type, name, id, label, defaultId === id);
-    }
-    $(containerId).innerHTML = html;
-  }
-
-  buildChips('attendFamily', FAMILY, 'checkbox', 'family');
-  buildChips('attendStaff', STAFF, 'checkbox', 'staff');
-  buildChips('types', TYPES, 'radio', 'type');
-  buildChips('symptoms', SYMPTOMS, 'checkbox', 'symptom');
-  buildChips('atheroLesion', ATHERO_LESION, 'radio', 'atheroLesion');
-  buildChips('atheroMech', ATHERO_MECH, 'radio', 'atheroMech');
-  buildChips('ceSource', CE_SOURCE, 'radio', 'ceSource');
-  buildChips('treatments', TREATMENTS, 'checkbox', 'treat');
-  buildChips('tests', TESTS, 'checkbox', 'test');
-  buildChips('course', COURSE, 'checkbox', 'course');
-  buildChips('drug', DRUG, 'radio', 'drug');
-  buildChips('risks', RISKS, 'checkbox', 'risk');
-  buildChips('preventExtra', PREVENT_EXTRA, 'checkbox', 'preventExtra');
-  buildChips('outlook', OUTLOOK, 'radio', 'outlook', 'none');
-  buildChips('discharge', DISCHARGE, 'radio', 'discharge', 'none');
-  buildChips('rehabPlan', REHAB_PLAN, 'checkbox', 'rehabPlan');
-  buildChips('code', CODE, 'radio', 'code', 'none');
-  buildChips('understanding', UNDERSTANDING, 'radio', 'understanding', 'none');
-
-  function setInitialChecks() {
-    setChecked('preventExtra', ['adherence', 'fast']);
-    setChecked('rehabPlan', ['rehab']);
-    setRadio('drug', 'none');
-  }
-
-  /* ================= 入力の読み取り ================= */
-
-  function checkedValues(name) {
-    var els = document.getElementsByName(name), out = [];
-    for (var i = 0; i < els.length; i++) { if (els[i].checked) out.push(els[i].value); }
-    return out;
-  }
-  function radioValue(name) {
-    var v = checkedValues(name);
-    return v.length ? v[0] : '';
-  }
-  function setChecked(name, ids) {
-    var els = document.getElementsByName(name);
-    for (var i = 0; i < els.length; i++) { els[i].checked = ids.indexOf(els[i].value) >= 0; }
-  }
-  function setRadio(name, id) { setChecked(name, [id]); }
-  function val(id) { return ($(id).value || '').replace(/^\s+|\s+$/g, ''); }
-  function findById(items, id) {
-    for (var i = 0; i < items.length; i++) { if (items[i].id === id) return items[i]; }
-    return null;
-  }
-  function pickTexts(items, ids) {
-    var out = [];
-    for (var i = 0; i < items.length; i++) {
-      if (ids.indexOf(items[i].id) >= 0 && items[i].text) out.push(items[i].text);
-    }
-    return out;
-  }
-
-  /* ================= 文章の組み立て ================= */
-
-  function formatDate(iso) {
-    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
-    if (!m) return '';
-    return m[1] + '年' + parseInt(m[2], 10) + '月' + parseInt(m[3], 10) + '日';
-  }
-
-  function diagnosisName(typeId) {
-    var t = findById(TYPES, typeId);
-    var name = t ? t.diag : '脳梗塞';
-    var side = val('side'), region = val('region'), site = val('site');
-    var sidePart = side === '両側' ? '両側の' : side;
-    var loc = '';
-    if (region && site) loc = sidePart + region + '（' + site + '）';
-    else if (region) loc = sidePart + region;
-    else if (site) loc = sidePart + site;
-    else if (side) loc = side === '両側' ? '両側' : side;
-    return loc ? loc + 'の' + name : name;
-  }
-
-  function bullets(lines) {
-    var out = [];
-    for (var i = 0; i < lines.length; i++) { if (lines[i]) out.push('・' + lines[i]); }
-    return out;
-  }
-
-  function buildNote() {
-    var typeId = radioValue('type');
-    var lines = [];
-    var sections = [];
-
-    /* 見出し */
-    var head = '【病状説明】';
-    var d = formatDate(val('date'));
-    if (d) head += d;
-    if (val('time')) head += ' ' + val('time');
-    lines.push(head);
-    if (val('explainer')) lines.push('説明者：' + val('explainer'));
-    var fam = checkedValues('family');
-    if (val('attendOther')) fam.push(val('attendOther'));
-    if (fam.length) lines.push('同席：' + fam.join('、'));
-    var staff = checkedValues('staff');
-    if (staff.length) lines.push('同席した医療者：' + staff.join('、'));
-    lines.push('以下の内容を説明した。');
-    sections.push(lines.join('\n'));
-
-    /* 診断 */
-    var dx = ['■診断', diagnosisName(typeId)];
-    if (val('onset')) dx.push('発症：' + val('onset'));
-    var sym = checkedValues('symptom');
-    var symLine = sym.join('、');
-    if (val('symptomNote')) symLine += (symLine ? '（' + val('symptomNote') + '）' : val('symptomNote'));
-    if (symLine) dx.push('症状：' + symLine);
-    if (val('nihss') !== '') dx.push('来院時のNIHSS：' + val('nihss') + '点');
-    if (val('imaging')) dx.push('画像：' + val('imaging'));
-    sections.push(dx.join('\n'));
-
-    /* 原因 */
-    var t = findById(TYPES, typeId);
-    var cause = [];
-    if (t) {
-      /* アテローム血栓性で機序を選んだときは、機序の文と重ならない短い説明にする */
-      cause.push(typeId === 'athero' && radioValue('atheroMech') ? t.causeShort : t.cause);
-      if (typeId === 'athero') {
-        var vessel = val('atheroVessel');
-        var lesion = findById(ATHERO_LESION, radioValue('atheroLesion'));
-        if (vessel) {
-          var side = val('side');
-          var vSide = (side === '右' || side === '左') && vessel !== '脳底動脈' ? side : '';
-          cause.push(lesion
-            ? '原因となった血管は' + vSide + vessel + 'で、' + lesion.text + '。'
-            : '原因となった血管は' + vSide + vessel + 'と考えられる。');
-        }
-        var mech = findById(ATHERO_MECH, radioValue('atheroMech'));
-        if (mech) cause.push(mech.text);
-      }
-      if (typeId === 'ce') {
-        var src = radioValue('ceSource');
-        if (src === 'other') {
-          if (val('ceOther')) cause.push('血栓ができた原因として、' + val('ceOther') + 'が考えられる。');
-        } else {
-          var s = findById(CE_SOURCE, src);
-          if (s) cause.push(s.text);
-        }
-      }
-    }
-    if (val('causeNote')) cause.push(val('causeNote'));
-    if (cause.length) sections.push('■病型と原因\n' + cause.join(''));
-
-    /* 治療 */
-    var treat = pickTexts(TREATMENTS, checkedValues('treat'));
-    if (val('treatNote')) treat.push(val('treatNote'));
-    if (treat.length) sections.push('■これまでの治療\n' + bullets(treat).join('\n'));
-
-    /* 検査 */
-    var tests = pickTexts(TESTS, checkedValues('test'));
-    if (tests.length || val('testNote')) {
-      var tl = ['■これから行う検査'];
-      if (tests.length) tl.push('原因をくわしく調べるため、次の検査を行う予定である。');
-      tl = tl.concat(bullets(tests));
-      if (val('testNote')) tl.push('・' + val('testNote'));
-      sections.push(tl.join('\n'));
-    }
-
-    /* 注意点 */
-    var courseIds = checkedValues('course');
-    var course = [];
-    for (var i = 0; i < COURSE.length; i++) {
-      var c = COURSE[i];
-      if (courseIds.indexOf(c.id) < 0) continue;
-      course.push(c.id === 'progress' && typeId === 'bad' ? c.textBad : c.text);
-    }
-    if (val('courseNote')) course.push(val('courseNote'));
-    if (course.length) sections.push('■今後の経過で気をつけること\n' + bullets(course).join('\n'));
-
-    /* 再発予防 */
-    var pv = [];
-    var drug = findById(DRUG, radioValue('drug'));
-    if (drug && drug.text) pv.push(drug.text);
-    var riskIds = checkedValues('risk');
-    var strongHtn = (typeId === 'lacunar' || typeId === 'bad');
-    var riskLines = [];
-    for (var j = 0; j < RISKS.length; j++) {
-      var r = RISKS[j];
-      if (riskIds.indexOf(r.id) < 0) continue;
-      riskLines.push(r.id === 'htn' && strongHtn ? r.textStrong : r.text);
-    }
-    var extraIds = checkedValues('preventExtra');
-    var extra = [];
-    for (var k = 0; k < PREVENT_EXTRA.length; k++) {
-      var e = PREVENT_EXTRA[k];
-      if (extraIds.indexOf(e.id) < 0) continue;
-      if (e.only && e.only !== typeId) continue;
-      extra.push(e.text);
-    }
-    if (pv.length || riskLines.length || extra.length || val('preventNote')) {
-      var pl = ['■再発予防'].concat(pv);
-      if (riskLines.length) pl.push('危険因子への対策');
-      pl = pl.concat(bullets(riskLines));
-      pl = pl.concat(extra);
-      if (val('preventNote')) pl.push(val('preventNote'));
-      sections.push(pl.join('\n'));
-    }
-
-    /* 方針 */
-    var plan = [];
-    var o = findById(OUTLOOK, radioValue('outlook'));
-    if (o && o.text) plan.push(o.text);
-    plan = plan.concat(pickTexts(REHAB_PLAN, checkedValues('rehabPlan')));
-    var dc = findById(DISCHARGE, radioValue('discharge'));
-    if (dc && dc.text) plan.push(dc.text);
-    var cd = findById(CODE, radioValue('code'));
-    if (cd && cd.text) plan.push(cd.text);
-    if (val('planNote')) plan.push(val('planNote'));
-    if (plan.length) sections.push('■今後の見通しと方針\n' + plan.join('\n'));
-
-    /* 理解と質問 */
-    var un = findById(UNDERSTANDING, radioValue('understanding'));
-    var qa = ($('qa').value || '').replace(/\s+$/, '');
-    if ((un && un.text) || qa) {
-      var ul = ['■理解と質問'];
-      if (un && un.text) ul.push(un.text);
-      if (qa) ul.push(qa);
-      sections.push(ul.join('\n'));
-    }
-
-    var free = ($('free').value || '').replace(/\s+$/, '');
-    if (free) sections.push('■その他\n' + free);
-
-    return sanitize(sections.join('\n\n'));
-  }
-
-  /* 文字化け対策：波ダッシュ・全角チルダを半角ハイフンへ */
-  function sanitize(text) { return text.replace(/[～〜]/g, '-'); }
-
-  /* ================= 画面の更新 ================= */
-
-  function updateTypeUi() {
-    var typeId = radioValue('type');
-    $('box-athero').className = 'typebox' + (typeId === 'athero' ? ' show' : '');
-    $('box-ce').className = 'typebox' + (typeId === 'ce' ? ' show' : '');
-    $('causeHint').textContent = typeId ? '病型の説明文は自動で入ります。必要なら補足してください。' : '先に病型を選んでください。';
-    $('ceOtherWrap').style.display = radioValue('ceSource') === 'other' ? 'block' : 'none';
-    /* アテローム血栓性以外では頸動脈の手術項目を隠す */
-    var els = document.getElementsByName('preventExtra');
-    for (var i = 0; i < els.length; i++) {
-      if (els[i].value === 'carotidSurg') els[i].parentNode.style.display = typeId === 'athero' ? '' : 'none';
-    }
-  }
-
-  function applyTypeDefaults(typeId) {
-    var d = DEFAULTS[typeId];
-    if (!d) return;
-    var course = d.course.slice();
-    var treat = checkedValues('treat');
-    if (treat.indexOf('tpa') >= 0 || treat.indexOf('evt') >= 0) {
-      if (course.indexOf('hemorrhagic') < 0) course.push('hemorrhagic');
-    }
-    setChecked('course', course);
-    setRadio('drug', d.drug);
-    /* 検査は先生が選んだものを消さず、標準の項目だけ足す */
-    var tests = checkedValues('test');
-    for (var i = 0; i < d.tests.length; i++) { if (tests.indexOf(d.tests[i]) < 0) tests.push(d.tests[i]); }
-    setChecked('test', tests);
-  }
-
-  function render() {
-    updateTypeUi();
-    var text = buildNote();
-    $('note').value = text;
-    var warn = $('warn');
-    if (!radioValue('type')) {
-      warn.textContent = '病型がまだ選ばれていません。';
-      warn.className = 'warn show';
-    } else {
-      warn.className = 'warn';
-    }
-  }
-
-  /* ================= コピー（3段フォールバック） ================= */
-
-  function copyNote() {
-    var ta = $('note'), msg = $('copyMsg');
-    var text = sanitize(ta.value);
-    ta.value = text;
-    function done(ok) {
-      msg.textContent = ok ? 'コピーしました。カルテに貼り付けてください。' : '全選択しました。Ctrl+C でコピーしてください。';
-      if (ok) setTimeout(function () { msg.textContent = ''; }, 3000);
-    }
-    function fallback() {
-      ta.removeAttribute('readonly');
-      ta.focus(); ta.select(); ta.setSelectionRange(0, text.length);
-      var ok = false;
-      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-      ta.setAttribute('readonly', 'readonly');
-      done(ok);
-    }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function () { done(true); })['catch'](fallback);
-    } else {
-      fallback();
-    }
-  }
-
-  function todayIso() {
-    var n = new Date();
-    function p(x) { return (x < 10 ? '0' : '') + x; }
-    return n.getFullYear() + '-' + p(n.getMonth() + 1) + '-' + p(n.getDate());
-  }
-
-  function resetAll() {
-    $('form').reset();
-    $('date').value = todayIso();
-    setInitialChecks();
-    $('copyMsg').textContent = '';
-    render();
-  }
-
-  /* ================= イベント ================= */
-
-  $('form').addEventListener('change', function (e) {
-    var t = e.target;
-    if (t.name === 'type') applyTypeDefaults(t.value);
-    if (t.name === 'treat' && t.checked && (t.value === 'tpa' || t.value === 'evt')) {
-      var cur = checkedValues('course');
-      if (cur.indexOf('hemorrhagic') < 0) { cur.push('hemorrhagic'); setChecked('course', cur); }
-    }
-    render();
+  label.append(el('span',title),input);
+  parent.append(label);
+  return input;
+}
+// 選択肢の文は固定データだけから取得する。入力文字列は HTML に展開しない。
+function choices(parent,name,title,list,multi=false) {
+  const section = el('fieldset');
+  section.id = name;
+  const legend = el('legend',title);
+  section.append(legend);
+  const box = container(section,'choices');
+  const options = new Map();
+  items.set(name,options);
+  list.forEach(value => {
+    const entry = typeof value === 'string' ? [value,value] : value;
+    const [id,label,text=label] = entry;
+    options.set(id,text);
+    const input = el('input');
+    input.type = multi ? 'checkbox' : 'radio';
+    input.name = name;
+    input.value = id;
+    const chip = el('label',null,'choice');
+    chip.append(input,el('span',label));
+    box.append(chip);
   });
-  $('form').addEventListener('input', render);
-  $('btn-copy').addEventListener('click', copyNote);
-  $('btn-reset').addEventListener('click', function () {
-    if (window.confirm('入力をすべて消して、最初の状態に戻します。よろしいですか？')) resetAll();
-  });
-
-  $('date').value = todayIso();
-  setInitialChecks();
-  render();
-
-  /* ================= セルフテスト（?selftest で実行） ================= */
-
-  function selfTest() {
-    var fails = [];
-    function check(cond, label) { if (!cond) fails.push(label); }
-    for (var i = 0; i < TYPES.length; i++) {
-      resetAll();
-      var t = TYPES[i];
-      setRadio('type', t.id); applyTypeDefaults(t.id);
-      $('side').value = '左'; $('region').value = '中大脳動脈領域';
-      setChecked('symptom', ['片麻痺', '失語']);
-      setChecked('risk', ['htn', 'dm']);
-      $('onset').value = '10/14 朝〜昼';
+  if (!multi) {
+    const clear = el('button','解除','clear');
+    clear.setAttribute('aria-label',title+'の選択を解除');
+    clear.type = 'button';
+    clear.hidden = true;
+    clear.onclick = () => {
+      box.querySelectorAll('input').forEach(node => node.checked = false);
+      box.querySelector('input').focus();
       render();
-      var txt = $('note').value;
-      check(txt.indexOf(t.diag) >= 0, t.id + '：診断名が出ない');
-      check(txt.indexOf('左中大脳動脈領域の') >= 0, t.id + '：部位が出ない');
-      check(txt.indexOf(t.cause) >= 0, t.id + '：原因の定型文が出ない');
-      check(!/[～〜]/.test(txt), t.id + '：波ダッシュが残る');
-      check(txt.indexOf('undefined') < 0 && txt.indexOf('null') < 0, t.id + '：undefined/null が混入');
-      check(txt.indexOf('■再発予防') >= 0, t.id + '：再発予防が出ない');
-      if (t.id === 'bad') check(txt.indexOf('BADはラクナ梗塞と比べて') >= 0, 'bad：進行の文が出ない');
-      if (t.id === 'lacunar' || t.id === 'bad') check(txt.indexOf('再発を防ぐうえで特に大切') >= 0, t.id + '：高血圧の強調文が出ない');
-      if (t.id === 'ce') check(txt.indexOf('出血性梗塞') >= 0 && txt.indexOf('飲み始める時期') >= 0, 'ce：初期値が入らない');
-      if (t.id === 'undetermined') check(txt.indexOf('ホルター心電図') >= 0 && txt.indexOf('原因がわかってから決める') >= 0, 'undetermined：初期値が入らない');
-      check(txt.indexOf('頸動脈内膜剥離術') < 0, t.id + '：頸動脈手術の文が出ている（未選択）');
-    }
-    /* 空のまま */
-    resetAll();
-    var empty = $('note').value;
-    check(empty.indexOf('■診断\n脳梗塞') >= 0, '空入力：診断の既定値が出ない');
-    check(empty.indexOf('■病型と原因') < 0, '空入力：原因の節が出ている');
-    /* アテローム血栓性の頸動脈手術 */
-    setRadio('type', 'athero'); applyTypeDefaults('athero');
-    setChecked('preventExtra', ['carotidSurg']);
-    $('atheroVessel').value = '頸部内頸動脈'; setRadio('atheroLesion', 'stenosis');
-    setRadio('atheroMech', 'a2a');
-    $('side').value = '右';
-    render();
-    var at = $('note').value;
-    check(at.indexOf('原因となった血管は右頸部内頸動脈で、狭くなっている。') >= 0, 'athero：責任血管の文が出ない');
-    check(at.indexOf('（artery to artery塞栓）') >= 0, 'athero：artery to artery の文が出ない');
-    check(at.indexOf('動脈硬化がもとになって起こる脳梗塞である。') >= 0 && at.indexOf('はがれた血栓がその先の血管を詰まらせたり') < 0, 'athero：機序を選んだのに原因の定型文が長いまま');
-    /* 機序だけ選んで血管を選ばない場合 */
-    $('atheroVessel').value = ''; setRadio('atheroMech', 'hemodynamic');
-    render();
-    var at2 = $('note').value;
-    check(at2.indexOf('原因となった血管は') < 0 && at2.indexOf('その先の脳に流れる血液が足りなくなった') >= 0, 'athero：血管なし・血行力学性の文が正しくない');
-    check(at.indexOf('頸動脈内膜剥離術') >= 0, 'athero：頸動脈手術の文が出ない');
-    /* rt-PA で出血性梗塞が自動で入る */
-    resetAll();
-    setRadio('type', 'lacunar'); applyTypeDefaults('lacunar');
-    var tpa = document.querySelector('input[name=treat][value=tpa]');
-    tpa.checked = true; tpa.dispatchEvent(new Event('change', { bubbles: true }));
-    check($('note').value.indexOf('出血性梗塞') >= 0, 'rt-PA 選択で出血性梗塞が入らない');
-    resetAll();
-
-    var box = $('selftest');
-    box.style.display = 'block';
-    if (fails.length) {
-      box.style.background = '#FDEDEC'; box.style.color = '#922B21';
-      box.innerHTML = '<b>セルフテスト不合格（' + fails.length + '件）</b><br>' + fails.join('<br>');
-    } else {
-      box.style.background = '#E9F7EF'; box.style.color = '#1E8449';
-      box.innerHTML = '<b>セルフテスト合格</b>';
-    }
-    window.__selftest = { pass: fails.length === 0, fails: fails };
+    };
+    legend.append(clear);
   }
-  if (/[?&]selftest\b/.test(location.search)) selfTest();
+  parent.append(section);
+  return section;
+}
+const multi = (parent,name,title,list) => choices(parent,name,title,list,true);
+const [visit,diagnosis,therapy,plan,conversation] = panels;
+
+choices(visit,'stage','説明の場面',['初回説明','経過報告','病状変化','退院・転院']);
+const dateRow = container(visit,'row');
+field(dateRow,'date','説明日','','date');
+field(dateRow,'time','時刻','','time');
+field(dateRow,'explainer','説明者','診療科・担当者','text','grow');
+choices(visit,'method','説明方法',['対面','電話','オンライン','対面と電話']);
+multi(visit,'family','説明を受けた人',['本人','配偶者','子','親','きょうだい','孫','パートナー','施設職員']);
+field(visit,'attendOther','その他の説明相手・続柄','例：長男の妻、成年後見人');
+multi(visit,'staff','同席した職員',['看護師','MSW','リハビリ担当','研修医','薬剤師','通訳者']);
+const stageFields = new Map();
+for (const [stage,title,example] of [
+  ['初回説明','受診の経緯','例：起床時に脱力に気づき救急搬送'],
+  ['経過報告','前回からの変化','例：歩行器を使って移動できるまで改善'],
+  ['病状変化','変化した時刻・対応','例：14時頃に麻痺が増悪し、頭部CTを再検'],
+  ['退院・転院','現在の生活動作・介助量','例：移乗は見守り、食事は自立']
+]) {
+  const input = field(visit,'stageDetail'+stageFields.size,title,example);
+  stageFields.set(stage,{input,title});
+}
+field(visit,'focus','今回の説明の要点','例：検査結果を踏まえた治療方針の変更','area');
+
+const types = [
+  ['athero','アテローム血栓性','アテローム血栓性脳梗塞'],
+  ['ce','心原性脳塞栓症'],['lacunar','ラクナ梗塞'],['bad','BAD','分枝粥腫型梗塞（BAD）'],
+  ['undetermined','病型精査中','脳梗塞（病型精査中）'],
+  ['esus','ESUS','塞栓源不明脳塞栓症（ESUS）'],
+  ['dissection','動脈解離','動脈解離に伴う脳梗塞'],
+  ['other','その他の脳梗塞'],['tia','一過性脳虚血発作（TIA）'],['pending','診断保留']
+];
+choices(diagnosis,'type','診断・病型',types);
+const confidence = choices(diagnosis,'confidence','診断の確度',['確定','疑い']);
+const other = field(diagnosis,'otherDx','その他の病型・背景','例：がんに伴う脳梗塞、複数の機序が候補');
+const onsetRow = container(diagnosis,'row');
+field(onsetRow,'onset','発症日時','例：12/12 8時頃、時刻不明');
+field(onsetRow,'lastWell','最終健常確認','例：前夜 22時');
+field(onsetRow,'found','症状に気づいた日時','例：起床時 6時');
+const laterality = ['右','左','両側'];
+const siteRow = container(diagnosis,'row');
+field(siteRow,'side','病変側','',laterality);
+field(siteRow,'region','血管領域','',['中大脳動脈領域','前大脳動脈領域','後大脳動脈領域','椎骨脳底動脈領域','穿通枝領域','境界領域','複数の血管領域'],'grow');
+field(siteRow,'site','部位','例：放線冠、橋');
+multi(diagnosis,'symptom','症状',['片麻痺','顔面麻痺','感覚障害','構音障害','失語','半側空間無視','嚥下障害','視野障害','一過性の視力低下','複視','めまい','失調','歩行障害','意識障害','高次脳機能障害']);
+field(diagnosis,'symptomNote','症状の詳細・左右','例：右上下肢の脱力が約15分で消失');
+choices(diagnosis,'change','症状の経過',['消失','改善','不変','変動','増悪','再出現']);
+const scores = container(diagnosis,'row');
+for (const [key,label] of [['nihss','来院時'],['nowScore','説明時']]) {
+  const score = field(scores,key,label+'のNIHSS','0〜42点','number');
+  Object.assign(score,{min:'0',max:'42',step:'1',inputMode:'numeric'});
+}
+field(diagnosis,'imaging','画像所見','例：MRIで左放線冠に新規梗塞を認める');
+const mechanism = {
+  athero:'首や脳の太い動脈に動脈硬化が起こり、血栓や血流の低下によって脳梗塞が起こる。',
+  ce:'心臓にできた血栓が脳の血管に流れて詰まる。',
+  lacunar:'脳の深部に血液を送る細い動脈が詰まり、小さな梗塞が生じる。',
+  bad:'細い動脈が太い動脈から分かれるところに動脈硬化が起き、血流が妨げられる。',
+  esus:'塞栓による脳梗塞と考えられるが、塞栓の発生源は特定できていない。',
+  dissection:'動脈の壁が裂け、血流の低下や血栓によって脳梗塞が起こることがある。',
+  tia:'脳や網膜の血流が一時的に低下して症状が現れ、その後消失する。'
+};
+const mechanismBox = multi(diagnosis,'mechanism','説明した一般的な仕組み',['機序']);
+const vessels = container(diagnosis);
+const vesselRow = container(vessels,'row');
+field(vesselRow,'vesselSide','血管の左右','',laterality);
+field(vesselRow,'atheroVessel','関連する血管','',['頸部内頸動脈','頭蓋内内頸動脈','中大脳動脈','前大脳動脈','後大脳動脈','椎骨動脈','脳底動脈'],'grow');
+choices(vessels,'atheroLesion','血管の状態',['狭窄','閉塞','プラーク']);
+const atheroMech = choices(vessels,'atheroMech','推定した機序',['血栓性','動脈原性塞栓（artery to artery）','血行力学性']);
+const heart = container(diagnosis);
+choices(heart,'ceSource','心疾患・塞栓源',['心房細動（既知）','心房細動（今回判明）','発作性心房細動を疑い精査中','左室内血栓','弁膜症','その他の心疾患']);
+field(heart,'ceOther','心疾患の詳細','例：心筋梗塞の既往あり');
+field(diagnosis,'causeNote','原因・鑑別の補足','例：複数の原因を考え、追加検査を予定');
+
+const reperfusion = [
+  ['consider','検討中'],['plan','実施予定'],['done','実施済み'],
+  ['outside','適応外'],['defer','見送り'],['decline','希望されず未実施']
+];
+choices(therapy,'tpa','静注血栓溶解療法（rt-PA）',reperfusion);
+choices(therapy,'evt','機械的血栓回収療法',reperfusion);
+field(therapy,'reperfNote','判断の理由・治療結果','例：主幹動脈閉塞を認めず、血栓回収療法は適応外');
+multi(therapy,'treat','実施した治療・ケア',['抗血小板薬（1剤）','抗血小板薬（2剤併用）','アルガトロバン点滴','抗凝固薬','エダラボン点滴','輸液','血圧管理','血糖管理','早期リハビリ','嚥下訓練','経管栄養','呼吸管理','減圧開頭術']);
+field(therapy,'treatNote','治療経過・変更点','例：抗血小板薬2剤から1剤へ変更');
+field(therapy,'results','実施済みの検査と結果','例：心電図モニターで発作性心房細動を確認','area');
+multi(therapy,'test','これから行う検査',['頭部CT','頭部MRI','MRA','CTA','脳血管造影','心電図モニター','ホルター心電図','長時間心電図記録','経胸壁心エコー','経食道心エコー','頸動脈エコー','下肢静脈エコー','血液検査','嚥下評価','高次脳機能評価']);
+field(therapy,'testNote','予定している検査の目的・補足','例：塞栓源を調べるため');
+field(therapy,'futureTx','今後の治療・代替案','例：治療の選択肢、期待できる効果、主なリスク','area');
+
+const suggestions = container(plan,'suggestions');
+suggestions.id = 'suggestions';
+multi(plan,'course','説明したリスク',['発症早期の症状悪化','治療中も発症早期に麻痺が進む可能性','再発','出血性梗塞','脳浮腫','誤嚥性肺炎','けいれん','深部静脈血栓症','抗血栓薬による出血','転倒','気分の落ち込み','低栄養','廃用症候群','せん妄']);
+field(plan,'courseNote','経過中の注意点','例：麻痺が強くなる可能性について説明');
+choices(plan,'drug','再発予防薬の方針',[
+  ['ap1','抗血小板薬1剤を継続'],['dapt','抗血小板薬2剤を期間限定で併用後、1剤に変更'],
+  ['ac_start','抗凝固薬の開始時期を検討'],['ac_continue','抗凝固薬を継続'],
+  ['restart','抗血栓薬の再開時期を検討'],['hold','抗血栓薬は一時保留'],['later','精査後に決定']
+]);
+multi(plan,'risk','管理について説明した危険因子',['高血圧','糖尿病','脂質異常症','喫煙','多量飲酒','心房細動','慢性腎臓病','肥満','睡眠時無呼吸']);
+multi(plan,'preventExtra','再発予防・生活指導',[
+  ['adherence','薬を自己判断で中止しない'],['consult','手術・抜歯前に主治医に相談'],
+  ['fast','再発時はすぐに救急要請','再発が疑われるときは直ちに救急車を呼ぶよう伝えた。'],
+  ['signs','再発のサイン（突然の顔のゆがみ・片側の脱力・言葉の異常）','再発のサインとして、突然の顔のゆがみ、片側の脱力、言葉の異常について説明した。'],
+  ['carotidSurg','頸動脈内膜剥離術・ステント留置術を検討'],['smoke','禁煙'],['diet','食事の見直し'],['exercise','運動について相談']
+]);
+field(plan,'preventNote','薬剤名・期間・予防策の補足','例：処方変更の時期、服薬を支援する人');
+choices(plan,'outlook','回復の見通し',['改善が見込まれる','後遺症が残る可能性がある','現時点では予測が難しい']);
+multi(plan,'rehabPlan','リハビリ・退院支援',['リハビリ継続','歩行訓練','言語訓練','嚥下訓練','食形態の調整','栄養経路の相談','介護保険の申請','家屋調整','訪問看護','復職相談','運転再開の相談']);
+choices(plan,'discharge','今後の療養先',['自宅退院を目指す','回復期リハビリ病院への転院を検討','療養病院への転院を検討','施設への入所を検討','元の施設へ戻る予定','回復をみて相談']);
+field(plan,'planNote','方針の補足・次回受診','例：退院後の受診先、再評価の予定','area');
+
+choices(conversation,'understanding','説明への反応',[
+  ['both','本人・家族とも理解した様子'],['patient','本人は理解した様子'],['family','家族は理解した様子'],
+  ['difficult','本人の理解の確認が難しい'],['again','改めて説明する予定'],['unknown','理解度は未確認']
+]);
+multi(conversation,'support','説明時の配慮',['筆談','図を使って説明','通訳を介して説明','本人の言葉で理解を確認','家族に補足を依頼']);
+field(conversation,'qa','質問と回答','質問と回答を改行して入力できます','area');
+choices(conversation,'decision','治療に関する意思決定',['本人が同意','本人が希望せず','家族が希望','家族が希望せず','判断を保留','本人の意思を確認できず']);
+field(conversation,'decisionNote','対象となる治療・本人と家族の意向','例：血栓回収療法について本人の意向を確認','area');
+choices(conversation,'code','急変時の対応',[
+  ['full','心肺蘇生を含む治療を希望'],['later','改めて相談する'],
+  ['dnar','心停止時に心肺蘇生を行わない方針（DNAR）を確認']
+]);
+field(conversation,'codeNote','確認した相手・経緯・対応の範囲','例：誰と何を確認したか、再検討の時期','area');
+field(conversation,'free','その他・次回説明の予定','','area');
+
+
+// タブを閉じても入力を保持し、病型の条件から外れた欄だけを出力対象から除く。
+const value = id => $(id).value.trim();
+const selected = name => Array.from($(name).querySelectorAll('input:checked'),node => node.value);
+const one = name => selected(name)[0] || '';
+const words = name => selected(name).map(id => items.get(name).get(id)).join('、');
+const line = (label,content) => content ? label+'：'+content : '';
+const join = (...parts) => parts.filter(Boolean).join('、');
+const scoresValid = id => $(id).validity.valid && (!value(id) || /^\d+$/.test(value(id)));
+// 病型を変えた際、別の病型の確度や血管所見を転記しない。
+const typeDetails = new Map();
+const typeControls = [...diagnosis.querySelectorAll(
+  '#confidence input,#mechanism input,#atheroMech input,#atheroLesion input,#vesselSide,#atheroVessel'
+)];
+let lastType = '';
+function switchType(type) {
+  if (type === lastType) return;
+  typeDetails.set(lastType,typeControls.map(node => node.tagName === 'SELECT' ? node.value : node.checked));
+  const saved = typeDetails.get(type) || [];
+  typeControls.forEach((node,i) => {
+    if (node.tagName === 'SELECT') node.value = saved[i] || '';
+    else node.checked = Boolean(saved[i]);
+  });
+  lastType = type;
+}
+function updateSuggestions(type) {
+  const risks = new Set(({
+    athero:['発症早期の症状悪化','再発'],
+    ce:['再発','出血性梗塞'],lacunar:['再発'],bad:['治療中も発症早期に麻痺が進む可能性','再発'],
+    esus:['再発'],undetermined:['再発'],dissection:['再発']
+  })[type] || []);
+  if (one('tpa') === 'done' || one('evt') === 'done') risks.add('出血性梗塞');
+  if (selected('symptom').includes('嚥下障害')) risks.add('誤嚥性肺炎');
+  if (selected('treat').some(t => t.startsWith('抗血'))) risks.add('抗血栓薬による出血');
+  suggestions.hidden = !risks.size;
+  suggestions.textContent = '病型・症状・治療に関連する候補に緑の点を付けています。実際に説明したものを選んでください。';
+  for (const option of $('course').querySelectorAll('input')) {
+    option.parentElement.classList.toggle('related',risks.has(option.value));
+  }
+}
+function updateFields() {
+  const type = one('type');
+  for (const [stage,{input}] of stageFields) input.parentElement.hidden = stage !== one('stage');
+  switchType(type);
+  updateSuggestions(type);
+  mechanismBox.querySelector('span').textContent = mechanism[type] || '';
+  const artery = ['athero','dissection'].includes(type);
+  confidence.hidden = !type || type === 'pending';
+  other.parentElement.hidden = type !== 'other';
+  mechanismBox.hidden = !mechanism[type];
+  vessels.hidden = !artery;
+  atheroMech.hidden = type !== 'athero';
+  heart.hidden = type !== 'ce';
+  $('vesselSide').disabled = value('atheroVessel') === '脳底動脈';
+  $('focus').placeholder = ({
+    '初回説明':'例：来院時の状態と治療の選択肢',
+    '経過報告':'例：前回の説明後に判明した検査結果',
+    '病状変化':'例：症状が変化した時刻と現在の状態',
+    '退院・転院':'例：現在の介助量、退院後の療養先'
+  })[one('stage')] || '例：検査結果を踏まえた治療方針の変更';
+  for (const btn of form.querySelectorAll('.clear')) btn.hidden = !one(btn.closest('fieldset').id);
+}
+function buildNote() {
+  const sections = [];
+  const add = (title,...lines) => {
+    const active = lines.filter(Boolean);
+    if (active.length) sections.push({title,active});
+  };
+  const date = value('date').replaceAll('-','/');
+  const header = '【病状説明'+(one('stage') ? '・'+one('stage') : '')+'】'+[date,value('time')].filter(Boolean).join(' ');
+  add('',line('説明者',value('explainer')),line('方法',words('method')),
+    line('説明相手',join(words('family'),value('attendOther'))),line('同席職員',words('staff')),
+    ...Array.from(stageFields.values(),({input,title}) => !input.parentElement.hidden && line(title,input.value.trim())),
+    line('要点',value('focus')));
+  const type = one('type');
+  const certainty = confidence.hidden ? '' : one('confidence');
+  const dx = join(words('type'),type === 'other' && value('otherDx'));
+  const dxName = certainty === '疑い' ? dx+'の疑い' : certainty ? '確定診断：'+dx : dx;
+  const region = value('region');
+  const site = value('site');
+  const location = region ? join(value('side')+region,site) : value('side')+site;
+  const score = id => scoresValid(id) && value(id) ? value(id)+'点' : '';
+  add('診断・症状',dxName,
+    line('発症',value('onset')),line('最終健常確認',value('lastWell')),line('発見',value('found')),
+    line('病変',location),
+    line('症状',join(words('symptom'),value('symptomNote'))),line('経過',words('change')),
+    line('来院時NIHSS',score('nihss')),line('説明時NIHSS',score('nowScore')),line('画像所見',value('imaging')));
+  const vessel = value('atheroVessel');
+  const side = $('vesselSide').disabled ? '' : value('vesselSide');
+  const path = words('atheroMech');
+  const explanation = {
+    '血栓性':'狭くなった動脈に血栓ができ、その場で血管が詰まったと考えられる。',
+    '動脈原性塞栓（artery to artery）':'動脈硬化のある部位から血栓が流れ、その先の血管を詰まらせたと考えられる。',
+    '血行力学性':'動脈の狭窄や閉塞によって、その先の脳への血流が不足したと考えられる。'
+  };
+  add('病型と原因',
+    !mechanismBox.hidden && one('mechanism') && line('一般的な機序',mechanism[type]),
+    !vessels.hidden && line('関連血管',join(side + vessel,words('atheroLesion'))),
+    !atheroMech.hidden && path && line('推定機序',compact ? path : path+'。'+explanation[path]),
+    !heart.hidden && line('心疾患・塞栓源',join(words('ceSource'),value('ceOther'))),
+    value('causeNote'));
+  add('再灌流療法',line('静注血栓溶解療法（rt-PA）',words('tpa')),
+    line('機械的血栓回収療法',words('evt')),value('reperfNote'));
+  add('これまでの治療',line('実施済み',words('treat')),value('treatNote'));
+  add('検査結果',value('results'));
+  add('予定検査',words('test'),value('testNote'));
+  add('今後の治療・代替案',value('futureTx'));
+  const risks = selected('course');
+  const early = '発症早期の症状悪化';
+  const motor = '治療中も発症早期に麻痺が進む可能性';
+  const progress = risks.includes(early) && '発症早期には症状が悪化することがある。';
+  const remaining = risks.filter(item => item !== early && item !== motor).join('、');
+  add('経過中の注意点',compact ? words('course') : progress,
+    !compact && risks.includes(motor) && '発症早期には、治療をしていても麻痺が進むことがある。',
+    !compact && remaining && remaining+'のリスクについて説明した。',value('courseNote'));
+  add('再発予防',line('薬の方針',words('drug')),line('管理について説明した危険因子',words('risk')),
+    ...selected('preventExtra').map(id => items.get('preventExtra').get(id)),value('preventNote'));
+  add('見通しと方針',line('回復の見通し',words('outlook')),line('リハビリ・退院支援',words('rehabPlan')),
+    line('療養先',words('discharge')),value('planNote'));
+  add('理解と質問',words('understanding'),line('説明時の配慮',words('support')),value('qa'));
+  add('意思決定',value('decisionNote'),words('decision'));
+  add('急変時の対応',words('code'),value('codeNote'));
+  add('その他',value('free'));
+  if (!sections.length && !one('stage') && !value('time')) return '';
+  const blocks = sections.map(({title,active}) => {
+    if (!compact) return (title ? '■'+title+'\n' : '') + active.join('\n');
+    return (title ? '【'+title+'】' : '') + active.join(' ／ ');
+  });
+  return [header,...blocks].join(compact ? '\n' : '\n\n').replace(/[～〜]/g,'-');
+}
+function validate() {
+  const issues = [];
+  const flag = (id,message,block=false) => issues.push({id,message,block});
+  for (const id of ['nihss','nowScore']) {
+    $(id).setAttribute('aria-invalid',String(!scoresValid(id)));
+    if (!scoresValid(id)) flag(id,(id === 'nihss' ? '来院時' : '説明時')+'のNIHSSは0〜42の整数で入力してください。',true);
+  }
+  if (!$('date').validity.valid || !$('time').validity.valid) flag('date','説明日時を確認してください。',true);
+  if (one('decision') && !value('decisionNote')) flag('decisionNote','意思決定の対象となる治療を記載してください。',true);
+  if (['full','dnar'].includes(one('code')) && !value('codeNote')) flag('codeNote','急変時の方針を誰と確認したか記載してください。',true);
+  if (!vessels.hidden && value('vesselSide') && !$('vesselSide').disabled && !value('atheroVessel'))
+    flag('atheroVessel','左右を指定した血管の名称を選んでください。',true);
+  if (one('type') === 'tia' && selected('course').some(item => ['出血性梗塞','脳浮腫'].includes(item)))
+    flag('course','TIAと梗塞に伴うリスクの組み合わせを確認してください。');
+  if (one('type') === 'other' && !value('otherDx')) flag('otherDx','その他の病型・背景を補足できます。');
+  if (['tpa','evt'].some(id => ['outside','defer','decline'].includes(one(id))) && !value('reperfNote'))
+    flag('reperfNote','再灌流療法を行わなかった理由を確認してください。');
+  if (selected('treat').filter(item => item.startsWith('抗血小板薬')).length > 1 && !value('treatNote'))
+    flag('treatNote','抗血小板薬の1剤と2剤が選択されています。変更の経緯を確認してください。');
+  if (one('drug') === 'ac_start' && selected('treat').includes('抗凝固薬'))
+    flag('drug','抗凝固薬の実施歴と開始時期の記載を確認してください。');
+  const recipients = selected('family');
+  if (!recipients.includes('本人') && recipients.length && ['patient','both'].includes(one('understanding')))
+    flag('family','本人の理解を記録する場合は説明相手を確認してください。');
+  return issues;
+}
+function render() {
+  updateFields();
+  const issues = validate();
+  const blocked = issues.some(issue => issue.block);
+  const note = buildNote();
+  if ($('note').value !== note) $('note').value = note;
+  $('empty').hidden = !!note;
+  const filled = panels.map(part => Array.from(part.querySelectorAll('input,select,textarea')).some(node => {
+    if (node.closest('[hidden]:not(.page)') || node.disabled || node.id === 'date') return false;
+    return ['radio','checkbox'].includes(node.type) ? node.checked : !!node.value.trim();
+  }));
+  const substantive = filled.slice(1).some(Boolean) || value('focus') || stageFields.get(one('stage'))?.input.value.trim();
+  $('btn-copy').disabled = !note || blocked || !substantive;
+  $('copyMsg').textContent = note && !substantive && !blocked ? '説明内容を入力してください。' : '';
+  $('count').textContent = note.length+'文字';
+  $('mobileCount').textContent = issues.length ? '要確認 '+issues.length+'件' : $('count').textContent;
+  $('warn').replaceChildren();
+  if (blocked) $('warn').append(el('strong','コピー前に修正が必要です'));
+  for (const issue of issues) {
+    const btn = el('button',issue.message);
+    btn.onclick = () => {
+      const target = $(issue.id);
+      show(panels.indexOf(target.closest('.page')));
+      (target.querySelector('input') || target).focus();
+    };
+    $('warn').append(btn);
+  }
+  filled.forEach((active,i) => $('sections').children[i].classList.toggle('filled',active));
+}
+function show(index,scroll=true) {
+  current = index;
+  document.body.classList.remove('review');
+  panels.forEach((part,i) => {
+    part.hidden = i !== index;
+    const btn = $('sections').children[i];
+    if (i === index) btn.setAttribute('aria-current','step');
+    else btn.removeAttribute('aria-current');
+  });
+  $('position').textContent = (index+1)+' / '+pages.length;
+  $('prev').disabled = !index;
+  $('next').textContent = pages[index+1] ? '次へ　'+pages[index+1] : '下書きを確認';
+  if (scroll) {
+    $('sections').children[index].focus({preventScroll:true});
+    document.querySelector('.sheet').scrollIntoView({block:'start'});
+  }
+}
+function review() {
+  scrollBeforeReview = window.scrollY;
+  if (matchMedia('(max-width:850px)').matches) document.body.classList.add('review');
+  $('output').scrollIntoView({block:'start'});
+  $('note').focus({preventScroll:true});
+  $('note').scrollTop = 0;
+}
+function setFormat(short) {
+  compact = short;
+  $('standard').setAttribute('aria-pressed',String(!short));
+  $('compact').setAttribute('aria-pressed',String(short));
+  render();
+}
+async function copyNote() {
+  const note = $('note');
+  if ($('btn-copy').disabled) return;
+  const text = note.value;
+  let ok = false;
+  try {
+    await navigator.clipboard.writeText(text);
+    ok = true;
+  } catch {
+    if (note.value !== text) return;
+    note.focus();
+    note.select();
+    note.setSelectionRange(0,text.length);
+    try { ok = document.execCommand('copy'); } catch {}
+  }
+  if (note.value === text) $('copyMsg').textContent = ok ? 'コピーしました。' : '選択した文章を手動でコピーしてください。';
+}
+function resetAll() {
+  form.reset();
+  typeDetails.clear();
+  lastType = '';
+  const now = new Date();
+  $('date').value = new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  show(0,false);
+  setFormat(false);
+}
+form.onsubmit = event => event.preventDefault();
+form.addEventListener('input',render);
+form.addEventListener('change',render);
+$('prev').onclick = () => show(current-1);
+$('next').onclick = () => current === pages.length-1 ? review() : show(current+1);
+$('review').onclick = review;
+$('return').onclick = () => {
+  document.body.classList.remove('review');
+  $('review').focus({preventScroll:true});
+  window.scrollTo(0,scrollBeforeReview);
+};
+$('standard').onclick = () => setFormat(false);
+$('compact').onclick = () => setFormat(true);
+$('btn-copy').onclick = copyNote;
+$('btn-reset').onclick = () => {
+  if (confirm('すべての入力と下書きを消去しますか？')) { resetAll(); window.scrollTo(0,0); }
+};
+resetAll();
+if (new URLSearchParams(location.search).has('selftest')) {
+  const fails = [];
+  const check = (test,message) => { if (!test) fails.push(message); };
+  check(!$('note').value && $('btn-copy').disabled,'初期状態');
+  for (const [id,label,dx=label] of types) {
+    resetAll();
+    $('type').querySelector('input[value="'+id+'"]').click();
+    check($('note').value.includes(dx),label);
+    check(!$('note').value.includes('再発予防'),'薬剤の自動入力');
+  }
+  $('nihss').value = '43';
+  render();
+  check($('btn-copy').disabled,'NIHSS範囲');
+  resetAll();
+  window.__selftest = {pass:!fails.length,fails};
+  $('selftest').textContent = fails.length ? 'セルフテスト不合格 '+fails.join('、') : 'セルフテスト合格';
+}
 })();
-</script><footer id="ics-footer" role="contentinfo"><div class="ics-footer-in"><nav aria-label="フッターリンク"><a href="index.html">ツール一覧</a><a href="https://blog.ichisouzo-lab.com/">解説ブログ</a><a href="https://ichisouzo-lab.com/">医知創造ラボ</a></nav><p>&copy; 医知創造ラボ</p></div></footer>
+</script>
+
+<footer id="ics-footer" role="contentinfo"><div class="ics-footer-in"><nav aria-label="フッターリンク"><a href="index.html">ツール一覧</a><a href="https://blog.ichisouzo-lab.com/">解説ブログ</a><a href="https://ichisouzo-lab.com/">医知創造ラボ</a></nav><p>&copy; 医知創造ラボ</p></div></footer>
 </body>
 </html>
