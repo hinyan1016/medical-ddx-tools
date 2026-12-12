@@ -109,7 +109,7 @@
     font-variant-numeric: tabular-nums; background: var(--white);
   }
   .day-input input:focus { outline: none; border-color: var(--mid); }
-  .day-input input.bad { border-color: var(--red); background: #fdecea; }
+  .day-input input.bad, .row-top input.bad { border-color: var(--red); background: #fdecea; }
   .day-input .unit { font-size: 0.9em; color: var(--gray); min-width: 2em; }
 
   /* 結果ヒーロー */
@@ -159,11 +159,11 @@
   .warning-box { padding: 12px 14px; margin-bottom: 10px; border-radius: 6px; font-size: 0.92em; word-break: auto-phrase; }
   .warning-box .head { font-weight: 700; margin-bottom: 4px; }
   .warning-box.caution { background: #fff8e1; border-left: 4px solid var(--orange); color: #5d4400; }
-  .warning-box.caution .head { color: var(--orange); }
+  .warning-box.caution .head { color: #874000; }
   .warning-box.info { background: #ecf6f3; border-left: 4px solid var(--mid); color: #173f37; }
   .warning-box.info .head { color: var(--primary); }
   .warning-box.neg { background: #eef7ef; border-left: 4px solid var(--green); color: #1f4d22; }
-  .warning-box.neg .head { color: var(--green); }
+  .warning-box.neg .head { color: #1f5c33; }
   .warning-box a { color: var(--primary); }
   .nw { white-space: nowrap; }
 
@@ -174,7 +174,14 @@
   }
   .copy-btn { background: var(--primary); }
   .copy-btn:hover { background: var(--dark); }
-  .copy-btn.copied { background: var(--green); }
+  .copy-btn:disabled { background: #586966; cursor: not-allowed; }
+  #copyStatus, .comparison-note { font-size: 0.9em; color: #344945; }
+  #copyStatus:not(:empty) { margin-top: 10px; }
+  .baseline-option { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--primary); cursor: pointer; }
+  .baseline-option input { width: 20px; height: 20px; flex: none; accent-color: var(--primary); }
+  .comparison-note { margin: 4px 0 14px; }
+  .input-error { color: #9d291e; font-weight: 700; font-size: 0.86em; }
+  #deltaPct { display: inline-block; }
   .reset-btn { background: var(--gray); }
   .reset-btn:hover { background: #555; }
 
@@ -289,7 +296,7 @@
 <header>
   <div class="back-bar"><a href="index.html">← ツール一覧へ</a></div>
   <h1>MIDAS 片頭痛支障度評価 採点ツール</h1>
-  <p>Migraine Disability Assessment（過去3か月・5問の日数合計）｜Grade I〜IV で判定し、前回との変化を AHS 2021 の目安と照合</p>
+  <p>Migraine Disability Assessment（過去3か月・5問の日数合計）｜Grade I〜IV で判定し、治療前の点数を指定すると AHS 2021 の改善基準と照合</p>
 </header>
 
 <div class="container">
@@ -317,7 +324,7 @@
   <div class="card">
     <div class="card-header">📝 日数の転記（設問1〜5を合計）</div>
     <div class="card-body">
-      <div class="period-note">🗓 どの設問も<strong>過去3か月</strong>に、頭痛のために当てはまった日数です<sup><a href="#ref1">1</a></sup>。</div>
+      <div class="period-note">🗓 <strong>過去3か月</strong>の回答を転記してください<sup><a href="#ref1">1</a></sup>。このツールでは日数を0〜90日で入力します<sup><a href="#ref8">8</a></sup>。該当日がない設問には「0」を入力してください。</div>
       <div class="row-top">
         <div>
           <label for="evalDate">評価日</label>
@@ -362,21 +369,24 @@
 
       <div class="row-top" style="margin-bottom:12px;">
         <div>
-          <label for="prevScore">比較する合計点（治療前など・任意）</label>
-          <input type="number" id="prevScore" min="0" step="1" inputmode="numeric" placeholder="例: 30" style="width:140px;">
+          <label for="prevScore">前回または治療前の合計点（任意・0〜270点）</label>
+          <input type="number" id="prevScore" min="0" max="270" step="1" inputmode="numeric" placeholder="例 30" style="width:140px;" aria-describedby="prevError">
+          <div class="input-error" id="prevError"></div>
         </div>
       </div>
+      <label class="baseline-option"><input type="checkbox" id="isBaseline" disabled aria-describedby="comparisonNote">治療前の合計点として比較する</label>
+      <p class="comparison-note" id="comparisonNote">通常は前回からの変化を表示します。治療前の点数を入力してチェックすると、AHS 2021 の改善基準と照合します<sup><a href="#ref4">4</a></sup>。</p>
       <div class="metric-row">
         <div class="metric">
           <div class="m-label">入力済み（設問1〜5）</div>
           <div class="m-value"><span id="answered">0</span><small> / 5</small></div>
         </div>
         <div class="metric">
-          <div class="m-label">比較値からの変化</div>
+          <div class="m-label" id="deltaLabel">前回からの変化</div>
           <div class="m-value"><span id="deltaVal">—</span><small id="deltaPct"> 点</small></div>
         </div>
       </div>
-      <div id="warningArea"></div>
+      <div id="warningArea" aria-live="polite"></div>
     </div>
   </div>
 
@@ -387,9 +397,10 @@
       <div class="ics-copymode"></div>
       <div class="template-box" id="summaryBox"></div>
       <div class="btn-row">
-        <button class="copy-btn" id="copyBtn">📋 クリップボードにコピー</button>
+        <button class="copy-btn" id="copyBtn" disabled>📋 クリップボードにコピー</button>
         <button class="reset-btn" id="resetBtn">↺ リセット</button>
       </div>
+      <div id="copyStatus" role="status"></div>
     </div>
   </div>
 
@@ -405,11 +416,12 @@
       <div class="warning-box info">
         <div class="head">日数の数え方</div>
         設問2（仕事・学校の効率が半分以下）には設問1で数えた休んだ日を、設問4（家事の効率が半分以下）には設問3で数えた家事ができなかった日を<strong>含めません</strong><sup><a href="#ref5">5</a></sup>。
+        仕事・学校（設問1＋2）、家事（設問3＋4）、家族・社会・余暇（設問5）はそれぞれ90日までです。同じ日に複数の領域で支障があれば、各領域で数えるため、合計は最大270点になります<sup><a href="#ref8">8</a></sup>。
         日誌と比べると、効率が半分以下に落ちた日の設問（2と4）は多めに答えられる傾向がありますが、合計点は日誌による値と有意差がありませんでした<sup><a href="#ref2">2</a></sup>。
       </div>
       <div class="warning-box info">
         <div class="head">治療効果の目安（AHS 2021）</div>
-        米国頭痛学会の合意声明では、CGRP 関連抗体（およびニューロモデュレーション）を継続する基準の一つとして、MIDAS が治療前 <span class="nw">11〜20</span> なら<strong>5点以上</strong>、治療前 <span class="nw">20超</span> なら<strong>30%以上</strong>の低下を挙げています<sup><a href="#ref4">4</a></sup>。また、片頭痛が月4〜7日の患者で CGRP 関連抗体を始める条件の一つとして、「少なくとも中等度の支障（MIDAS ≧11 または HIT-6 &gt;50）」を挙げています<sup><a href="#ref4">4</a></sup>。国内での薬剤選択・継続判断は、国内のガイドラインと添付文書等に従ってください。
+        米国頭痛学会の2021年の合意声明では、CGRP 関連抗体やニューロモデュレーションの継続を検討する際の指標の一つに、MIDAS の改善を挙げています。治療前が <span class="nw">11〜20点</span>なら<strong>5点以上</strong>、<span class="nw">21点以上</span>なら<strong>30%以上</strong>の低下が目安です<sup><a href="#ref4">4</a></sup>。治療の継続は、ほかの指標や国内のガイドライン、添付文書等も踏まえて判断してください。
       </div>
       <div class="warning-box info">
         <div class="head">ほかの質問票との使い分け</div>
@@ -429,10 +441,11 @@
         <li id="ref1">Stewart WF, et al. Development and testing of the Migraine Disability Assessment (MIDAS) Questionnaire to assess headache-related disability. Neurology. 2001;56(6 Suppl 1):S20-8. <a href="https://pubmed.ncbi.nlm.nih.gov/11294956/" target="_blank" rel="noopener">PubMed</a></li>
         <li id="ref2">Stewart WF, et al. Validity of the Migraine Disability Assessment (MIDAS) score in comparison to a diary-based measure in a population sample of migraine sufferers. Pain. 2000;88(1):41-52. <a href="https://pubmed.ncbi.nlm.nih.gov/11098098/" target="_blank" rel="noopener">PubMed</a></li>
         <li id="ref3">Iigaya M, et al. Reliability and validity of the Japanese Migraine Disability Assessment (MIDAS) Questionnaire. Headache. 2003;43(4):343-52. <a href="https://pubmed.ncbi.nlm.nih.gov/12656705/" target="_blank" rel="noopener">PubMed</a></li>
-        <li id="ref4">Ailani J, et al. The American Headache Society Consensus Statement: Update on integrating new migraine treatments into clinical practice. Headache. 2021;61(7):1021-1039.（Table 7・Table 8） <a href="https://pubmed.ncbi.nlm.nih.gov/34160823/" target="_blank" rel="noopener">PubMed</a></li>
+        <li id="ref4">Ailani J, et al. The American Headache Society Consensus Statement: Update on integrating new migraine treatments into clinical practice. Headache. 2021;61(7):1021-1039.（Table 8） <a href="https://pubmed.ncbi.nlm.nih.gov/34160823/" target="_blank" rel="noopener">PubMed</a></li>
         <li id="ref5">Benz T, et al. Translation, cross-cultural adaptation and reliability of the German version of the migraine disability assessment (MIDAS) questionnaire. Health Qual Life Outcomes. 2018;16(1):42. <a href="https://pubmed.ncbi.nlm.nih.gov/29523138/" target="_blank" rel="noopener">PubMed</a></li>
         <li id="ref6">Shapiro RE, et al. Migraine-Related Stigma and Its Relationship to Disability, Interictal Burden, and Quality of Life: Results of the OVERCOME (US) Study. Neurology. 2024;102(3):e208074. <a href="https://pubmed.ncbi.nlm.nih.gov/38232340/" target="_blank" rel="noopener">PubMed</a></li>
         <li id="ref7">Takizawa T, et al. The dual impact of ictal and interictal burden in migraine: an analysis from the ObserVational survey of the Epidemiology, tReatment, and Care Of MigrainE (OVERCOME) Japan second study. J Headache Pain. 2025;26(1):140. <a href="https://pubmed.ncbi.nlm.nih.gov/40524160/" target="_blank" rel="noopener">PubMed</a></li>
+        <li id="ref8">PMDA掲載の臨床試験資料「片頭痛の生活への支障度を見る問診票（MIDAS）」 <a href="https://www.pmda.go.jp/drugs/2021/P20210113007/530471000_30300AMX00004_K100_1.pdf#page=111" target="_blank" rel="noopener">PDF（111ページ）</a></li>
       </ol>
     </div>
   </div>
@@ -456,7 +469,14 @@
     { key:'qa', n:'A', label:'頭痛のあった日', sub:'頭痛が2日以上続いた場合は1日ずつ数える', scored:false },
     { key:'qb', n:'B', label:'痛みの強さ（平均）', sub:'0＝まったく痛くない〜10＝考えられる最悪の痛み', scored:false, pain:true }
   ];
-  var MAX_DAYS = 92; // 3か月の最大日数
+  var MAX_DAYS = 90;
+  var MAX_SCORE = MAX_DAYS * 3;
+  var baselineInput = document.getElementById('isBaseline');
+  var copyRevision = 0;
+  function clearCopyStatus(){
+    copyRevision++;
+    document.getElementById('copyStatus').textContent = '';
+  }
 
   var itemBody = document.getElementById('itemBody');
   var prevInput = document.getElementById('prevScore');
@@ -479,22 +499,28 @@
       html += '<span class="sub">' + it.sub + '</span>';
       if (it.excl) html += '<span class="excl">※ ' + it.excl + '</span>';
       html += '</label>';
-      html += '<div class="day-input"><input type="number" id="in_' + it.key + '" min="0" max="' + (it.pain ? 10 : MAX_DAYS) + '" step="1" inputmode="numeric" placeholder="—">';
+      html += '<div class="day-input"><input type="number" id="in_' + it.key + '" min="0" max="' + (it.pain ? 10 : MAX_DAYS) + '" step="1" inputmode="numeric" placeholder="—" aria-describedby="error_' + it.key + '">';
       html += '<span class="unit">' + (it.pain ? '/10' : '日') + '</span></div>';
-      html += '</div>';
+      html += '</div><div class="input-error" id="error_' + it.key + '"></div>';
     }
     itemBody.innerHTML = html;
   }
 
   // 値の読み取り：空欄=null、範囲外/非整数=NaN
-  function readVal(it){
-    var raw = document.getElementById('in_' + it.key).value;
-    if (raw === '' || raw === null) return null;
-    var v = Number(raw);
-    var max = it.pain ? 10 : MAX_DAYS;
-    if (isNaN(v) || Math.floor(v) !== v || v < 0 || v > max) return NaN;
-    return v;
+  function readNumber(input, max){
+    if (input.validity.badInput) return NaN;
+    if (input.value === '') return null;
+    if (!/^[0-9]+$/.test(input.value) || Number(input.value) > max) return NaN;
+    return Number(input.value);
   }
+
+  function markError(input, message){
+    input.classList.toggle('bad', !!message);
+    input.setAttribute('aria-invalid', String(!!message));
+    document.getElementById(input.getAttribute('aria-describedby')).textContent = message;
+  }
+
+  function ok(v){ return Number.isFinite(v); }
 
   function gradeOf(total){
     if (total <= 5) return { cls:'g1', grade:'I', name:'ほとんど支障なし', range:'0-5' };
@@ -504,32 +530,46 @@
   }
 
   // AHS 2021（Table 8）の MIDAS 改善基準
-  function ahsJudge(base, cur){
+  function compare(base, cur, baseline){
     var d = cur - base;
-    var pct = (base > 0) ? Math.round(d / base * 1000) / 10 : null;
+    var pct = base > 0 ? Math.round(d * 10000 / base) / 100 : null;
+    if (!baseline) return { pct:pct, met:null, rule:'' };
     if (base >= 11 && base <= 20){
-      return { pct:pct, met:(d <= -5), rule:'治療前11-20：5点以上の低下' };
+      return { pct:pct, met:(d <= -5), rule:'治療前が11〜20点の場合、改善の目安は5点以上の低下です' };
     }
     if (base > 20){
-      return { pct:pct, met:(pct !== null && pct <= -30), rule:'治療前20超：30%以上の低下' };
+      return { pct:pct, met:(-d * 100 >= base * 30), rule:'治療前が21点以上の場合、改善の目安は30%以上の低下です' };
     }
-    return { pct:pct, met:null, rule:'治療前10以下：AHS 2021 の改善基準の対象外' };
+    return { pct:pct, met:null, rule:'治療前が10点以下のため、AHS 2021 の改善基準は対象外です' };
   }
 
   function update(){
-    var vals = {}, answered = 0, total = 0, anyBad = false;
+    clearCopyStatus();
+    var vals = {}, answered = 0, total = 0, badScore = false, badOptional = false;
+    var w = [], dayNote = '';
     for (var i = 0; i < ITEMS.length; i++){
       var it = ITEMS[i];
-      var v = readVal(it);
       var el = document.getElementById('in_' + it.key);
-      el.className = (v !== null && isNaN(v)) ? 'bad' : '';
+      var max = it.pain ? 10 : MAX_DAYS;
+      var v = readNumber(el, max);
       vals[it.key] = v;
+      markError(el, Number.isNaN(v) ? '設問' + it.n + 'は0〜' + max + 'の整数で入力してください。' : '');
       if (it.scored){
-        if (v !== null && !isNaN(v)){ answered++; total += v; }
-        if (v !== null && isNaN(v)) anyBad = true;
-      }
+        if (ok(v)){ answered++; total += v; }
+        if (Number.isNaN(v)) badScore = true;
+      } else if (Number.isNaN(v)) badOptional = true;
     }
-    var complete = (answered === 5);
+    function checkPair(first, second){
+      var a = vals['q' + first], b = vals['q' + second];
+      if (!ok(a) || !ok(b) || a + b <= MAX_DAYS) return;
+      badScore = true;
+      var msg = '設問' + first + 'と' + second + 'の合計が' + (a + b) + '日です。重複を確認し、90日以内にしてください。';
+      markError(document.getElementById('in_q' + first), '設問' + second + 'との合計が90日を超えています。');
+      markError(document.getElementById('in_q' + second), msg);
+    }
+    checkPair(1, 2);
+    checkPair(3, 4);
+    var complete = answered === 5 && !badScore;
     document.getElementById('answered').textContent = answered;
 
     var pill = document.getElementById('gradePill');
@@ -545,23 +585,13 @@
     } else {
       document.getElementById('totalScore').textContent = '—';
       pill.className = 'risk-pill';
-      pill.textContent = '未入力 ' + (5 - answered) + ' 問';
+      pill.textContent = badScore ? '設問1〜5の入力を確認してください' : '未入力 ' + (5 - answered) + ' 問';
       marker.style.display = 'none';
     }
 
-    var w = [];
-    if (anyBad || (vals.qa !== null && isNaN(vals.qa)) || (vals.qb !== null && isNaN(vals.qb))){
+    if (badScore || badOptional){
       w.push({ level:'caution', head:'入力値を確認してください',
-        body:'日数は0〜' + MAX_DAYS + 'の整数、設問Bは0〜10の整数で入力してください（赤枠の欄）。' });
-    }
-    function ok(v){ return v !== null && !isNaN(v); }
-    if (ok(vals.q1) && ok(vals.q2) && vals.q1 + vals.q2 > MAX_DAYS){
-      w.push({ level:'caution', head:'設問1と2の合計が3か月の日数を超えています',
-        body:'設問2には設問1で数えた休んだ日を含めません。重複して数えていないか確認してください。' });
-    }
-    if (ok(vals.q3) && ok(vals.q4) && vals.q3 + vals.q4 > MAX_DAYS){
-      w.push({ level:'caution', head:'設問3と4の合計が3か月の日数を超えています',
-        body:'設問4には設問3で数えた家事ができなかった日を含めません。重複して数えていないか確認してください。' });
+        body:'赤枠の欄を修正してください。任意の項目は空欄でも構いません。' });
     }
     if (ok(vals.qa)){
       var over = [];
@@ -569,31 +599,37 @@
       if (ok(vals.q3) && ok(vals.q4) && vals.q3 + vals.q4 > vals.qa) over.push('家事（設問3+4）');
       if (ok(vals.q5) && vals.q5 > vals.qa) over.push('家族・社会・余暇（設問5）');
       if (over.length){
-        w.push({ level:'caution', head:'頭痛のあった日数（設問A）より多い領域があります',
-          body:over.join('、') + 'の日数が設問Aを上回っています。記入内容を確認してください。' });
+        dayNote = '要確認：' + over.join('、') + 'の日数が設問Aの頭痛日数を上回っています。';
+        w.push({ level:'caution', head:'頭痛日数と支障日数を確認してください', body:dayNote });
       }
     }
 
-    var prev = readPrev();
+    var prev = readNumber(prevInput, MAX_SCORE);
+    var badPrev = Number.isNaN(prev);
+    markError(prevInput, badPrev ? '0〜270の整数を入力するか、空欄にしてください。' : '');
+    baselineInput.disabled = !ok(prev);
+    if (!ok(prev)) baselineInput.checked = false;
+    var baseline = baselineInput.checked;
+    var comparison = baseline ? '治療前' : '前回';
+    document.getElementById('deltaLabel').textContent = comparison + 'からの変化';
     var delta = null, aj = null;
-    if (!prev.ok && !prev.empty){
-      w.push({ level:'caution', head:'比較する合計点を確認してください', body:'0以上の整数で入力してください。' });
+    if (complete && ok(prev)){
+      delta = total - prev;
+      aj = compare(prev, total, baseline);
     }
-    if (complete && prev.ok){
-      delta = total - prev.value;
-      aj = ahsJudge(prev.value, total);
+    if (baseline && aj){
       if (aj.met === true){
         w.push({ level:'neg', head:'AHS 2021 の改善基準を満たします',
-          body:'比較値 ' + prev.value + ' → 今回 ' + total + '（' + (delta > 0 ? '+' : '') + delta + '点' + (aj.pct !== null ? '、' + (aj.pct > 0 ? '+' : '') + aj.pct + '%' : '') + '）。基準：' + aj.rule + '<sup><a href="#ref4">4</a></sup>。' });
+          body:'治療前 ' + prev + '点 → 今回 ' + total + '点。' + aj.rule + '<sup><a href="#ref4">4</a></sup>。' });
       } else if (aj.met === false){
         w.push({ level:'caution', head:'AHS 2021 の改善基準には届きません',
-          body:'比較値 ' + prev.value + ' → 今回 ' + total + '（' + (delta > 0 ? '+' : '') + delta + '点' + (aj.pct !== null ? '、' + (aj.pct > 0 ? '+' : '') + aj.pct + '%' : '') + '）。基準：' + aj.rule + '<sup><a href="#ref4">4</a></sup>。頭痛日数の減少（50%以上）など、ほかの指標と併せて判断してください。' });
+          body:'治療前 ' + prev + '点 → 今回 ' + total + '点。' + aj.rule + '<sup><a href="#ref4">4</a></sup>。頭痛日数など、ほかの指標も併せて評価してください。' });
       } else {
-        w.push({ level:'info', head:'比較値が10以下のため、AHS 2021 の改善基準は当てはまりません',
-          body:'比較値 ' + prev.value + ' → 今回 ' + total + '（' + (delta > 0 ? '+' : '') + delta + '点）。頭痛日数などほかの指標で評価してください。' });
+        w.push({ level:'info', head:'治療前が10点以下のため、AHS 2021 の改善基準は当てはまりません',
+          body:'頭痛日数など、ほかの指標で評価してください。' });
       }
     }
-    if (!complete){
+    if (!complete && !badScore){
       w.push({ level:'caution', head:'設問1〜5をすべて入力してください',
         body:'0日の設問も「0」と入力してください。未入力の設問があると合計点は算出しません。' });
     }
@@ -601,15 +637,11 @@
     document.getElementById('deltaVal').textContent = (delta === null) ? '—' : ((delta > 0 ? '+' : '') + delta);
     document.getElementById('deltaPct').textContent = (aj && aj.pct !== null) ? ' 点（' + (aj.pct > 0 ? '+' : '') + aj.pct + '%）' : ' 点';
     renderWarnings(w);
-    ICSCopy.set(document.getElementById('summaryBox'), buildSummary(vals, complete, total, grade, prev, delta, aj));
-  }
-
-  function readPrev(){
-    var raw = prevInput.value;
-    if (raw === '' || raw === null) return { ok:false, empty:true };
-    var v = Number(raw);
-    if (isNaN(v) || Math.floor(v) !== v || v < 0) return { ok:false, empty:false };
-    return { ok:true, value:v };
+    var canCopy = complete && !badOptional && !badPrev;
+    document.getElementById('copyBtn').disabled = !canCopy;
+    var pending = badScore || badOptional || badPrev ? '赤枠の入力を確認してください。' : '設問1〜5をすべて入力すると、記録用の文面が表示されます。';
+    ICSCopy.set(document.getElementById('summaryBox'), canCopy
+      ? buildSummary(vals, total, grade, prev, delta, aj, comparison, dayNote) : pending);
   }
 
   function renderWarnings(ws){
@@ -626,7 +658,7 @@
     return v + unit;
   }
 
-  function buildSummary(vals, complete, total, grade, prev, delta, aj){
+  function buildSummary(vals, total, grade, prev, delta, aj, comparison, dayNote){
     var L = [];
     L.push('【MIDAS（片頭痛支障度評価）】' + (dateInput.value ? ' 評価日 ' + dateInput.value : ''));
     L.push('対象期間：過去3か月');
@@ -636,35 +668,28 @@
       L.push(it.n + '. ' + it.label + '：' + fmt(vals[it.key], it.pain ? '/10' : '日'));
     }
     L.push('────────────');
-    if (complete){
-      L.push('合計：' + total + ' 点（設問1-5の日数の合計）');
-      L.push('判定：Grade ' + grade.grade + ' ' + grade.name + '（' + grade.range + '）');
-      if (prev.ok && aj){
-        var s = '比較：' + prev.value + ' → ' + total + '（' + (delta > 0 ? '+' : '') + delta + '点';
-        if (aj.pct !== null) s += '、' + (aj.pct > 0 ? '+' : '') + aj.pct + '%';
-        s += '）';
-        if (aj.met === true) s += '：AHS 2021 の改善基準を満たす（' + aj.rule + '）';
-        else if (aj.met === false) s += '：AHS 2021 の改善基準に未達（' + aj.rule + '）';
-        else s += '：' + aj.rule;
-        L.push(s);
-      }
-    } else {
-      L.push('合計：算出不可（設問1-5のうち未入力 ' + (5 - countDone(vals)) + ' 問）');
+    L.push('合計：' + total + ' 点（設問1-5の日数の合計）');
+    L.push('判定：Grade ' + grade.grade + ' ' + grade.name + '（' + grade.range + '）');
+    if (dayNote) L.push(dayNote);
+    if (aj){
+      var s = comparison + ' ' + prev + '点 → ' + total + '点（' + (delta > 0 ? '+' : '') + delta + '点';
+      if (aj.pct !== null) s += '、' + (aj.pct > 0 ? '+' : '') + aj.pct + '%';
+      s += '）';
+      if (aj.met === true) s += '：AHS 2021 の改善基準を満たす（' + aj.rule + '）';
+      else if (aj.met === false) s += '：AHS 2021 の改善基準に未達（' + aj.rule + '）';
+      else if (aj.rule) s += '：' + aj.rule;
+      L.push(s);
     }
     L.push(ICSCopy.full('Grade：I 0-5・II 6-10・III 11-20・IV 21以上'));
     return L.join('\n');
   }
 
-  function countDone(vals){
-    var n = 0, keys = ['q1','q2','q3','q4','q5'];
-    for (var i = 0; i < keys.length; i++) if (vals[keys[i]] !== null && !isNaN(vals[keys[i]])) n++;
-    return n;
-  }
-
+  ICSCopy.onChange(clearCopyStatus);
+  baselineInput.addEventListener('change', update);
   buildItems();
   itemBody.addEventListener('input', update);
   prevInput.addEventListener('input', update);
-  dateInput.addEventListener('change', update);
+  dateInput.addEventListener('input', update);
 
   document.getElementById('resetBtn').addEventListener('click', function(){
     for (var i = 0; i < ITEMS.length; i++) document.getElementById('in_' + ITEMS[i].key).value = '';
@@ -674,22 +699,34 @@
   });
 
   document.getElementById('copyBtn').addEventListener('click', function(){
-    var btn = this;
+    if (this.disabled) return;
+    var version = ++copyRevision;
+    var status = document.getElementById('copyStatus');
     var text = document.getElementById('summaryBox').textContent;
-    text = text.replace(/[～〜]/g, '-');
-    function done(){
-      btn.textContent = '✓ コピー完了'; btn.className = 'copy-btn copied';
-      setTimeout(function(){ btn.textContent = '📋 クリップボードにコピー'; btn.className = 'copy-btn'; }, 1800);
+    text = text.replace(/[～〜–]/g, '-');
+    status.textContent = '';
+    function finish(ok){
+      if (version !== copyRevision) return;
+      status.textContent = ok ? 'コピーしました。' : 'コピーできませんでした。上の要約を選択してコピーしてください。';
     }
     function fallback(){
-      var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta);
-      ta.select(); try { document.execCommand('copy'); } catch(err){} document.body.removeChild(ta); done();
+      if (version !== copyRevision) return;
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.top = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch(err){}
+      document.body.removeChild(ta);
+      document.getElementById('copyBtn').focus();
+      finish(ok);
     }
     if (navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(text).then(done, fallback);
-    } else {
-      fallback();
-    }
+      navigator.clipboard.writeText(text).then(function(){ finish(true); }, fallback);
+    } else fallback();
+
   });
 
   update();

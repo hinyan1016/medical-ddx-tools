@@ -148,7 +148,7 @@ def test_midas_sum_and_grades():
         # 1問でも空欄なら採点しない
         set_midas(page, (1, 1, 1, 1, None))
         assert text(page, "#totalScore") == "—"
-        # 範囲外（93日以上・小数）は採点しない
+        # 範囲外（91日以上・小数）は採点しない
         set_midas(page, (1, 1, 1, 1, 93))
         assert text(page, "#totalScore") == "—"
         set_midas(page, (1, 1, 1, 1, 1.5))
@@ -157,7 +157,7 @@ def test_midas_sum_and_grades():
 
 def test_midas_ahs_2021_improvement():
     cases = [
-        # (前回, 今回, 判定キーワード)
+        # (治療前, 今回, 判定キーワード)
         (15, 10, "改善基準を満たします"),     # 11–20: 5点低下
         (15, 11, "改善基準には届きません"),
         (11, 6, "改善基準を満たします"),
@@ -173,9 +173,100 @@ def test_midas_ahs_2021_improvement():
             q = (cur, 0, 0, 0, 0)
             set_midas(page, q)
             fill(page, "#prevScore", prev)
+            page.check("#isBaseline")
             d = cur - prev
             assert keyword in text(page, "#warningArea"), (prev, cur, text(page, "#warningArea"))
             assert text(page, "#deltaVal") == (f"+{d}" if d > 0 else str(d))
+
+
+def test_midas_days_and_record_safety():
+    with open_tool("midas_calculator.html") as page:
+        assert page.is_disabled("#copyBtn")
+        set_midas(page, (0, 0, 0, 0, 0))
+        assert int_text(page, "#totalScore") == 0
+        assert page.is_enabled("#copyBtn")
+        set_midas(page, (50, 40, 80, 10, 90), qa=90, qb=10)
+        assert int_text(page, "#totalScore") == 270
+        assert page.is_enabled("#copyBtn")
+        for key in ("q1", "q3", "q5"):
+            original = int(page.input_value("#in_" + key))
+            fill(page, "#in_" + key, original + 1)
+            assert text(page, "#totalScore") == "—"
+            assert page.is_disabled("#copyBtn")
+            assert page.get_attribute("#in_" + key, "aria-invalid") == "true"
+            assert "270 点" not in text(page, "#summaryBox")
+            assert "未入力 0" not in text(page, "#gradePill")
+            fill(page, "#in_" + key, original)
+            assert int_text(page, "#totalScore") == 270
+        set_midas(page, (7, 1, 0, 0, 0), qa=5, qb=6)
+        assert int_text(page, "#totalScore") == 8
+        for mode in ("brief", "full"):
+            page.evaluate("m => ICSCopy.setMode(m)", mode)
+            assert "設問A" in text(page, "#summaryBox")
+            assert "要確認" in text(page, "#summaryBox")
+        fill(page, "#in_qa", 8)
+        assert "要確認" not in text(page, "#summaryBox")
+        for key, value in (("qa", 91), ("qb", 11), ("qb", -1), ("qb", 2.5)):
+            fill(page, "#in_" + key, value)
+            assert int_text(page, "#totalScore") == 8
+            assert page.is_disabled("#copyBtn")
+            fill(page, "#in_" + key, "")
+            assert page.is_enabled("#copyBtn")
+
+
+def test_midas_baseline_and_rounding():
+    with open_tool("midas_calculator.html") as page:
+        set_midas(page, (70, 0, 75, 0, 0))
+        fill(page, "#prevScore", 207)
+        assert text(page, "#deltaVal") == "-62"
+        assert "-29.95%" in text(page, "#deltaPct")
+        assert "AHS" not in text(page, "#warningArea")
+        assert "前回" in text(page, "#summaryBox")
+        page.check("#isBaseline")
+        assert "改善基準には届きません" in text(page, "#warningArea")
+        assert "治療前" in text(page, "#summaryBox")
+        fill(page, "#in_q3", 74)
+        assert "改善基準を満たします" in text(page, "#warningArea")
+        fill(page, "#prevScore", 270)
+        fill(page, "#in_q5", 45)
+        assert "-30%" in text(page, "#deltaPct")
+        assert "改善基準を満たします" in text(page, "#warningArea")
+        for invalid in ("271", "1e2", "-1", "2.5"):
+            fill(page, "#prevScore", invalid)
+            assert text(page, "#deltaVal") == "—"
+            assert page.is_disabled("#copyBtn")
+            assert page.get_attribute("#prevScore", "aria-invalid") == "true"
+            assert "改善基準を満たす" not in text(page, "#summaryBox")
+        fill(page, "#prevScore", "")
+        assert not page.is_checked("#isBaseline")
+        assert page.is_enabled("#copyBtn")
+        fill(page, "#prevScore", 0)
+        assert "%" not in text(page, "#deltaPct")
+        assert "AHS" not in text(page, "#summaryBox")
+
+
+def test_midas_copy_reset():
+    with open_tool("midas_calculator.html") as page:
+        set_midas(page, (2, 1, 1, 0, 1))
+        fill(page, "#prevScore", 11)
+        page.check("#isBaseline")
+        page.evaluate("""Object.defineProperty(navigator, 'clipboard', {value:{
+            writeText: async t => {window.lastCopy=t}
+        }})""")
+        page.click("#copyBtn")
+        assert "治療前" in page.evaluate("window.lastCopy")
+        assert "コピーしました" in text(page, "#copyStatus")
+        page.evaluate("ICSCopy.setMode('brief')")
+        assert not text(page, "#copyStatus")
+        page.evaluate("""navigator.clipboard.writeText = async () => {throw Error()};
+                         document.execCommand = () => false""")
+        page.click("#copyBtn")
+        assert "コピーできません" in text(page, "#copyStatus")
+        page.click("#resetBtn")
+        assert not text(page, "#copyStatus")
+        assert not page.is_checked("#isBaseline")
+        assert page.is_disabled("#copyBtn")
+        assert text(page, "#deltaVal") == "—"
 
 
 if __name__ == "__main__":
@@ -185,4 +276,7 @@ if __name__ == "__main__":
     test_mibs4_incomplete_is_not_scored()
     test_midas_sum_and_grades()
     test_midas_ahs_2021_improvement()
+    test_midas_days_and_record_safety()
+    test_midas_baseline_and_rounding()
+    test_midas_copy_reset()
     print("PASS: HIT-6 / MIBS-4 / MIDAS")
