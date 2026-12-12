@@ -8,10 +8,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<title>Fazekasスコア（大脳白質病変）計算・照射前リスク評価ツール｜医知創造ラボ</title>
-<meta name="description" content="頭部MRI（FLAIR/T2）の脳室周囲高信号（PVH Grade 0〜3）と深部皮質下白質高信号（DWMH Grade 0〜3）を模式図つきで評価し、Fazekas合計スコア（0〜6点）、脳小血管病の重症度（LADIS研究）、頭部放射線治療（全脳照射WBRT・SRS）前の認知機能低下リスク（Chan 2020）を自動判定。カルテ・読影記録のコピーに対応します。">
-<meta property="og:title" content="Fazekasスコア（大脳白質病変）計算・照射前リスク評価ツール｜医知創造ラボ">
-<meta property="og:description" content="頭部MRI（FLAIR/T2）の脳室周囲高信号（PVH Grade 0〜3）と深部皮質下白質高信号（DWMH Grade 0〜3）を模式図つきで評価し、Fazekas合計スコア（0〜6点）、脳小血管病の重症度（LADIS研究）、頭部放射線治療（全脳照射WBRT・SRS）前の認知機能低下リスク（Chan 2020）を自動判定。カルテ・読影記録のコピーに対応します。">
+<title>Fazekasスコア（大脳白質病変）計算・経時比較ツール｜医知創造ラボ</title>
+<meta name="description" content="頭部MRIの白質高信号を脳室周囲（PVH）と深部白質（DWMH）に分けて各0〜3点で評価します。模式図、全脳照射前の研究データ、治療前後の比較、所見のコピーに対応しています。">
+<meta property="og:title" content="Fazekasスコア（大脳白質病変）計算・経時比較ツール｜医知創造ラボ">
+<meta property="og:description" content="頭部MRIの白質高信号を脳室周囲（PVH）と深部白質（DWMH）に分けて各0〜3点で評価します。模式図、全脳照射前の研究データ、治療前後の比較、所見のコピーに対応しています。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tools.ichisouzo-lab.com/fazekas_calculator.html">
 <meta property="og:image" content="https://tools.ichisouzo-lab.com/assets/og-tools.png">
@@ -202,7 +202,7 @@
     padding: 12px;
     text-align: left;
     cursor: pointer;
-    transition: all 0.14s ease;
+    touch-action:manipulation;
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
@@ -433,7 +433,7 @@
   .warning-box.red { background: #FEF2F2; border: 1px solid #FECACA; border-left: 5px solid var(--red); color: #7F1D1D; }
   .warning-box.red .head { color: var(--red); }
   .warning-box.caution { background: #FFFBEB; border: 1px solid #FDE68A; border-left: 5px solid var(--orange); color: #78350F; }
-  .warning-box.caution .head { color: var(--orange); }
+  .warning-box.caution .head { color:#884000; }
   .warning-box.info { background: #F0F9FF; border: 1px solid #BAE6FD; border-left: 5px solid var(--mid); color: #0C4A6E; }
   .warning-box.info .head { color: var(--primary); }
   .warning-box.green { background: #ECFDF5; border: 1px solid #A7F3D0; border-left: 5px solid var(--green); color: #064E3B; }
@@ -468,7 +468,30 @@
   }
   .copy-btn { background: var(--primary); }
   .copy-btn:hover { background: var(--dark); }
-  .copy-btn.copied { background: var(--green); }
+  [hidden] { display:none !important; }
+  .grade-tools { display:inline-flex; align-items:center; flex-wrap:wrap; gap:8px; }
+  .score-chip.pending, .btn-row button:disabled { background:#596981; color:white; cursor:default; }
+  .clear-grade { border:1px solid #97aec1; color:var(--primary); background:#fff; padding:6px 10px; border-radius:6px; }
+  #copyStatus:not(:empty) { margin-top:10px; }
+  .metric, .template-box, .seg button { min-width:0; overflow-wrap:anywhere; }
+  .grade-btn.active.g1 .grade-pt { background:#116b61; }
+  .sc2, .grade-btn.active.g2 .grade-pt { background:#954300; }
+  .followup-box .hint { font-size:.86em; margin:6px 0; }
+  #rtMetric { flex-basis:100%; }
+  .sample-note { margin:0 0 16px; padding:10px 14px; background:#fff7e5; color:#724200; border-left:4px solid #b36411; }
+  .sample-note button { margin-left:6px; }
+  @media (max-width:520px) {
+    .followup-selects label { display:grid; width:100%; min-width:0; }
+    .followup-selects select { width:100%; min-width:0; font-size:16px; }
+    .btn-row button { width:100%; }
+    .metric .m-sub { font-size:.88em; }
+    .result-hero { padding:16px 10px; }
+    .result-hero .sub-formula { white-space:pre-line; }
+  }
+  @media print {
+    .clear-grade, #copyStatus { display:none; }
+    .template-box { color:#111; background:white; }
+  }
   .print-btn { background: var(--mid); }
   .print-btn:hover { background: var(--primary); }
   .reset-btn { background: var(--gray); }
@@ -605,12 +628,12 @@
     <a href="index.html">← ツール一覧へ</a>
     <a href="https://blog.ichisouzo-lab.com/entry/2026/10/26/191856" target="_blank" rel="noopener noreferrer">📝 解説記事：放射線白質脳症とFazekasスコア →</a>
   </div>
-  <h1>Fazekasスコア（大脳白質病変）計算・照射前リスク評価ツール</h1>
-  <p>頭部MRI（T2強調／FLAIR画像）の脳室周囲高信号（PVH 0〜3）＋深部皮質下白質高信号（DWMH 0〜3）から、脳小血管病の重症度と頭部放射線治療（WBRT・SRS）前の認知機能低下リスクを評価します</p>
+  <h1>Fazekasスコア（大脳白質病変）計算・経時比較ツール</h1>
+  <p>頭部MRIの白質高信号を脳室周囲（PVH）と深部白質（DWMH）に分けて評価します。</p>
   <div class="badge-row">
     <span class="h-badge">Fazekas 1987 / 1993 原典準拠</span>
-    <span class="h-badge">LADIS研究（BMJ 2009）重症度区分</span>
-    <span class="h-badge">WBRT照射前リスク評価（Chan 2020）</span>
+    <span class="h-badge">治療前後の変化を比較</span>
+    <span class="h-badge">全脳照射前の研究データ（Chan 2020）</span>
     <span class="h-badge">FLAIR模式図つき・カルテ記録コピー対応</span>
   </div>
 </header>
@@ -623,24 +646,25 @@
 
   <!-- プリセット -->
   <div class="preset-bar" aria-label="症例プリセット">
-    <span class="preset-label">⚡ 代表パターンを試す：</span>
-    <button type="button" class="preset-btn" data-pvh="0" data-dwmh="0" data-scene="general" data-age="under60">正常（PVH 0 + DWMH 0 = 0/6）</button>
-    <button type="button" class="preset-btn" data-pvh="1" data-dwmh="1" data-scene="general" data-age="60to70">軽度・加齢変化（PVH 1 + DWMH 1 = 2/6）</button>
+    <span class="preset-label">入力例を試す（現在の入力を置き換えます）</span>
+    <button type="button" class="preset-btn" data-pvh="0" data-dwmh="0" data-scene="general" data-age="under60">高信号なし（PVH 0 + DWMH 0 = 0/6）</button>
+    <button type="button" class="preset-btn" data-pvh="1" data-dwmh="1" data-scene="general" data-age="60to70">帽子状・点状（PVH 1 + DWMH 1 = 2/6）</button>
     <button type="button" class="preset-btn" data-pvh="2" data-dwmh="2" data-scene="pre_rt" data-age="60to70">照射前・中等度白質病変（PVH 2 + DWMH 2 = 4/6）</button>
     <button type="button" class="preset-btn" data-pvh="3" data-dwmh="3" data-scene="pre_rt" data-age="over70">照射前・高度融合性（PVH 3 + DWMH 3 = 6/6）</button>
   </div>
 
+  <div class="sample-note" id="sampleNotice" hidden>入力例を表示しています。<button type="button" id="endSample" class="clear-grade">例を終了してリセット</button></div>
   <!-- ① PVH -->
   <div class="card">
     <div class="card-header">
       <span>① 脳室周囲高信号（PVH: Periventricular Hyperintensity）</span>
-      <span class="score-chip sc0" id="badgePvh">Grade 0（0点）</span>
+      <span class="grade-tools"><span class="score-chip pending" id="badgePvh">未評価</span><button type="button" class="clear-grade" id="clearPvh" aria-label="PVHを未評価に戻す" hidden>選択解除</button></span>
     </div>
     <div class="card-body">
       <div class="sub-note">
         <strong>評価基準（Fazekas 1987）</strong>：頭部MRI（FLAIR／T2強調画像）で<strong>側脳室壁に連続している</strong>白質高信号を0〜3点で採点します。FLAIR画像で正常でもみられるごく薄い脳室縁の線状信号（Grade 0）と、異常な鉛筆様線状高信号・前角/後角cap（Grade 1）の区別に注意します。
       </div>
-      <div class="grade-grid" id="gridPvh" role="radiogroup" aria-label="脳室周囲高信号（PVH）グレード選択"></div>
+      <div class="grade-grid" id="gridPvh" role="group" aria-label="脳室周囲高信号（PVH）グレード選択"></div>
     </div>
   </div>
 
@@ -648,65 +672,66 @@
   <div class="card">
     <div class="card-header">
       <span>② 深部皮質下白質高信号（DWMH: Deep White Matter Hyperintensity）</span>
-      <span class="score-chip sc0" id="badgeDwmh">Grade 0（0点）</span>
+      <span class="grade-tools"><span class="score-chip pending" id="badgeDwmh">未評価</span><button type="button" class="clear-grade" id="clearDwmh" aria-label="DWMHを未評価に戻す" hidden>選択解除</button></span>
     </div>
     <div class="card-body">
       <div class="sub-note">
         <strong>評価基準（Fazekas 1987）</strong>：<strong>側脳室から離れた深部・皮質下白質</strong>（半卵円中心・放線冠など）の高信号病変を0〜3点で採点します。脳転移・脳腫瘍症例では腫瘍周囲浮腫を除外し、対側半球などの加齢性・微小血管性変化で判定します（Chan 2020）。
       </div>
-      <div class="grade-grid" id="gridDwmh" role="radiogroup" aria-label="深部皮質下白質高信号（DWMH）グレード選択"></div>
+      <div class="grade-grid" id="gridDwmh" role="group" aria-label="深部皮質下白質高信号（DWMH）グレード選択"></div>
     </div>
   </div>
 
   <!-- ③ 臨床背景・照射前オプション -->
   <div class="card">
     <div class="card-header">
-      <span>③ 評価場面・頭部放射線治療（WBRT / SRS / 局所照射）リスク因子（任意）</span>
+      <span>③ 評価場面と臨床背景</span>
     </div>
     <div class="card-body">
       <div class="context-row">
         <span class="context-label">評価場面・目的</span>
         <div class="seg" id="segScene">
-          <button type="button" data-val="pre_rt" class="active">照射前リスク評価（WBRT / SRS / 局所照射）</button>
-          <button type="button" data-val="followup_rt">照射後フォローアップ（放射線白質脳症・経時変化）</button>
-          <button type="button" data-val="general">一般診療・脳小血管病／認知機能評価</button>
+          <button type="button" data-val="pre_rt">頭部放射線治療前</button>
+          <button type="button" data-val="followup_rt">照射後の経時比較</button>
+          <button type="button" data-val="general" class="active">一般診療</button>
         </div>
       </div>
 
       <div class="context-row">
         <span class="context-label">患者年齢区分</span>
         <div class="seg" id="segAge">
-          <button type="button" data-val="under60" class="active">60歳未満</button>
-          <button type="button" data-val="60to70">60〜70歳（照射後RIL・認知低下リスク上昇）</button>
-          <button type="button" data-val="over70">70歳超（Chan 2020でWBRT後全例MoCA低下）</button>
+          <button type="button" data-val="unknown" class="active">未入力</button>
+          <button type="button" data-val="under60">60歳未満</button>
+          <button type="button" data-val="60to70">60〜70歳</button>
+          <button type="button" data-val="over70">70歳超</button>
         </div>
       </div>
 
       <div class="context-row">
-        <span class="context-label">併存リスク・照射計画の特徴（該当するものを選択）</span>
+        <span class="context-label">臨床背景（任意・選択した項目のみ記録）</span>
         <div class="chk-grid">
           <label class="chk-item">
             <input type="checkbox" id="chkWbrt">
-            <span><strong>全脳照射（WBRT）の予定または既往</strong><br><small style="color:var(--gray)">WBRT＋SRS併用はSRS単独より全時点で白質脳症が有意に高率（Liu 2023, p&lt;0.001）</small></span>
+            <span><strong id="wbrtLabel">全脳照射（WBRT）を予定</strong><br><small id="wbrtHint">照射前に選ぶと、脳転移患者の研究結果を表示します。</small></span>
           </label>
           <label class="chk-item">
             <input type="checkbox" id="chkMultiSrs">
-            <span><strong>複数回SRS・高積分線量・総腫瘍体積28 cm³以上</strong><br><small style="color:var(--gray)">複数回SRS後の白質脳症累積発生率は1年29%・2年38%・3年53%（Trifiletti 2015）</small></span>
+            <span><strong>定位放射線手術（SRS）を複数回実施・予定</strong></span>
           </label>
           <label class="chk-item">
             <input type="checkbox" id="chkSmoking">
-            <span><strong>喫煙歴あり</strong><br><small style="color:var(--gray)">局所照射後の白質脳症累積発生率が有意に高率（3年67% vs 38%, p=0.02, Terziev 2021）</small></span>
+            <span><strong>喫煙歴あり</strong></span>
           </label>
           <label class="chk-item">
             <input type="checkbox" id="chkVascular">
-            <span><strong>高血圧・糖尿病・脂質異常症・心房細動などの血管リスク</strong><br><small style="color:var(--gray)">脳小血管病の進行抑制・機能維持のため厳格な内科的管理を推奨（LADIS 2009）</small></span>
+            <span><strong>高血圧・糖尿病・脂質異常症・心房細動などの血管リスク</strong></span>
           </label>
         </div>
       </div>
 
       <div class="followup-box" id="followupBox" style="display:none;">
-        <strong style="color:var(--dark);font-size:0.9em;">📊 治療前（ベースライン）MRIとの経時比較（照射後フォローアップ用）</strong>
-        <p style="font-size:0.8em;color:var(--gray);margin-top:4px;">Joo et al.（2026）ではWBRT 6ヶ月後のT2 FLAIRで脳室周囲（PVH）Fazekasスコアがベースラインから1点以上上昇した症例を放射線白質脳症と定義（33例中10例［30.3%］に発生）。Mayinger et al.（2020）でも照射前後のFazekasスコア変化で白質障害を評価しています。</p>
+        <strong style="color:var(--dark);font-size:0.9em;">📊 治療前のMRI（片方のみの入力も可）</strong>
+        <p class="hint">Jooらは全脳照射から6か月後に、治療前と比べてPVHの点数が上がった場合を放射線白質脳症と定義しました（33例中10例）。このツールではPVHとDWMHの変化を別々に表示します。<a href="#refJoo">研究の詳細</a></p>
         <div class="followup-selects">
           <label for="basePvh">治療前 PVH：
             <select id="basePvh">
@@ -734,34 +759,33 @@
   <!-- ④ 判定結果 -->
   <div class="card">
     <div class="card-header">
-      <span>🧮 Fazekasスコア算出結果・臨床的解釈</span>
+      <span>🧮 Fazekasスコアと所見</span>
     </div>
     <div class="card-body">
-      <div class="result-hero" id="resultHero">
+      <div class="result-hero" id="resultHero" aria-live="polite" aria-atomic="true">
         <div class="label">Fazekas 合計スコア（PVH + DWMH）</div>
-        <div class="value"><span id="totalScore">0</span><small> / 6 点</small></div>
-        <div class="sub-formula" id="subFormula">PVH Grade 0（0点）＋ DWMH Grade 0（0点）</div>
-        <div class="pill-row">
-          <span class="risk-pill" id="ladisPill">白質病変重症度：異常なし</span>
-          <span class="risk-pill" id="rtRiskPill">照射前評価：0〜2点区分（低〜境界域）</span>
+        <div class="value"><span id="totalScore">—</span><small> / 6 点</small></div>
+        <div class="sub-formula" id="subFormula">PVHとDWMHを選択してください。</div>
+        <div class="pill-row" id="pillRow" hidden>
+          <span class="risk-pill" id="rtRiskPill" hidden></span>
+          <span class="risk-pill" id="samplePill" hidden>入力例・記録時はリセット</span>
         </div>
       </div>
-
-      <div class="metric-row">
+      <div class="metric-row" id="metrics" hidden>
         <div class="metric">
-          <div class="m-label">脳小血管病・全般重症度（修正Fazekas / LADIS基準）</div>
-          <div class="m-value" id="metricLadisVal">異常なし（Grade 0）</div>
-          <div class="m-sub" id="metricLadisSub">明らかな白質高信号なし</div>
+          <div class="m-label">脳室周囲（PVH）</div>
+          <div class="m-value" id="metricPvhVal"></div>
+          <div class="m-sub" id="metricPvhSub"></div>
         </div>
         <div class="metric">
-          <div class="m-label">WBRT照射後の認知低下リスク区分（Chan 2020）</div>
-          <div class="m-value" id="metricRtVal">合計 0〜2 点区分</div>
-          <div class="m-sub" id="metricRtSub">MoCA低下 50%（13/26例）・変化中央値 0.0点（平均 −1.7点）</div>
+          <div class="m-label">深部白質（DWMH）</div>
+          <div class="m-value" id="metricDwmhVal"></div>
+          <div class="m-sub" id="metricDwmhSub"></div>
         </div>
-        <div class="metric">
-          <div class="m-label">推定される主な組織学的背景（Fazekas 1993）</div>
-          <div class="m-value" id="metricPathVal">正常白質</div>
-          <div class="m-sub" id="metricPathSub">虚血性変化・上衣下グリオーシスなし</div>
+        <div class="metric" id="rtMetric" hidden>
+          <div class="m-label">全脳照射前の所見と照射後の認知機能（Chan 2020）</div>
+          <div class="m-value" id="metricRtVal"></div>
+          <div class="m-sub" id="metricRtSub"></div>
         </div>
       </div>
 
@@ -778,10 +802,11 @@
       <div class="ics-copymode"></div>
       <div class="template-box" id="summaryBox"></div>
       <div class="btn-row">
-        <button type="button" class="copy-btn" id="copyBtn">📋 クリップボードにコピー</button>
-        <button type="button" class="print-btn" id="printBtn">🖨 この画面を印刷 / PDF保存</button>
+        <button type="button" class="copy-btn" id="copyBtn" disabled>📋 クリップボードにコピー</button>
+        <button type="button" class="print-btn" id="printBtn" disabled>🖨 この画面を印刷 / PDF保存</button>
         <button type="button" class="reset-btn" id="resetBtn">↺ リセット（初期状態に戻す）</button>
       </div>
+      <div role="status" id="copyStatus"></div>
     </div>
   </div>
 
@@ -828,10 +853,11 @@
         </summary>
         <div class="fold-content">
           <ul style="padding-left:20px;line-height:1.75;">
+            <li><strong>白質病変の見方</strong>　LADIS研究では、病変の大きさやつながり方をもとに軽度・中等度・高度に分類しました。自立していた高齢者が日常生活に介助を要するようになるか、死亡した割合は年間で、それぞれ10.5%、15.1%、29.5%でした。この研究の分類をDWMHの点数だけから決めることはできません。<a href="#refLadis">LADIS研究</a></li>
             <li><strong>腫瘍周囲浮腫の除外（Chan 2020）</strong>：脳転移や原発性脳腫瘍では腫瘍周囲の非対称な血管原性浮腫が半自動体積測定を交絡させますが、視覚的なFazekasスケールでは検者が腫瘍周囲浮腫を除外し、対側半球の加齢性白質病変を迅速に評価できます（セグメンテーション体積とも強い相関：PVH eta=0.91、DWMH eta=0.91、総体積 eta=0.79、p&lt;0.0001）。</li>
             <li><strong>評価者間で迷いやすい境界（Chan 2020）</strong>：2名の神経放射線科医の独立採点では46例中PVH 6例・DWMH 8例で1点の差が生じ、その大半は<strong>Grade 1 vs Grade 2</strong>（PVH 4/6例、DWMH 5/8例）でした。またFLAIRの信号強度設定やスライス厚（3〜5 mm）により正常な脳室壁（PVH 0）と薄い線状高信号（PVH 1）の区別が難しい場合があるため、Chanらは合計スコア<strong>0〜2点を「白質病変なし〜画像上疑わしい区分」</strong>、<strong>3〜6点を「画像上確実な白質病変区分」</strong>として2群化し、後者で照射後MoCA低下リスクが有意に高いこと（単変量OR 6.4、p=0.007）を示しました。</li>
-            <li><strong>海馬回避（HA）照射時の白質線量への注意（Mayinger 2020）</strong>：海馬回避全脳照射（HA-WBRT / HA-PCI）では海馬線量を下げる一方、海馬以外の深部白質の最大線量（Dmax）や高線量体積が増えると、照射後のFazekasスコア上昇が通常照射より顕著になる場合があるため、白質全体の線量制約も重要です。</li>
-            <li><strong>放射線白質脳症（RIL）発症後の三徴とNPHとの鑑別（Bompaire 2018 / Terziev 2021 / Thiessen 1998）</strong>：照射後数ヶ月〜数年で進行する放射線白質脳症では、①前頭葉皮質下型の認知機能低下（遂行機能・注意・処理速度低下、中央値33ヶ月）→②歩行障害（開脚・小刻み歩行、中央値44ヶ月）→③尿失禁（中央値66ヶ月）の順に出現します。白質萎縮に伴う二次性脳室拡大により正常圧水頭症（NPH）に酷似しますが、髄液初圧やタップテストはVPシャント術の効果を予測しない点に注意が必要です。</li>
+            <li><strong>照射前後の比較</strong>　Mayingerらは予防的全脳照射を受けた患者のMRIを照射前後で比較しました。経時変化をみるときは、撮像条件や治療前の白質病変も確認してください。<a href="#refMayinger">原著</a></li>
+            <li><strong>照射後の経過</strong>　高悪性度神経膠腫の長期生存者を対象としたTerzievらの研究では、白質脳症の症状が現れた患者で認知機能の低下が先行し、歩行障害や排尿障害を伴うことがありました。照射から各症状の出現までの中央値は順に33、44、66か月でした。<a href="#refTerziev">原著</a></li>
           </ul>
         </div>
       </details>
@@ -856,11 +882,11 @@
       <ol class="ref-list">
         <li>Fazekas F, Chawluk JB, Alavi A, Hurtig HI, Zimmerman RA. MR signal abnormalities at 1.5 T in Alzheimer's dementia and normal aging. <em>AJR Am J Roentgenol</em>. 1987;149(2):351-356. PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/3496763/" target="_blank" rel="noopener noreferrer">3496763</a>. DOI: <a href="https://doi.org/10.2214/ajr.149.2.351" target="_blank" rel="noopener noreferrer">10.2214/ajr.149.2.351</a>.</li>
         <li>Fazekas F, Kleinert R, Offenbacher H, et al. Pathologic correlates of incidental MRI white matter signal hyperintensities. <em>Neurology</em>. 1993;43(9):1683-1689. PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/8414012/" target="_blank" rel="noopener noreferrer">8414012</a>. DOI: <a href="https://doi.org/10.1212/wnl.43.9.1683" target="_blank" rel="noopener noreferrer">10.1212/wnl.43.9.1683</a>.</li>
-        <li>Inzitari D, Pracucci G, Poggesi A, et al. Changes in white matter as determinant of global functional decline in older independent outpatients: three year follow-up of LADIS (leukoaraiosis and disability) study cohort. <em>BMJ</em>. 2009;339:b2477. PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/19581317/" target="_blank" rel="noopener noreferrer">19581317</a>. DOI: <a href="https://doi.org/10.1136/bmj.b2477" target="_blank" rel="noopener noreferrer">10.1136/bmj.b2477</a>.</li>
-        <li>Chan M, Ferguson D, Ni Mhurchu E, et al. Patients with pretreatment leukoencephalopathy and older patients have more cognitive decline after whole brain radiotherapy. <em>Radiat Oncol</em>. 2020;15(1):271. PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/33239056/" target="_blank" rel="noopener noreferrer">33239056</a>. DOI: <a href="https://doi.org/10.1186/s13014-020-01717-x" target="_blank" rel="noopener noreferrer">10.1186/s13014-020-01717-x</a>.</li>
-        <li>Terziev R, Psimaras D, Marie Y, et al. Cumulative incidence and risk factors for radiation induced leukoencephalopathy in high grade glioma long term survivors. <em>Sci Rep</em>. 2021;11(1):10176. PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/33986314/" target="_blank" rel="noopener noreferrer">33986314</a>. DOI: <a href="https://doi.org/10.1038/s41598-021-89216-1" target="_blank" rel="noopener noreferrer">10.1038/s41598-021-89216-1</a>.</li>
-        <li>Mayinger M, Kraft J, Lohaus N, et al. Leukoencephalopathy after prophylactic whole-brain irradiation with or without hippocampal sparing: a longitudinal magnetic resonance imaging analysis. <em>Eur J Cancer</em>. 2020;124:194-203. PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/31812935/" target="_blank" rel="noopener noreferrer">31812935</a>. DOI: <a href="https://doi.org/10.1016/j.ejca.2019.11.008" target="_blank" rel="noopener noreferrer">10.1016/j.ejca.2019.11.008</a>.</li>
-        <li>Joo B, Park M, Ahn SJ, et al. Impairment of Cerebral Interstitial Fluid Dynamics after Whole-Brain Radiotherapy and Its Association with Leukoencephalopathy Development. <em>Yonsei Med J</em>. 2026;67(2):145-153. PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/41560386/" target="_blank" rel="noopener noreferrer">41560386</a>. DOI: <a href="https://doi.org/10.3349/ymj.2025.0110" target="_blank" rel="noopener noreferrer">10.3349/ymj.2025.0110</a>.</li>
+        <li id="refLadis">Inzitari D, Pracucci G, Poggesi A, et al. Changes in white matter as determinant of global functional decline in older independent outpatients: three year follow-up of LADIS (leukoaraiosis and disability) study cohort. <em>BMJ</em>. 2009;339:b2477. PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/19581317/" target="_blank" rel="noopener noreferrer">19581317</a>. DOI: <a href="https://doi.org/10.1136/bmj.b2477" target="_blank" rel="noopener noreferrer">10.1136/bmj.b2477</a>.</li>
+        <li id="refChan">Chan M, Ferguson D, Ni Mhurchu E, et al. Patients with pretreatment leukoencephalopathy and older patients have more cognitive decline after whole brain radiotherapy. <em>Radiat Oncol</em>. 2020;15(1):271. PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/33239056/" target="_blank" rel="noopener noreferrer">33239056</a>. DOI: <a href="https://doi.org/10.1186/s13014-020-01717-x" target="_blank" rel="noopener noreferrer">10.1186/s13014-020-01717-x</a>.</li>
+        <li id="refTerziev">Terziev R, Psimaras D, Marie Y, et al. Cumulative incidence and risk factors for radiation induced leukoencephalopathy in high grade glioma long term survivors. <em>Sci Rep</em>. 2021;11(1):10176. PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/33986314/" target="_blank" rel="noopener noreferrer">33986314</a>. DOI: <a href="https://doi.org/10.1038/s41598-021-89216-1" target="_blank" rel="noopener noreferrer">10.1038/s41598-021-89216-1</a>.</li>
+        <li id="refMayinger">Mayinger M, Kraft J, Lohaus N, et al. Leukoencephalopathy after prophylactic whole-brain irradiation with or without hippocampal sparing: a longitudinal magnetic resonance imaging analysis. <em>Eur J Cancer</em>. 2020;124:194-203. PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/31812935/" target="_blank" rel="noopener noreferrer">31812935</a>. DOI: <a href="https://doi.org/10.1016/j.ejca.2019.11.008" target="_blank" rel="noopener noreferrer">10.1016/j.ejca.2019.11.008</a>.</li>
+        <li id="refJoo">Joo B, Park M, Ahn SJ, et al. Impairment of Cerebral Interstitial Fluid Dynamics after Whole-Brain Radiotherapy and Its Association with Leukoencephalopathy Development. <em>Yonsei Med J</em>. 2026;67(2):145-153. PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/41560386/" target="_blank" rel="noopener noreferrer">41560386</a>. DOI: <a href="https://doi.org/10.3349/ymj.2025.0110" target="_blank" rel="noopener noreferrer">10.3349/ymj.2025.0110</a>.</li>
       </ol>
     </div>
   </div>
@@ -958,7 +984,7 @@
       title: 'なし（異常高信号なし）',
       en: 'Absent',
       desc: '側脳室周囲に異常な高信号を認めない（正常範囲）。',
-      path: '病理背景：虚血性変化・上衣下グリオーシスなし'
+      path: '画像上の判定です。組織所見は確定できません。'
     },
     {
       grade: 1,
@@ -989,7 +1015,7 @@
       title: 'なし（深部白質病変なし）',
       en: 'Absent',
       desc: '側脳室から離れた深部・皮質下白質に高信号病変を認めない。',
-      path: '病理背景：虚血性変化なし'
+      path: '画像上の判定です。組織所見は確定できません。'
     },
     {
       grade: 1,
@@ -1014,460 +1040,256 @@
     }
   ];
 
-  var state = {
-    pvh: 0,
-    dwmh: 0,
-    scene: 'pre_rt',
-    age: 'under60',
-    wbrt: false,
-    multiSrs: false,
-    smoking: false,
-    vascular: false,
-    basePvh: 'none',
-    baseDwmh: 'none'
-  };
+  function freshState() {
+    return {pvh:null, dwmh:null, scene:'general', age:'unknown', sample:false};
+  }
+  var state = freshState();
+  function byId(id) { return document.getElementById(id); }
+  var copyRevision = 0;
+  function clearCopyStatus() {
+    copyRevision++;
+    byId('copyStatus').textContent = '';
+  }
+  ICSCopy.onChange(clearCopyStatus);
 
-  function renderGradeCards() {
-    var pvhHtml = '';
-    var i, it, activeCls;
-    for (i = 0; i < PVH_ITEMS.length; i++) {
-      it = PVH_ITEMS[i];
-      activeCls = (state.pvh === it.grade) ? (' active g' + it.grade) : '';
-      pvhHtml += '<button type="button" class="grade-btn' + activeCls + '" data-kind="pvh" data-grade="' + it.grade + '" aria-pressed="' + (state.pvh === it.grade ? 'true' : 'false') + '">'
-        + '<div class="grade-top"><span class="grade-num">PVH Grade ' + it.grade + '</span><span class="grade-pt">' + it.grade + ' 点</span></div>'
-        + '<div class="mri-svg-wrap">' + makeBrainSvg('pvh', it.grade) + '</div>'
-        + '<div class="grade-title">' + it.title + '</div>'
-        + '<div class="grade-en">' + it.en + '</div>'
-        + '<div class="grade-desc">' + it.desc + '</div>'
-        + '<div class="grade-path">' + it.path + '</div>'
-        + '</button>';
-    }
-    document.getElementById('gridPvh').innerHTML = pvhHtml;
-
-    var dwmhHtml = '';
-    for (i = 0; i < DWMH_ITEMS.length; i++) {
-      it = DWMH_ITEMS[i];
-      activeCls = (state.dwmh === it.grade) ? (' active g' + it.grade) : '';
-      dwmhHtml += '<button type="button" class="grade-btn' + activeCls + '" data-kind="dwmh" data-grade="' + it.grade + '" aria-pressed="' + (state.dwmh === it.grade ? 'true' : 'false') + '">'
-        + '<div class="grade-top"><span class="grade-num">DWMH Grade ' + it.grade + '</span><span class="grade-pt">' + it.grade + ' 点</span></div>'
-        + '<div class="mri-svg-wrap">' + makeBrainSvg('dwmh', it.grade) + '</div>'
-        + '<div class="grade-title">' + it.title + '</div>'
-        + '<div class="grade-en">' + it.en + '</div>'
-        + '<div class="grade-desc">' + it.desc + '</div>'
-        + '<div class="grade-path">' + it.path + '</div>'
-        + '</button>';
-    }
-    document.getElementById('gridDwmh').innerHTML = dwmhHtml;
-
-    var btns = document.querySelectorAll('.grade-btn');
-    for (i = 0; i < btns.length; i++) {
-      btns[i].addEventListener('click', function() {
-        var k = this.getAttribute('data-kind');
-        var g = parseInt(this.getAttribute('data-grade'), 10);
-        if (k === 'pvh') state.pvh = g;
-        if (k === 'dwmh') state.dwmh = g;
-        updateAll();
-      });
-    }
+  function buildGrades(key, items) {
+    var grid = byId('grid' + key);
+    var kind = key.toLowerCase();
+    items.forEach(function(it){
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.kind = kind;
+      btn.dataset.grade = it.grade;
+      btn.innerHTML = '<div class="grade-top"><span class="grade-num">' + key.toUpperCase() + ' Grade ' + it.grade +
+        '</span><span class="grade-pt">' + it.grade + ' 点</span></div>' +
+        '<div class="mri-svg-wrap">' + makeBrainSvg(kind, it.grade) + '</div>' +
+        '<div class="grade-title">' + it.title + '</div><div class="grade-en">' + it.en + '</div>' +
+        '<div class="grade-desc">' + it.desc + '</div><div class="grade-path">' + it.path + '</div>';
+      btn.addEventListener('click', function(){ state[kind] = it.grade; updateAll(); });
+      grid.appendChild(btn);
+    });
+    byId('clear' + key).addEventListener('click', function(){
+      var last = state[kind];
+      state[kind] = null;
+      updateAll();
+      grid.children[last].focus();
+    });
   }
 
-  function getLadisInfo(pvh, dwmh) {
-    // LADIS の重症度は深部白質（DWMH）の Fazekas 段階で分類する（PVH は用いない）
-    if (dwmh === 0) {
-      if (pvh === 0) {
-        return {
-          level: '異常なし（Grade 0）',
-          shortLabel: '異常なし',
-          sub: '明らかな大脳白質高信号を認めません。'
-        };
-      }
-      return {
-        level: '深部白質病変なし（PVHのみ）',
-        shortLabel: '深部白質病変なし（PVHのみ）',
-        sub: 'LADIS研究の重症度区分は深部白質病変（DWMH）のFazekas段階で分類するため、脳室周囲病変（PVH）のみでは区分の対象外です。'
-      };
-    }
-    if (dwmh === 3) {
-      return {
-        level: '高度（Severe / Grade 3相当）',
-        shortLabel: '高度（Severe）',
-        sub: 'LADIS研究（自立高齢者639例・3年追跡）：IADL障害移行または死亡の年間発生率 29.5%（軽度群に対する調整HR 2.36［95%CI 1.65-3.81］）。歩行・遂行機能・排尿障害に注意。'
-      };
-    }
-    if (dwmh === 2) {
-      return {
-        level: '中等度（Moderate / Grade 2相当）',
-        shortLabel: '中等度（Moderate）',
-        sub: 'LADIS研究（自立高齢者639例・3年追跡）：IADL障害移行または死亡の年間発生率 15.1%。血管リスク管理と認知・歩行の経過観察を推奨。'
-      };
-    }
-    return {
-      level: '軽度（Mild / Grade 1相当）',
-      shortLabel: '軽度（Mild）',
-      sub: 'LADIS研究（自立高齢者639例・3年追跡）：IADL障害移行または死亡の年間発生率 10.5%。加齢変化としてもしばしばみられます。'
-    };
+  function paintGrade(key) {
+    var kind = key.toLowerCase(), grade = state[kind];
+    var badge = byId('badge' + key);
+    badge.textContent = grade === null ? '未評価' : 'Grade ' + grade + '（' + grade + '点）';
+    badge.className = 'score-chip ' + (grade === null ? 'pending' : 'sc' + grade);
+    byId('clear' + key).hidden = grade === null;
+    byId('grid' + key).querySelectorAll('button').forEach(function(btn, i){
+      btn.className = 'grade-btn' + (i === grade ? ' active g' + i : '');
+      btn.setAttribute('aria-pressed', String(i === grade));
+      byId('cell_' + kind + '_' + i).style.background = i === grade ? '#FEF9C3' : '';
+    });
   }
 
-  function getPathSummary(pvh, dwmh) {
-    if (pvh === 0 && dwmh === 0) {
-      return {
-        val: '正常白質',
-        sub: 'MRI上の白質高信号なし（Fazekas 1993）'
-      };
+  function signed(n) { return n > 0 ? '+' + n : String(n); }
+
+  function comparison(lines, alerts) {
+    var bp = byId('basePvh').value, bd = byId('baseDwmh').value;
+    var parts = [], note = '';
+    if (bp !== 'none') {
+      var delta = state.pvh - Number(bp);
+      parts.push('PVH ' + bp + ' → ' + state.pvh + '（ΔPVH ' + signed(delta) + '）');
+      note = delta > 0 ? '治療前からPVHが上昇しています。' : 'PVHの上昇はありません。';
     }
-    if (pvh === 3 || dwmh === 3) {
-      return {
-        val: '高度の虚血性細小血管障害・脱髄',
-        sub: '細小動脈硬化・神経線維脱落・微小嚢胞性梗塞・斑状髄鞘希薄化を反映（Fazekas 1993）'
-      };
+    if (bd !== 'none') parts.push('DWMH ' + bd + ' → ' + state.dwmh + '（ΔDWMH ' + signed(state.dwmh - Number(bd)) + '）');
+    if (parts.length === 2) {
+      parts.push('合計の変化 ' + signed(state.pvh + state.dwmh - Number(bp) - Number(bd)) + ' 点');
     }
-    if (dwmh === 2) {
-      return {
-        val: '中等度の虚血性白質変化',
-        sub: '血管周囲組織変化から進行する虚血性髄鞘希薄化・細小血管硬化を反映（Fazekas 1993）'
-      };
+    if (!parts.length) {
+      lines.push('治療前の点数は未入力のため比較なし');
+      return;
     }
-    if (pvh >= 1 && dwmh === 0) {
-      return {
-        val: '上衣下グリオーシス・非虚血性変化主体',
-        sub: 'PVH Grade 1-2（cap/smooth halo）は上衣層の不連続と上衣下グリオーシスに伴う髄鞘希薄化が主体（Fazekas 1993）'
-      };
+    lines.push('【治療前 → 今回】', parts.join('、'));
+    if (parts.length === 1) lines.push('治療前の両項目がそろっていないため合計点の比較なし');
+    if (byId('chkWbrt').checked && bp !== 'none') {
+      note += ' Jooらが全脳照射の6か月後に評価したのはPVHの上昇です。合計点の変化だけで放射線白質脳症とは判定できません。<a href="#refJoo">原著</a>';
     }
-    return {
-      val: '軽度血管周囲変化＋上衣下変化',
-      sub: '点状DWMHは軽度の血管周囲変化、PVH 1-2は上衣下グリオーシスを主に反映（Fazekas 1993）'
-    };
+    alerts.push('<div class="warning-box info"><div class="head">治療前 → 今回</div>' + parts.join('<br>') + (note ? '<br>' + note : '') + '</div>');
+  }
+
+  function showStudy(total, lines, alerts) {
+    var band = total === 6 ? '6/6点' : (total >= 3 ? '3〜6点区分' : '0〜2点区分');
+    var rate = total >= 3 ? '3〜6点群の20例中16例（80%）' : '0〜2点群の26例中13例（50%）';
+    var severe = '6点の3例全員にCTCAE Grade 3相当の認知機能障害がみられました。';
+    byId('rtRiskPill').textContent = '全脳照射前の研究区分　' + band;
+    byId('metricRtVal').textContent = '認知機能低下は' + rate;
+    byId('metricRtSub').textContent = (total === 6 ? severe + ' ' : '') +
+      '脳転移に対し定位放射線手術（SRS）と全脳照射（WBRT）を受けた46例の解析です。個人の発症確率は算出できません。';
+    var caution = '年齢とFazekas合計点を含む多変量解析で、認知機能低下との関連が統計学的に有意だったのは年齢のみです。';
+    var detail = total === 6 ? '著者らは全脳照射の相対的禁忌として扱うことを提案していますが、根拠は3例の観察です。' : '';
+    if (state.age === 'over70') detail += 'この研究では70歳超の参加者全員で認知機能が低下しました。';
+    alerts.push('<div class="warning-box caution"><div class="head">点数だけで照射の適否は決められません</div>' +
+      caution + detail + ' <a href="#refChan">Chanらの研究</a></div>');
+    lines.push(ICSCopy.full('参考（Chan 2020、SRS＋WBRT） 認知機能低下は' + rate + '。' +
+      (total === 6 ? severe : '') + caution + '点数だけで照射の適否は判断できません。'));
+  }
+
+  function paintSegment(id, value) {
+    byId(id).querySelectorAll('button').forEach(function(btn){
+      var active = value === btn.dataset.val;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
   }
 
   function updateAll() {
-    renderGradeCards();
-
-    var pvh = state.pvh;
-    var dwmh = state.dwmh;
-    var total = pvh + dwmh;
-
-    // バッジ更新
-    var bPvh = document.getElementById('badgePvh');
-    bPvh.textContent = 'Grade ' + pvh + '（' + pvh + '点）';
-    bPvh.className = 'score-chip sc' + pvh;
-
-    var bDwmh = document.getElementById('badgeDwmh');
-    bDwmh.textContent = 'Grade ' + dwmh + '（' + dwmh + '点）';
-    bDwmh.className = 'score-chip sc' + dwmh;
-
-    // 早見表のハイライト更新
-    var g;
-    for (g = 0; g <= 3; g++) {
-      var cp = document.getElementById('cell_pvh_' + g);
-      var cd = document.getElementById('cell_dwmh_' + g);
-      if (cp) cp.style.background = (g === pvh) ? '#FEF9C3' : '';
-      if (cd) cd.style.background = (g === dwmh) ? '#FEF9C3' : '';
+    clearCopyStatus();
+    paintGrade('Pvh');
+    paintGrade('Dwmh');
+    paintSegment('segScene', state.scene);
+    paintSegment('segAge', state.age);
+    var general = state.scene === 'general', followup = state.scene === 'followup_rt';
+    byId('followupBox').style.display = followup ? 'block' : 'none';
+    byId('chkWbrt').closest('label').hidden = general;
+    byId('wbrtLabel').textContent = followup ? '全脳照射（WBRT）の既往' : '全脳照射（WBRT）を予定';
+    byId('wbrtHint').hidden = followup;
+    byId('chkMultiSrs').closest('label').hidden = general;
+    var ready = state.pvh !== null && state.dwmh !== null;
+    var study = ready && state.scene === 'pre_rt' && byId('chkWbrt').checked;
+    byId('pillRow').hidden = !study && !state.sample;
+    byId('samplePill').hidden = byId('sampleNotice').hidden = !state.sample;
+    byId('rtRiskPill').hidden = byId('rtMetric').hidden = !study;
+    if (!study) {
+      byId('rtRiskPill').textContent = byId('metricRtVal').textContent = byId('metricRtSub').textContent = '';
+    }
+    byId('metrics').hidden = !ready;
+    byId('copyBtn').disabled = byId('printBtn').disabled = !ready;
+    var scene = {general:'一般診療', pre_rt:'頭部放射線治療前', followup_rt:'照射後の経時比較'}[state.scene];
+    byId('alertArea').textContent = '';
+    if (!ready) {
+      ['Pvh','Dwmh'].forEach(function(key){
+        byId('metric' + key + 'Val').textContent = byId('metric' + key + 'Sub').textContent = '';
+      });
+      var missing = [];
+      if (state.pvh === null) missing.push('PVH');
+      if (state.dwmh === null) missing.push('DWMH');
+      byId('totalScore').textContent = '—';
+      byId('subFormula').textContent = missing.join('・') + 'が未評価です。該当するGradeを選んでください。';
+      ICSCopy.set(byId('summaryBox'), '両項目を評価すると、ここに記録用の所見が表示されます。');
+      return;
     }
 
-    // フォローアップボックス表示切替
-    var fBox = document.getElementById('followupBox');
-    fBox.style.display = (state.scene === 'followup_rt') ? 'block' : 'none';
-
-    // Hero更新
-    document.getElementById('totalScore').textContent = String(total);
-    document.getElementById('subFormula').textContent = 'PVH Grade ' + pvh + '（' + pvh + '点：' + PVH_ITEMS[pvh].en + '）＋ DWMH Grade ' + dwmh + '（' + dwmh + '点：' + DWMH_ITEMS[dwmh].en + '）';
-
-    var ladis = getLadisInfo(pvh, dwmh);
-    var pathInfo = getPathSummary(pvh, dwmh);
-
-    document.getElementById('ladisPill').textContent = '脳小血管病重症度：' + ladis.shortLabel;
-    document.getElementById('metricLadisVal').textContent = ladis.level;
-    document.getElementById('metricLadisSub').textContent = ladis.sub;
-    document.getElementById('metricPathVal').textContent = pathInfo.val;
-    document.getElementById('metricPathSub').textContent = pathInfo.sub;
-
-    var hero = document.getElementById('resultHero');
-    var rtPill = document.getElementById('rtRiskPill');
-    var mRtVal = document.getElementById('metricRtVal');
-    var mRtSub = document.getElementById('metricRtSub');
-
-    if (total === 6) {
-      hero.className = 'result-hero hero-critical';
-      rtPill.textContent = '照射前評価：6/6点（重度認知毒性の最高リスク・WBRT相対的禁忌水準）';
-      mRtVal.textContent = '合計 6/6 点（最高リスク）';
-      mRtSub.textContent = 'Chan 2020で該当3例全員（100%）がWBRT後にCTCAE Grade 3の重度認知毒性。WBRTの相対的禁忌と提言。';
-    } else if (total >= 3) {
-      hero.className = 'result-hero hero-high';
-      rtPill.textContent = '照射前評価：3〜6点区分（画像上確実な白質病変・高リスク）';
-      mRtVal.textContent = '合計 3〜6 点区分（高リスク）';
-      mRtSub.textContent = '単変量でWBRT後MoCA低下の OR 6.4（95%CI 1.7-24.7, p=0.007）。MoCA低下 80%（16/20例）、変化中央値 -3.0点。';
-    } else {
-      hero.className = 'result-hero';
-      rtPill.textContent = '照射前評価：0〜2点区分（白質病変なし〜疑わしいレベル）';
-      mRtVal.textContent = '合計 0〜2 点区分';
-      mRtSub.textContent = 'Chan 2020（SRS+WBRT）：MoCA低下 50%（13/26例）、照射後MoCA変化中央値 0.0点（平均 -1.7点）。';
+    var total = state.pvh + state.dwmh;
+    byId('totalScore').textContent = total;
+    byId('subFormula').textContent = scene + '\nPVH ' + state.pvh + ' ＋ DWMH ' + state.dwmh;
+    var lines = [], alerts = [];
+    if (state.sample) lines.push('【入力例・患者記録には使用しないでください】');
+    lines.push('【頭部MRI　Fazekasスコア】' + scene);
+    function describe(key, items, label) {
+      var grade = state[key.toLowerCase()], item = items[grade];
+      byId('metric' + key + 'Val').textContent = 'Grade ' + grade;
+      byId('metric' + key + 'Sub').textContent = item.title;
+      lines.push(label + '（' + key.toUpperCase() + '） Grade ' + grade + ' / 3　' + item.title);
     }
-
-    // アラート・推奨ボックス構築
-    var alerts = '';
-
-    if (total === 6) {
-      alerts += '<div class="warning-box red">'
-        + '<div class="head">🚨 治療前 Fazekas 6/6点（PVH 3 + DWMH 3）：WBRT後の重度認知毒性（CTCAE Grade 3）最高リスク</div>'
-        + 'Chan et al.（Radiat Oncol 2020; PMID: 33239056）の脳転移46例（SRS＋WBRT）解析では、<strong>治療前Fazekasスコア 6/6 であった3例全員（100%）が照射後にCTCAE Grade 3の重度認知毒性に陥りました</strong>（1例は常時在宅看護を要し18ヶ月生存、1例は2ヶ月後に混乱でナーシングホーム入所し28ヶ月生存、1例は1日23時間傾眠の過眠症候群でホスピス入所し6ヶ月生存）。著者らは<strong>「治療前Fazekasスコア6は全脳照射（WBRT）の相対的禁忌（relative contraindication）とみなし、手術・定位放射線照射（SRS）・全身薬物療法・経過観察などの代替案を強く検討すべき」</strong>と提言しています。'
-        + '</div>';
-    } else if (total >= 3) {
-      alerts += '<div class="warning-box caution">'
-        + '<div class="head">⚠ 治療前 Fazekas 3〜6点区分（現在 ' + total + '/6点）：照射後の認知機能低下リスクが有意に高い群</div>'
-        + 'Chan et al.（2020）において、治療前Fazekasスコア 3〜6点（「画像上確実な白質病変あり」区分）は 0〜2点群と比較して、単変量解析で<strong>照射後MoCAスコア低下のオッズ比が 6.4（95%CI 1.7–24.7、p=0.007）</strong>であり、<strong>80%（16/20例）でMoCA低下</strong>（変化中央値 −3.0点 vs 0〜2点群 0.0点）を認めました（※年齢との2変数モデルでは年齢との共線性により年齢［OR 1.09, p=0.02］のみ有意）。<br>'
-        + '<strong>検討したい予防戦略</strong>：①適応例（脳転移1〜4個摘出後など）では救済SRSによるWBRT回避（JCOG0504：Grade 2〜4認知障害 7.7% vs WBRT 16.4%, P=0.048）、②WBRTが不可欠な場合は海馬回避WBRT＋メマンチン併用（NRG CC001：調整HR 0.74, P=0.020 ※メマンチンは国内適応外）および海馬外の白質線量（Dmax・高線量体積）抑制（Mayinger 2020）。'
-        + '</div>';
-    } else {
-      alerts += '<div class="warning-box green">'
-        + '<div class="head">✓ 治療前 Fazekas 0〜2点区分（現在 ' + total + '/6点）：白質病変なし〜軽微</div>'
-        + 'Chan et al.（2020）の分類では「白質病変なし〜画像上疑わしい（no to radiologically questionable WMH）」区分に該当し、照射後のMoCA変化中央値は 0.0点（認知低下 50%［13/26例］）でした。ただし年齢（60歳以上・70歳超）や喫煙、WBRT併用・複数回SRSがある場合は白質脳症リスクが上昇するため、定期的な認知・歩行フォローを継続してください。'
-        + '</div>';
+    describe('Pvh', PVH_ITEMS, '脳室周囲高信号');
+    describe('Dwmh', DWMH_ITEMS, '深部白質高信号');
+    lines.push('合計 ' + total + ' / 6 点（PVH ' + state.pvh + ' + DWMH ' + state.dwmh + '）');
+    if (state.age !== 'unknown') lines.push('年齢区分　' + byId('segAge').querySelector('.active').textContent);
+    var flags = [];
+    if (!general && byId('chkWbrt').checked) flags.push(followup ? '全脳照射の既往' : '全脳照射を予定');
+    if (!general && byId('chkMultiSrs').checked) flags.push('複数回のSRSを実施・予定');
+    if (byId('chkSmoking').checked) flags.push('喫煙歴あり');
+    if (byId('chkVascular').checked) flags.push('血管リスクあり');
+    if (flags.length) lines.push('選択した背景　' + flags.join('、'));
+    if (study) showStudy(total, lines, alerts);
+    if (followup) comparison(lines, alerts);
+    if (!general && byId('chkMultiSrs').checked) {
+      alerts.push('<div class="warning-box info">複数回のSRSを受けた103例では、白質脳症の発生率は1年で29%、2年で38%、3年で53%でした。<a href="https://pubmed.ncbi.nlm.nih.gov/26530756/">Trifilettiらの研究</a></div>');
     }
-
-    if (state.age === 'over70') {
-      alerts += '<div class="warning-box red">'
-        + '<div class="head">⚠ 年齢リスク（70歳超）：WBRT後の認知機能低下に極めて高リスク</div>'
-        + 'Chan et al.（2020）では、<strong>70歳超の患者10例全員（100%）でWBRT後にMoCAスコア低下</strong>が生じ、多変量解析でも年齢（OR 1.12/年、p=0.003）が独立した予測因子でした。またLiu et al.（2023）の脳転移993例解析でも<strong>77歳超（p=0.025）</strong>が白質脳症発生と有意に関連しています。Fazekasスコアが低値であってもWBRTの適応は慎重に判断してください。'
-        + '</div>';
-    } else if (state.age === '60to70') {
-      alerts += '<div class="warning-box caution">'
-        + '<div class="head">⚠ 年齢リスク（60〜70歳）：局所照射・全脳照射後の白質脳症発生率が上昇</div>'
-        + 'Terziev et al.（Sci Rep 2021; PMID: 33986314）の高悪性度神経膠腫・局所照射後長期生存81例の解析では、<strong>照射時60歳以上</strong>で放射線白質脳症の累積発生率が有意に高率でした（12ヶ月時点 54% vs 15%、36ヶ月時点 54% vs 40%、60ヶ月時点 54% vs 46%、p=0.032）。NRG CC001試験でも61歳超は認知機能低下リスクが高いことが示されています。'
-        + '</div>';
+    if (!general && byId('chkSmoking').checked) {
+      alerts.push('<div class="warning-box info">高悪性度神経膠腫の局所照射後に長期生存した患者では、白質脳症の3年累積発生率は喫煙者で67%、非喫煙者で38%でした。<a href="#refTerziev">Terzievらの研究</a></div>');
     }
-
-    if (state.wbrt || state.multiSrs || state.smoking || state.vascular) {
-      var rItems = [];
-      if (state.wbrt) {
-        rItems.push('<li><strong>全脳照射（WBRT）</strong>：脳転移993例の比較（Liu 2023）で、WBRT＋SRS併用群はSRS単独群より全評価時点で白質脳症発生率が有意に高率（p&lt;0.001）。回避可能な症例ではSRS単独・救済SRSを検討。</li>');
-      }
-      if (state.multiSrs) {
-        rItems.push('<li><strong>複数回SRS・高積分線量・大腫瘍体積</strong>：2回以上のSRS施行103例（Trifiletti 2015）では白質脳症累積発生率が1年29%・2年38%・3年53%に達し、頭蓋への高SRS積分線量（P=0.036）・治療転移総数（P=0.003）・WBRT併用（P=0.019）が関連。総腫瘍体積28 cm³以上も危険因子（Liu 2023, p=0.028）。</li>');
-      }
-      if (state.smoking) {
-        rItems.push('<li><strong>喫煙歴</strong>：局所照射後長期生存者（Terziev 2021）において喫煙者は白質脳症累積発生率が有意に高率（12ヶ月42% vs 15%、36ヶ月67% vs 38%、60ヶ月67% vs 47%、p=0.02）。禁煙指導を強く推奨。</li>');
-      }
-      if (state.vascular) {
-        rItems.push('<li><strong>血管リスク因子（高血圧・糖尿病・脂質異常症・心房細動）</strong>：微小血管内皮障害と血液脳関門破綻が白質病変と相乗的に作用するため、厳格な血圧・代謝管理を並行。</li>');
-      }
-      alerts += '<div class="warning-box info">'
-        + '<div class="head">📌 選択された臨床リスク因子と対策</div>'
-        + '<ul style="padding-left:20px;margin-top:4px;">' + rItems.join('') + '</ul>'
-        + '</div>';
-    }
-
-    // フォローアップ経時比較
-    var deltaText = '';
-    if (state.scene === 'followup_rt' && state.basePvh !== 'none' && state.baseDwmh !== 'none') {
-      var bp = parseInt(state.basePvh, 10);
-      var bd = parseInt(state.baseDwmh, 10);
-      var bTotal = bp + bd;
-      var dPvh = pvh - bp;
-      var dDwmh = dwmh - bd;
-      var dTotal = total - bTotal;
-      var signP = dPvh > 0 ? ('+' + dPvh) : String(dPvh);
-      var signD = dDwmh > 0 ? ('+' + dDwmh) : String(dDwmh);
-      var signT = dTotal > 0 ? ('+' + dTotal) : String(dTotal);
-
-      deltaText = '【治療前（ベースライン）からの経時変化】\n'
-        + '・治療前 Fazekas 合計: ' + bTotal + ' / 6 点（PVH Grade ' + bp + ' + DWMH Grade ' + bd + '）\n'
-        + '・今回変化量: 合計 ' + signT + ' 点（ΔPVH ' + signP + ', ΔDWMH ' + signD + '）\n';
-
-      if (dPvh > 0 || dTotal > 0) {
-        alerts += '<div class="warning-box caution">'
-          + '<div class="head">📈 ベースラインからのFazekasスコア上昇（合計 ' + bTotal + '点 → ' + total + '点［' + signT + '点］／PVH Grade ' + bp + ' → ' + pvh + '）</div>'
-          + 'Joo et al.（2026）では照射後T2 FLAIRにおける<strong>PVH Fazekasスコアのベースラインからの上昇</strong>を放射線白質脳症（RIL）の発症と定義しています。放射線白質脳症では<strong>①前頭葉皮質下型の認知機能低下（遂行機能・注意・処理速度低下）→②歩行障害（開脚・小刻み歩行、歩行失行）→③尿失禁</strong>の順に症状が出現するため、MoCA-Jや歩行・排尿の評価、および腫瘍再発・局所放射線壊死・特発性正常圧水頭症（iNPH）との鑑別を行ってください。'
-          + '</div>';
-      } else {
-        alerts += '<div class="warning-box info">'
-          + '<div class="head">📊 ベースラインとの比較（合計 ' + bTotal + '点 → ' + total + '点［変化 ' + signT + '点］）</div>'
-          + '治療前と比べてFazekasスコアの上昇は認めません。放射線白質脳症は照射後中央値14.9ヶ月（範囲1.2〜180.6ヶ月、Terziev 2021）と長期にわたり出現し得るため、引き続き定期フォローを継続してください。'
-          + '</div>';
-      }
-    }
-
-    document.getElementById('alertArea').innerHTML = alerts;
-
-    // カルテ記録用サマリ生成
-    var sceneName = state.scene === 'pre_rt' ? '頭部放射線治療前ベースライン評価'
-                  : state.scene === 'followup_rt' ? '頭部放射線治療後フォローアップ評価'
-                  : '一般診療・大脳白質病変（脳小血管病）評価';
-    var ageName = state.age === 'under60' ? '60歳未満'
-                : state.age === '60to70' ? '60-70歳'
-                : '70歳超';
-
-    var riskFlags = [];
-    if (state.wbrt) riskFlags.push('全脳照射(WBRT)予定/既往');
-    if (state.multiSrs) riskFlags.push('複数回SRS/高積分線量/総腫瘍体積28cm3以上');
-    if (state.smoking) riskFlags.push('喫煙歴あり');
-    if (state.vascular) riskFlags.push('血管リスク因子(高血圧/糖尿病/脂質異常症/心房細動等)');
-
-    var rtInterp = '';
-    if (total === 6) {
-      rtInterp = '合計 6/6点（Chan 2020でWBRT後に3/3例全例がCTCAE Grade 3重度認知毒性。WBRTの相対的禁忌水準であり、手術・SRS・薬物療法・経過観察など代替手段を強く検討）';
-    } else if (total >= 3) {
-      rtInterp = '合計 3-6点区分（画像上確実な白質病変あり：Chan 2020単変量でWBRT後MoCA低下 OR 6.4 [95%CI 1.7-24.7, p=0.007]、MoCA低下80%、変化中央値 -3.0点。SRS選択やHA-WBRT+メマンチン※国内適応外・白質線量低減を検討）';
-    } else {
-      rtInterp = '合計 0-2点区分（白質病変なし-画像上疑わしい区分：Chan 2020でMoCA変化中央値 0.0点）';
-    }
-
-    var summary = '【頭部MRI Fazekasスコア（大脳白質病変）評価】\n'
-      + '・評価目的: ' + sceneName + '\n'
-      + '・脳室周囲高信号（PVH）: Grade ' + pvh + ' / 3（' + PVH_ITEMS[pvh].title + ' / ' + PVH_ITEMS[pvh].en + '）\n'
-      + '・深部皮質下白質高信号（DWMH）: Grade ' + dwmh + ' / 3（' + DWMH_ITEMS[dwmh].title + ' / ' + DWMH_ITEMS[dwmh].en + '）\n'
-      + '・Fazekas 合計スコア: ' + total + ' / 6 点（PVH ' + pvh + ' + DWMH ' + dwmh + '）\n'
-      + '・脳小血管病 全般重症度（LADIS基準）: ' + ladis.level + '\n'
-      + ICSCopy.full('・組織学的背景（Fazekas 1993）: ' + pathInfo.val) + '\n'
-      + ICSCopy.full('・照射前認知低下リスク評価（Chan 2020）: ' + rtInterp) + '\n'
-      + (state.scene !== 'general' ? ICSCopy.brief('・照射前認知低下リスク: ' + (total === 6 ? '合計6/6点（WBRTの相対的禁忌水準、代替手段を検討）' : total >= 3 ? '合計3-6点区分（確実な白質病変あり、SRS・HA-WBRT等を検討）' : '合計0-2点区分')) + '\n' : '')
-      + '・年齢区分: ' + ageName + '\n'
-      + '・関連リスク因子: ' + (riskFlags.length ? riskFlags.join('、') : '特記なし') + '\n'
-      + deltaText
-      + ICSCopy.full('・備考: 腫瘍周囲浮腫を除外した非腫瘍部FLAIR画像にて評価。遂行機能・注意（MoCA-J等）、歩行（開脚・小刻み歩行）、排尿症状の推移をフォロー。');
-
-    summary = summary.replace(/[～〜]/g, '-');
-    ICSCopy.set(document.getElementById('summaryBox'), summary);
+    byId('alertArea').innerHTML = alerts.join('');
+    ICSCopy.set(byId('summaryBox'), lines.join('\n'));
   }
 
-  // セグメントボタン初期化
-  function bindSeg(id, key) {
-    var container = document.getElementById(id);
-    var buttons = container.querySelectorAll('button');
-    for (var i = 0; i < buttons.length; i++) {
-      buttons[i].addEventListener('click', function() {
-        var val = this.getAttribute('data-val');
-        state[key] = val;
-        var all = container.querySelectorAll('button');
-        for (var j = 0; j < all.length; j++) {
-          all[j].className = (all[j].getAttribute('data-val') === val) ? 'active' : '';
+  function resetBaseline() {
+    byId('basePvh').value = byId('baseDwmh').value = 'none';
+  }
+  function resetOptions() {
+    resetBaseline();
+    document.querySelectorAll('.chk-grid input').forEach(function(el){ el.checked = false; });
+  }
+  function bindSegment(id, key) {
+    byId(id).querySelectorAll('button').forEach(function(button){
+      button.addEventListener('click', function(){
+        if (state[key] === button.dataset.val) return;
+        if (key === 'scene') {
+          resetBaseline();
+          byId('chkWbrt').checked = byId('chkMultiSrs').checked = false;
         }
+        state[key] = button.dataset.val;
         updateAll();
       });
-    }
-  }
-
-  bindSeg('segScene', 'scene');
-  bindSeg('segAge', 'age');
-
-  // チェックボックス＆セレクト初期化
-  function bindChk(id, key) {
-    var el = document.getElementById(id);
-    el.addEventListener('change', function() {
-      state[key] = !!this.checked;
-      updateAll();
     });
   }
-  bindChk('chkWbrt', 'wbrt');
-  bindChk('chkMultiSrs', 'multiSrs');
-  bindChk('chkSmoking', 'smoking');
-  bindChk('chkVascular', 'vascular');
-
-  document.getElementById('basePvh').addEventListener('change', function() {
-    state.basePvh = this.value;
-    updateAll();
+  bindSegment('segScene', 'scene');
+  bindSegment('segAge', 'age');
+  document.querySelectorAll('.chk-grid input, .followup-box select').forEach(function(el){
+    el.addEventListener('change', updateAll);
   });
-  document.getElementById('baseDwmh').addEventListener('change', function() {
-    state.baseDwmh = this.value;
-    updateAll();
-  });
-
-  // プリセットボタン
-  var presetBtns = document.querySelectorAll('.preset-btn');
-  for (var p = 0; p < presetBtns.length; p++) {
-    presetBtns[p].addEventListener('click', function() {
-      state.pvh = parseInt(this.getAttribute('data-pvh'), 10);
-      state.dwmh = parseInt(this.getAttribute('data-dwmh'), 10);
-      state.scene = this.getAttribute('data-scene');
-      state.age = this.getAttribute('data-age');
-
-      var sBtns = document.getElementById('segScene').querySelectorAll('button');
-      for (var i = 0; i < sBtns.length; i++) {
-        sBtns[i].className = (sBtns[i].getAttribute('data-val') === state.scene) ? 'active' : '';
-      }
-      var aBtns = document.getElementById('segAge').querySelectorAll('button');
-      for (var j = 0; j < aBtns.length; j++) {
-        aBtns[j].className = (aBtns[j].getAttribute('data-val') === state.age) ? 'active' : '';
-      }
+  document.querySelectorAll('.preset-btn').forEach(function(button){
+    button.addEventListener('click', function(){
+      resetOptions();
+      state = { pvh:Number(button.dataset.pvh), dwmh:Number(button.dataset.dwmh),
+        scene:button.dataset.scene, age:button.dataset.age, sample:true };
+      byId('chkWbrt').checked = state.scene === 'pre_rt';
       updateAll();
     });
-  }
-
-  // コピー処理（TOOL_AUTHORING_GUIDE準拠：波ダッシュ・全角チルダを半角ハイフンへ置換）
-  document.getElementById('copyBtn').addEventListener('click', function() {
-    var btn = this;
-    var text = document.getElementById('summaryBox').textContent || '';
-    text = text.replace(/[～〜]/g, '-');
-
-    function showCopied() {
-      var orig = btn.textContent;
-      btn.textContent = '✓ コピーしました';
-      btn.className = 'copy-btn copied';
-      setTimeout(function() {
-        btn.textContent = orig;
-        btn.className = 'copy-btn';
-      }, 2000);
+  });
+  byId('copyBtn').addEventListener('click', function(){
+    if (this.disabled) return;
+    var version = ++copyRevision;
+    var status = document.getElementById('copyStatus');
+    var text = document.getElementById('summaryBox').textContent;
+    text = text.replace(/[～〜–]/g, '-');
+    status.textContent = '';
+    function finish(ok){
+      if (version !== copyRevision) return;
+      status.textContent = ok ? 'コピーしました。' : 'コピーできませんでした。上の要約を選択してコピーしてください。';
     }
-
-    function fallbackCopy(str) {
+    function fallback(){
+      if (version !== copyRevision) return;
       var ta = document.createElement('textarea');
-      ta.value = str;
+      ta.value = text;
       ta.style.position = 'fixed';
-      ta.style.left = '-9999px';
+      ta.style.top = '0';
       document.body.appendChild(ta);
-      ta.focus();
       ta.select();
-      try {
-        document.execCommand('copy');
-        showCopied();
-      } catch (e) {}
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch(err){}
       document.body.removeChild(ta);
+      document.getElementById('copyBtn').focus();
+      finish(ok);
     }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ finish(true); }, fallback);
+    } else fallback();
 
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(showCopied, function() {
-        fallbackCopy(text);
-      });
-    } else {
-      fallbackCopy(text);
-    }
   });
-
-  // 印刷ボタン
-  document.getElementById('printBtn').addEventListener('click', function() {
-    window.print();
-  });
-
-  // リセットボタン
-  document.getElementById('resetBtn').addEventListener('click', function() {
-    state.pvh = 0;
-    state.dwmh = 0;
-    state.scene = 'pre_rt';
-    state.age = 'under60';
-    state.wbrt = false;
-    state.multiSrs = false;
-    state.smoking = false;
-    state.vascular = false;
-    state.basePvh = 'none';
-    state.baseDwmh = 'none';
-
-    document.getElementById('chkWbrt').checked = false;
-    document.getElementById('chkMultiSrs').checked = false;
-    document.getElementById('chkSmoking').checked = false;
-    document.getElementById('chkVascular').checked = false;
-    document.getElementById('basePvh').value = 'none';
-    document.getElementById('baseDwmh').value = 'none';
-
-    var sBtns = document.getElementById('segScene').querySelectorAll('button');
-    for (var i = 0; i < sBtns.length; i++) {
-      sBtns[i].className = (sBtns[i].getAttribute('data-val') === 'pre_rt') ? 'active' : '';
-    }
-    var aBtns = document.getElementById('segAge').querySelectorAll('button');
-    for (var j = 0; j < aBtns.length; j++) {
-      aBtns[j].className = (aBtns[j].getAttribute('data-val') === 'under60') ? 'active' : '';
-    }
+  byId('printBtn').addEventListener('click', function(){ window.print(); });
+  byId('resetBtn').addEventListener('click', function(){
+    state = freshState();
+    resetOptions();
     updateAll();
   });
 
+  byId('endSample').addEventListener('click', function(){
+    byId('resetBtn').click();
+    byId('gridPvh').firstElementChild.focus();
+  });
+
+  buildGrades('Pvh', PVH_ITEMS);
+  buildGrades('Dwmh', DWMH_ITEMS);
+  resetOptions();
   updateAll();
 })();
 </script><footer id="ics-footer" role="contentinfo"><div class="ics-footer-in"><nav aria-label="フッターリンク"><a href="index.html">ツール一覧</a><a href="https://blog.ichisouzo-lab.com/">解説ブログ</a><a href="https://ichisouzo-lab.com/">医知創造ラボ</a></nav><p>&copy; 医知創造ラボ</p></div></footer>
