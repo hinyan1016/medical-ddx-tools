@@ -26,7 +26,7 @@
     --primary: #34468A;
     --mid: #5266B0;
     --light: #EAEDF7;
-    --accent: #D9822B;
+    --accent: #984A0D;
     --red: #C0392B;
     --orange: #E08600;
     --green: #2E7D32;
@@ -84,13 +84,13 @@
     font-size: 0.85em; padding: 3px 8px; border-radius: 999px; color: var(--white);
     font-variant-numeric: tabular-nums;
   }
-  .scnull { background: #A9B0BC; } .sc0 { background: var(--green); } .sc1 { background: var(--accent); }
+  .scnull { background: #576882; } .sc0 { background: var(--green); } .sc1 { background: var(--accent); }
 
   .seg { display: flex; flex-wrap: wrap; gap: 6px; }
   .seg button {
     border: 2px solid #CDD3E6; background: var(--white); color: var(--primary);
     padding: 9px 12px; border-radius: 8px; font-family: inherit; font-size: 0.88em;
-    font-weight: 600; cursor: pointer; transition: all 0.12s; text-align: left; flex: 1 1 200px; min-width: 0;
+    font-weight: 600; cursor: pointer; touch-action:manipulation; text-align: left; flex: 1 1 200px; min-width: 0;
   }
   .seg button .pt { display: inline-block; font-weight: 800; min-width: 16px; }
   .seg button:hover { border-color: var(--mid); }
@@ -110,14 +110,14 @@
   .abc-grid { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
   .abc-grid label { flex: 1 1 140px; display: flex; flex-direction: column; gap: 3px; font-weight: 600; color: var(--primary); }
   .abc-grid input {
-    font-family: inherit; font-size: 1em; padding: 7px 8px; border: 1px solid #B9C1DA; border-radius: 6px; width: 100%;
+    font-family: inherit; font-size: 16px; padding: 7px 8px; border: 1px solid #B9C1DA; border-radius: 6px; width: 100%;
   }
   .abc-result { font-weight: 700; margin: 6px 0; }
   .small-btn {
     background: var(--primary); color: var(--white); border: none; padding: 7px 12px; border-radius: 6px;
     font-family: inherit; font-size: 0.9em; font-weight: 600; cursor: pointer;
   }
-  .small-btn:disabled { background: #A9B0BC; cursor: default; }
+  .small-btn:disabled { background:#596981; cursor:not-allowed; }
 
   /* 結果 */
   .result-hero {
@@ -146,7 +146,7 @@
   .warning-box { padding: 12px 14px; margin-bottom: 10px; border-radius: 6px; font-size: 0.9em; }
   .warning-box .head { font-weight: 700; margin-bottom: 4px; }
   .warning-box.caution { background: #fff8e1; border-left: 4px solid var(--orange); color: #5d4400; }
-  .warning-box.caution .head { color: var(--orange); }
+  .warning-box.caution .head { color:#834000; }
   .warning-box.info { background: #ECEFF9; border-left: 4px solid var(--mid); color: #1E2752; }
   .warning-box.info .head { color: var(--primary); }
   .warning-box.high { background: #fdecea; border-left: 4px solid var(--red); color: #6a1a1a; }
@@ -161,7 +161,24 @@
   }
   .copy-btn { background: var(--primary); }
   .copy-btn:hover { background: var(--dark); }
-  .copy-btn.copied { background: var(--green); }
+  .copy-btn:disabled { background:#596981; cursor:not-allowed; }
+  #copyStatus { font-size:.9em; margin-top:8px; }
+  .undo-item { padding:5px 9px; border:1px solid #b7c5d8; background:#fff; border-radius:6px; color:var(--primary); cursor:pointer; font-size:.85em; }
+  .item-tail { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:6px; }
+  .item-tail .hint { margin:0; }
+  .undo-item { flex:none; }
+  #riskPill { border-radius:10px; padding:10px 14px; max-width:100%; }
+  .abc-result, .template-box { overflow-wrap:anywhere; }
+  .abc-grid label { min-width:0; }
+  .abc-grid input[aria-invalid="true"] { border-color:#ac322b; }
+  .volume-source { font-size:.86em; color:var(--primary); font-weight:600; }
+  .volume-source:not(:empty) { margin-top:6px; }
+  @media (max-width:480px) {
+    .result-hero { padding:16px 10px; }
+    .risk-table th, .risk-table td { padding:7px 4px; }
+    .risk-table td:first-child { padding-left:8px; }
+    .risk-table .current-label { display:block; font-size:.86em; }
+  }
   .reset-btn { background: var(--gray); }
   .reset-btn:hover { background: #555; }
 
@@ -305,18 +322,19 @@
   <div class="card">
     <div class="card-header">🧮 スコアと原著の遅発発作リスク</div>
     <div class="card-body">
-      <div class="result-hero">
+      <div class="result-hero" aria-live="polite" aria-atomic="true">
         <div class="label">CAVEスコア</div>
         <div class="value"><span id="totalScore">—</span><small> / 4 点</small></div>
         <div class="risk-pill" id="riskPill">4項目すべてを選ぶと表示します</div>
       </div>
       <div class="table-wrap">
         <table class="risk-table" id="riskTable">
-          <thead><tr><th style="background:#34468A;color:#fff;">スコア</th><th style="background:#34468A;color:#fff;">遅発発作リスク（原著）</th><th style="background:#34468A;color:#fff;width:45%;">相対的な大きさ</th></tr></thead>
+          <caption style="text-align:left;font-weight:700;padding-bottom:6px">追跡期間中の遅発発作（原著）</caption>
+          <thead><tr><th style="background:#34468A;color:#fff;">スコア</th><th style="background:#34468A;color:#fff;">発作の割合</th><th style="background:#34468A;color:#fff;width:36%;">相対比較</th></tr></thead>
           <tbody id="riskBody"></tbody>
         </table>
       </div>
-      <p class="hint" style="margin-bottom:12px;">リスク値はHaapaniemiら（2014）の導出コホート（7日生存者764人・追跡期間中央値2.7年）で示された値です<sup><a href="#ref1">1</a></sup>。何年時点のリスクかは抄録に明記されていないため、全文で確認してください。</p>
+      <p class="hint" style="margin-bottom:12px;">表の数値は、ヘルシンキの研究で発症から7日間生存した764人を対象に、<strong>追跡期間中</strong>に遅発発作を起こした割合を点数別に示したものです。研究全体の追跡期間の中央値は2.7年です。個人の1年後や5年後の発症率とは区別してください<sup><a href="#ref1">1</a></sup>。</p>
       <div id="warningArea"></div>
     </div>
   </div>
@@ -328,9 +346,10 @@
       <div class="ics-copymode"></div>
       <div class="template-box" id="summaryBox"></div>
       <div class="btn-row">
-        <button class="copy-btn" id="copyBtn" type="button">📋 クリップボードにコピー</button>
+        <button class="copy-btn" id="copyBtn" type="button" disabled>📋 クリップボードにコピー</button>
         <button class="reset-btn" id="resetBtn" type="button">↺ リセット（未入力に戻す）</button>
       </div>
+      <p id="copyStatus" role="status"></p>
     </div>
   </div>
 
@@ -346,9 +365,9 @@
         <table class="def-table">
           <thead><tr><th style="background:#34468A;color:#fff;">頭文字</th><th style="background:#34468A;color:#fff;">項目（各1点）</th><th style="background:#34468A;color:#fff;">ここでの補足</th></tr></thead>
           <tbody>
-            <tr><td>C</td><td>皮質への進展（cortical involvement）</td><td>血腫が大脳皮質に及んでいる。原著での判定基準の細部は抄録に書かれていないため、全文で確認してください。</td></tr>
+            <tr><td>C</td><td>皮質への進展（cortical involvement）</td><td>深部からの出血でも、血腫が大脳皮質に及んでいれば1点です<sup><a href="#ref1">1</a></sup>。</td></tr>
             <tr><td>A</td><td>年齢 65歳未満（age &lt;65 years）</td><td>脳出血を起こした時点の年齢で判定します。</td></tr>
-            <tr><td>V</td><td>血腫量 10 mL超（volume &gt;10 mL）</td><td>原著の測定方法は抄録に書かれていません。ベッドサイドではABC/2法で推定する方法が広く知られています<sup><a href="#ref6">6</a></sup>。</td></tr>
+            <tr><td>V</td><td>血腫量 10 mL超（volume &gt;10 mL）</td><td>原著ではABC/2法で血腫量を推定しました。10 mLちょうどは0点です<sup><a href="#ref1">1</a>,<a href="#ref6">6</a></sup>。</td></tr>
             <tr><td>E</td><td>早期発作（early seizure）</td><td>脳出血から7日以内に起こった発作です。</td></tr>
           </tbody>
         </table>
@@ -412,24 +431,28 @@
 
 <script>
 (function(){
-  // ---- 4項目の定義（Haapaniemi 2014 抄録の記載どおり：各1点） ----
+  // ---- 4項目の定義（Haapaniemi 2014 原著の方法と結果に基づき：各1点） ----
   var ITEMS = [
     { key:'C', ja:'皮質への進展', en:'Cortical involvement', opts:['皮質に及ばない','血腫が皮質に及ぶ'],
-      hint:'画像で血腫が大脳皮質に及んでいるかを判定します。' },
+      hint:'深部の出血でも、血腫が大脳皮質まで及んでいれば1点です。' },
     { key:'A', ja:'年齢', en:'Age <65 years', opts:['65歳以上','65歳未満'],
       hint:'脳出血を起こした時点の年齢です。' },
     { key:'V', ja:'血腫量', en:'Volume >10 mL', opts:['10 mL以下','10 mLを超える'],
-      hint:'初回画像での血腫量です。下の補助計算（ABC/2法）でも推定できます。', helper:true },
+      hint:'10 mLちょうどは0点です。ABC/2法でも推定できます。', helper:true },
     { key:'E', ja:'早期発作', en:'Early seizure ≤7 days', opts:['なし','発症7日以内に発作あり'],
       hint:'脳出血から7日以内に起こった発作の有無です。' }
   ];
 
-  // ---- 原著の点数別リスク（抄録：0.6%, 3.6%, 9.8%, 34.8%, 46.2%） ----
+  // ---- 原著の点数別リスク（追跡期間中：0.6%, 3.6%, 9.8%, 34.8%, 46.2%） ----
   var RISK = [0.6, 3.6, 9.8, 34.8, 46.2];
 
   var state = [null, null, null, null]; // 未入力は null
   var itemBody = document.getElementById('itemBody');
 
+  var copyBtn = document.getElementById('copyBtn');
+  var copyStatus = document.getElementById('copyStatus');
+  var copyRevision = 0;
+  var appliedVolume = null;
   function buildItems(){
     var html = '';
     for (var i = 0; i < ITEMS.length; i++){
@@ -440,20 +463,23 @@
       html += '<span class="param-score-badge scnull" id="b_' + i + '">未入力</span>';
       html += '</div>';
       html += '<div class="seg" data-idx="' + i + '">';
-      html += '<button type="button" data-val="0"><span class="pt">0</span> ' + it.opts[0] + '</button>';
-      html += '<button type="button" data-val="1"><span class="pt">1</span> ' + it.opts[1] + '</button>';
+      html += '<button type="button" aria-pressed="false" data-val="0"><span class="pt">0</span> ' + it.opts[0] + '</button>';
+      html += '<button type="button" aria-pressed="false" data-val="1"><span class="pt">1</span> ' + it.opts[1] + '</button>';
       html += '</div>';
-      html += '<div class="hint">' + it.hint + '</div>';
+      html += '<div class="item-tail"><div class="hint">' + it.hint + '</div>' +
+        '<button class="undo-item" type="button" data-clear-item="' + i + '" aria-label="' + it.ja + 'を未入力に戻す" hidden>選択解除</button></div>';
       if (it.helper){
+        html += '<div id="volumeSource" class="volume-source" role="status"></div>';
         html += '<details class="helper"><summary>血腫量の補助計算（ABC/2法）<span class="tap">クリック／タップで開閉</span></summary>';
         html += '<div class="helper-body">';
-        html += '<div>A＝血腫の最大径、B＝Aに直交する径、C＝血腫が写るCTスライス数×スライス厚（いずれもcm）。体積（mL）≒ A×B×C÷2 です<sup><a href="#ref6">6</a></sup>。</div>';
+        html += '<div>A＝血腫の最大径、B＝Aに直交する径、C＝血腫が写るCTスライスの換算枚数×スライス厚。A・B・Cはすべてcmで入力してください（例：5 mmは0.5 cm）。推定血腫量（mL）は A×B×C÷2 で求めます<sup><a href="#ref6">6</a></sup>。</div>';
+        html += '<div class="hint" id="abcHelp">入力範囲は0.001〜99.999 cmです。反映後に数値を変えると、血腫量の選択が解除されます。</div>';
         html += '<div class="abc-grid">';
-        html += '<label>A（cm）<input type="number" inputmode="decimal" min="0" step="0.1" id="abcA"></label>';
-        html += '<label>B（cm）<input type="number" inputmode="decimal" min="0" step="0.1" id="abcB"></label>';
-        html += '<label>C（cm）<input type="number" inputmode="decimal" min="0" step="0.1" id="abcC"></label>';
+        html += '<label>A（cm）<input type="number" inputmode="decimal" min="0.001" max="99.999" step="0.001" aria-describedby="abcHelp" id="abcA"></label>';
+        html += '<label>B（cm）<input type="number" inputmode="decimal" min="0.001" max="99.999" step="0.001" aria-describedby="abcHelp" id="abcB"></label>';
+        html += '<label>C（cm）<input type="number" inputmode="decimal" min="0.001" max="99.999" step="0.001" aria-describedby="abcHelp" id="abcC"></label>';
         html += '</div>';
-        html += '<div class="abc-result" id="abcResult">A・B・Cを入れると推定量を表示します</div>';
+        html += '<div class="abc-result" id="abcResult" role="status">A・B・Cを入れると推定量を表示します</div>';
         html += '<button type="button" class="small-btn" id="abcApply" disabled>この推定量をV項目に反映</button>';
         html += '<div class="hint">ABC/2は簡易推定です。不整形の血腫では誤差が大きくなることがあるので、10 mL前後では画像を見直してください。</div>';
         html += '</div></details>';
@@ -463,14 +489,21 @@
     itemBody.innerHTML = html;
   }
 
-  function setItem(idx, val){
+  function setItem(idx, val, volume){
+    if (idx === 2){
+      appliedVolume = volume || null;
+      document.getElementById('volumeSource').textContent = val === null ? '' :
+        (appliedVolume ? 'ABC/2法で ' + appliedVolume + ' mL と推定' : '血腫量は手動で選択しています。');
+    }
     state[idx] = val;
     var seg = itemBody.querySelector('.seg[data-idx="' + idx + '"]');
     var btns = seg.querySelectorAll('button');
     for (var j = 0; j < btns.length; j++){
       var v = parseInt(btns[j].getAttribute('data-val'), 10);
+      btns[j].setAttribute('aria-pressed', String(v === val));
       btns[j].className = (val !== null && v === val) ? ('active s' + v) : '';
     }
+    itemBody.querySelector('[data-clear-item="' + idx + '"]').hidden = val === null;
     var badge = document.getElementById('b_' + idx);
     if (val === null){
       badge.className = 'param-score-badge scnull'; badge.textContent = '未入力';
@@ -485,7 +518,7 @@
     for (var s = 0; s < RISK.length; s++){
       var w = Math.round(RISK[s] / max * 100);
       html += '<tr' + (s === total ? ' class="current"' : '') + '>';
-      html += '<td class="num">' + s + ' 点' + (s === total ? '（現在）' : '') + '</td>';
+      html += '<td class="num">' + s + ' 点' + (s === total ? '<span class="current-label">（現在）</span>' : '') + '</td>';
       html += '<td class="num">' + RISK[s].toFixed(1) + '%</td>';
       html += '<td><div class="bar"><span style="width:' + w + '%;"></span></div></td>';
       html += '</tr>';
@@ -499,13 +532,13 @@
       w.push({ level:'caution', head:'未入力の項目があります（残り' + missing + '項目）',
         body:'4項目すべてを選ぶと、スコアと原著のリスクを表示します。分からない項目を0点として扱うと、リスクを低く見積もるおそれがあります。' });
     } else if (total >= 3){
-      w.push({ level:'high', head:'原著では高リスク域（' + total + '点：遅発発作リスク ' + RISK[total].toFixed(1) + '%）',
+      w.push({ level:'high', head:'原著の追跡期間中（' + total + '点：遅発発作リスク ' + RISK[total].toFixed(1) + '%）',
         body:'遅発発作が起こりうることを本人・家族に具体的に伝え、発作時の対応や受診の目安を共有しておくと役立ちます。運転などの生活上の注意も含め、経過観察の計画を立てる材料にしてください。' });
     } else if (total === 2){
-      w.push({ level:'caution', head:'原著では中間域（2点：遅発発作リスク ' + RISK[2].toFixed(1) + '%）',
+      w.push({ level:'caution', head:'原著の追跡期間中（2点：遅発発作リスク ' + RISK[2].toFixed(1) + '%）',
         body:'導出コホート全体の遅発発作の頻度（9.2%）とほぼ同じ水準です。発作が起こりうることを説明し、発作を疑う症状があれば受診するよう伝えておきます。' });
     } else {
-      w.push({ level:'low', head:'原著では低リスク域（' + total + '点：遅発発作リスク ' + RISK[total].toFixed(1) + '%）',
+      w.push({ level:'low', head:'原著の追跡期間中（' + total + '点：遅発発作リスク ' + RISK[total].toFixed(1) + '%）',
         body:'低い値ですが、ゼロではありません。外部コホートでは頻度が異なり、検証での識別能は導出時より下がっています。' });
     }
     w.push({ level:'info', head:'💡 薬の判断には使わない',
@@ -528,16 +561,18 @@
       var it = ITEMS[i];
       var v = state[i];
       L.push(it.key + '：' + it.ja + '（' + it.en + '）：' + (v === null ? '未入力' : (it.opts[v] + '＝' + v + '点')));
+      if (i === 2 && v !== null) L.push(appliedVolume ? '  ABC/2法による推定血腫量 ' + appliedVolume + ' mL' : '  血腫量は手動で選択');
     }
     L.push('────────────');
     if (missing > 0){
       L.push('合計：未確定（未入力' + missing + '項目）');
     } else {
       L.push('合計：' + total + ' / 4 点');
-      L.push(ICSCopy.full('原著の遅発発作リスク：' + RISK[total].toFixed(1) + '%（Haapaniemi 2014・導出コホート）'));
-      L.push(ICSCopy.brief('原著の遅発発作リスク：' + RISK[total].toFixed(1) + '%'));
+      L.push('原著の追跡期間中の遅発発作リスク：' + RISK[total].toFixed(1) + '%');
+      L.push(ICSCopy.full('出典：Haapaniemi 2014（導出コホート）'));
     }
-    L.push(ICSCopy.full('注：リスクスコアは抗てんかん発作薬の継続判断に用いない（AHA/ASA 2022）'));
+    L.push(ICSCopy.full('注：抗てんかん発作薬の継続判断には用いない（AHA/ASA 2022）'));
+    L.push(ICSCopy.brief('注：抗てんかん発作薬の継続判断には用いない'));
     return L.join('\n');
   }
 
@@ -547,10 +582,12 @@
       if (state[i] === null) missing++; else total += state[i];
     }
     var complete = missing === 0;
+    copyBtn.disabled = !complete;
+    clearCopyStatus();
     document.getElementById('totalScore').textContent = complete ? total : '—';
     document.getElementById('riskPill').textContent = complete
-      ? ('原著の遅発発作リスク ' + RISK[total].toFixed(1) + '%')
-      : ('あと' + missing + '項目を選ぶと表示します');
+      ? ('追跡期間中の遅発発作リスク ' + RISK[total].toFixed(1) + '%')
+      : ('あと' + missing + '項目　' + ITEMS.filter(function(it, i){ return state[i] === null; }).map(function(it){ return it.ja; }).join('・'));
     buildRiskTable(complete ? total : -1);
     renderWarnings(buildWarnings(total, missing));
     var box = document.getElementById('summaryBox');
@@ -558,25 +595,48 @@
   }
 
   // ---- ABC/2 補助計算 ----
-  var abcVolume = null;
-  function readNum(id){
-    var v = parseFloat(document.getElementById(id).value);
-    return (isNaN(v) || v <= 0) ? null : v;
-  }
-  function updateAbc(){
-    var a = readNum('abcA'), b = readNum('abcB'), c = readNum('abcC');
+  var abcIds = ['abcA', 'abcB', 'abcC'];
+  function updateAbc(event){
+    if (event && appliedVolume !== null){
+      setItem(2, null);
+      document.getElementById('volumeSource').textContent = '数値が変わりました。確認してもう一度反映してください。';
+      update();
+    }
     var out = document.getElementById('abcResult');
     var btn = document.getElementById('abcApply');
-    if (a === null || b === null || c === null){
-      abcVolume = null;
-      out.textContent = 'A・B・Cを入れると推定量を表示します';
-      btn.disabled = true;
-      return;
+    var invalid = false, missing = false;
+    var lengths = abcIds.map(function(id){
+      var input = document.getElementById(id);
+      var empty = !input.value && !input.validity.badInput;
+      var bad = !empty && (!input.validity.valid || !/^\d*(?:\.\d{1,3})?$/.test(input.value));
+      input.setAttribute('aria-invalid', String(bad));
+      if (bad) invalid = true;
+      if (empty) missing = true;
+      return Math.round(input.valueAsNumber * 1000);
+    });
+    btn.disabled = invalid || missing;
+    if (btn.disabled){
+      out.textContent = invalid ? '0.001〜99.999 cmの範囲で、小数第3位までの数値を入力してください。' : 'A・B・Cを入れると推定量を表示します';
+      return null;
     }
-    abcVolume = a * b * c / 2;
-    out.textContent = '推定血腫量 ' + abcVolume.toFixed(1) + ' mL → ' + (abcVolume > 10 ? '10 mLを超える（V＝1点）' : '10 mL以下（V＝0点）');
-    btn.disabled = false;
+    // 0.001 cm単位の整数で比較。最大の積99999³は安全な整数の範囲内。
+    var product = lengths[0] * lengths[1] * lengths[2];
+    var volume = product / 2000000000;
+    var score = product > 20000000000 ? 1 : 0;
+    var label = volume.toFixed(1);
+    // 0 mLや10 mLちょうどに見える場合のみ、判定に必要な桁まで表示する。
+    if (label === '0.0' || (label === '10.0' && volume !== 10)){
+      label = volume.toFixed(10).replace(/0+$/, '');
+    }
+    out.textContent = '推定血腫量 ' + label + ' mL → ' + (score ? '10 mLを超える（V＝1点）' : '10 mL以下（V＝0点）');
+    return { score:score, label:label };
   }
+
+  function clearCopyStatus(){
+    copyRevision++;
+    copyStatus.textContent = '';
+  }
+  ICSCopy.onChange(clearCopyStatus);
 
   // ---- イベント ----
   buildItems();
@@ -585,20 +645,28 @@
   itemBody.addEventListener('click', function(e){
     var t = e.target;
     while (t && t !== itemBody && t.tagName !== 'BUTTON') t = t.parentElement;
-    if (!t || t === itemBody || !t.parentElement || !t.parentElement.classList.contains('seg')) return;
+    if (!t || t === itemBody) return;
+    if (t && t.hasAttribute('data-clear-item')){
+      var clearIdx = Number(t.getAttribute('data-clear-item'));
+      setItem(clearIdx, null);
+      update();
+      itemBody.querySelector('.seg[data-idx="' + clearIdx + '"] button').focus();
+      return;
+    }
+    if (!t.parentElement || !t.parentElement.classList.contains('seg')) return;
     var idx = parseInt(t.parentElement.getAttribute('data-idx'), 10);
     var val = parseInt(t.getAttribute('data-val'), 10);
     setItem(idx, val);
     update();
   });
 
-  var abcIds = ['abcA', 'abcB', 'abcC'];
   for (var k = 0; k < abcIds.length; k++){
     document.getElementById(abcIds[k]).addEventListener('input', updateAbc);
   }
   document.getElementById('abcApply').addEventListener('click', function(){
-    if (abcVolume === null) return;
-    setItem(2, abcVolume > 10 ? 1 : 0);
+    var result = updateAbc();
+    if (result === null) return;
+    setItem(2, result.score, result.label);
     update();
   });
 
@@ -610,20 +678,33 @@
   });
 
   document.getElementById('copyBtn').addEventListener('click', function(){
-    var btn = this;
-    var box = document.getElementById('summaryBox');
-    var text = box.textContent;
-    text = text.replace(/[～〜]/g, '-');
-    function done(){
-      btn.textContent = '✓ コピー完了'; btn.classList.add('copied');
-      setTimeout(function(){ btn.textContent = '📋 クリップボードにコピー'; btn.classList.remove('copied'); }, 1800);
+    if (this.disabled) return;
+    var version = ++copyRevision;
+    var status = document.getElementById('copyStatus');
+    var text = document.getElementById('summaryBox').textContent;
+    text = text.replace(/[～〜–]/g, '-');
+    status.textContent = '';
+    function finish(ok){
+      if (version !== copyRevision) return;
+      status.textContent = ok ? 'コピーしました。' : 'コピーできませんでした。上の要約を選択してコピーしてください。';
+    }
+    function fallback(){
+      if (version !== copyRevision) return;
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.top = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch(err){}
+      document.body.removeChild(ta);
+      document.getElementById('copyBtn').focus();
+      finish(ok);
     }
     if (navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(text).then(done, function(){ done(); });
-    } else {
-      var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta);
-      ta.select(); try { document.execCommand('copy'); } catch(err){} document.body.removeChild(ta); done();
-    }
+      navigator.clipboard.writeText(text).then(function(){ finish(true); }, fallback);
+    } else fallback();
   });
 })();
 </script><footer id="ics-footer" role="contentinfo"><div class="ics-footer-in"><nav aria-label="フッターリンク"><a href="index.html">ツール一覧</a><a href="https://blog.ichisouzo-lab.com/">解説ブログ</a><a href="https://ichisouzo-lab.com/">医知創造ラボ</a></nav><p>&copy; 医知創造ラボ</p></div></footer>
