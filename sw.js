@@ -1,5 +1,12 @@
-const CACHE_NAME = 'ddx-tools-v640';
+const CACHE_NAME = 'ddx-tools-v641';
 const ASSETS = [
+  './infographics/b214-etizolam/index.html',
+  './infographics/b214-etizolam/infographic.png',
+  './infographics/b214-adult-od/index.html',
+  './infographics/b214-adult-od/infographic.png',
+  './infographics/b214-putaminal-hemorrhage/index.html',
+  './infographics/b214-putaminal-hemorrhage/infographic.png',
+  './infographics/b214-putaminal-hemorrhage/ueda-2024-fig1.jpg',
   './infographics/b212-blepharospasm/index.html',
   './infographics/b212-blepharospasm/infographic.png',
   './infographics/b212-cerebrotendinous-xanthomatosis/index.html',
