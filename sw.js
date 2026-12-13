@@ -1,5 +1,9 @@
-const CACHE_NAME = 'ddx-tools-v667';
+const CACHE_NAME = 'ddx-tools-v668';
 const ASSETS = [
+  './infographics/tuberculous-meningitis/index.html',
+  './infographics/tuberculous-meningitis/overview-infographic.png',
+  './slides/tuberculous-meningitis/index.html',
+  './slides/tuberculous-meningitis/slide-01.png',
   './infographics/b223-sleep-duration/index.html',
   './infographics/b223-sleep-duration/overview.png',
   './infographics/b223-vestibular-rehab/index.html',
