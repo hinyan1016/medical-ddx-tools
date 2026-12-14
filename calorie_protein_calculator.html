@@ -531,6 +531,16 @@
     color:var(--dark); background:#fff; border:2px solid #CBD9DC; border-radius:7px; }
   .meal-frac:focus { outline:none; border-color:var(--primary); }
   #mealEntry .hint { margin-top:8px; }
+  .meal-preset-box { margin-bottom:10px; }
+  #mealPresetText { display:block; width:100%; box-sizing:border-box; min-height:132px; margin-top:4px; padding:8px 10px;
+    font-size:16px; line-height:1.6; font-family:inherit; color:var(--dark); background:#fff;
+    border:2px solid #CBD9DC; border-radius:7px; resize:vertical; }
+  #mealPresetText:focus { outline:none; border-color:var(--primary); }
+  .preset-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+  .preset-btn { min-height:42px; padding:8px 16px; font-size:0.92em; font-weight:700; font-family:inherit; cursor:pointer;
+    color:#fff; background:var(--primary); border:2px solid var(--primary); border-radius:7px; }
+  .preset-btn.ghost { color:var(--dark); background:#fff; border-color:#CBD9DC; }
+  .preset-btn:focus-visible { outline:3px solid rgba(26,82,118,0.35); outline-offset:2px; }
   .hint.meal-result { margin-top:10px; padding:9px 12px; font-size:0.92em; line-height:1.7; color:var(--dark);
     background:#F2F8F4; border-left:4px solid var(--primary); border-radius:0 6px 6px 0; }
   .seg-select.warn { border-color:var(--accent); color:#8A4500; }
@@ -1165,6 +1175,10 @@
           <button type="button" data-val="85">経口 85%</button>
         </div>
         <div id="mealEntry" style="display:none;">
+          <div class="input-box meal-preset-box" id="mealPresetBox" style="display:none;">
+            <label for="mealPreset">食種を選ぶ（この端末に登録したもの）</label>
+            <select id="mealPreset" class="meal-frac"></select>
+          </div>
           <div class="grid-3">
             <div class="input-box">
               <label for="mealKcal">出している食事のエネルギー</label>
@@ -1193,6 +1207,20 @@
             </div>
           </div>
           <p class="hint">出している食事のエネルギーとタンパク質は、<b>自施設の約束食事箋（食種ごとの栄養基準）か栄養管理計画の値</b>を入れてください。食種ごとの栄養量は施設ごとに決められています。主食と副食で食べられた量が違うときは、全体でならした量を選んでください。</p>
+          <details class="fold-panel" id="mealPresetPanel">
+            <summary><span class="fold-title">自施設の食種を登録する（この端末だけに保存）</span><span class="fold-hint">クリック／タップで開閉</span></summary>
+            <div class="fold-body">
+              <p class="hint" style="margin-top:0;">1行に1つの食種を、<b>食種名、エネルギー（kcal/日）、タンパク質（g/日）</b>の順に入力します。Excelの表からそのまま貼り付けることもできます（4列目より後ろは読みません）。登録した食種は、上の「食種を選ぶ」から選べます。</p>
+              <p class="hint">登録した内容は<b>この端末のブラウザだけに保存され、外部には送信されません</b>。別の端末やブラウザで使うときは、そちらでも登録してください。「全項目をリセット」では消えません。</p>
+              <label for="mealPresetText" class="field-label">食種の一覧</label>
+              <textarea id="mealPresetText" rows="6" spellcheck="false" placeholder="（書き方の例）&#10;A食, 1600, 65&#10;B食, 1200, 50"></textarea>
+              <div class="preset-actions">
+                <button type="button" class="preset-btn" id="mealPresetSave">この内容で保存する</button>
+                <button type="button" class="preset-btn ghost" id="mealPresetClear">登録をすべて消す</button>
+              </div>
+              <p class="hint" id="mealPresetStatus" role="status"></p>
+            </div>
+          </details>
         </div>
         <p class="hint" id="supplementTargetHint"></p>
       </div>
@@ -1912,6 +1940,95 @@
       (missing.length ? '未入力：' + missing.join('、') + '。' : '') +
       (errors.length || missing.length ? '入力がそろうまで結果と記録を表示しません。' : '入力済みです。病態と目標量の設定も確認してください。');
     return !missing.length && !errors.length;
+  }
+
+  // ---- 自施設の食種（この端末のブラウザだけに保存する。外部には送らない） ----
+  var MEAL_PRESET_KEY = 'calorieTool.mealPresets.v1';
+  var MEAL_PRESET_MAX = 100;
+  var mealPresets = [];
+
+  function validMealPreset(p){
+    return !!p && typeof p.name === 'string' && p.name !== '' && p.name.length <= 40 &&
+      typeof p.kcal === 'number' && isFinite(p.kcal) && p.kcal >= 0 && p.kcal <= 5000 &&
+      typeof p.prot === 'number' && isFinite(p.prot) && p.prot >= 0 && p.prot <= 300;
+  }
+  function loadMealPresets(){
+    var out = [];
+    try {
+      var arr = JSON.parse(window.localStorage.getItem(MEAL_PRESET_KEY) || '[]');
+      for (var i = 0; arr && i < arr.length && out.length < MEAL_PRESET_MAX; i++){
+        if (validMealPreset(arr[i])) out.push({name: arr[i].name, kcal: arr[i].kcal, prot: arr[i].prot});
+      }
+    } catch (e){}
+    return out;
+  }
+  function storeMealPresets(list){
+    try {
+      if (list.length) window.localStorage.setItem(MEAL_PRESET_KEY, JSON.stringify(list));
+      else window.localStorage.removeItem(MEAL_PRESET_KEY);
+      return true;
+    } catch (e){ return false; }
+  }
+  // 全角の数字と小数点を半角にそろえ、桁区切り・空白・単位を外して数値にする
+  function parseMealNumber(s){
+    var t = String(s).replace(/[０-９．]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); });
+    t = t.replace(/[,， 　]/g, '').replace(/(kcal|g)$/i, '');
+    if (!/^[0-9]+([.][0-9]+)?$/.test(t)) return null;
+    return parseFloat(t);
+  }
+  // 「食種名、エネルギー、タンパク質」の行を読む。読めなかった行の番号も返す
+  function parseMealPresetText(text){
+    var TAB = String.fromCharCode(9), CR = String.fromCharCode(13), LF = String.fromCharCode(10);
+    var lines = String(text).split(LF);
+    var list = [], bad = [], seen = {}, first = true;
+    for (var i = 0; i < lines.length; i++){
+      var line = lines[i].split(CR).join('');
+      if (line.split(TAB).join('').replace(/[ 　]/g, '') === '') continue;
+      var cols = (line.indexOf(TAB) >= 0) ? line.split(TAB) : line.split(/[,，、]/);
+      var name = (cols[0] || '').replace(/^[ 　]+|[ 　]+$/g, '');
+      var kcal = cols.length >= 3 ? parseMealNumber(cols[1]) : null;
+      var prot = cols.length >= 3 ? parseMealNumber(cols[2]) : null;
+      var isHeader = first && cols.length >= 3 && kcal === null && prot === null;
+      first = false;
+      if (isHeader) continue;   // 1行目の見出し（食種・エネルギー・タンパク質 など）は数えない
+      var item = {name: name,
+                  kcal: kcal === null ? NaN : Math.round(kcal),
+                  prot: prot === null ? NaN : Math.round(prot * 10) / 10};
+      if (!validMealPreset(item) || seen['n:' + name] || list.length >= MEAL_PRESET_MAX){ bad.push(i + 1); continue; }
+      seen['n:' + name] = true;
+      list.push(item);
+    }
+    return {list: list, bad: bad};
+  }
+  function mealPresetsToText(list){
+    var sep = ', ', i;
+    for (i = 0; i < list.length; i++){
+      if (/[,，、]/.test(list[i].name)) sep = String.fromCharCode(9);
+    }
+    var rows = [];
+    for (i = 0; i < list.length; i++) rows.push(list[i].name + sep + list[i].kcal + sep + list[i].prot);
+    return rows.join(String.fromCharCode(10));
+  }
+  function renderMealPresets(){
+    var sel = byId('mealPreset');
+    sel.textContent = '';
+    var o = document.createElement('option');
+    o.value = '';
+    o.textContent = '選ばずに数値を入力する';
+    sel.appendChild(o);
+    for (var i = 0; i < mealPresets.length; i++){
+      o = document.createElement('option');
+      o.value = String(i);
+      o.textContent = mealPresets[i].name + '（' + mealPresets[i].kcal + ' kcal・蛋白 ' + mealPresets[i].prot + ' g）';
+      sel.appendChild(o);
+    }
+    sel.value = '';
+    byId('mealPresetBox').style.display = mealPresets.length ? '' : 'none';
+  }
+  function currentMealPresetName(){
+    var el = byId('mealPreset');
+    var p = (el && el.value !== '') ? mealPresets[parseInt(el.value, 10)] : null;
+    return p ? p.name : '';
   }
 
   // 「今の食事から計算する」の入力を読み、摂取量と残りの必要量を返す
@@ -2963,7 +3080,8 @@
       L.push('  ・理論目標（' + targetKcal + ' kcal = 約' + tubeUnits.toFixed(1) + selTubeProd.unitLabel + ' / ' + round0(tubeVol) + ' ' + selTubeProd.volUnit + '）：製剤中水分 ' + tubeFormulaWater + ' mL → 推奨追加白湯 計 ' + sayuTotal + ' mL/日（' + freqLabel + 'で各回約 ' + sayuPerDose + ' mL + 内服水 ' + st.medWater + ' mL/日）');
       L.push('  ・実処方目安（' + rxUnits + selTubeProd.unitLabel + ' = ' + rxKcal + ' kcal / 蛋白 ' + rxProt.toFixed(1) + 'g / ' + rxVol + ' ' + selTubeProd.volUnit + '）：製剤中水分 ' + rxFormulaWater + ' mL → 推奨追加白湯 計 ' + rxSayuTotal + ' mL/日（各回約 ' + rxSayuPerDose + ' mL + 内服水 ' + st.medWater + ' mL/日）');
     } else if (oralShare !== 0 && meal.ok){
-      L.push('■ 現在の食事：提供 ' + meal.kcal + ' kcal / 蛋白 ' + meal.prot.toFixed(1) + ' g を ' + st.mealFrac + '割摂取 → 摂取 ' + meal.intakeK + ' kcal / 蛋白 ' + meal.intakeP.toFixed(1) + ' g');
+      var mealName = currentMealPresetName();
+      L.push('■ 現在の食事：' + (mealName ? mealName + '（' : '提供 ') + meal.kcal + ' kcal / 蛋白 ' + meal.prot.toFixed(1) + (mealName ? ' g）を ' : ' g を ') + st.mealFrac + '割摂取 → 摂取 ' + meal.intakeK + ' kcal / 蛋白 ' + meal.intakeP.toFixed(1) + ' g');
       L.push('■ 栄養補充目安（目標との差）：追加 ' + neededKcal + ' kcal / 蛋白 ' + neededProt.toFixed(1) + ' g' + (mealMet ? '（今の食事で目標量に届いている）' : ''));
     } else if (oralShare !== 0){
       L.push('■ 栄養補充目安（経口 ' + oralShare + '%・不足 ' + (100 - oralShare) + '%）：追加 ' + neededKcal + ' kcal / 蛋白 ' + neededProt.toFixed(1) + ' g');
@@ -3116,9 +3234,52 @@
   bindSeg('segRampRisk', function(v){ st.rampRisk = v; });
   bindSeg('segOralShare', function(v){ st.oralShare = parseInt(v, 10); });
   bindSeg('segOralMode', function(v){ st.oralMode = v; });
-  byId('mealKcal').addEventListener('input', update);
-  byId('mealProt').addEventListener('input', update);
+  byId('mealKcal').addEventListener('input', function(){ byId('mealPreset').value = ''; update(); });
+  byId('mealProt').addEventListener('input', function(){ byId('mealPreset').value = ''; update(); });
   byId('mealFrac').addEventListener('change', function(){ st.mealFrac = this.value; update(); });
+  // 登録した食種を選ぶと、エネルギーとタンパク質の欄に入る
+  byId('mealPreset').addEventListener('change', function(){
+    var p = this.value === '' ? null : mealPresets[parseInt(this.value, 10)];
+    if (p){
+      byId('mealKcal').value = String(p.kcal);
+      byId('mealProt').value = String(p.prot);
+    }
+    update();
+  });
+  byId('mealPresetSave').addEventListener('click', function(){
+    var status = byId('mealPresetStatus');
+    var res = parseMealPresetText(byId('mealPresetText').value);
+    var badNote = res.bad.length
+      ? ' 読めなかった行：' + res.bad.join('、') + ' 行目（列の不足・数値の範囲外・名前の重複を確認してください）。'
+      : '';
+    if (!res.list.length){
+      status.textContent = res.bad.length
+        ? '保存していません。' + badNote
+        : '保存していません。食種が入力されていません。';
+      return;
+    }
+    mealPresets = res.list;
+    var stored = storeMealPresets(mealPresets);
+    renderMealPresets();
+    status.textContent = (stored
+      ? mealPresets.length + ' 件の食種をこの端末に保存しました。'
+      : mealPresets.length + ' 件を読み込みましたが、このブラウザには保存できませんでした（プライベートブラウズなど）。この画面を閉じるまでは選べます。') + badNote;
+    update();
+  });
+  byId('mealPresetClear').addEventListener('click', function(){
+    var status = byId('mealPresetStatus');
+    if (!mealPresets.length){ status.textContent = '登録されている食種はありません。'; return; }
+    if (!window.confirm('この端末に登録した食種 ' + mealPresets.length + ' 件をすべて消します。元に戻せません。よろしいですか？')) return;
+    mealPresets = [];
+    storeMealPresets(mealPresets);
+    byId('mealPresetText').value = '';
+    renderMealPresets();
+    status.textContent = '登録した食種をすべて消しました。';
+    update();
+  });
+  mealPresets = loadMealPresets();
+  renderMealPresets();
+  byId('mealPresetText').value = mealPresetsToText(mealPresets);
   bindSeg('segTubeFreq', function(v){ st.tubeFreq = v; });
   bindSeg('segMedWater', function(v){ st.medWater = parseInt(v, 10); });
   bindSeg('segProdFilter', function(v){ st.prodFilter = v; });
@@ -3422,7 +3583,7 @@
     renalBackup = {};
     initialButtons.forEach(function(entry){ entry.btn.classList.toggle('active',entry.selected); });
     Object.keys(patientFields).forEach(function(id){ byId(id).value = ''; });
-    byId('mealKcal').value = byId('mealProt').value = byId('mealFrac').value = '';
+    byId('mealKcal').value = byId('mealProt').value = byId('mealFrac').value = byId('mealPreset').value = '';
     document.querySelectorAll('#comorbGrid input').forEach(function(el){
       el.checked = false;
       el.parentElement.classList.remove('checked');

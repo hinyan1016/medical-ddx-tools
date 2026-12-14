@@ -1,4 +1,6 @@
 """栄養必要量の実画面で、未入力・疾患の切替・記録と表示の一致を検査する。"""
+import json
+
 from calc_browser import fill, open_tool, seg_click, text
 
 TOOL = "calorie_protein_calculator.html"
@@ -311,5 +313,77 @@ def test_meal_entry_gives_remaining_need():
         page.set_viewport_size({"width": 375, "height": 812})
         seg_click(page, "segOralMode", "meal")
         assert page.is_visible("#mealFrac")
+        assert page.evaluate(
+            "document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+
+
+def test_meal_presets_saved_on_device():
+    """自施設の食種を端末内（ブラウザ）に保存し、食事の入力で選べる。"""
+    key = "calorieTool.mealPresets.v1"
+    with open_tool(TOOL) as page:
+        page.evaluate("k => localStorage.removeItem(k)", key)
+        page.reload(wait_until="load")
+        patient(page)   # 目標 1,426 kcal / 蛋白 74.3 g
+        seg_click(page, "segOralMode", "meal")
+        assert not page.is_visible("#mealPresetBox")
+        page.click("#mealPresetPanel summary")
+        # 何も入れずに保存しても登録しない
+        page.click("#mealPresetSave")
+        assert "保存していません" in text(page, "#mealPresetStatus")
+        # 見出し行・Excel貼り付け（タブ、桁区切り、単位、余分な列）・全角・範囲外・重複
+        page.fill("#mealPresetText", "\n".join([
+            "食種\tエネルギー\tたんぱく質",
+            "試験食A\t1,600 kcal\t65g\t45",
+            "試験食B， １２００， ５０",
+            "試験食C, 9000, 50",
+            "試験食A, 1000, 40",
+        ]))
+        page.click("#mealPresetSave")
+        status = text(page, "#mealPresetStatus")
+        assert "2 件の食種をこの端末に保存しました" in status
+        assert "4、5 行目" in status
+        assert page.is_visible("#mealPresetBox")
+        assert page.locator("#mealPreset option").count() == 3
+        assert json.loads(page.evaluate("k => localStorage.getItem(k)", key)) == [
+            {"name": "試験食A", "kcal": 1600, "prot": 65},
+            {"name": "試験食B", "kcal": 1200, "prot": 50},
+        ]
+
+        # 選ぶと数値が入り、残りが計算され、記録に食種名が出る
+        page.select_option("#mealPreset", "0")
+        assert page.input_value("#mealKcal") == "1600"
+        assert page.input_value("#mealProt") == "65"
+        page.select_option("#mealFrac", "5")
+        assert "626 kcal/日" in text(page, "#supplementTargetHint")
+        assert "試験食A（1600 kcal / 蛋白 65.0 g）を 5割摂取" in text(page, "#summaryBox")
+        # 数値を手で直すと、食種の選択は外れる
+        fill(page, "#mealKcal", 1500)
+        assert page.input_value("#mealPreset") == ""
+        assert "提供 1500 kcal / 蛋白 65.0 g を 5割摂取" in text(page, "#summaryBox")
+
+        # 全項目リセットでも、開き直しても登録は残る
+        page.click("#resetBtn")
+        assert page.locator("#mealPreset option").count() == 3
+        page.reload(wait_until="load")
+        assert page.locator("#mealPreset option").count() == 3
+        assert page.input_value("#mealPresetText") == "試験食A, 1600, 65\n試験食B, 1200, 50"
+
+        # 消すときは確認を出す。取り消せば残り、承認すれば端末からも消える
+        patient(page)
+        seg_click(page, "segOralMode", "meal")
+        assert page.is_visible("#mealPresetBox")
+        page.click("#mealPresetPanel summary")
+        page.once("dialog", lambda d: d.dismiss())
+        page.click("#mealPresetClear")
+        assert page.locator("#mealPreset option").count() == 3
+        page.once("dialog", lambda d: d.accept())
+        page.click("#mealPresetClear")
+        assert page.evaluate("k => localStorage.getItem(k)", key) is None
+        assert not page.is_visible("#mealPresetBox")
+        assert page.input_value("#mealPresetText") == ""
+
+        # スマホ幅でも横にはみ出さない
+        page.set_viewport_size({"width": 375, "height": 812})
+        assert page.is_visible("#mealPresetText")
         assert page.evaluate(
             "document.documentElement.scrollWidth <= document.documentElement.clientWidth")
