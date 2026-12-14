@@ -498,7 +498,36 @@
     /* 選択肢は2列にそろえ、指で押しやすくする */
     .seg:not(.seg-sex) { display:grid; grid-template-columns:1fr 1fr; }
     .seg button { text-align:center; }
-    .combo-link-row .seg { flex:1 1 100%; }  }
+    .combo-link-row .seg { flex:1 1 100%; }
+    /* 選択肢の多い項目はプルダウンにして縦の長さを詰める（現在の設定は常に見える） */
+    .seg.has-select, #tubeProdSelectorWrap.has-select { display:none !important; }
+    .mode-tab { padding:9px 9px; }
+    .mode-tab .t-title { margin-bottom:0; }
+    .mode-tab .t-sub { display:none; }
+    .patient-tools { flex-wrap:nowrap; align-items:center; }
+    #resetBtn { flex-shrink:0; white-space:nowrap; }
+    .param { padding:10px 0; }
+    .calc-side .hero-box { padding:11px 13px; }
+    .calc-side .hero-box .h-main { font-size:1.42em; margin:2px 0; }
+    .calc-side .hero-box .h-sub { margin-top:6px; }
+    .meal-card { display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:baseline; column-gap:8px; text-align:left; padding:8px 11px; }
+    .meal-card .mc-gram { margin:0; font-size:1.15em; }
+    .meal-card .mc-desc { grid-column:1 / -1; }
+    .pfc-item { padding:5px 7px; }
+    .water-step-grid { grid-template-columns:repeat(2, 1fr); gap:6px; }
+    .water-step-card { padding:8px 6px; }
+    .water-step-card .ws-val { font-size:1.08em; }
+    /* サマリは枠の中で送る。コピーは全文が対象 */
+    .template-box { max-height:300px; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+  }
+  .seg-select {
+    display:none; width:100%; min-height:44px; padding:8px 10px; font-size:1em; font-weight:700; font-family:inherit;
+    color:var(--dark); background:#fff; border:2px solid var(--primary); border-radius:8px;
+  }
+  .seg-select.warn { border-color:var(--accent); color:#8A4500; }
+  .seg-select.danger { border-color:var(--red); color:var(--red); }
+  @media (max-width: 640px) { .seg-select { display:block; } }
+  @media print { .template-box { max-height:none !important; overflow:visible !important; } }
 </style>
 </head>
 <body class="waiting">
@@ -1136,7 +1165,8 @@
         </p>
 
         <div class="mini-label teal">主に使う栄養剤（下の一覧表の行をクリックしても切り替わります）</div>
-        <div id="tubeProdSelectorWrap"></div>
+        <select id="tubeProdSelect" class="seg-select" aria-label="主に使う栄養剤"></select>
+        <div id="tubeProdSelectorWrap" class="has-select"></div>
 
         <div class="grid-2" style="padding-top:10px;">
           <div>
@@ -1858,6 +1888,7 @@
     document.querySelectorAll('.seg button,.mode-tab').forEach(function(button){
       button.setAttribute('aria-pressed', String(button.classList.contains('active')));
     });
+    syncSegSelects();
     byId('alsActiveParams').style.display = st.alsVent === 'tppv' ? 'none' : 'block';
     // Mode card visibility
     document.getElementById('cardALS').style.display = (st.mode === 'als') ? 'block' : 'none';
@@ -2425,6 +2456,7 @@
       selWrapHtml += '<div class="tube-grp-lbl"' + (pharmBtns ? ' style="margin-top:8px;"' : '') + '>【食品区分：濃厚流動食・半固形・病態別】</div><div class="seg">' + foodBtns + '</div>';
     }
     document.getElementById('tubeProdSelectorWrap').innerHTML = selWrapHtml;
+    syncTubeProdSelect();
 
     // Multi-formula combination simulator (#comboSimBox)
     var freqCount = (st.tubeFreq === 'cont') ? 4 : parseInt(st.tubeFreq, 10);
@@ -3161,6 +3193,42 @@
   var initialButtons = Array.from(document.querySelectorAll('.seg button,.mode-tab')).map(function(btn){
     return {btn:btn, selected:btn.classList.contains('active')};
   });
+  function syncSegSelects(){
+    if (typeof segSelects === 'undefined' || !segSelects) return;
+    for (var i = 0; i < segSelects.length; i++){
+      var active = segSelects[i].seg.querySelector('button.active');
+      var sel = segSelects[i].sel;
+      if (active) sel.value = active.getAttribute('data-val');
+      sel.classList.toggle('warn', !!active && active.classList.contains('warn-btn'));
+      sel.classList.toggle('danger', !!active && active.classList.contains('danger-btn'));
+    }
+  }
+  // 製剤ボタンの並びをプルダウンへ写す（並びが変わったときだけ作り直す）
+  function syncTubeProdSelect(){
+    var sel = byId('tubeProdSelect'), wrap = byId('tubeProdSelectorWrap');
+    var btns = wrap.querySelectorAll('button[data-prod-id]');
+    var sig = '';
+    for (var i = 0; i < btns.length; i++) sig += btns[i].getAttribute('data-prod-id') + '|';
+    if (sel.getAttribute('data-sig') !== sig){
+      sel.textContent = '';
+      var segs = wrap.querySelectorAll('.seg');
+      for (var g = 0; g < segs.length; g++){
+        var grp = document.createElement('optgroup');
+        var head = segs[g].previousElementSibling;
+        grp.label = head ? head.textContent.replace(/[【】]/g, '') : '';
+        var inGrp = segs[g].querySelectorAll('button[data-prod-id]');
+        for (var k = 0; k < inGrp.length; k++){
+          var opt = document.createElement('option');
+          opt.value = inGrp[k].getAttribute('data-prod-id');
+          opt.textContent = inGrp[k].textContent;
+          grp.appendChild(opt);
+        }
+        sel.appendChild(grp);
+      }
+      sel.setAttribute('data-sig', sig);
+    }
+    sel.value = st.tubeProdId;
+  }
   function resetRisk(){
     st.rampRisk = 'unknown';
     setSegActive('segRampRisk','unknown');
@@ -3176,7 +3244,48 @@
       update();
     });
   });
-  // Enter で次の欄へ進む（体重のあとはキーボードを閉じる）
+  // スマホ幅：選択肢の多い項目はプルダウンで選ぶ。中身は元のボタンを押すのと同じ動きにする
+  var segSelectIds = ['segEdema','segWtBasis','segBmrEq','segGenAct','segGenStress','segGenKcalKg',
+    'segPdFactor','segPdAct','segPdStress','segStrokePhase','segDemType','segFever','segWtGoal',
+    'segProtPreset','segFatPct','segWaterBasis','segWaterExtra','segTubeFreq','segMedWater'];
+  var segSelects = [];
+  segSelectIds.forEach(function(id){
+    var seg = byId(id);
+    if (!seg) return;
+    var sel = document.createElement('select');
+    sel.className = 'seg-select';
+    sel.id = id + 'Select';
+    var btns = seg.querySelectorAll('button');
+    for (var i = 0; i < btns.length; i++){
+      var opt = document.createElement('option');
+      opt.value = btns[i].getAttribute('data-val');
+      opt.textContent = btns[i].textContent;
+      sel.appendChild(opt);
+    }
+    // 見出しの文字をプルダウンの名前にする
+    var prev = seg.previousElementSibling;
+    var lbl = prev && prev.classList.contains('mini-label') ? prev : null;
+    if (!lbl && prev && prev.classList.contains('param-top')) lbl = prev.querySelector('.field-label');
+    if (lbl){
+      sel.setAttribute('aria-label', lbl.textContent);
+      if (lbl.tagName === 'LABEL' && !lbl.htmlFor) lbl.htmlFor = sel.id;
+    }
+    sel.addEventListener('change', function(){
+      var all = seg.querySelectorAll('button');
+      for (var j = 0; j < all.length; j++){
+        if (all[j].getAttribute('data-val') === sel.value){ all[j].click(); return; }
+      }
+    });
+    seg.parentNode.insertBefore(sel, seg);
+    seg.classList.add('has-select');
+    segSelects.push({seg:seg, sel:sel});
+  });
+  byId('tubeProdSelect').addEventListener('change', function(){
+    st.tubeProdId = this.value;
+    update();
+  });
+  syncSegSelects();
+
   var enterOrder = ['age','height','weight'];
   enterOrder.forEach(function(id, idx){
     byId(id).addEventListener('keydown', function(e){

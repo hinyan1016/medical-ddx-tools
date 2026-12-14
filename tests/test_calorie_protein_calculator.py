@@ -205,3 +205,39 @@ def test_result_panel_and_input_flow():
         inputs = page.locator(".calc-inputs").bounding_box()
         assert side["y"] >= inputs["y"] + inputs["height"]
         assert page.is_visible("#stickyResult")
+
+
+def test_mobile_selects_mirror_buttons():
+    """スマホ幅のプルダウンは、PC幅のボタンと同じ設定を動かす（2026-12-15）。"""
+    with open_tool("calorie_protein_calculator.html") as page:
+        patient(page)
+        # PC幅：ボタンを出し、プルダウンは出さない
+        assert page.is_visible('#segGenAct button[data-val="1.2"]')
+        assert not page.is_visible("#segGenActSelect")
+        seg_click(page, "segGenAct", "1.5")
+        by_button = text(page, "#energyMainVal")
+        seg_click(page, "segGenAct", "1.2")
+
+        page.set_viewport_size({"width": 375, "height": 812})
+        assert page.is_visible("#segGenActSelect")
+        assert not page.is_visible('#segGenAct button[data-val="1.2"]')
+        assert page.input_value("#segGenActSelect") == "1.2"
+        page.select_option("#segGenActSelect", "1.5")
+        assert text(page, "#energyMainVal") == by_button
+        assert page.locator("#segGenAct button.active").get_attribute("data-val") == "1.5"
+        # 自動で切り替わる設定もプルダウンに出る（維持透析：タンパク質と水分制限）
+        page.locator('#comorbGrid input[value="hd"]').evaluate("e => e.click()")
+        assert page.input_value("#segProtPresetSelect") == "0.9-1.2"
+        assert page.input_value("#segWaterBasisSelect") == "restrict"
+        # 製剤を替えると白湯の試算が変わる
+        before = text(page, "#b_tube_sayu_badge")
+        assert page.input_value("#tubeProdSelect") == "ma_lacfia"
+        page.select_option("#tubeProdSelect", "inoras")
+        assert text(page, "#b_tube_sayu_badge") != before
+        assert "イノラス" in text(page, "#summaryBox")
+        # リセットでプルダウンも初期値に戻る
+        page.click("#resetBtn")
+        assert page.input_value("#segGenActSelect") == "1.2"
+        assert page.input_value("#segProtPresetSelect") == "1.2-1.5"
+        assert page.evaluate(
+            "document.documentElement.scrollWidth <= document.documentElement.clientWidth")
