@@ -338,18 +338,22 @@ def test_meal_presets_saved_on_device():
             "試験食C, 9000, 50",
             "試験食A, 1000, 40",
             "試験食D, 1500, 60, 1300mL, 全粥, 300g",
-            "試験食E, 1500, 60, , 七分粥, 300",
+            "試験食E, 1500, 60, , パン, 300",
+            "試験食F, 1400, 55, 1500, ７分粥, 300",
+            "試験食G, 1700, 70, , 軟めし, 200",
         ]))
         page.click("#mealPresetSave")
         status = text(page, "#mealPresetStatus")
-        assert "3 件の食種をこの端末に保存しました" in status
+        assert "5 件の食種をこの端末に保存しました" in status
         assert "4、5、7 行目" in status
         assert page.is_visible("#mealPresetBox")
-        assert page.locator("#mealPreset option").count() == 4
+        assert page.locator("#mealPreset option").count() == 6
         assert json.loads(page.evaluate("k => localStorage.getItem(k)", key)) == [
             {"name": "試験食A", "kcal": 1600, "prot": 65},
             {"name": "試験食B", "kcal": 1200, "prot": 50},
             {"name": "試験食D", "kcal": 1500, "prot": 60, "water": 1300, "staple": "zenkayu", "stapleG": 300},
+            {"name": "試験食F", "kcal": 1400, "prot": 55, "water": 1500, "staple": "shichibukayu", "stapleG": 300},
+            {"name": "試験食G", "kcal": 1700, "prot": 70, "staple": "nanhan", "stapleG": 200},
         ]
 
         # 水分と主食を登録した食種は、その欄にも入る。持たない食種に替えると空に戻る
@@ -374,11 +378,12 @@ def test_meal_presets_saved_on_device():
 
         # 全項目リセットでも、開き直しても登録は残る
         page.click("#resetBtn")
-        assert page.locator("#mealPreset option").count() == 4
+        assert page.locator("#mealPreset option").count() == 6
         page.reload(wait_until="load")
-        assert page.locator("#mealPreset option").count() == 4
+        assert page.locator("#mealPreset option").count() == 6
         assert page.input_value("#mealPresetText") == (
-            "試験食A, 1600, 65\n試験食B, 1200, 50\n試験食D, 1500, 60, 1300, 全粥, 300")
+            "試験食A, 1600, 65\n試験食B, 1200, 50\n試験食D, 1500, 60, 1300, 全粥, 300\n"
+            "試験食F, 1400, 55, 1500, 七分粥, 300\n試験食G, 1700, 70, , 軟飯, 200")
 
         # 消すときは確認を出す。取り消せば残り、承認すれば端末からも消える
         patient(page)
@@ -387,7 +392,7 @@ def test_meal_presets_saved_on_device():
         page.click("#mealPresetPanel summary")
         page.once("dialog", lambda d: d.dismiss())
         page.click("#mealPresetClear")
-        assert page.locator("#mealPreset option").count() == 4
+        assert page.locator("#mealPreset option").count() == 6
         page.once("dialog", lambda d: d.accept())
         page.click("#mealPresetClear")
         assert page.evaluate("k => localStorage.getItem(k)", key) is None
@@ -490,5 +495,50 @@ def test_meal_water_split_and_simple_summary():
         seg_click(page, "segOralMode", "meal")
         seg_click(page, "segMealSplit", "split")
         assert page.is_visible("#mealFracF")
+        assert page.evaluate(
+            "document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+
+
+def test_staple_nanhan_shichibu_sanbu():
+    """主食の種類：軟飯（成分表の値）と、七分粥・三分粥（全粥からの換算値）。"""
+    with open_tool(TOOL) as page:
+        patient(page)
+        seg_click(page, "segOralMode", "meal")
+        fill(page, "#mealKcal", 1600)
+        fill(page, "#mealProt", 65)
+        fill(page, "#mealWater", 1500)
+        seg_click(page, "segMealSplit", "split")
+        assert page.locator("#stapleType option").count() == 9
+
+        # 軟飯 200 g×3食 = 678 kcal・蛋白 10.8 g・水分 429 mL（成分表の値。換算の注記は出ない）
+        page.select_option("#stapleType", "nanhan")
+        fill(page, "#stapleGram", 200)
+        note = text(page, "#stapleNote")
+        assert "軟飯 200 g×3食" in note
+        assert "678 kcal・蛋白 10.8 g・水分 429 mL" in note
+        assert "換算" not in note
+
+        # 七分粥 300 g×3食 = 414 kcal・蛋白 7.2 g・水分 791 mL（全粥×5/7）
+        page.select_option("#stapleType", "shichibukayu")
+        fill(page, "#stapleGram", 300)
+        note = text(page, "#stapleNote")
+        assert "七分粥 300 g×3食" in note
+        assert "414 kcal・蛋白 7.2 g・水分 791 mL" in note
+        assert "七分粥は成分表に無いため" in note and "米1：水7" in note
+
+        # 三分粥 300 g×3食 = 144 kcal・蛋白 2.7 g・水分 862 mL（全粥×5/20）
+        page.select_option("#stapleType", "sanbukayu")
+        note = text(page, "#stapleNote")
+        assert "三分粥 300 g×3食" in note
+        assert "144 kcal・蛋白 2.7 g・水分 862 mL" in note
+        assert "三分粥は成分表に無いため" in note and "米1：水20" in note
+
+        # 記録にも主食の内訳が出る
+        page.select_option("#mealFracS", "10")
+        page.select_option("#mealFracF", "5")
+        assert "主食の内訳：三分粥 300 g×3食（144 kcal / 蛋白 2.7 g / 水分 862 mL）" in text(page, "#summaryBox")
+
+        # スマホ幅でも横にはみ出さない（換算の注記が出ている状態）
+        page.set_viewport_size({"width": 375, "height": 812})
         assert page.evaluate(
             "document.documentElement.scrollWidth <= document.documentElement.clientWidth")
