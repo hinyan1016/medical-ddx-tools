@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v671';
+const CACHE_NAME = 'ddx-tools-v672';
 const ASSETS = [
   './infographics/tuberculosis-02-treatment/index.html',
   './infographics/tuberculosis-02-treatment/overview-infographic.png',
