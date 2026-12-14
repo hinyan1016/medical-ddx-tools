@@ -330,29 +330,40 @@ def test_meal_presets_saved_on_device():
         # 何も入れずに保存しても登録しない
         page.click("#mealPresetSave")
         assert "保存していません" in text(page, "#mealPresetStatus")
-        # 見出し行・Excel貼り付け（タブ、桁区切り、単位、余分な列）・全角・範囲外・重複
+        # 見出し行・Excel貼り付け（タブ、桁区切り、単位）・全角・範囲外・重複・水分と主食・知らない主食
         page.fill("#mealPresetText", "\n".join([
             "食種\tエネルギー\tたんぱく質",
-            "試験食A\t1,600 kcal\t65g\t45",
+            "試験食A\t1,600 kcal\t65g",
             "試験食B， １２００， ５０",
             "試験食C, 9000, 50",
             "試験食A, 1000, 40",
+            "試験食D, 1500, 60, 1300mL, 全粥, 300g",
+            "試験食E, 1500, 60, , 七分粥, 300",
         ]))
         page.click("#mealPresetSave")
         status = text(page, "#mealPresetStatus")
-        assert "2 件の食種をこの端末に保存しました" in status
-        assert "4、5 行目" in status
+        assert "3 件の食種をこの端末に保存しました" in status
+        assert "4、5、7 行目" in status
         assert page.is_visible("#mealPresetBox")
-        assert page.locator("#mealPreset option").count() == 3
+        assert page.locator("#mealPreset option").count() == 4
         assert json.loads(page.evaluate("k => localStorage.getItem(k)", key)) == [
             {"name": "試験食A", "kcal": 1600, "prot": 65},
             {"name": "試験食B", "kcal": 1200, "prot": 50},
+            {"name": "試験食D", "kcal": 1500, "prot": 60, "water": 1300, "staple": "zenkayu", "stapleG": 300},
         ]
+
+        # 水分と主食を登録した食種は、その欄にも入る。持たない食種に替えると空に戻る
+        page.select_option("#mealPreset", "2")
+        assert page.input_value("#mealWater") == "1300"
+        assert page.input_value("#stapleType") == "zenkayu"
+        assert page.input_value("#stapleGram") == "300"
 
         # 選ぶと数値が入り、残りが計算され、記録に食種名が出る
         page.select_option("#mealPreset", "0")
         assert page.input_value("#mealKcal") == "1600"
         assert page.input_value("#mealProt") == "65"
+        assert page.input_value("#mealWater") == ""
+        assert page.input_value("#stapleType") == ""
         page.select_option("#mealFrac", "5")
         assert "626 kcal/日" in text(page, "#supplementTargetHint")
         assert "試験食A（1600 kcal / 蛋白 65.0 g）を 5割摂取" in text(page, "#summaryBox")
@@ -363,10 +374,11 @@ def test_meal_presets_saved_on_device():
 
         # 全項目リセットでも、開き直しても登録は残る
         page.click("#resetBtn")
-        assert page.locator("#mealPreset option").count() == 3
+        assert page.locator("#mealPreset option").count() == 4
         page.reload(wait_until="load")
-        assert page.locator("#mealPreset option").count() == 3
-        assert page.input_value("#mealPresetText") == "試験食A, 1600, 65\n試験食B, 1200, 50"
+        assert page.locator("#mealPreset option").count() == 4
+        assert page.input_value("#mealPresetText") == (
+            "試験食A, 1600, 65\n試験食B, 1200, 50\n試験食D, 1500, 60, 1300, 全粥, 300")
 
         # 消すときは確認を出す。取り消せば残り、承認すれば端末からも消える
         patient(page)
@@ -375,7 +387,7 @@ def test_meal_presets_saved_on_device():
         page.click("#mealPresetPanel summary")
         page.once("dialog", lambda d: d.dismiss())
         page.click("#mealPresetClear")
-        assert page.locator("#mealPreset option").count() == 3
+        assert page.locator("#mealPreset option").count() == 4
         page.once("dialog", lambda d: d.accept())
         page.click("#mealPresetClear")
         assert page.evaluate("k => localStorage.getItem(k)", key) is None
@@ -385,5 +397,98 @@ def test_meal_presets_saved_on_device():
         # スマホ幅でも横にはみ出さない
         page.set_viewport_size({"width": 375, "height": 812})
         assert page.is_visible("#mealPresetText")
+        assert page.evaluate(
+            "document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+
+
+def test_meal_water_split_and_simple_summary():
+    """食事の水分、主食・副食別の入力、簡易出力。"""
+    with open_tool(TOOL) as page:
+        patient(page)   # 目標 1,426 kcal / 蛋白 74.3 g / 水分 1,650 mL
+        seg_click(page, "segOralMode", "meal")
+        fill(page, "#mealKcal", 1600)
+        fill(page, "#mealProt", 65)
+        fill(page, "#mealWater", 1200)
+        page.select_option("#mealFrac", "5")
+        hint = text(page, "#supplementTargetHint")
+        assert "水分 600 mL/日" in hint
+        assert "食事以外でとる水分 1,050 mL/日" in hint
+        summary = text(page, "#summaryBox")
+        assert "提供 1600 kcal / 蛋白 65.0 g / 水分 1200 mL を 5割摂取" in summary
+        assert "摂取 800 kcal / 蛋白 32.5 g / 水分 600 mL" in summary
+        assert "追加 626 kcal / 蛋白 41.8 g / 食事以外でとる水分 1050 mL" in summary
+        assert "今の食事からの水分：約 600 mL/日" in text(page, "#oralWaterBanner")
+
+        # 主食と副食を分ける：全粥 300 g×3食 = 585 kcal・蛋白 9.9 g・水分 747 mL（食品成分表の値）
+        seg_click(page, "segMealSplit", "split")
+        assert page.is_visible("#mealSplitBox")
+        assert not page.is_visible("#mealWholeBox")
+        assert "未入力" in text(page, "#b_oral_intake")
+        page.select_option("#stapleType", "zenkayu")
+        fill(page, "#stapleGram", 300)
+        note = text(page, "#stapleNote")
+        assert "全粥 300 g×3食" in note
+        assert "585 kcal・蛋白 9.9 g・水分 747 mL" in note
+        assert "1,015 kcal・蛋白 55.1 g・水分 453 mL" in note
+        page.select_option("#mealFracS", "10")
+        page.select_option("#mealFracF", "4")
+        hint = text(page, "#supplementTargetHint")
+        assert "主食10割・副食4割" in hint
+        assert "991 kcal/日" in hint and "31.9 g/日" in hint and "928 mL/日" in hint
+        assert "435 kcal/日" in hint and "42.4 g/日" in hint and "722 mL/日" in hint
+        summary = text(page, "#summaryBox")
+        assert "を 主食10割・副食4割摂取" in summary
+        assert "主食の内訳：全粥 300 g×3食（585 kcal / 蛋白 9.9 g / 水分 747 mL）" in summary
+        assert "追加 435 kcal / 蛋白 42.4 g / 食事以外でとる水分 722 mL" in summary
+
+        # 主食が食事全体を超える値は計算に使わない
+        fill(page, "#stapleGram", 1000)
+        assert "確認" in text(page, "#b_oral_intake")
+        assert "超えています" in text(page, "#stapleNote")
+        fill(page, "#stapleGram", 300)
+
+        # 簡易出力：結論だけの数行になる
+        seg_click(page, "segSummaryMode", "simple")
+        assert text(page, "#summaryBox").split("\n") == [
+            "必要量：エネルギー 1426 kcal/日、タンパク質 74.3 g/日、水分 1650 mL/日",
+            "現在の摂取（主食10割・副食4割）：エネルギー 991 kcal、タンパク質 31.9 g、水分 928 mL",
+            "不足：エネルギー 435 kcal、タンパク質 42.4 g",
+            "食事以外でとる水分：722 mL/日（飲水を含む）",
+        ]
+
+        # 主食を数値で入れる。主食の水分が空なら、水分は計算しない
+        page.select_option("#stapleType", "other")
+        assert page.is_visible("#stapleManualBox")
+        assert not page.is_visible("#stapleGramBox")
+        fill(page, "#stapleKcal", 600)
+        fill(page, "#stapleProt", 10)
+        assert "水分は計算していません" in text(page, "#supplementTargetHint")
+        assert text(page, "#summaryBox").split("\n") == [
+            "必要量：エネルギー 1426 kcal/日、タンパク質 74.3 g/日、水分 1650 mL/日",
+            "現在の摂取（主食10割・副食4割）：エネルギー 1000 kcal、タンパク質 32.0 g",
+            "不足：エネルギー 426 kcal、タンパク質 42.3 g",
+        ]
+
+        # 選んだ形式は端末に残り、全項目リセットや開き直しでも変わらない。経管の簡易出力も数行
+        page.click("#resetBtn")
+        assert page.locator("#segSummaryMode button.active").get_attribute("data-val") == "simple"
+        assert page.input_value("#mealWater") == ""
+        page.reload(wait_until="load")
+        patient(page)
+        lines = text(page, "#summaryBox").split("\n")
+        assert len(lines) == 3
+        assert lines[0].startswith("必要量：エネルギー 1426 kcal/日")
+        assert lines[1].startswith("経管栄養：")
+        assert lines[2].startswith("追加の白湯：計 ")
+        assert page.is_visible("#mealWholeBox") is False   # 割合で選ぶ方式に戻っている
+        seg_click(page, "segSummaryMode", "full")
+        assert text(page, "#summaryBox").startswith("【必要エネルギー")
+        assert page.evaluate("localStorage.getItem('calorieTool.summaryMode.v1')") == "full"
+
+        # スマホ幅でも横にはみ出さない
+        page.set_viewport_size({"width": 375, "height": 812})
+        seg_click(page, "segOralMode", "meal")
+        seg_click(page, "segMealSplit", "split")
+        assert page.is_visible("#mealFracF")
         assert page.evaluate(
             "document.documentElement.scrollWidth <= document.documentElement.clientWidth")
