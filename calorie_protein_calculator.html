@@ -496,7 +496,8 @@
     .metric-item { padding:6px 3px; }
     .metric-item .m-val { font-size:.92em; }
     /* 選択肢は2列にそろえ、指で押しやすくする */
-    .seg:not(.seg-sex) { display:grid; grid-template-columns:1fr 1fr; }
+    .seg:not(.seg-sex):not(.oral-mode) { display:grid; grid-template-columns:1fr 1fr; }
+    #mealEntry .grid-3 { grid-template-columns:1fr; }
     .seg button { text-align:center; }
     .combo-link-row .seg { flex:1 1 100%; }
     /* 選択肢の多い項目はプルダウンにして縦の長さを詰める（現在の設定は常に見える） */
@@ -524,6 +525,14 @@
     display:none; width:100%; min-height:44px; padding:8px 10px; font-size:1em; font-weight:700; font-family:inherit;
     color:var(--dark); background:#fff; border:2px solid var(--primary); border-radius:8px;
   }
+  .oral-mode { display:flex; margin-bottom:8px; }
+  .oral-mode button { flex:1 1 0; text-align:center; }
+  .meal-frac { width:100%; min-height:42px; padding:8px 10px; font-size:1em; font-weight:700; font-family:inherit;
+    color:var(--dark); background:#fff; border:2px solid #CBD9DC; border-radius:7px; }
+  .meal-frac:focus { outline:none; border-color:var(--primary); }
+  #mealEntry .hint { margin-top:8px; }
+  .hint.meal-result { margin-top:10px; padding:9px 12px; font-size:0.92em; line-height:1.7; color:var(--dark);
+    background:#F2F8F4; border-left:4px solid var(--primary); border-radius:0 6px 6px 0; }
   .seg-select.warn { border-color:var(--accent); color:#8A4500; }
   .seg-select.danger { border-color:var(--red); color:var(--red); }
   @media (max-width: 640px) { .seg-select { display:block; } }
@@ -1145,11 +1154,45 @@
           <label class="field-label">口から食べられている割合</label>
           <span class="param-badge" id="b_oral_intake">全量（100%）を試算</span>
         </div>
+        <div class="seg oral-mode" id="segOralMode" role="group" aria-label="口から食べている分の入れ方">
+          <button type="button" data-val="share" class="active">割合で選ぶ</button>
+          <button type="button" data-val="meal">今の食事から計算する</button>
+        </div>
         <div class="seg" id="segOralShare">
           <button type="button" data-val="0" class="active">経口 0%（全量を経管）</button>
           <button type="button" data-val="50">経口 50%</button>
           <button type="button" data-val="75">経口 75%</button>
           <button type="button" data-val="85">経口 85%</button>
+        </div>
+        <div id="mealEntry" style="display:none;">
+          <div class="grid-3">
+            <div class="input-box">
+              <label for="mealKcal">出している食事のエネルギー</label>
+              <div class="input-row"><input type="number" id="mealKcal" placeholder="例: 1600" min="0" max="5000" step="1" inputmode="numeric"><span class="unit">kcal/日</span></div>
+            </div>
+            <div class="input-box">
+              <label for="mealProt">出している食事のタンパク質</label>
+              <div class="input-row"><input type="number" id="mealProt" placeholder="例: 65" min="0" max="300" step="0.1" inputmode="decimal"><span class="unit">g/日</span></div>
+            </div>
+            <div class="input-box">
+              <label for="mealFrac">食べられている量</label>
+              <select id="mealFrac" class="meal-frac">
+                <option value="">選んでください</option>
+                <option value="0">0割（食べられない）</option>
+                <option value="1">1割</option>
+                <option value="2">2割</option>
+                <option value="3">3割</option>
+                <option value="4">4割</option>
+                <option value="5">5割</option>
+                <option value="6">6割</option>
+                <option value="7">7割</option>
+                <option value="8">8割</option>
+                <option value="9">9割</option>
+                <option value="10">10割（全量）</option>
+              </select>
+            </div>
+          </div>
+          <p class="hint">出している食事のエネルギーとタンパク質は、<b>自施設の約束食事箋（食種ごとの栄養基準）か栄養管理計画の値</b>を入れてください。食種ごとの栄養量は施設ごとに決められています。主食と副食で食べられた量が違うときは、全体でならした量を選んでください。</p>
         </div>
         <p class="hint" id="supplementTargetHint"></p>
       </div>
@@ -1412,6 +1455,8 @@
     waterExtra: 0,
     rampRisk: 'unknown',
     oralShare: 0,
+    oralMode: 'share',
+    mealFrac: '',
     tubeProdId: 'ma_lacfia',
     tubeFreq: '3',
     medWater: 60,
@@ -1869,6 +1914,31 @@
     return !missing.length && !errors.length;
   }
 
+  // 「今の食事から計算する」の入力を読み、摂取量と残りの必要量を返す
+  function readMealEntry(targetKcal, protMid){
+    var kEl = byId('mealKcal'), pEl = byId('mealProt');
+    var r = {mode: st.oralMode === 'meal', ok: false, problem: '', share: 0,
+             kcal: 0, prot: 0, intakeK: 0, intakeP: 0, neededKcal: 0, neededProt: 0};
+    var kBad = kEl.validity.badInput || (kEl.value !== '' && !kEl.validity.valid);
+    var pBad = pEl.validity.badInput || (pEl.value !== '' && !pEl.validity.valid);
+    kEl.setAttribute('aria-invalid', String(r.mode && kBad));
+    pEl.setAttribute('aria-invalid', String(r.mode && pBad));
+    if (!r.mode) return r;
+    if (kBad || pBad){ r.problem = 'invalid'; return r; }
+    if (kEl.value === '' || pEl.value === '' || st.mealFrac === ''){ r.problem = 'missing'; return r; }
+    var frac = parseInt(st.mealFrac, 10) / 10;
+    r.kcal = num(kEl);
+    r.prot = num(pEl);
+    r.intakeK = round0(r.kcal * frac);
+    r.intakeP = round1(r.prot * frac);
+    r.neededKcal = Math.max(0, targetKcal - r.intakeK);
+    r.neededProt = Math.max(0, round1(protMid - r.intakeP));
+    r.share = Math.min(100, Math.round(r.intakeK / targetKcal * 100));
+    if ((r.intakeK > 0 || r.intakeP > 0) && r.share < 1) r.share = 1;
+    r.ok = true;
+    return r;
+  }
+
   function clearResults(){
     document.body.classList.add('waiting');
     byId('copyBtn').disabled = byId('printBtn').disabled = true;
@@ -1889,6 +1959,8 @@
       button.setAttribute('aria-pressed', String(button.classList.contains('active')));
     });
     syncSegSelects();
+    byId('segOralShare').style.display = st.oralMode === 'meal' ? 'none' : '';
+    byId('mealEntry').style.display = st.oralMode === 'meal' ? 'block' : 'none';
     byId('alsActiveParams').style.display = st.alsVent === 'tppv' ? 'none' : 'block';
     // Mode card visibility
     document.getElementById('cardALS').style.display = (st.mode === 'als') ? 'block' : 'none';
@@ -2155,7 +2227,10 @@
       selTubeProd = getProdById(st.tubeProdId);
     }
     var comboStats = calcComboStats();
-    var useComboForWater = (st.waterPlanSrc === 'combo' && st.oralShare === 0 && comboStats.totalKcal > 0);
+    // 口から食べている分：割合で選ぶか、今の食事の内容から計算する
+    var meal = readMealEntry(targetKcal, protMid);
+    var oralShare = meal.mode ? meal.share : st.oralShare;
+    var useComboForWater = (st.waterPlanSrc === 'combo' && oralShare === 0 && comboStats.totalKcal > 0);
     var fullTubeWater = useComboForWater
       ? comboStats.totalWater
       : round0((targetKcal / selTubeProd.unitKcal) * selTubeProd.unitWater);
@@ -2423,15 +2498,44 @@
     document.getElementById('formulaCompareBody').innerHTML = compHtml;
 
     // Enteral & Water/Sayu Plan & ONS & Choi-tashi recipes
-    var shareFactor = (100.0 - st.oralShare) / 100.0;
+    var shareFactor = (100.0 - oralShare) / 100.0;
     var neededKcal = round0(targetKcal * shareFactor);
     var neededProt = round1(protMid * shareFactor);
-    lastTargets = { neededKcal: neededKcal, neededProt: neededProt };
 
-    document.getElementById('b_oral_intake').textContent =
-      (st.oralShare === 0) ? '経口0%・全量経管（' + neededKcal + ' kcal）' : ('不足分 ' + (100 - st.oralShare) + '%（' + neededKcal + ' kcal / 蛋白 ' + neededProt.toFixed(1) + 'g）');
-    document.getElementById('supplementTargetHint').innerHTML =
-      '補充すべき目標量：<b>エネルギー ' + neededKcal.toLocaleString() + ' kcal/日</b> ／ <b>タンパク質 ' + neededProt.toFixed(1) + ' g/日</b>（1日目標の ' + (100 - st.oralShare) + '% 分） ／ <b>1日目標水分量 ' + waterMid.toLocaleString() + ' mL/日</b>';
+    if (meal.ok){ neededKcal = meal.neededKcal; neededProt = meal.neededProt; }
+    lastTargets = { neededKcal: neededKcal, neededProt: neededProt };
+    var mealMet = meal.ok && neededKcal <= 0 && neededProt <= 0;
+    byId('supplementTargetHint').className = meal.ok ? 'hint meal-result' : 'hint';
+
+    if (meal.mode){
+      var waterPart = ' ／ <b>1日目標水分量 ' + waterMid.toLocaleString() + ' mL/日</b>';
+      if (!meal.ok){
+        document.getElementById('b_oral_intake').textContent = meal.problem === 'invalid' ? '食事の数値を確認してください' : '食事の内容が未入力';
+        document.getElementById('supplementTargetHint').innerHTML =
+          (meal.problem === 'invalid'
+            ? 'エネルギーは 0〜5000 kcal の整数、タンパク質は 0〜300 g（0.1刻み）で入力してください。'
+            : '出している食事のエネルギー・タンパク質と、食べられている量を入れると、残りの必要量を計算します。') +
+          '入力がそろうまでは、全量を補う場合の値を表示しています。<br>' +
+          '補充すべき目標量：<b>エネルギー ' + neededKcal.toLocaleString() + ' kcal/日</b> ／ <b>タンパク質 ' + neededProt.toFixed(1) + ' g/日</b>' + waterPart;
+      } else {
+        document.getElementById('b_oral_intake').textContent =
+          '食事で ' + meal.intakeK.toLocaleString() + ' kcal・蛋白 ' + meal.intakeP.toFixed(1) + ' g を摂取';
+        var mealNote = '';
+        if (mealMet) mealNote = '今の食事で、エネルギーとタンパク質の目標量に届いています。';
+        else if (neededKcal <= 0) mealNote = 'エネルギーは目標量に届いています。タンパク質の不足分を補ってください。';
+        else if (neededProt <= 0) mealNote = 'タンパク質は目標量に届いています。エネルギーの不足分を補ってください。';
+        document.getElementById('supplementTargetHint').innerHTML =
+          '今の食事からの摂取：<b>エネルギー ' + meal.intakeK.toLocaleString() + ' kcal/日</b>（目標の ' + Math.round(meal.intakeK / targetKcal * 100) + '%） ／ ' +
+          '<b>タンパク質 ' + meal.intakeP.toFixed(1) + ' g/日</b>（目標の ' + Math.round(meal.intakeP / protMid * 100) + '%）<br>' +
+          '補充すべき残り：<b>エネルギー ' + neededKcal.toLocaleString() + ' kcal/日</b> ／ <b>タンパク質 ' + neededProt.toFixed(1) + ' g/日</b>' + waterPart +
+          (mealNote ? '<br>' + mealNote : '');
+      }
+    } else {
+      document.getElementById('b_oral_intake').textContent =
+        (oralShare === 0) ? '経口0%・全量経管（' + neededKcal + ' kcal）' : ('不足分 ' + (100 - oralShare) + '%（' + neededKcal + ' kcal / 蛋白 ' + neededProt.toFixed(1) + 'g）');
+      document.getElementById('supplementTargetHint').innerHTML =
+        '補充すべき目標量：<b>エネルギー ' + neededKcal.toLocaleString() + ' kcal/日</b> ／ <b>タンパク質 ' + neededProt.toFixed(1) + ' g/日</b>（1日目標の ' + (100 - oralShare) + '% 分） ／ <b>1日目標水分量 ' + waterMid.toLocaleString() + ' mL/日</b>';
+    }
 
     // Render tube product selector buttons grouped by Pharmaceutical vs Food
     var pharmBtns = '', foodBtns = '';
@@ -2529,7 +2633,7 @@
     document.getElementById('b_combo_badge').textContent =
       '合計 ' + comboStats.totalKcal.toLocaleString() + ' kcal / 蛋白 ' + comboStats.totalProt.toFixed(1) + 'g';
 
-    var kpiWaterCard = (st.oralShare === 0)
+    var kpiWaterCard = (oralShare === 0)
       ? ('<div class="combo-kpi" style="border-color:#73C6B6;background:#E8F8F5;">' +
           '<div class="ck-lbl" style="color:#0E6251;">④ 経口0%時の推奨「追加白湯」</div>' +
           '<div class="ck-val" style="color:#0E6251;">計 ' + comboSayuTotal.toLocaleString() + ' mL/日</div>' +
@@ -2564,11 +2668,11 @@
       cAlertsHtml += '<div class="warning-box red"><div class="head">🚨 ブイ・クレス CP10 の過量注意（亜鉛 12mg/本・セレン 50μg/本）</div>' +
         '<div>現在ブイ・クレス CP10 が合計 <b>' + comboStats.vcrescQty + ' 単位/日（亜鉛 ' + round1(comboStats.vcrescQty * 12) + ' mg/日）</b> 設定されています。メーカー摂取目安は<b>1日1本（または1個）</b>であり、連日の複数本投与は<b>亜鉛過剰による銅欠乏性貧血・白血球減少・神経障害</b>の原因となるため、原則1日1単位以内とし残りの不足は主製剤やプロテイン／MCTで調整してください。</div></div>';
     }
-    if (st.oralShare === 0 && comboStats.hasVcrescDrink){
+    if (oralShare === 0 && comboStats.hasVcrescDrink){
       cAlertsHtml += '<div class="warning-box caution"><div class="head">⚠ 経管併用時の注意：ブイ・クレス CP10 ドリンクは「混合せず別投与＋前後白湯フラッシュ」</div>' +
         '<div>ブイ・クレス CP10 ドリンクは<b>酸性果汁系飲料（pH 約3.3）</b>のため、ペプタメン等の乳蛋白・ペプチド系流動食とバッグやルート内で直接混ぜると<b>タンパク質が酸凝固（カード化）しチューブ閉塞</b>を招きます。経管で併用する際は決して混合せず、<b>主製剤の終了後に白湯（20〜30 mL）でフラッシュしてから単独注入し、終了後も白湯でフラッシュ</b>してください。</div></div>';
     }
-    if (st.oralShare === 0 && comboStats.hasVcrescJelly){
+    if (oralShare === 0 && comboStats.hasVcrescJelly){
       cAlertsHtml += '<div class="warning-box red"><div class="head">⚠ 投与経路の確認：ブイ・クレス CP10 ゼリー（80gカップ）は経口摂取用です</div>' +
         '<div>現在「経口 0%（全量経管栄養）」が選択されています。経管ルートで併用する場合は「ブイ・クレス CP10 ドリンク（125mL）」または半固形経管栄養剤へ変更してください。</div></div>';
     }
@@ -2599,7 +2703,7 @@
     var rxSayuFeed = Math.max(0, rxSayuTotal - st.medWater);
     var rxSayuPerDose = Math.round((rxSayuFeed / freqCount) / 5.0) * 5;
 
-    if (st.oralShare === 0){
+    if (oralShare === 0){
       document.getElementById('tubeWaterSection').style.display = 'block';
       document.getElementById('oralWaterBanner').style.display = 'none';
       document.getElementById('thSayuCol').textContent = '推奨追加白湯量（経口0%時）';
@@ -2684,7 +2788,7 @@
       document.getElementById('oralWaterBanner').style.display = 'block';
       document.getElementById('thSayuCol').textContent = '残りの必要水分（食事＋飲水）';
       document.getElementById('oralWaterBanner').innerHTML =
-        '<div class="head">💧 経口摂取併用時（経口 ' + st.oralShare + '%）の水分管理目安：1日目標 ' + waterMid.toLocaleString() + ' mL/日（範囲 ' + waterLow.toLocaleString() + ' - ' + waterHigh.toLocaleString() + ' mL）</div>' +
+        '<div class="head">💧 経口摂取併用時（' + (meal.mode ? '今の食事から計算' : '経口 ' + oralShare + '%') + '）の水分管理目安：1日目標 ' + waterMid.toLocaleString() + ' mL/日（範囲 ' + waterLow.toLocaleString() + ' - ' + waterHigh.toLocaleString() + ' mL）</div>' +
         '<div>通常の3食（100%摂取時）には食事中水分が約 800〜1,000 mL含まれますが、<b>食事量が減っている場合や嚥下障害で「とろみ水・ゼリー食」へ変更している患者では飲水量が激減しやすく、自由水不足（かくれ脱水・便秘・薬物血中濃度上昇）</b>が頻発します。下の栄養補助食品に含まれる水分量を確認し、残りをこまめな飲水・とろみ茶・水分補給ゼリー等で補ってください（全量経管時の白湯計算を見るには上の「経口 0%」を選択）。</div>';
     }
 
@@ -2732,7 +2836,7 @@
     var totalK2 = pScoops2 * 38 + mctTbsp2 * 130;
     var totalP2 = pScoops2 * 8.0;
 
-    document.getElementById('choiTashiSection').style.display = (st.oralShare > 0) ? 'block' : 'none';
+    document.getElementById('choiTashiSection').style.display = (oralShare > 0 && !mealMet) ? 'block' : 'none';
     document.getElementById('recipeCards').innerHTML =
       '<div class="recipe-card"><div class="rc-head">🅰 濃厚流動食/ONS＋ちょい足し併用プラン</div><div class="rc-body">' +
       '・' + planALabel + '：<b>' + planAOnsCnt + ' ' + planAUnit + '</b>（水分 約' + totalW1 + 'mL）<br>' +
@@ -2754,7 +2858,7 @@
     var entHtml = '';
     for (var p = 0; p < ENTERAL_PRODUCTS.length; p++){
       var prod = ENTERAL_PRODUCTS[p];
-      var isSelTube = (st.oralShare === 0 && prod.id === st.tubeProdId);
+      var isSelTube = (oralShare === 0 && prod.id === st.tubeProdId);
       var passFilter = false;
       if (st.prodFilter === 'core') passFilter = prod.isCore;
       else if (st.prodFilter === 'pharm') passFilter = (prod.group === 'pharm');
@@ -2768,7 +2872,7 @@
         '<br><span style="font-size:0.74em;color:var(--gray);">' + prod.note + '</span></td>';
 
       if (prod.isSuppOnly){
-        var vcSayuCell = (st.oralShare === 0)
+        var vcSayuCell = (oralShare === 0)
           ? '<span style="font-size:0.77em;color:var(--gray);">単独経管対象外<br>（1本併用時は水分110mL差引）</span>'
           : ('残り <b>' + Math.max(0, waterMid - 110).toLocaleString() + ' mL/日</b><br><span style="font-size:0.75em;color:var(--gray);">（他ONS・食事・飲水で確保）</span>');
         entHtml += '<tr>' + nameCell +
@@ -2794,7 +2898,7 @@
       var statusLabel = (diffProt >= -2.0) ? '充足 (' + diffStr + ')' : ('不足 (' + diffStr + ')');
 
       var sayuCellHtml = '';
-      if (st.oralShare === 0){
+      if (oralShare === 0){
         if (prod.tubeOk){
           sayuCellHtml = '<b style="color:#0E6251;">計 ' + remWaterNeeded.toLocaleString() + ' mL/日</b><br>' +
             '<span style="font-size:0.77em;color:var(--gray);">各回 約' + rowPerDose + 'mL×' + (st.tubeFreq === 'cont' ? '4' : freqCount) +
@@ -2809,8 +2913,8 @@
 
       var rowCls = [];
       if (isSelTube) rowCls.push('active-formula');
-      if (st.oralShare === 0 && prod.tubeOk) rowCls.push('clickable-row');
-      var rowAttr = (st.oralShare === 0 && prod.tubeOk)
+      if (oralShare === 0 && prod.tubeOk) rowCls.push('clickable-row');
+      var rowAttr = (oralShare === 0 && prod.tubeOk)
         ? (' data-select-tube="' + prod.id + '" title="クリックでこの製剤を白湯計算の基準に選択"')
         : '';
 
@@ -2854,17 +2958,20 @@
     L.push('■ 1日目標水分量（外因性摂取水分）：' + waterMid + ' mL/日（範囲 ' + waterLow + ' - ' + waterHigh + ' mL/日 [' + wBasisShort + (wAddParts.length ? ' / ' + wAddParts.join('・') : '') + ']）' +
       (st.comorb.hd ? ' ※維持透析のためドライウエイト・尿量に応じた個別制限指示を優先' : ''));
     if (cPct < 15) L.push('※炭水化物の比率が低いため、目標量と配分の再確認が必要です。');
-    if (st.oralShare === 0 && !useComboForWater){
+    if (oralShare === 0 && !useComboForWater){
       L.push('■ 維持期の白湯（自由水）試算 [' + selTubeProd.name + ' 基準]：');
       L.push('  ・理論目標（' + targetKcal + ' kcal = 約' + tubeUnits.toFixed(1) + selTubeProd.unitLabel + ' / ' + round0(tubeVol) + ' ' + selTubeProd.volUnit + '）：製剤中水分 ' + tubeFormulaWater + ' mL → 推奨追加白湯 計 ' + sayuTotal + ' mL/日（' + freqLabel + 'で各回約 ' + sayuPerDose + ' mL + 内服水 ' + st.medWater + ' mL/日）');
       L.push('  ・実処方目安（' + rxUnits + selTubeProd.unitLabel + ' = ' + rxKcal + ' kcal / 蛋白 ' + rxProt.toFixed(1) + 'g / ' + rxVol + ' ' + selTubeProd.volUnit + '）：製剤中水分 ' + rxFormulaWater + ' mL → 推奨追加白湯 計 ' + rxSayuTotal + ' mL/日（各回約 ' + rxSayuPerDose + ' mL + 内服水 ' + st.medWater + ' mL/日）');
-    } else if (st.oralShare !== 0){
-      L.push('■ 栄養補充目安（経口 ' + st.oralShare + '%・不足 ' + (100 - st.oralShare) + '%）：追加 ' + neededKcal + ' kcal / 蛋白 ' + neededProt.toFixed(1) + ' g');
+    } else if (oralShare !== 0 && meal.ok){
+      L.push('■ 現在の食事：提供 ' + meal.kcal + ' kcal / 蛋白 ' + meal.prot.toFixed(1) + ' g を ' + st.mealFrac + '割摂取 → 摂取 ' + meal.intakeK + ' kcal / 蛋白 ' + meal.intakeP.toFixed(1) + ' g');
+      L.push('■ 栄養補充目安（目標との差）：追加 ' + neededKcal + ' kcal / 蛋白 ' + neededProt.toFixed(1) + ' g' + (mealMet ? '（今の食事で目標量に届いている）' : ''));
+    } else if (oralShare !== 0){
+      L.push('■ 栄養補充目安（経口 ' + oralShare + '%・不足 ' + (100 - oralShare) + '%）：追加 ' + neededKcal + ' kcal / 蛋白 ' + neededProt.toFixed(1) + ' g');
     }
     if (comboStats.totalKcal > 0){
       L.push('■ 複数栄養剤の組み合わせ試算' + (useComboForWater ? '（白湯計算に使用）' : '（比較用）') + '：' + comboStats.parts.join(' ＋ '));
       L.push('  ・組み合わせ合計：' + comboStats.totalKcal + ' kcal（目標比 ' + (diffComboK >= 0 ? '+' : '') + diffComboK + ' kcal） / 蛋白 ' + comboStats.totalProt.toFixed(1) + ' g（目標比 ' + (diffComboP >= 0 ? '+' : '') + diffComboP.toFixed(1) + ' g） / 製剤中水分 ' + comboStats.totalWater + ' mL');
-      if (st.oralShare === 0){
+      if (oralShare === 0){
         if (useComboForWater) L.push('  ・組み合わせ時の追加白湯：計 ' + comboSayuTotal + ' mL/日（' + freqLabel + 'で各回約 ' + comboSayuPerDose + ' mL + 内服水 ' + st.medWater + ' mL/日）');
       } else {
         L.push('  ・組み合わせ後の残り必要水分（食事＋飲水）：約 ' + comboSayuTotal + ' mL/日');
@@ -2888,7 +2995,7 @@
       }
     }
     var emptyCombo = comboStats.totalKcal === 0;
-    var sourceMissing = st.oralShare === 0 && st.waterPlanSrc === 'combo' && (emptyCombo || invalidCombo);
+    var sourceMissing = oralShare === 0 && st.waterPlanSrc === 'combo' && (emptyCombo || invalidCombo);
     if (emptyCombo || invalidCombo){
       byId('comboKpiGrid').textContent = '';
       byId('b_combo_badge').textContent = invalidCombo ? '数量を確認' : '未設定';
@@ -3008,6 +3115,10 @@
   bindSeg('segWaterExtra', function(v){ st.waterExtra = parseInt(v, 10); });
   bindSeg('segRampRisk', function(v){ st.rampRisk = v; });
   bindSeg('segOralShare', function(v){ st.oralShare = parseInt(v, 10); });
+  bindSeg('segOralMode', function(v){ st.oralMode = v; });
+  byId('mealKcal').addEventListener('input', update);
+  byId('mealProt').addEventListener('input', update);
+  byId('mealFrac').addEventListener('change', function(){ st.mealFrac = this.value; update(); });
   bindSeg('segTubeFreq', function(v){ st.tubeFreq = v; });
   bindSeg('segMedWater', function(v){ st.medWater = parseInt(v, 10); });
   bindSeg('segProdFilter', function(v){ st.prodFilter = v; });
@@ -3311,6 +3422,7 @@
     renalBackup = {};
     initialButtons.forEach(function(entry){ entry.btn.classList.toggle('active',entry.selected); });
     Object.keys(patientFields).forEach(function(id){ byId(id).value = ''; });
+    byId('mealKcal').value = byId('mealProt').value = byId('mealFrac').value = '';
     document.querySelectorAll('#comorbGrid input').forEach(function(el){
       el.checked = false;
       el.parentElement.classList.remove('checked');

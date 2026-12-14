@@ -241,3 +241,75 @@ def test_mobile_selects_mirror_buttons():
         assert page.input_value("#segProtPresetSelect") == "1.2-1.5"
         assert page.evaluate(
             "document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+
+
+def test_meal_entry_gives_remaining_need():
+    """今の食事（提供量と食べられた割合）から、補うべき残りを計算する。"""
+    with open_tool(TOOL) as page:
+        patient(page)   # 目標 1,426 kcal / 蛋白 74.3 g
+        assert page.is_visible("#segOralShare")
+        assert not page.is_visible("#mealEntry")
+        seg_click(page, "segOralMode", "meal")
+        assert page.is_visible("#mealEntry")
+        assert not page.is_visible("#segOralShare")
+        # 入力がそろうまでは全量を補う場合の値
+        assert "未入力" in text(page, "#b_oral_intake")
+        assert "1,426 kcal/日" in text(page, "#supplementTargetHint")
+        assert page.is_visible("#tubeWaterSection")
+
+        fill(page, "#mealKcal", 1600)
+        fill(page, "#mealProt", 65)
+        page.select_option("#mealFrac", "5")
+        hint = text(page, "#supplementTargetHint")
+        assert "800 kcal/日" in hint and "32.5 g/日" in hint      # 摂取
+        assert "626 kcal/日" in hint and "41.8 g/日" in hint      # 残り
+        assert "食事で 800 kcal" in text(page, "#b_oral_intake")
+        assert not page.is_visible("#tubeWaterSection")
+        assert page.is_visible("#oralWaterBanner")
+        assert page.is_visible("#choiTashiSection")
+        summary = text(page, "#summaryBox")
+        assert "提供 1600 kcal / 蛋白 65.0 g を 5割摂取" in summary
+        assert "追加 626 kcal / 蛋白 41.8 g" in summary
+
+        # エネルギーだけ届く：タンパク質の残りは別に出る
+        page.select_option("#mealFrac", "10")
+        hint = text(page, "#supplementTargetHint")
+        assert "エネルギー 0 kcal/日" in hint and "9.3 g/日" in hint
+        assert "タンパク質の不足分" in hint
+        # 両方届く：補う案は出さない
+        fill(page, "#mealKcal", 2000)
+        fill(page, "#mealProt", 80)
+        assert "目標量に届いています" in text(page, "#supplementTargetHint")
+        assert not page.is_visible("#choiTashiSection")
+        assert "届いている" in text(page, "#summaryBox")
+
+        # 食べられない（0割）は全量を経管で補う扱い
+        page.select_option("#mealFrac", "0")
+        assert "補充すべき残り：エネルギー 1,426 kcal/日" in text(page, "#supplementTargetHint")
+        assert page.is_visible("#tubeWaterSection")
+        # 範囲外の数値は計算に使わない
+        fill(page, "#mealKcal", 9000)
+        assert "確認" in text(page, "#b_oral_intake")
+        assert page.get_attribute("#mealKcal", "aria-invalid") == "true"
+
+        # 割合で選ぶ方式に戻せば従来の計算
+        seg_click(page, "segOralMode", "share")
+        assert page.is_visible("#segOralShare")
+        seg_click(page, "segOralShare", "50")
+        assert "不足分 50%（713 kcal" in text(page, "#b_oral_intake")
+
+        # リセットで食事の入力も消える
+        seg_click(page, "segOralMode", "meal")
+        page.click("#resetBtn")
+        assert page.input_value("#mealKcal") == ""
+        assert page.input_value("#mealFrac") == ""
+        patient(page)
+        assert page.is_visible("#segOralShare")
+        assert not page.is_visible("#mealEntry")
+
+        # スマホ幅でも横にはみ出さない
+        page.set_viewport_size({"width": 375, "height": 812})
+        seg_click(page, "segOralMode", "meal")
+        assert page.is_visible("#mealFrac")
+        assert page.evaluate(
+            "document.documentElement.scrollWidth <= document.documentElement.clientWidth")
