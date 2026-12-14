@@ -168,3 +168,40 @@ def test_pfc_and_tube_water_source():
         fill(page, "#weight", 120)
         check_blocked(page)
         assert "タンパク質と脂質" in text(page, "#planStatus")
+
+
+def test_result_panel_and_input_flow():
+    """結果の枠の位置と入力の流れ（2026-12-14 使い勝手の修正）。"""
+    with open_tool("calorie_protein_calculator.html") as page:
+        # 未入力：広い画面では右の枠に案内だけを出す
+        assert page.is_visible("#resultSide .side-wait")
+        assert not page.is_visible("#resultSide .hero-grid")
+        # Enter で年齢→身長→体重へ進む
+        page.focus("#age")
+        page.keyboard.press("Enter")
+        assert page.evaluate("document.activeElement.id") == "height"
+        page.keyboard.press("Enter")
+        assert page.evaluate("document.activeElement.id") == "weight"
+        patient(page)
+        assert not page.is_visible("#resultSide .side-wait")
+        side = page.locator("#resultSide").bounding_box()
+        inputs = page.locator(".calc-inputs").bounding_box()
+        assert side["x"] >= inputs["x"] + inputs["width"]
+        assert text(page, "#energyMainVal") == "1,426 kcal/日"
+        # 条件の欄まで送っても、結果の枠は画面内に残る
+        page.evaluate("window.scrollTo({top: 900, behavior: 'instant'})")
+        assert page.evaluate("window.scrollY") == 900
+        box = page.locator("#energyMainVal").bounding_box()
+        assert 0 <= box["y"] < 900
+        # 入力欄は欄の幅に収まり、案内の文字が欠けない
+        assert page.evaluate(
+            "['age','height','weight','usualWeight'].every(function(id){"
+            "var e=document.getElementById(id);return e.scrollWidth<=e.clientWidth;})")
+        # スマホ幅：横にはみ出さず、結果は入力の下に並ぶ
+        page.set_viewport_size({"width": 375, "height": 812})
+        assert page.evaluate(
+            "document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+        side = page.locator("#resultSide").bounding_box()
+        inputs = page.locator(".calc-inputs").bounding_box()
+        assert side["y"] >= inputs["y"] + inputs["height"]
+        assert page.is_visible("#stickyResult")

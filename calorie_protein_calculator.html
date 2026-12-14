@@ -343,8 +343,6 @@
     display: inline-flex; align-items: center; justify-content: center; width: 1.6em; height: 1.6em;
     border-radius: 50%; background: var(--primary); color: #fff; font-size: 0.9em; margin-right: 7px;
   }
-  .basic-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; }
-  .seg-sex { flex-direction: column; }
   .mode-panel { margin-top: 6px; border-bottom: 1px solid #eef2f3; }
   .param-comorb { padding-top: 14px; }
   .mini-label { font-size: 0.81em; font-weight: 700; color: var(--gray); margin-bottom: 5px; }
@@ -395,8 +393,6 @@
   }
   @media (max-width: 640px) {
     .mode-tabs { grid-template-columns: repeat(2, 1fr); }
-    .basic-row { grid-template-columns: 1fr; }
-    .seg-sex { flex-direction: row; }
     .sticky-result { padding: 6px 8px; gap: 4px; }
     .sr-val { font-size: 0.9em; }
     .grid-4, .grid-3, .metrics-strip, .sub-metrics { grid-template-columns: repeat(2, 1fr); }
@@ -405,7 +401,9 @@
     .hero-box .h-main { font-size: 1.55em; }
   }
   @media print {
-    #ics-globalnav, .back-bar, .btn-row, .sticky-result { display: none !important; }
+    #ics-globalnav, .back-bar, .btn-row, .sticky-result, .jump-links { display: none !important; }
+    .calc-layout { display: block !important; }
+    .calc-side { position: static !important; max-height: none !important; overflow: visible !important; }
     details.fold-panel summary .fold-hint { display: none; }
     body { background: #fff; padding: 0; }
     .card { box-shadow: none; border: 1px solid #ccc; page-break-inside: avoid; }
@@ -426,7 +424,7 @@
   #copyStatus { margin-top:6px; font-weight:600; }
   #recordCard button:disabled { opacity:.55; cursor:not-allowed; }
   header h1 { text-wrap:balance; }
-  #rampDetails, #planStatus, #resultCard { scroll-margin-top:86px; }
+  #rampDetails, #planStatus, #resultCard, #resultSide, #nutritionPlan, #recordCard { scroll-margin-top:70px; }
   .water-plan-head { flex-wrap:wrap; gap:6px; }
   .water-plan-head > *, #b_tube_sayu_badge, #b_combo_badge { min-width:0; max-width:100%; white-space:normal; overflow-wrap:anywhere; }
   #b_tube_sayu_badge, #b_combo_badge { border-radius:10px; line-height:1.55; }
@@ -444,6 +442,63 @@
     #rampDetails td:nth-child(3)::before { content:"経管流速　"; font-weight:bold; }
   }
   @media print { .patient-tools, #copyStatus {display:none !important;} }
+</style>
+<style>
+  /* 入力欄：性別と数値を同じ並びに置き、欄の幅いっぱいに入力できるようにする */
+  .patient-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(128px, 1fr)); gap:10px; }
+  .box-label { display:block; font-size:.8em; font-weight:700; color:var(--gray); margin-bottom:5px; }
+  .seg-sex { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .seg-sex button { padding:8px 4px; font-size:.95em; font-weight:700; text-align:center; }
+  .input-row { flex-wrap:nowrap; }
+  .input-row input[type="number"] { flex:1 1 0; width:100%; min-width:0; }
+  .input-row input[type="number"]::placeholder { font-weight:500; font-size:.8em; color:#9AA7AE; }
+  .mode-tabs { grid-template-columns:repeat(auto-fit, minmax(132px, 1fr)); }
+  .metrics-strip { grid-template-columns:repeat(auto-fit, minmax(112px, 1fr)); }
+
+  /* 結果パネル：広い画面では入力の右に固定し、条件を変えた結果をその場で確かめられるようにする */
+  html { scroll-behavior:smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto; } }
+  .calc-side .card { margin-bottom:16px; }
+  .calc-side .hero-grid { margin-bottom:12px; }
+  .side-wait { display:none; font-size:.9em; line-height:1.7; color:#214630; background:#eef6ef; border-left:4px solid #497856; padding:10px 12px; border-radius:4px; }
+  .jump-links { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .jump-links .jl-lbl { font-size:.78em; font-weight:700; color:var(--gray); width:100%; }
+  .jump-links a {
+    flex:1 1 auto; text-align:center; text-decoration:none; font-size:.84em; font-weight:700; line-height:1.35;
+    color:var(--navy); background:#EEF4F8; border:1px solid #B9CDD2; border-radius:8px; padding:8px 10px;
+  }
+  .jump-links a:hover { background:#E2ECF3; }
+  body.waiting #resultSide .hero-grid, body.waiting #resultSide .jump-links,
+  body.waiting #resultSide .sub-tag, body.waiting #resultSide #planStatus { display:none !important; }
+  @media (max-width: 959px) {
+    body.waiting #resultSide { display:none; }
+  }
+  @media (min-width: 960px) {
+    .container { max-width:1200px; }
+    .back-bar { max-width:1172px; }
+    .calc-layout { display:grid; grid-template-columns:minmax(0, 1fr) 352px; gap:16px; align-items:start; }
+    .calc-side { position:sticky; top:10px; max-height:calc(100vh - 20px); overflow-y:auto; }
+    .calc-side .hero-grid { grid-template-columns:1fr; gap:9px; }
+    .calc-side .card-body { padding:12px; }
+    .calc-side .hero-box { padding:10px 13px; }
+    .calc-side .hero-box .h-main { font-size:1.5em; margin:2px 0; }
+    .calc-side .hero-box .h-sub { margin-top:6px; }
+    .calc-side #planStatus { margin:0 0 10px; font-size:.84em; padding:8px 10px; }
+    body.waiting .side-wait { display:block; }
+    /* 上の要約バーは、右の結果パネルが画面から外れたときだけ出す */
+    .sticky-result { position:fixed; top:0; left:0; right:0; max-width:1172px; border-radius:0 0 8px 8px;
+      transform:translateY(-110%); transition:transform .18s ease; }
+    body.side-out .sticky-result { transform:none; }
+  }
+  @media (max-width: 640px) {
+    .sex-box { grid-column:1 / -1; }
+    .metrics-strip { grid-template-columns:repeat(3, 1fr); gap:6px; padding:8px; }
+    .metric-item { padding:6px 3px; }
+    .metric-item .m-val { font-size:.92em; }
+    /* 選択肢は2列にそろえ、指で押しやすくする */
+    .seg:not(.seg-sex) { display:grid; grid-template-columns:1fr 1fr; }
+    .seg button { text-align:center; }
+    .combo-link-row .seg { flex:1 1 100%; }  }
 </style>
 </head>
 <body class="waiting">
@@ -464,9 +519,9 @@
 
 <!-- 画面上部に固定する結果の要約 -->
 <div class="sticky-result" id="stickyResult" aria-live="polite">
-  <a href="#resultCard" class="sr-item sr-energy"><span class="sr-lbl">目標エネルギー</span><span class="sr-val" id="sr_energy">—</span></a>
-  <a href="#resultCard" class="sr-item sr-protein"><span class="sr-lbl">タンパク質</span><span class="sr-val" id="sr_protein">—</span></a>
-  <a href="#resultCard" class="sr-item sr-water"><span class="sr-lbl">水分</span><span class="sr-val" id="sr_water">—</span></a>
+  <a href="#resultSide" class="sr-item sr-energy"><span class="sr-lbl">目標エネルギー</span><span class="sr-val" id="sr_energy">—</span></a>
+  <a href="#resultSide" class="sr-item sr-protein"><span class="sr-lbl">タンパク質</span><span class="sr-val" id="sr_protein">—</span></a>
+  <a href="#resultSide" class="sr-item sr-water"><span class="sr-lbl">水分</span><span class="sr-val" id="sr_water">—</span></a>
 </div>
 
 <div class="container">
@@ -475,6 +530,8 @@
     <strong>医療従事者向けの計算支援ツールです。</strong>算出値は初期設計の目安です。実臨床では<strong>体重推移・嚥下機能・血糖・腎機能（BUN/eGFR）・電解質（リフィーディングリスク）</strong>を定期的に追って調整してください。根拠としたガイドラインと計算式はページ末の参考文献にまとめています。
   </p>
 
+  <div class="calc-layout">
+  <div class="calc-inputs">
   <!-- ① 患者情報 -->
   <div class="card">
     <div class="card-header">
@@ -486,28 +543,29 @@
         <strong>性別・年齢・身長・体重を入力してください。</strong>
         <button id="resetBtn" type="button">全項目をリセット</button>
       </div>
-      <div class="basic-row">
-        <div class="seg seg-sex" id="segSex" role="group" aria-label="推算式に使用する性別">
-          <button type="button" data-val="male">男性</button>
-          <button type="button" data-val="female">女性</button>
+      <div class="patient-grid">
+        <div class="input-box sex-box">
+          <span class="box-label">性別</span>
+          <div class="seg seg-sex" id="segSex" role="group" aria-label="推算式に使用する性別">
+            <button type="button" data-val="male">男性</button>
+            <button type="button" data-val="female">女性</button>
+          </div>
         </div>
-        <div class="grid-4">
-          <div class="input-box">
-            <label for="age">年齢</label>
-            <div class="input-row"><input type="number" id="age" placeholder="18〜115" min="18" max="115" step="1" inputmode="numeric"><span class="unit">歳</span></div>
-          </div>
-          <div class="input-box">
-            <label for="height">身長</label>
-            <div class="input-row"><input type="number" id="height" placeholder="100〜220" min="100" max="220" step="0.1" inputmode="decimal"><span class="unit">cm</span></div>
-          </div>
-          <div class="input-box">
-            <label for="weight">現体重</label>
-            <div class="input-row"><input type="number" id="weight" placeholder="20〜200" min="20" max="200" step="0.1" inputmode="decimal"><span class="unit">kg</span></div>
-          </div>
-          <div class="input-box">
-            <label for="usualWeight">通常時体重（任意）</label>
-            <div class="input-row"><input type="number" id="usualWeight" placeholder="例: 60" min="20" max="200" step="0.1" inputmode="decimal"><span class="unit">kg</span></div>
-          </div>
+        <div class="input-box">
+          <label for="age">年齢</label>
+          <div class="input-row"><input type="number" id="age" placeholder="例: 75" min="18" max="115" step="1" inputmode="numeric" enterkeyhint="next"><span class="unit">歳</span></div>
+        </div>
+        <div class="input-box">
+          <label for="height">身長</label>
+          <div class="input-row"><input type="number" id="height" placeholder="例: 160" min="100" max="220" step="0.1" inputmode="decimal" enterkeyhint="next"><span class="unit">cm</span></div>
+        </div>
+        <div class="input-box">
+          <label for="weight">現体重</label>
+          <div class="input-row"><input type="number" id="weight" placeholder="例: 50" min="20" max="200" step="0.1" inputmode="decimal" enterkeyhint="done"><span class="unit">kg</span></div>
+        </div>
+        <div class="input-box">
+          <label for="usualWeight">通常時体重（任意）</label>
+          <div class="input-row"><input type="number" id="usualWeight" placeholder="例: 60" min="20" max="200" step="0.1" inputmode="decimal"><span class="unit">kg</span></div>
         </div>
       </div>
 
@@ -904,35 +962,55 @@
     </div>
   </div>
 
-  <div id="planStatus" role="status"></div>
-  <!-- 算出結果 -->
+  </div><!-- /calc-inputs -->
+
+  <!-- 結果パネル（広い画面では右に固定） -->
+  <aside class="calc-side" id="resultSide" aria-label="1日の目標量">
+    <div class="card card-result">
+      <div class="card-header">
+        <span>1日の目標量（維持期の目安）</span>
+        <span class="sub-tag" id="resultBasisLabel">—</span>
+      </div>
+      <div class="card-body">
+        <p class="side-wait">性別・年齢・身長・体重を入力すると、ここに目標量が表示されます。病態や係数を変えると、その場で計算し直します。</p>
+        <div id="planStatus" role="status"></div>
+        <div class="hero-grid">
+          <div class="hero-box" id="energyHero">
+            <div class="h-eyebrow" id="energyFormulaTitle">推奨エネルギー目標</div>
+            <div class="h-main" id="energyMainVal">— kcal/日</div>
+            <div class="h-range" id="energyRangeVal">目安範囲：— kcal/日</div>
+            <div class="h-sub" id="energySubText">—</div>
+          </div>
+          <div class="hero-box protein-hero">
+            <div class="h-eyebrow" id="proteinTitle">推奨タンパク質目標</div>
+            <div class="h-main" id="proteinMainVal">— g/日</div>
+            <div class="h-range" id="proteinRangeVal">目標範囲：— g/日</div>
+            <div class="h-sub" id="proteinSubText">—</div>
+          </div>
+          <div class="hero-box water-hero" id="waterHero">
+            <div class="h-eyebrow" id="waterTitle">推奨水分摂取目標（外因性総水分）</div>
+            <div class="h-main" id="waterMainVal">— mL/日</div>
+            <div class="h-range" id="waterRangeVal">目安範囲：— mL/日</div>
+            <div class="h-sub" id="waterSubText">—</div>
+          </div>
+        </div>
+        <nav class="jump-links" aria-label="結果の続き">
+          <span class="jl-lbl">続きを見る</span>
+          <a href="#resultCard">内訳と注意点</a>
+          <a href="#nutritionPlan">経管栄養・白湯</a>
+          <a href="#recordCard">カルテ用サマリ</a>
+        </nav>
+      </div>
+    </div>
+  </aside>
+  </div><!-- /calc-layout -->
+
+  <!-- 内訳と注意点 -->
   <div class="card card-result" id="resultCard">
     <div class="card-header">
-      <span>1日の目標量（維持期の目安）</span>
-      <span class="sub-tag" id="resultBasisLabel">—</span>
+      <span>目標量の内訳と注意点</span>
     </div>
     <div class="card-body">
-
-      <div class="hero-grid">
-        <div class="hero-box" id="energyHero">
-          <div class="h-eyebrow" id="energyFormulaTitle">推奨エネルギー目標</div>
-          <div class="h-main" id="energyMainVal">— kcal/日</div>
-          <div class="h-range" id="energyRangeVal">目安範囲：— kcal/日</div>
-          <div class="h-sub" id="energySubText">—</div>
-        </div>
-        <div class="hero-box protein-hero">
-          <div class="h-eyebrow" id="proteinTitle">推奨タンパク質目標</div>
-          <div class="h-main" id="proteinMainVal">— g/日</div>
-          <div class="h-range" id="proteinRangeVal">目標範囲：— g/日</div>
-          <div class="h-sub" id="proteinSubText">—</div>
-        </div>
-        <div class="hero-box water-hero" id="waterHero">
-          <div class="h-eyebrow" id="waterTitle">推奨水分摂取目標（外因性総水分）</div>
-          <div class="h-main" id="waterMainVal">— mL/日</div>
-          <div class="h-range" id="waterRangeVal">目安範囲：— mL/日</div>
-          <div class="h-sub" id="waterSubText">—</div>
-        </div>
-      </div>
 
       <div id="clinicalAlerts"></div>
 
@@ -3098,6 +3176,27 @@
       update();
     });
   });
+  // Enter で次の欄へ進む（体重のあとはキーボードを閉じる）
+  var enterOrder = ['age','height','weight'];
+  enterOrder.forEach(function(id, idx){
+    byId(id).addEventListener('keydown', function(e){
+      if (e.key !== 'Enter' || e.isComposing) return;
+      e.preventDefault();
+      var next = byId(enterOrder[idx + 1]);
+      if (next) next.focus(); else this.blur();
+    });
+  });
+  // 入力欄にカーソルがあるままページを回したとき、数値が勝手に変わらないようにする
+  document.addEventListener('wheel', function(){
+    var a = document.activeElement;
+    if (a && a.tagName === 'INPUT' && a.type === 'number') a.blur();
+  }, {passive:true});
+  // 広い画面：右の結果パネルが見えていない間だけ、上の要約バーを出す
+  if ('IntersectionObserver' in window){
+    new IntersectionObserver(function(entries){
+      document.body.classList.toggle('side-out', !entries[entries.length - 1].isIntersecting);
+    }).observe(byId('resultSide'));
+  }
   byId('resetBtn').addEventListener('click',function(){
     st = JSON.parse(initialState);
     renalBackup = {};
