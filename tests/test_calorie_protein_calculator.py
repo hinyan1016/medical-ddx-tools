@@ -647,7 +647,10 @@ def test_builtin_meals_choose_and_fraction():
         assert page.input_value("#mealKcal") == "1950"
         assert page.input_value("#mealProt") == "68"
         assert page.input_value("#mealWater") == "1280"
+        # 食べられている量を選ぶまでは、記録の先頭に注意書きが出る
+        assert "食事の入力が完了していない" in text(page, "#summaryBox")
         page.select_option("#mealFrac", "5")
+        assert "食事の入力が完了していない" not in text(page, "#summaryBox")
         hint = text(page, "#supplementTargetHint")
         assert "975 kcal/日" in hint and "34.0 g/日" in hint and "水分 640 mL/日" in hint
         assert "451 kcal/日" in hint and "40.3 g/日" in hint
