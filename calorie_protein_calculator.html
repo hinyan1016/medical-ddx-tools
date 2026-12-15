@@ -533,6 +533,9 @@
   .meal-frac:focus { outline:none; border-color:var(--primary); }
   #mealEntry .hint { margin-top:8px; }
   .meal-preset-box { margin-bottom:10px; }
+  .meal-filter { box-sizing:border-box; font-weight:500; margin-bottom:6px; }
+  #mealEntry .meal-values-head { margin:12px 0 6px; }
+  #mealPresetCount:empty { display:none; }
   #mealEntry .grid-3, #mealEntry .grid-2, #mealWholeBox { margin-bottom:8px; }
   #mealEntry .grid-2 { gap:10px; }
   #mealWholeBox .input-box { max-width:340px; }
@@ -1183,22 +1186,13 @@
         </div>
         <div id="mealEntry" style="display:none;">
           <div class="input-box meal-preset-box" id="mealPresetBox" style="display:none;">
-            <label for="mealPreset">食種を選ぶ（この端末に登録したもの）</label>
+            <label for="mealPreset">食べている食種を選ぶ</label>
+            <div id="mealPresetFilterBox" style="display:none;">
+              <input type="search" id="mealPresetFilter" class="meal-frac meal-filter" placeholder="食種名で絞り込む（例：減塩 軟菜）" aria-label="食種名で絞り込む" autocomplete="off">
+            </div>
             <select id="mealPreset" class="meal-frac"></select>
-          </div>
-          <div class="grid-3">
-            <div class="input-box">
-              <label for="mealKcal">出している食事のエネルギー</label>
-              <div class="input-row"><input type="number" id="mealKcal" placeholder="例: 1600" min="0" max="5000" step="1" inputmode="numeric"><span class="unit">kcal/日</span></div>
-            </div>
-            <div class="input-box">
-              <label for="mealProt">出している食事のタンパク質</label>
-              <div class="input-row"><input type="number" id="mealProt" placeholder="例: 65" min="0" max="300" step="0.1" inputmode="decimal"><span class="unit">g/日</span></div>
-            </div>
-            <div class="input-box">
-              <label for="mealWater">食事に含まれる水分（任意）</label>
-              <div class="input-row"><input type="number" id="mealWater" placeholder="例: 1000" min="0" max="5000" step="1" inputmode="numeric"><span class="unit">mL/日</span></div>
-            </div>
+            <p class="hint" id="mealPresetCount" aria-live="polite"></p>
+            <p class="hint" id="mealPresetGuide">食種を選び、下で食べられている量を選ぶと、残りの必要量が出ます。</p>
           </div>
           <div class="seg oral-mode" id="segMealSplit" role="group" aria-label="食べられている量の入れ方">
             <button type="button" data-val="whole" class="active">全体の量で入れる</button>
@@ -1270,14 +1264,30 @@
               </div>
             </div>
           </div>
+          <p class="hint meal-values-head"><b>出している食事の値</b>（食種を選ぶと自動で入ります。食種を選ばないときは、ここに入力します）</p>
+          <div class="grid-3">
+            <div class="input-box">
+              <label for="mealKcal">出している食事のエネルギー</label>
+              <div class="input-row"><input type="number" id="mealKcal" placeholder="例: 1600" min="0" max="5000" step="1" inputmode="numeric"><span class="unit">kcal/日</span></div>
+            </div>
+            <div class="input-box">
+              <label for="mealProt">出している食事のタンパク質</label>
+              <div class="input-row"><input type="number" id="mealProt" placeholder="例: 65" min="0" max="300" step="0.1" inputmode="decimal"><span class="unit">g/日</span></div>
+            </div>
+            <div class="input-box">
+              <label for="mealWater">食事に含まれる水分（任意）</label>
+              <div class="input-row"><input type="number" id="mealWater" placeholder="例: 1000" min="0" max="5000" step="1" inputmode="numeric"><span class="unit">mL/日</span></div>
+            </div>
+          </div>
+          <p class="hint" id="mealBuiltinNote">はじめから入っている食種は、作成者の施設の院内食事基準（2025年11月 第7版）の値です。施設によって値が違うので、ほかの施設では下の「自施設の食種を登録する」に自施設の値を入れてください。主食の値も同じ基準の主食の栄養量から計算しています（米飯小・大や低蛋白ごはんなど、量が示されていない主食の食種は全体の量だけで計算します）。</p>
           <p class="hint">出している食事の値は、<b>自施設の約束食事箋（食種ごとの栄養基準）か栄養管理計画の値</b>を入れてください。食種ごとの栄養量は施設ごとに決められています。水分を入れると、食事からとれている水分と、食事以外でとる水分の目安も計算します。米飯・軟飯・粥の栄養量は、日本食品標準成分表（八訂）増補2023年の100gあたりの値から計算します。七分粥と三分粥は成分表に載っていないため、全粥の値を米と水の割合（七分粥は米1：水7、三分粥は米1：水20）で換算した目安です。作り方が違う施設では値が変わるので、その場合は「その他（数値を入力）」を使ってください。</p>
           <details class="fold-panel" id="mealPresetPanel">
             <summary><span class="fold-title">自施設の食種を登録する（この端末だけに保存）</span><span class="fold-hint">クリック／タップで開閉</span></summary>
             <div class="fold-body">
-              <p class="hint" style="margin-top:0;">1行に1つの食種を、<b>食種名、エネルギー（kcal/日）、タンパク質（g/日）</b>の順に入力します。続けて、<b>水分（mL/日）、主食の種類（米飯・軟飯・全粥・七分粥・五分粥・三分粥・おもゆ）、主食の1食の量（g）</b>も入れられます（省略できます）。Excelの表からそのまま貼り付けることもできます（7列目より後ろは読みません）。登録した食種は、上の「食種を選ぶ」から選べます。</p>
+              <p class="hint" style="margin-top:0;">1行に1つの食種を、<b>食種名、エネルギー（kcal/日）、タンパク質（g/日）</b>の順に入力します。続けて、<b>水分（mL/日）</b>と<b>主食</b>も入れられます（省略できます）。主食は「種類（米飯・軟飯・全粥・七分粥・五分粥・三分粥・おもゆ）、1食の量（g）」で書きます。朝と昼夕で主食が違う食種は、「主食の1日分のエネルギー（kcal）、タンパク質（g）、水分（mL）、主食の内容」と数値で書けます。Excelの表からそのまま貼り付けることもできます。300件まで登録でき、登録した食種は上の「食種を選ぶ」から選べます。</p>
               <p class="hint">登録した内容は<b>この端末のブラウザだけに保存され、外部には送信されません</b>。別の端末やブラウザで使うときは、そちらでも登録してください。「全項目をリセット」では消えません。</p>
               <label for="mealPresetText" class="field-label">食種の一覧</label>
-              <textarea id="mealPresetText" rows="6" spellcheck="false" placeholder="（書き方の例）&#10;A食, 1600, 65&#10;B食, 1200, 50, 1300, 全粥, 300"></textarea>
+              <textarea id="mealPresetText" rows="6" spellcheck="false" placeholder="（書き方の例）&#10;A食, 1600, 65&#10;B食, 1200, 50, 1300, 全粥, 300&#10;C食, 1950, 68, 1280, 847, 14.7, 275, 朝パン・昼夕米飯"></textarea>
               <div class="preset-actions">
                 <button type="button" class="preset-btn" id="mealPresetSave">この内容で保存する</button>
                 <button type="button" class="preset-btn ghost" id="mealPresetClear">登録をすべて消す</button>
@@ -1558,6 +1568,7 @@
     mealFracS: '',
     mealFracF: '',
     stapleType: '',
+    stapleLabel: '',
     tubeProdId: 'ma_lacfia',
     tubeFreq: '3',
     medWater: 60,
@@ -2020,8 +2031,245 @@
 
   // ---- 自施設の食種（この端末のブラウザだけに保存する。外部には送らない） ----
   var MEAL_PRESET_KEY = 'calorieTool.mealPresets.v1';
-  var MEAL_PRESET_MAX = 100;
+  var MEAL_PRESET_MAX = 300;
+  var MEAL_FILTER_MIN = 12;   // これより多く登録したときに、食種名の絞り込み欄を出す
   var mealPresets = [];
+
+  // ---- はじめから入っている食種：作成者の施設の院内食事基準（2025年11月 第7版）の値 ----
+  // [食種名, エネルギーkcal/日, 蛋白質g/日, 水分mL/日（無ければ null）, 主食の1日分 kcal, 蛋白質g, 水分mL, 主食の内容]
+  // 主食の1日分は、同じ基準の「基本の主食の栄養量」から計算した値（同じ主食は量に比例。朝1食＋昼夕2食）。
+  // 量が示されていない主食（米飯小・大、低蛋白ごはん・低蛋白粥、なめらか粥など）の食種には持たせていない
+  var BUILTIN_MEAL_GROUPS = [
+    ["普通食", [
+      ["並菜1", 1700, 64, 1210],
+      ["並菜2", 1950, 68, 1280, 847, 14.7, 275, "朝パン90g・昼夕米飯200g"],
+      ["並菜3", 2250, 75, 1410],
+      ["産後並", 2100, 71, 1340, 847, 14.7, 275, "朝パン90g・昼夕米飯200g"],
+      ["軟菜", 1650, 63, 1875, 684, 9.6, 872, "全粥350g×3食"],
+      ["特軟菜", 1300, 58, 1835, 297, 3.6, 824, "五分粥300g×3食"],
+      ["きざみ菜", 1220, 56, 1885, 297, 3.6, 824, "五分粥300g×3食"],
+      ["半流動菜", 990, 44, 1750, 180, 0.9, 823, "三分粥300g×3食"],
+      ["流動菜", 680, 23, 1950, 144, 1.5, 713, "重湯250g×3食"]
+    ]],
+    ["嚥下食", [
+      ["嚥下食1", 110, 0, null],
+      ["嚥下食2", 540, 11, 400],
+      ["嚥下食3", 730, 33, 800],
+      ["嚥下食4", 1380, 47, 1450, 684, 9.6, 872, "全粥350g×3食"],
+      ["嚥下移行食", 1600, 55, 1530, 684, 9.6, 872, "全粥350g×3食"]
+    ]],
+    ["ライト食", [
+      ["ライト 並菜", 1470, 54, 1110, 461, 8.5, 144, "朝パン60g・昼夕米飯100g"],
+      ["ライト 軟菜", 1280, 51, 1460, 391, 5.5, 498, "全粥200g×3食"],
+      ["ライト 特軟菜", 1100, 48, 1525, 198, 2.4, 549, "五分粥200g×3食"],
+      ["ライト 半流動菜", 930, 44, 1500, 120, 0.6, 548, "三分粥200g×3食"]
+    ]],
+    ["低残渣食", [
+      ["低残渣 軟菜", 1700, 67, 1680, 684, 9.6, 872, "全粥350g×3食"],
+      ["低残渣 特軟菜", 1350, 61, 1650, 297, 3.6, 824, "五分粥300g×3食"],
+      ["低残渣 半流動菜", 900, 40, 1600, 180, 0.9, 823, "三分粥300g×3食"]
+    ]],
+    ["胃潰瘍食", [
+      ["胃潰瘍 並菜", 1750, 67, 1300, 847, 14.7, 275, "朝パン90g・昼夕米飯200g"],
+      ["胃潰瘍 軟菜", 1550, 63, 1880, 684, 9.6, 872, "全粥350g×3食"],
+      ["胃潰瘍 特軟菜", 1150, 56, 1830, 297, 3.6, 824, "五分粥300g×3食"],
+      ["胃潰瘍 減塩菜", 1650, 63, 1520, 852, 11.2, 531, "朝全粥350g・昼夕米飯200g"],
+      ["胃潰瘍 特軟減菜", 1100, 55, 1800, 297, 3.6, 824, "五分粥300g×3食"],
+      ["胃潰瘍 半流動菜", 940, 42, 1750, 180, 0.9, 823, "三分粥300g×3食"],
+      ["胃潰瘍 流動菜", 680, 23, 1950, 144, 1.5, 713, "重湯250g×3食"]
+    ]],
+    ["炎症性腸疾患食", [
+      ["腸疾患 軟菜", 1550, 56, 1820, 684, 9.6, 872, "全粥350g×3食"],
+      ["腸疾患 特軟菜", 1150, 50, 1760, 297, 3.6, 824, "五分粥300g×3食"],
+      ["腸疾患 減塩菜", 1550, 55, 1750, 684, 9.6, 872, "全粥350g×3食"],
+      ["腸疾患 特軟減菜", 1100, 48, 1750, 297, 3.6, 824, "五分粥300g×3食"],
+      ["腸疾患 半流動菜", 850, 33, 1720, 180, 0.9, 823, "三分粥300g×3食"],
+      ["腸疾患 流動菜", 600, 7, 1950, 144, 1.5, 713, "重湯250g×3食"]
+    ]],
+    ["肝臓食（脂質45g）", [
+      ["肝脂45 並菜", 1900, 75, 1400, 847, 14.7, 275, "朝パン90g・昼夕米飯200g"],
+      ["肝脂45 軟菜", 1700, 70, 1980, 684, 9.6, 872, "全粥350g×3食"],
+      ["肝脂45 特軟菜", 1300, 64, 1940, 297, 3.6, 824, "五分粥300g×3食"],
+      ["肝脂45 減塩菜", 1840, 70, 1600, 852, 11.2, 531, "朝全粥350g・昼夕米飯200g"],
+      ["肝脂45 特軟減菜", 1300, 63, 1900, 297, 3.6, 824, "五分粥300g×3食"],
+      ["肝脂45 半流動菜", 960, 44, 1740, 180, 0.9, 823, "三分粥300g×3食"],
+      ["肝脂45 流動菜", 680, 23, 1950, 144, 1.5, 713, "重湯250g×3食"]
+    ]],
+    ["肝臓食（蛋白制限40g）", [
+      ["肝蛋白40 並菜", 1650, 40, 1170],
+      ["肝蛋白40 軟菜", 1670, 37, 2000],
+      ["肝蛋白40 特軟菜", 1100, 40, 1770, 297, 3.6, 824, "五分粥300g×3食"],
+      ["肝蛋白40 減塩菜", 1670, 36, 1480],
+      ["肝蛋白40 特軟減菜", 1100, 39, 1720, 297, 3.6, 824, "五分粥300g×3食"],
+      ["肝蛋白40 半流動菜", 850, 33, 1720, 180, 0.9, 823, "三分粥300g×3食"],
+      ["肝蛋白40 流動菜", 680, 23, 1950, 144, 1.5, 713, "重湯250g×3食"]
+    ]],
+    ["脂質異常症食", [
+      ["脂質異常症 並菜", 1660, 70, 1280],
+      ["脂質異常症 軟菜", 1620, 67, 1920, 684, 9.6, 872, "全粥350g×3食"],
+      ["脂質異常症 特軟菜", 1250, 61, 1900, 297, 3.6, 824, "五分粥300g×3食"],
+      ["脂質異常症 減塩菜", 1640, 66, 1500],
+      ["脂質異常症 特軟減菜", 1250, 60, 1850, 297, 3.6, 824, "五分粥300g×3食"],
+      ["脂質異常症 半流動菜", 950, 43, 1730, 180, 0.9, 823, "三分粥300g×3食"],
+      ["脂質異常症 流動菜", 680, 23, 1800, 144, 1.5, 713, "重湯250g×3食"]
+    ]],
+    ["糖尿病食", [
+      ["糖尿A(1200) 並菜", 1280, 47, 1070, 539, 9.5, 174, "朝パン60g・昼夕米飯125g"],
+      ["糖尿B(1440) 並菜", 1460, 57, 1140, 691, 12.7, 215, "朝パン90g・昼夕米飯150g"],
+      ["糖尿C(1600) 並菜", 1610, 63, 1200, 769, 13.7, 245, "朝パン90g・昼夕米飯175g"],
+      ["糖尿D(1840) 並菜", 1840, 70, 1270, 921, 16.9, 287, "朝パン120g・昼夕米飯200g"],
+      ["糖尿E(2000) 並菜", 2000, 71, 1330, 1077, 18.9, 347, "朝パン120g・昼夕米飯250g"]
+    ]],
+    ["腎不全食1", [
+      ["腎不全食1 並菜", 1800, 60, 1170, 847, 14.7, 275, "朝パン90g・昼夕米飯200g"],
+      ["腎不全食1 軟菜", 1570, 55, 1760, 684, 9.6, 872, "全粥350g×3食"],
+      ["腎不全食1 特軟菜", 1200, 50, 1720, 297, 3.6, 824, "五分粥300g×3食"],
+      ["腎不全食1 半流動菜", 890, 35, 1720, 180, 0.9, 823, "三分粥300g×3食"],
+      ["腎不全食1 流動菜", 560, 22, 1680, 144, 1.5, 713, "重湯250g×3食"]
+    ]],
+    ["腎不全食2", [
+      ["腎不全食2 並菜", 1600, 50, 1100],
+      ["腎不全食2 軟菜", 1500, 48, 1740, 684, 9.6, 872, "全粥350g×3食"],
+      ["腎不全食2 特軟菜", 1100, 42, 1700, 297, 3.6, 824, "五分粥300g×3食"],
+      ["腎不全食2 半流動菜", 890, 35, 1720, 180, 0.9, 823, "三分粥300g×3食"],
+      ["腎不全食2 流動菜", 560, 22, 1680, 144, 1.5, 713, "重湯250g×3食"]
+    ]],
+    ["腎炎食1", [
+      ["腎炎食1 並菜", 1800, 60, 1180, 847, 14.7, 275, "朝パン90g・昼夕米飯200g"],
+      ["腎炎食1 軟菜", 1570, 55, 1780, 684, 9.6, 872, "全粥350g×3食"],
+      ["腎炎食1 特軟菜", 1200, 49, 1730, 297, 3.6, 824, "五分粥300g×3食"],
+      ["腎炎食1 半流動菜", 890, 35, 1720, 180, 0.9, 823, "三分粥300g×3食"],
+      ["腎炎食1 流動菜", 680, 23, 1950, 144, 1.5, 713, "重湯250g×3食"]
+    ]],
+    ["腎炎食2", [
+      ["腎炎食2 並菜", 1600, 50, 1100],
+      ["腎炎食2 軟菜", 1500, 48, 1750, 684, 9.6, 872, "全粥350g×3食"],
+      ["腎炎食2 特軟菜", 1110, 42, 1700, 297, 3.6, 824, "五分粥300g×3食"],
+      ["腎炎食2 半流動菜", 890, 35, 1720, 180, 0.9, 823, "三分粥300g×3食"],
+      ["腎炎食2 流動菜", 680, 23, 1950, 144, 1.5, 713, "重湯250g×3食"]
+    ]],
+    ["腎炎蛋白質制限食1", [
+      ["腎炎蛋白制限食1 並菜", 1800, 50, 1160],
+      ["腎炎蛋白制限食1 軟菜", 1800, 45, 1830],
+      ["腎炎蛋白制限食1 特軟菜", 1240, 48, 1730, 297, 3.6, 824, "五分粥300g×3食"],
+      ["腎炎蛋白制限食1 半流動菜", 890, 35, 1720, 180, 0.9, 823, "三分粥300g×3食"],
+      ["腎炎蛋白制限食1 流動菜", 680, 23, 1950, 144, 1.5, 713, "重湯250g×3食"]
+    ]],
+    ["腎炎蛋白質制限食2", [
+      ["腎炎蛋白制限食2 並菜", 1600, 40, 1070],
+      ["腎炎蛋白制限食2 軟菜", 1580, 37, 1720],
+      ["腎炎蛋白制限食2 特軟菜", 1180, 40, 1700, 297, 3.6, 824, "五分粥300g×3食"],
+      ["腎炎蛋白制限食2 半流動菜", 890, 35, 1720, 180, 0.9, 823, "三分粥300g×3食"],
+      ["腎炎蛋白制限食2 流動菜", 680, 23, 1950, 144, 1.5, 713, "重湯250g×3食"]
+    ]],
+    ["透析食1", [
+      ["透析食1 並菜", 1800, 70, 1050, 847, 14.7, 275, "朝パン90g・昼夕米飯200g"],
+      ["透析食1 軟菜", 1580, 64, 1630, 684, 9.6, 872, "全粥350g×3食"],
+      ["透析食1 特軟菜", 1200, 58, 1590, 297, 3.6, 824, "五分粥300g×3食"],
+      ["透析食1 半流動菜", 980, 37, 1170, 180, 0.9, 823, "三分粥300g×3食"]
+    ]],
+    ["透析食2", [
+      ["透析食2 並菜", 1600, 60, 960],
+      ["透析食2 軟菜", 1510, 57, 1600, 684, 9.6, 872, "全粥350g×3食"],
+      ["透析食2 特軟菜", 1230, 51, 1550, 297, 3.6, 824, "五分粥300g×3食"],
+      ["透析食2 半流動菜", 980, 37, 1170, 180, 0.9, 823, "三分粥300g×3食"]
+    ]],
+    ["腹膜透析食1", [
+      ["腹膜透析食1 並菜", 1600, 65, 990],
+      ["腹膜透析食1 軟菜", 1510, 60, 1620, 684, 9.6, 872, "全粥350g×3食"],
+      ["腹膜透析食1 特軟菜", 1130, 55, 1580, 297, 3.6, 824, "五分粥300g×3食"],
+      ["腹膜透析食1 半流動菜", 980, 37, 1170, 180, 0.9, 823, "三分粥300g×3食"]
+    ]],
+    ["腹膜透析食2", [
+      ["腹膜透析食2 並菜", 1400, 55, 930],
+      ["腹膜透析食2 軟菜", 1430, 53, 1590, 684, 9.6, 872, "全粥350g×3食"],
+      ["腹膜透析食2 特軟菜", 1050, 48, 1540, 297, 3.6, 824, "五分粥300g×3食"],
+      ["腹膜透析食2 半流動菜", 980, 37, 1170, 180, 0.9, 823, "三分粥300g×3食"]
+    ]],
+    ["糖尿病腎症食", [
+      ["糖腎症 並菜", 1600, 50, 1060],
+      ["糖腎症 軟菜", 1500, 49, 1720, 684, 9.6, 872, "全粥350g×3食"],
+      ["糖腎症 特軟菜", 1120, 43, 1670, 297, 3.6, 824, "五分粥300g×3食"]
+    ]],
+    ["減塩食", [
+      ["減塩 並菜", 1900, 67, 1240, 847, 14.7, 275, "朝パン90g・昼夕米飯200g"],
+      ["減塩 軟菜", 1650, 63, 1830, 684, 9.6, 872, "全粥350g×3食"],
+      ["減塩 特軟菜", 1260, 60, 1790, 297, 3.6, 824, "五分粥300g×3食"],
+      ["減塩 半流動菜", 990, 44, 1750, 180, 0.9, 823, "三分粥300g×3食"],
+      ["減塩 流動菜", 680, 23, 1950, 144, 1.5, 713, "重湯250g×3食"],
+      ["ライト 減塩菜", 1320, 51, 1230, 442, 5.8, 286, "朝全粥200g・昼夕米飯100g"],
+      ["ライト 特軟減菜", 1100, 48, 1520, 198, 2.4, 549, "五分粥200g×3食"]
+    ]],
+    ["妊娠高血圧症食", [
+      ["妊高 並菜", 1980, 68, 1250, 847, 14.7, 275, "朝パン90g・昼夕米飯200g"],
+      ["妊高 軟菜", 1730, 63, 1820, 684, 9.6, 872, "全粥350g×3食"],
+      ["妊高 特軟菜", 1350, 58, 1790, 297, 3.6, 824, "五分粥300g×3食"],
+      ["妊高 産後並", 1980, 68, 1250, 847, 14.7, 275, "朝パン90g・昼夕米飯200g"]
+    ]],
+    ["膵臓食（脂質2g）", [
+      ["脂質2g 流動菜", 400, 4, 1400, 144, 1.5, 713, "重湯250g×3食"]
+    ]],
+    ["膵臓食（脂質10g）", [
+      ["脂質10g 並菜", 1650, 60, 1580, 852, 11.2, 531, "朝全粥350g・昼夕米飯200g"],
+      ["脂質10g 軟菜", 1470, 58, 1900, 684, 9.6, 872, "全粥350g×3食"],
+      ["脂質10g 特軟菜", 1100, 52, 1900, 297, 3.6, 824, "五分粥300g×3食"],
+      ["脂質10g 減塩菜", 1650, 60, 1560, 684, 9.6, 872, "全粥350g×3食"],
+      ["脂質10g 特軟減菜", 1100, 51, 1860, 297, 3.6, 824, "五分粥300g×3食"],
+      ["脂質10g 半流動菜", 730, 23, 1680, 180, 0.9, 823, "三分粥300g×3食"],
+      ["脂質10g 流動菜", 600, 7, 1950, 144, 1.5, 713, "重湯250g×3食"]
+    ]],
+    ["膵臓食（脂質20g）", [
+      ["脂質20g 並菜", 1700, 66, 1320, 847, 14.7, 275, "朝パン90g・昼夕米飯200g"],
+      ["脂質20g 軟菜", 1500, 61, 1900, 684, 9.6, 872, "全粥350g×3食"],
+      ["脂質20g 特軟菜", 1110, 55, 1900, 297, 3.6, 824, "五分粥300g×3食"],
+      ["脂質20g 減塩菜", 1650, 62, 1560, 852, 11.2, 531, "朝全粥350g・昼夕米飯200g"],
+      ["脂質20g 特軟減菜", 1100, 55, 1850, 297, 3.6, 824, "五分粥300g×3食"],
+      ["脂質20g 半流動菜", 770, 27, 1680, 180, 0.9, 823, "三分粥300g×3食"],
+      ["脂質20g 流動菜", 600, 7, 1950, 144, 1.5, 713, "重湯250g×3食"]
+    ]],
+    ["痛風食", [
+      ["痛風 並菜", 1700, 66, 1230],
+      ["痛風 軟菜", 1620, 63, 1880, 684, 9.6, 872, "全粥350g×3食"],
+      ["痛風 特軟菜", 1250, 58, 1840, 297, 3.6, 824, "五分粥300g×3食"],
+      ["痛風 減塩菜", 1600, 62, 1440],
+      ["痛風 特軟減菜", 1250, 57, 1800, 297, 3.6, 824, "五分粥300g×3食"],
+      ["痛風 半流動菜", 990, 44, 1750, 180, 0.9, 823, "三分粥300g×3食"],
+      ["痛風 流動菜", 680, 23, 1950, 144, 1.5, 713, "重湯250g×3食"]
+    ]],
+    ["消化管術後分食", [
+      ["分食 並菜", 1800, 62, 1310],
+      ["分食 軟菜", 1500, 57, 1600, 391, 5.5, 498, "全粥200g×3食"],
+      ["分食 特軟菜", 1300, 55, 1650, 198, 2.4, 549, "五分粥200g×3食"],
+      ["分食 半流動菜", 1100, 48, 1570, 120, 0.6, 548, "三分粥200g×3食"],
+      ["分食 流動菜", 770, 26, 1610, 58, 0.6, 285, "重湯100g×3食"]
+    ]],
+    ["貧血食", [
+      ["貧血 並菜1", 1780, 66, 1230],
+      ["貧血 並菜2", 2010, 70, 1300, 847, 14.7, 275, "朝パン90g・昼夕米飯200g"],
+      ["貧血 並菜3", 2300, 77, 1430],
+      ["貧血 軟菜", 1700, 65, 1890, 684, 9.6, 872, "全粥350g×3食"],
+      ["貧血 特軟菜", 1340, 60, 1850, 297, 3.6, 824, "五分粥300g×3食"],
+      ["貧血 減塩菜", 1830, 66, 1500, 852, 11.2, 531, "朝全粥350g・昼夕米飯200g"],
+      ["貧血 特軟減菜", 1320, 60, 1760, 297, 3.6, 824, "五分粥300g×3食"]
+    ]]
+  ];
+  var builtinMeals = [];
+  (function(){
+    for (var g = 0; g < BUILTIN_MEAL_GROUPS.length; g++){
+      var rows = BUILTIN_MEAL_GROUPS[g][1];
+      for (var r = 0; r < rows.length; r++){
+        var a = rows[r], o = {name: a[0], kcal: a[1], prot: a[2], group: BUILTIN_MEAL_GROUPS[g][0]};
+        if (a[3] != null) o.water = a[3];
+        if (a.length > 4){ o.stapleK = a[4]; o.stapleP = a[5]; o.stapleW = a[6]; o.stapleLabel = a[7]; }
+        builtinMeals.push(o);
+      }
+    }
+  })();
+  // 選択肢の番号は、端末に登録した食種が先、はじめから入っている食種がその後ろ
+  function mealAt(idx){
+    if (isNaN(idx) || idx < 0) return null;
+    return idx < mealPresets.length ? mealPresets[idx] : (builtinMeals[idx - mealPresets.length] || null);
+  }
 
   function validMealPreset(p){
     if (!p || typeof p.name !== 'string' || p.name === '' || p.name.length > 40) return false;
@@ -2031,6 +2279,12 @@
     if (p.staple != null && p.staple !== ''){
       if (!STAPLE_FOODS.hasOwnProperty(p.staple)) return false;
       if (typeof p.stapleG !== 'number' || !isFinite(p.stapleG) || p.stapleG < 1 || p.stapleG > 1000) return false;
+    } else if (p.stapleK != null){
+      // 主食の1日分を数値で持つ食種（朝と昼夕で主食が違うときなど）
+      if (typeof p.stapleK !== 'number' || !isFinite(p.stapleK) || p.stapleK < 0 || p.stapleK > 5000) return false;
+      if (typeof p.stapleP !== 'number' || !isFinite(p.stapleP) || p.stapleP < 0 || p.stapleP > 300) return false;
+      if (p.stapleW != null && (typeof p.stapleW !== 'number' || !isFinite(p.stapleW) || p.stapleW < 0 || p.stapleW > 5000)) return false;
+      if (p.stapleLabel != null && (typeof p.stapleLabel !== 'string' || p.stapleLabel.length > 40)) return false;
     }
     return true;
   }
@@ -2039,6 +2293,11 @@
     var o = {name: p.name, kcal: p.kcal, prot: p.prot};
     if (p.water != null) o.water = p.water;
     if (p.staple){ o.staple = p.staple; o.stapleG = p.stapleG; }
+    else if (p.stapleK != null){
+      o.stapleK = p.stapleK; o.stapleP = p.stapleP;
+      if (p.stapleW != null) o.stapleW = p.stapleW;
+      if (p.stapleLabel) o.stapleLabel = p.stapleLabel;
+    }
     return o;
   }
   function loadMealPresets(){
@@ -2069,6 +2328,7 @@
     return parseFloat(t);
   }
   // 「食種名、エネルギー、タンパク質［、水分、主食の種類、主食の1食の量］」の行を読む。読めなかった行の番号も返す
+  // 5列目が数値のときは「主食の1日分のエネルギー、タンパク質［、水分、主食の内容］」として読む
   function parseMealPresetText(text){
     var TAB = String.fromCharCode(9), CR = String.fromCharCode(13), LF = String.fromCharCode(10);
     var lines = String(text).split(LF);
@@ -2092,7 +2352,18 @@
         var water = parseMealNumber(waterCell);
         if (water === null) extraOk = false; else item.water = Math.round(water);
       }
-      if (stapleCell !== '' || gramCell !== ''){
+      var stapleNum = stapleCell === '' ? null : parseMealNumber(stapleCell);
+      if (stapleNum !== null){
+        var sProt = parseMealNumber(gramCell), sWaterCell = trimMealCell(cols[6]), sLabel = trimMealCell(cols[7]);
+        var sWater = sWaterCell === '' ? null : parseMealNumber(sWaterCell);
+        if (sProt === null || (sWaterCell !== '' && sWater === null)) extraOk = false;
+        else {
+          item.stapleK = Math.round(stapleNum);
+          item.stapleP = Math.round(sProt * 10) / 10;
+          if (sWater !== null) item.stapleW = Math.round(sWater);
+          if (sLabel !== '') item.stapleLabel = sLabel;
+        }
+      } else if (stapleCell !== '' || gramCell !== ''){
         var stapleKey = stapleKeyFromName(stapleCell), gram = parseMealNumber(gramCell);
         if (!stapleKey || gram === null) extraOk = false;
         else { item.staple = stapleKey; item.stapleG = Math.round(gram); }
@@ -2106,36 +2377,65 @@
   function mealPresetsToText(list){
     var sep = ', ', i;
     for (i = 0; i < list.length; i++){
-      if (/[,，、]/.test(list[i].name)) sep = String.fromCharCode(9);
+      if (/[,，、]/.test(list[i].name + (list[i].stapleLabel || ''))) sep = String.fromCharCode(9);
     }
     var rows = [];
     for (i = 0; i < list.length; i++){
       var p = list[i], cells = [p.name, p.kcal, p.prot];
-      if (p.water != null || p.staple) cells.push(p.water != null ? p.water : '');
+      var manualStaple = !p.staple && p.stapleK != null;
+      if (p.water != null || p.staple || manualStaple) cells.push(p.water != null ? p.water : '');
       if (p.staple){ cells.push(STAPLE_FOODS[p.staple].label); cells.push(p.stapleG); }
+      else if (manualStaple){
+        cells.push(p.stapleK); cells.push(p.stapleP);
+        if (p.stapleW != null || p.stapleLabel) cells.push(p.stapleW != null ? p.stapleW : '');
+        if (p.stapleLabel) cells.push(p.stapleLabel);
+      }
       rows.push(cells.join(sep));
     }
     return rows.join(String.fromCharCode(10));
   }
-  function renderMealPresets(){
-    var sel = byId('mealPreset');
+  // keepSelection が真のとき（絞り込みの入力中）は、選んでいる食種を残す
+  function renderMealPresets(keepSelection){
+    var sel = byId('mealPreset'), filterEl = byId('mealPresetFilter');
+    var keep = keepSelection ? sel.value : '';
+    if (!keepSelection) filterEl.value = '';
+    var words = trimMealCell(filterEl.value).toLowerCase().split(/[ 　]+/);
+    if (words.length === 1 && words[0] === '') words = [];
+    var shown = 0;
     sel.textContent = '';
     var o = document.createElement('option');
     o.value = '';
     o.textContent = '選ばずに数値を入力する';
     sel.appendChild(o);
-    for (var i = 0; i < mealPresets.length; i++){
+    var total = mealPresets.length + builtinMeals.length, group = null, groupName = null;
+    for (var i = 0; i < total; i++){
+      var p = mealAt(i), device = i < mealPresets.length;
+      var gName = device ? 'この端末に登録した食種' : p.group;
+      var hit = true, lower = (p.name + ' ' + (device ? '' : p.group)).toLowerCase();
+      for (var w = 0; w < words.length; w++){ if (lower.indexOf(words[w]) < 0) hit = false; }
+      if (!hit && String(i) !== keep) continue;
+      if (hit) shown++;
+      if (gName !== groupName){
+        group = document.createElement('optgroup');
+        group.label = gName;
+        groupName = gName;
+        sel.appendChild(group);
+      }
       o = document.createElement('option');
       o.value = String(i);
-      o.textContent = mealPresets[i].name + '（' + mealPresets[i].kcal + ' kcal・蛋白 ' + mealPresets[i].prot + ' g）';
-      sel.appendChild(o);
+      o.setAttribute('data-src', device ? 'device' : 'builtin');
+      o.textContent = p.name + '（' + p.kcal + ' kcal・蛋白 ' + p.prot + ' g）';
+      group.appendChild(o);
     }
-    sel.value = '';
-    byId('mealPresetBox').style.display = mealPresets.length ? '' : 'none';
+    sel.value = keep;
+    if (sel.value !== keep) sel.value = '';
+    byId('mealPresetBox').style.display = total ? '' : 'none';
+    byId('mealPresetFilterBox').style.display = total > MEAL_FILTER_MIN ? '' : 'none';
+    byId('mealPresetCount').textContent = words.length ? (shown ? shown + ' 件が当てはまります。' : '当てはまる食種がありません。') : '';
   }
   function currentMealPresetName(){
     var el = byId('mealPreset');
-    var p = (el && el.value !== '') ? mealPresets[parseInt(el.value, 10)] : null;
+    var p = (el && el.value !== '') ? mealAt(parseInt(el.value, 10)) : null;
     return p ? p.name : '';
   }
 
@@ -2211,7 +2511,7 @@
       } else if (manual){
         if (sk.bad || sp.bad || sw.bad){ r.problem = 'invalid'; return r; }
         if (sk.empty || sp.empty){ r.problem = 'missing'; return r; }
-        s = {label: '主食', kcal: sk.val, prot: sp.val, water: sw.empty ? null : sw.val};
+        s = {label: st.stapleLabel || '主食', kcal: sk.val, prot: sp.val, water: sw.empty ? null : sw.val};
       } else {
         r.problem = 'missing';
         return r;
@@ -3502,21 +3802,26 @@
   byId('mealFracS').innerHTML = byId('mealFracF').innerHTML = byId('mealFrac').innerHTML;
   byId('mealFracS').addEventListener('change', function(){ st.mealFracS = this.value; update(); });
   byId('mealFracF').addEventListener('change', function(){ st.mealFracF = this.value; update(); });
-  byId('stapleType').addEventListener('change', function(){ st.stapleType = this.value; update(); });
+  byId('stapleType').addEventListener('change', function(){ st.stapleType = this.value; st.stapleLabel = ''; update(); });
   ['stapleGram', 'stapleKcal', 'stapleProt', 'stapleWater'].forEach(function(id){
-    byId(id).addEventListener('input', update);
+    byId(id).addEventListener('input', function(){ st.stapleLabel = ''; update(); });
   });
+  byId('mealPresetFilter').addEventListener('input', function(){ renderMealPresets(true); });
   // 登録した食種を選ぶと、エネルギー・タンパク質・水分・主食の欄に入る
   byId('mealPreset').addEventListener('change', function(){
-    var p = this.value === '' ? null : mealPresets[parseInt(this.value, 10)];
+    var p = this.value === '' ? null : mealAt(parseInt(this.value, 10));
     if (p){
       byId('mealKcal').value = String(p.kcal);
       byId('mealProt').value = String(p.prot);
       byId('mealWater').value = p.water != null ? String(p.water) : '';
-      st.stapleType = p.staple || '';
+      var manualStaple = !p.staple && p.stapleK != null;
+      st.stapleType = p.staple || (manualStaple ? 'other' : '');
+      st.stapleLabel = manualStaple && p.stapleLabel ? p.stapleLabel : '';
       byId('stapleType').value = st.stapleType;
       byId('stapleGram').value = p.staple ? String(p.stapleG) : '';
-      byId('stapleKcal').value = byId('stapleProt').value = byId('stapleWater').value = '';
+      byId('stapleKcal').value = manualStaple ? String(p.stapleK) : '';
+      byId('stapleProt').value = manualStaple ? String(p.stapleP) : '';
+      byId('stapleWater').value = manualStaple && p.stapleW != null ? String(p.stapleW) : '';
     }
     update();
   });
@@ -3859,6 +4164,7 @@
     setSegActive('segSummaryMode', summaryMode);
     Object.keys(patientFields).forEach(function(id){ byId(id).value = ''; });
     ['mealKcal','mealProt','mealWater','mealFrac','mealFracS','mealFracF','mealPreset','stapleType','stapleGram','stapleKcal','stapleProt','stapleWater'].forEach(function(id){ byId(id).value = ''; });
+    renderMealPresets();
     document.querySelectorAll('#comorbGrid input').forEach(function(el){
       el.checked = false;
       el.parentElement.classList.remove('checked');

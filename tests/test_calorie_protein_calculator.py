@@ -325,7 +325,7 @@ def test_meal_presets_saved_on_device():
         page.reload(wait_until="load")
         patient(page)   # 目標 1,426 kcal / 蛋白 74.3 g
         seg_click(page, "segOralMode", "meal")
-        assert not page.is_visible("#mealPresetBox")
+        assert page.locator('#mealPreset option[data-src="device"]').count() == 0
         page.click("#mealPresetPanel summary")
         # 何も入れずに保存しても登録しない
         page.click("#mealPresetSave")
@@ -347,7 +347,7 @@ def test_meal_presets_saved_on_device():
         assert "5 件の食種をこの端末に保存しました" in status
         assert "4、5、7 行目" in status
         assert page.is_visible("#mealPresetBox")
-        assert page.locator("#mealPreset option").count() == 6
+        assert page.locator('#mealPreset option[data-src="device"]').count() == 5
         assert json.loads(page.evaluate("k => localStorage.getItem(k)", key)) == [
             {"name": "試験食A", "kcal": 1600, "prot": 65},
             {"name": "試験食B", "kcal": 1200, "prot": 50},
@@ -378,9 +378,9 @@ def test_meal_presets_saved_on_device():
 
         # 全項目リセットでも、開き直しても登録は残る
         page.click("#resetBtn")
-        assert page.locator("#mealPreset option").count() == 6
+        assert page.locator('#mealPreset option[data-src="device"]').count() == 5
         page.reload(wait_until="load")
-        assert page.locator("#mealPreset option").count() == 6
+        assert page.locator('#mealPreset option[data-src="device"]').count() == 5
         assert page.input_value("#mealPresetText") == (
             "試験食A, 1600, 65\n試験食B, 1200, 50\n試験食D, 1500, 60, 1300, 全粥, 300\n"
             "試験食F, 1400, 55, 1500, 七分粥, 300\n試験食G, 1700, 70, , 軟飯, 200")
@@ -392,11 +392,11 @@ def test_meal_presets_saved_on_device():
         page.click("#mealPresetPanel summary")
         page.once("dialog", lambda d: d.dismiss())
         page.click("#mealPresetClear")
-        assert page.locator("#mealPreset option").count() == 6
+        assert page.locator('#mealPreset option[data-src="device"]').count() == 5
         page.once("dialog", lambda d: d.accept())
         page.click("#mealPresetClear")
         assert page.evaluate("k => localStorage.getItem(k)", key) is None
-        assert not page.is_visible("#mealPresetBox")
+        assert page.locator('#mealPreset option[data-src="device"]').count() == 0
         assert page.input_value("#mealPresetText") == ""
 
         # スマホ幅でも横にはみ出さない
@@ -539,6 +539,140 @@ def test_staple_nanhan_shichibu_sanbu():
         assert "主食の内訳：三分粥 300 g×3食（144 kcal / 蛋白 2.7 g / 水分 862 mL）" in text(page, "#summaryBox")
 
         # スマホ幅でも横にはみ出さない（換算の注記が出ている状態）
+        page.set_viewport_size({"width": 375, "height": 812})
+        assert page.evaluate(
+            "document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+
+
+def test_meal_presets_many_with_daily_staple_and_filter():
+    """100件を超える登録、主食の1日分を数値で持つ食種、食種名の絞り込み。"""
+    key = "calorieTool.mealPresets.v1"
+    with open_tool(TOOL) as page:
+        page.evaluate("k => localStorage.removeItem(k)", key)
+        page.reload(wait_until="load")
+        patient(page)
+        seg_click(page, "segOralMode", "meal")
+        page.click("#mealPresetPanel summary")
+        rows = ["試験食%03d, 1500, 60" % n for n in range(1, 131)]
+        rows += [
+            "朝パン食, 1950, 68, 1280, 847, 14.7, 275, 朝パン90g・昼夕米飯200g",
+            "粥のみ食, 1650, 63, 1875, 684, 9.6",
+            "主食の蛋白なし, 1500, 60, , 500",
+        ]
+        page.fill("#mealPresetText", "\n".join(rows))
+        page.click("#mealPresetSave")
+        status = text(page, "#mealPresetStatus")
+        assert "132 件の食種をこの端末に保存しました" in status
+        assert "133 行目" in status
+        saved = json.loads(page.evaluate("k => localStorage.getItem(k)", key))
+        assert saved[130] == {"name": "朝パン食", "kcal": 1950, "prot": 68, "water": 1280,
+                              "stapleK": 847, "stapleP": 14.7, "stapleW": 275,
+                              "stapleLabel": "朝パン90g・昼夕米飯200g"}
+        assert saved[131] == {"name": "粥のみ食", "kcal": 1650, "prot": 63, "water": 1875,
+                              "stapleK": 684, "stapleP": 9.6}
+
+        # 件数が多いときは絞り込みの欄が出て、食種名の一部で絞れる
+        assert page.is_visible("#mealPresetFilter")
+        assert page.locator('#mealPreset option[data-src="device"]').count() == 132
+        page.fill("#mealPresetFilter", "朝パン")
+        assert page.locator("#mealPreset option").count() == 2
+        assert "1 件が当てはまります" in text(page, "#mealPresetCount")
+        page.fill("#mealPresetFilter", "試験食 12")
+        assert page.locator("#mealPreset option").count() == 13   # 試験食012・112・120〜129
+        page.fill("#mealPresetFilter", "どれにもない名前")
+        assert "当てはまる食種がありません" in text(page, "#mealPresetCount")
+        page.fill("#mealPresetFilter", "朝パン")
+
+        # 選ぶと主食の1日分の数値が入り、内訳に主食の内容が出る
+        page.select_option("#mealPreset", "130")
+        assert page.input_value("#stapleType") == "other"
+        assert page.input_value("#stapleKcal") == "847"
+        assert page.input_value("#stapleProt") == "14.7"
+        assert page.input_value("#stapleWater") == "275"
+        # 絞り込みを消しても、選んだ食種はそのまま
+        page.fill("#mealPresetFilter", "")
+        assert page.input_value("#mealPreset") == "130"
+        assert page.locator('#mealPreset option[data-src="device"]').count() == 132
+        seg_click(page, "segMealSplit", "split")
+        note = text(page, "#stapleNote")
+        assert "主食（朝パン90g・昼夕米飯200g）：847 kcal・蛋白 14.7 g・水分 275 mL" in note
+        assert "1,103 kcal・蛋白 53.3 g・水分 1,005 mL" in note
+        page.select_option("#mealFracS", "10")
+        page.select_option("#mealFracF", "5")
+        summary = text(page, "#summaryBox")
+        assert "朝パン食（1950 kcal / 蛋白 68.0 g" in summary
+        assert "を 主食10割・副食5割摂取" in summary
+        assert "主食の内訳：朝パン90g・昼夕米飯200g（847 kcal / 蛋白 14.7 g / 水分 275 mL）" in summary
+        # 主食の数値を手で直すと、主食の内容の表示は外れる
+        fill(page, "#stapleKcal", 800)
+        assert "主食（主食）：800 kcal" in text(page, "#stapleNote")
+
+        # 開き直しても、書いた形のまま残る
+        page.reload(wait_until="load")
+        listed = page.input_value("#mealPresetText").split("\n")
+        assert len(listed) == 132
+        assert listed[130] == "朝パン食, 1950, 68, 1280, 847, 14.7, 275, 朝パン90g・昼夕米飯200g"
+        assert listed[131] == "粥のみ食, 1650, 63, 1875, 684, 9.6"
+
+        # スマホ幅でも横にはみ出さない
+        patient(page)
+        seg_click(page, "segOralMode", "meal")
+        page.set_viewport_size({"width": 375, "height": 812})
+        assert page.is_visible("#mealPresetFilter")
+        assert page.evaluate(
+            "document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+        page.evaluate("k => localStorage.removeItem(k)", key)
+
+
+def test_builtin_meals_choose_and_fraction():
+    """はじめから入っている食種を選び、食べられている量を選ぶと、残りの必要量が出る。"""
+    with open_tool(TOOL) as page:
+        patient(page)   # 目標 1,426 kcal / 蛋白 74.3 g / 水分 1,650 mL
+        seg_click(page, "segOralMode", "meal")
+        assert page.is_visible("#mealPreset")
+        assert page.is_visible("#mealPresetFilter")
+        assert page.locator('#mealPreset option[data-src="builtin"]').count() == 154
+        assert page.locator("#mealPreset optgroup").count() == 29
+        assert "院内食事基準" in text(page, "#mealBuiltinNote")
+
+        # 食種名で絞り込む（表の名前でも当たる）
+        page.fill("#mealPresetFilter", "並菜2")
+        assert page.locator("#mealPreset option").count() == 3   # 空欄・並菜2・貧血 並菜2
+        page.fill("#mealPresetFilter", "腎不全食2")
+        assert "5 件が当てはまります" in text(page, "#mealPresetCount")
+        page.fill("#mealPresetFilter", "")
+
+        # 並菜2 を5割：摂取 975 kcal・蛋白 34.0 g・水分 640 mL、残り 451 kcal・40.3 g
+        page.select_option("#mealPreset", label="並菜2（1950 kcal・蛋白 68 g）")
+        assert page.input_value("#mealKcal") == "1950"
+        assert page.input_value("#mealProt") == "68"
+        assert page.input_value("#mealWater") == "1280"
+        page.select_option("#mealFrac", "5")
+        hint = text(page, "#supplementTargetHint")
+        assert "975 kcal/日" in hint and "34.0 g/日" in hint and "水分 640 mL/日" in hint
+        assert "451 kcal/日" in hint and "40.3 g/日" in hint
+        assert "食事以外でとる水分 1,010 mL/日" in hint
+        summary = text(page, "#summaryBox")
+        assert "並菜2（1950 kcal / 蛋白 68.0 g" in summary and "を 5割摂取" in summary
+
+        # 主食と副食を分けると、食事基準の主食の値が入っている
+        seg_click(page, "segMealSplit", "split")
+        assert page.input_value("#stapleType") == "other"
+        note = text(page, "#stapleNote")
+        assert "主食（朝パン90g・昼夕米飯200g）：847 kcal・蛋白 14.7 g・水分 275 mL" in note
+        assert "副食（残り）：1,103 kcal・蛋白 53.3 g・水分 1,005 mL" in note
+
+        # 粥の食種：軟菜は全粥350g×3食（684 kcal・蛋白 9.6 g・水分 872 mL）
+        page.select_option("#mealPreset", label="軟菜（1650 kcal・蛋白 63 g）")
+        assert "主食（全粥350g×3食）：684 kcal・蛋白 9.6 g・水分 872 mL" in text(page, "#stapleNote")
+        # 主食の量が示されていない食種は、主食の欄が空になる
+        page.select_option("#mealPreset", label="並菜1（1700 kcal・蛋白 64 g）")
+        assert page.input_value("#stapleType") == ""
+        # 水分の値が無い食種
+        page.select_option("#mealPreset", label="嚥下食1（110 kcal・蛋白 0 g）")
+        assert page.input_value("#mealWater") == ""
+
+        # スマホ幅でも横にはみ出さない
         page.set_viewport_size({"width": 375, "height": 812})
         assert page.evaluate(
             "document.documentElement.scrollWidth <= document.documentElement.clientWidth")
