@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v674';
+const CACHE_NAME = 'ddx-tools-v675';
 const ASSETS = [
   './infographics/trochlear-nerve-palsy/index.html',
   './infographics/trochlear-nerve-palsy/infographic.png',
