@@ -55,6 +55,11 @@ ALLOWED_API = {
     # 周術期抗血栓薬コンサルト返書: 入力中の内容を sessionStorage に保持（タブを閉じると消える）。
     # トップ・README に明記
     "tools/periop_antithrombotic_consult.html": {"sessionStorage"},
+    # 2026-12-15 追加（内容を確認）。どちらも保存HTML（file:）では動かない SW 更新確認で、外部へは送らない。
+    # 神経局在: location.protocol !== 'file:' のときだけ動く
+    "tools/nerve_localization.html": {"serviceWorker"},
+    # 脳梗塞IC記録: location.protocol === 'https:' のときだけ動く
+    "tools/stroke_ic_note.html": {"serviceWorker"},
 }
 # ここに無いページで保存・通信APIが見つかると、自動リリースは止まる。内容を確かめてから足すこと。
 

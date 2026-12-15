@@ -47,12 +47,17 @@ def git(repo_dir, *args):
                           capture_output=True, text=True).stdout.strip()
 
 
+def version_key(tag):
+    return tuple(int(x) for x in tag[len("offline-v"):].split("."))
+
+
 def latest_release():
-    for rel in api("repos/%s/releases?per_page=30" % TOOLS_REPO):
-        tag = rel.get("tag_name", "")
-        if not rel.get("draft") and not rel.get("prerelease") and re.fullmatch(r"offline-v\d+(?:\.\d+)*", tag):
-            return rel
-    return None
+    # API の並びは版の順ではない（2026-12-11 に v1.9 が v1.10 より先に返り、次版が v1.10 と重複した）。
+    # 版番号を数として比べ、いちばん大きいものを前回とする。
+    rels = [rel for rel in api("repos/%s/releases?per_page=30" % TOOLS_REPO)
+            if not rel.get("draft") and not rel.get("prerelease")
+            and re.fullmatch(r"offline-v\d+(?:\.\d+)*", rel.get("tag_name", ""))]
+    return max(rels, key=lambda rel: version_key(rel["tag_name"])) if rels else None
 
 
 def source_sha(body, name):
