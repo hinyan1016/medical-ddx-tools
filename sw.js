@@ -1,5 +1,7 @@
-const CACHE_NAME = 'ddx-tools-v677';
+const CACHE_NAME = 'ddx-tools-v678';
 const ASSETS = [
+  './infographics/generalized-paroxysmal-fast-activity/index.html',
+  './infographics/generalized-paroxysmal-fast-activity/infographic.png',
   './infographics/trochlear-nerve-palsy/index.html',
   './infographics/trochlear-nerve-palsy/infographic.png',
   './infographics/tuberculosis-02-treatment/index.html',
