@@ -1,5 +1,7 @@
-const CACHE_NAME = 'ddx-tools-v678';
+const CACHE_NAME = 'ddx-tools-v679';
 const ASSETS = [
+  './infographics/enteral-aspiration-prevention/index.html',
+  './infographics/enteral-aspiration-prevention/overview.png',
   './infographics/generalized-paroxysmal-fast-activity/index.html',
   './infographics/generalized-paroxysmal-fast-activity/infographic.png',
   './infographics/trochlear-nerve-palsy/index.html',
