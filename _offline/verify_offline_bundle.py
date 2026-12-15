@@ -60,6 +60,9 @@ ALLOWED_API = {
     "tools/nerve_localization.html": {"serviceWorker"},
     # 脳梗塞IC記録: location.protocol === 'https:' のときだけ動く
     "tools/stroke_ic_note.html": {"serviceWorker"},
+    # 必要エネルギー・タンパク質・水分量計算: 登録した自施設の食種（食種名・エネルギー・蛋白など）と
+    # コピー文の詳細版／簡潔版の選択だけを保存。患者の入力は保存しない。トップ・README に明記
+    "tools/calorie_protein_calculator.html": {"localStorage"},
 }
 # ここに無いページで保存・通信APIが見つかると、自動リリースは止まる。内容を確かめてから足すこと。
 
