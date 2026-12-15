@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<script>if('serviceWorker'in navigator){navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(reg){reg.update()})});navigator.serviceWorker.addEventListener('message',function(e){if(e.data&&e.data.type==='SW_UPDATED')window.location.reload()})}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1A5276">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>てんかん 英文診断書 作成ツール</title>
+<meta name="description" content="てんかん患者さんの英文診断書（Medical Certificate）を、用途・病型・発作型・薬・記載する文を選んで組み立てます。海外渡航時の薬の携行、留学、就労、海外の医師への紹介に対応し、印刷（PDF保存）とコピーができます。患者さんの情報は送信・保存しません。">
+<meta property="og:title" content="てんかん 英文診断書 作成ツール">
+<meta property="og:description" content="てんかん患者さんの英文診断書（Medical Certificate）を、用途・病型・発作型・薬・記載する文を選んで組み立てます。海外渡航時の薬の携行、留学、就労、海外の医師への紹介に対応し、印刷（PDF保存）とコピーができます。患者さんの情報は送信・保存しません。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tools.ichisouzo-lab.com/epilepsy_english_certificate.html">
+<meta property="og:image" content="https://tools.ichisouzo-lab.com/assets/og-tools.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:site_name" content="医知創造ラボ">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f9;color:#1c2b39;line-height:1.7;font-size:15px}
+header.tool-head{background:linear-gradient(135deg,#1A5276,#2E86C1);color:#fff;padding:22px 16px 18px}
+header.tool-head .in{max-width:1240px;margin:0 auto}
+header.tool-head h1{margin:0 0 6px;font-size:22px;line-height:1.4}
+header.tool-head p{margin:0 0 8px;font-size:14px;opacity:.95}
+header.tool-head a.back{color:#fff;font-size:13px}
+main.wrap{max-width:1240px;margin:0 auto;padding:16px;display:flex;gap:18px;align-items:flex-start}
+.form-col{flex:1 1 0;min-width:0}
+.out-col{flex:1 1 0;min-width:0;position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto}
+@media (max-width:980px){main.wrap{display:block}.out-col{position:static;max-height:none;margin-top:18px}}
+.card{background:#fff;border:1px solid #dbe4ec;border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:16px;color:#1A5276;border-left:5px solid #2E86C1;padding-left:9px;line-height:1.4}
+.card h2 small{font-weight:400;color:#5b6b7b;font-size:12.5px;margin-left:6px}
+.row{display:flex;flex-wrap:wrap;gap:8px 12px;margin-bottom:8px;align-items:flex-end}
+.fld{display:flex;flex-direction:column;flex:1 1 180px;min-width:0}
+.fld.narrow{flex:0 1 120px}
+.fld.wide{flex:1 1 100%}
+.fld>span{font-size:12.5px;color:#44566a;font-weight:600;margin-bottom:2px}
+input[type=text],input[type=number],input[type=date],select,textarea{width:100%;padding:7px 9px;border:1px solid #b9c7d4;border-radius:6px;font-size:15px;background:#fff;color:#1c2b39}
+textarea{min-height:64px;resize:vertical}
+.opts{display:flex;flex-direction:column;gap:4px}
+.opts.inline{flex-direction:row;flex-wrap:wrap;gap:6px 8px}
+.opt{display:flex;gap:8px;align-items:flex-start;padding:6px 9px;border:1px solid #dbe4ec;border-radius:7px;background:#fafcfe}
+.opts.inline .opt{flex:1 1 220px}
+.opt input{margin-top:4px;flex:0 0 auto}
+.opt .ja{display:block;font-weight:600;font-size:14px}
+.opt .en{display:block;font-size:12px;color:#5b6b7b;line-height:1.45}
+.grp{font-size:13px;font-weight:700;color:#1A5276;margin:10px 0 4px}
+.hint{font-size:12.5px;color:#5b6b7b;margin:4px 0 8px}
+.warn{font-size:13px;background:#fff8e1;border:1px solid #e9c46a;border-radius:7px;padding:8px 10px;margin:8px 0;color:#5a4300}
+.medrow{border:1px solid #dbe4ec;border-radius:8px;padding:8px 10px;margin-bottom:8px;background:#fafcfe}
+.btn{border:1px solid #1A5276;background:#1A5276;color:#fff;border-radius:7px;padding:8px 14px;font-size:14px;font-weight:600}
+.btn.sub{background:#fff;color:#1A5276}
+.btn.sm{padding:4px 10px;font-size:13px}
+.btn.del{background:#fff;color:#a33;border-color:#c99}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;align-items:center}
+#msg{font-size:13px;color:#1b7a3d;font-weight:600}
+#editedBar{display:none;background:#fdecea;border:1px solid #e0a39c;border-radius:7px;padding:8px 10px;margin-bottom:10px;font-size:13px;color:#7a1f16}
+#cert{background:#fff;border:1px solid #c9d5df;box-shadow:0 2px 8px rgba(0,0,0,.08);padding:34px 36px;font-family:"Times New Roman",Times,serif;font-size:15.5px;line-height:1.55;color:#000;outline:none;overflow-wrap:break-word}
+#cert .lh{text-align:center;border-bottom:1.5px solid #000;padding-bottom:8px;margin-bottom:16px}
+#cert .lh .hn{font-size:18px;font-weight:700}
+#cert .lh .ha{font-size:13px}
+#cert .ttl{text-align:center;font-size:21px;font-weight:700;letter-spacing:.08em;margin:6px 0 4px}
+#cert .dt{text-align:right;margin:0 0 10px}
+#cert p{margin:0 0 9px}
+#cert .sec{font-weight:700;margin:12px 0 4px;border-bottom:1px solid #777}
+#cert .kv{margin:0 0 3px;padding-left:1em;text-indent:-1em}
+#cert .kv .k{font-weight:700}
+#cert ol,#cert ul{margin:0 0 9px;padding-left:1.5em}
+#cert li{margin-bottom:2px}
+#cert .sig{margin-top:26px}
+#cert .sig div{margin-bottom:3px}
+#cert .sigline{margin:18px 0 6px}
+@media (max-width:560px){#cert{padding:20px 16px;font-size:14.5px}}
+@media print{
+  @page{size:A4;margin:18mm 18mm 16mm}
+  body{background:#fff}
+  #ics-globalnav,header.tool-head,.form-col,.toolbar,#editedBar,.out-note{display:none!important}
+  main.wrap{display:block;padding:0;max-width:none}
+  .out-col{position:static;max-height:none;overflow:visible}
+  #cert{border:0;box-shadow:none;padding:0;font-size:11.5pt}
+}
+</style>
+<style id="ics-base">/* 全ツール共通の基本スタイル（:where で詳細度0にし、各ツール固有の指定を優先） */html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","游ゴシック","Meiryo",system-ui,sans-serif}:where(button,input,select,textarea){font-family:inherit}:where(img,svg,video,canvas){max-width:100%}:where(input[type=checkbox],input[type=radio]){width:18px;height:18px;accent-color:#1f6fd1;vertical-align:middle;cursor:pointer}:where(button,select,summary,label){cursor:pointer}:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid #1f6fd1;outline-offset:2px}@media (pointer:coarse){:where(button,select,input[type=text],input[type=number],input[type=search],input[type=date]):where(:not(table *)){min-height:40px}}#ics-footer{display:block;position:static;width:auto;max-width:none;margin:40px 0 0;padding:0;background:#fff;border:0;border-top:1px solid #e2e8ef;border-radius:0;box-shadow:none;color:#5b6b7b;font-size:12.5px;line-height:1.8;text-align:left}#ics-footer .ics-footer-in{max-width:1040px;margin:0 auto;padding:18px 16px 28px}#ics-footer nav{position:static;background:none;padding:0;border:0;justify-content:flex-start;display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:8px}#ics-footer nav a{color:#1a5276;text-decoration:none;font-weight:600}#ics-footer nav a:hover{text-decoration:underline}#ics-footer p{margin:0;padding:0;text-align:left}@media print{#ics-footer{display:none!important}}</style>
+</head>
+<body>
+<nav id="ics-globalnav" style="background:#15324E;font-family:'Yu Gothic','游ゴシック','Segoe UI',sans-serif;font-size:14px;line-height:1.4;">
+<div style="max-width:1040px;margin:0 auto;padding:8px 12px;display:flex;align-items:center;gap:2px;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;">
+<a href="https://ichisouzo-lab.com/" style="color:#fff;text-decoration:none;font-weight:700;letter-spacing:.04em;margin-right:auto;padding-right:8px;">医知創造ラボ</a>
+<a href="https://ichisouzo-lab.com/" style="color:#cfe0ee;text-decoration:none;padding:5px 7px;border-radius:6px;font-size:13px;">ホーム</a>
+<a href="https://blog.ichisouzo-lab.com/" style="color:#cfe0ee;text-decoration:none;padding:5px 7px;border-radius:6px;font-size:13px;">ブログ</a>
+<a href="https://tools.ichisouzo-lab.com/" style="color:#cfe0ee;text-decoration:none;padding:5px 7px;border-radius:6px;font-size:13px;">ツール</a>
+<a href="https://www.youtube.com/channel/UCmZ9m9j2T9isCuJpsoiY9qQ" style="color:#cfe0ee;text-decoration:none;padding:5px 7px;border-radius:6px;font-size:13px;">YouTube</a>
+</div>
+</nav>
+
+<header class="tool-head"><div class="in">
+  <h1>📄 てんかん 英文診断書 作成ツール</h1>
+  <p>用途・病型・発作型・薬・記載する文を選ぶと、右側（スマートフォンでは下）に英文診断書ができます。患者さんの情報は送信・保存しません。</p>
+  <a class="back" href="index.html">← ツール一覧へ</a>
+</div></header>
+
+<main class="wrap">
+<div class="form-col" id="form">
+
+<section class="card">
+  <h2>1. 用途<small>選ぶと、8の「記載する文」が用途に合わせて入れ替わります</small></h2>
+  <div class="opts inline" id="purposeBox"></div>
+  <div class="row" style="margin-top:10px">
+    <label class="fld"><span>宛名</span><input type="text" id="addressee" value="To Whom It May Concern"></label>
+    <label class="fld narrow"><span>発行日</span><input type="date" id="issueDate"></label>
+  </div>
+  <div class="row" id="travelRow">
+    <label class="fld"><span>渡航先（英語・任意）</span><input type="text" id="dest" placeholder="例: the United States"></label>
+    <label class="fld"><span>期間（英語・任意）</span><input type="text" id="period" placeholder="例: 14 days / from 1 to 14 March 2027"></label>
+  </div>
+</section>
+
+<section class="card">
+  <h2>2. 患者さん<small>ローマ字はパスポートと同じ表記で</small></h2>
+  <div class="row">
+    <label class="fld"><span>氏名（ローマ字）</span><input type="text" id="ptName" placeholder="例: YAMADA Taro" autocomplete="off"></label>
+    <label class="fld narrow"><span>生年月日</span><input type="date" id="ptDob"></label>
+    <label class="fld narrow"><span>性別</span><select id="ptSex"><option value="">記載しない</option><option value="Male">男性 Male</option><option value="Female">女性 Female</option></select></label>
+  </div>
+  <div class="row">
+    <label class="fld"><span>旅券番号（任意）</span><input type="text" id="ptPass" autocomplete="off"></label>
+    <label class="fld"><span>当院での診療開始（年・任意）</span><input type="number" id="care_y" placeholder="例: 2019" min="1950" max="2100"></label>
+    <label class="fld narrow"><span>月（任意）</span><select id="care_m" class="monthSel"></select></label>
+  </div>
+</section>
+
+<section class="card">
+  <h2>3. 診断</h2>
+  <div class="row">
+    <label class="fld"><span>てんかん病型</span><select id="epType"></select></label>
+    <label class="fld"><span>症候群・部位（任意）</span><select id="syndrome"></select></label>
+  </div>
+  <div class="row" id="synOtherRow" style="display:none">
+    <label class="fld wide"><span>症候群・部位（英語で記入）</span><input type="text" id="synOther"></label>
+  </div>
+  <div class="row">
+    <label class="fld"><span>病因</span><select id="etio"></select></label>
+    <label class="fld"><span>病因の内容（英語・任意）</span><input type="text" id="etioDetail" list="etioList" placeholder="例: left hippocampal sclerosis"></label>
+    <datalist id="etioList"></datalist>
+  </div>
+  <div class="row">
+    <label class="fld narrow"><span>発症年齢（歳・任意）</span><input type="number" id="onsetAge" min="0" max="120"></label>
+    <label class="fld wide"><span>併存症（英語・任意）</span><input type="text" id="comorb" placeholder="例: hypertension, migraine"></label>
+  </div>
+</section>
+
+<section class="card">
+  <h2>4. 発作型<small>当てはまるものをすべて</small></h2>
+  <div class="opts inline" id="szBox"></div>
+  <label class="opt" style="margin-top:8px"><input type="checkbox" id="oldTerm"><span><span class="ja">旧用語をかっこ書きで添える</span><span class="en">例: focal impaired awareness seizure (formerly "complex partial seizure")。てんかんが専門でない相手に伝わりやすくなります</span></span></label>
+  <div class="row" style="margin-top:8px">
+    <label class="fld wide"><span>典型的な発作の様子（英語・任意）</span><textarea id="szDesc" placeholder="例: Seizures begin with a rising epigastric sensation, followed by staring and oral automatisms lasting 1 to 2 minutes."></textarea></label>
+  </div>
+</section>
+
+<section class="card">
+  <h2>5. 発作の状況</h2>
+  <div class="opts" id="statusBox">
+    <label class="opt"><input type="radio" name="szStatus" value="none" checked><span><span class="ja">記載しない</span></span></label>
+    <label class="opt"><input type="radio" name="szStatus" value="free"><span><span class="ja">発作は止まっている</span><span class="en">The patient has been seizure-free since ...</span></span></label>
+    <label class="opt"><input type="radio" name="szStatus" value="ongoing"><span><span class="ja">発作が続いている</span><span class="en">Seizures currently occur approximately ...</span></span></label>
+  </div>
+  <div class="row" id="freeRow" style="display:none;margin-top:8px">
+    <label class="fld"><span>最後の発作（年）</span><input type="number" id="free_y" placeholder="例: 2022" min="1950" max="2100"></label>
+    <label class="fld narrow"><span>月（任意）</span><select id="free_m" class="monthSel"></select></label>
+  </div>
+  <div class="row" id="ongoRow" style="display:none;margin-top:8px">
+    <label class="fld narrow"><span>回数</span><input type="number" id="freqN" min="1" placeholder="例: 2"></label>
+    <label class="fld narrow"><span>あたり</span><select id="freqU"><option value="day">1日</option><option value="week">1週</option><option value="month" selected>1か月</option><option value="year">1年</option></select></label>
+    <label class="fld"><span>最後の発作（年・任意）</span><input type="number" id="last_y" min="1950" max="2100"></label>
+    <label class="fld narrow"><span>月（任意）</span><select id="last_m" class="monthSel"></select></label>
+  </div>
+</section>
+
+<section class="card">
+  <h2>6. 薬<small>一般名で記載します</small></h2>
+  <div id="meds"></div>
+  <button type="button" class="btn sub sm" id="addMed">＋ 薬を追加</button>
+  <div class="grp">発作時の頓用薬</div>
+  <div class="row">
+    <label class="fld"><span>薬</span><select id="rescue"></select></label>
+    <label class="fld narrow"><span>1回量（任意）</span><input type="text" id="rescueDose" placeholder="例: 10 mg"></label>
+    <label class="fld"><span>使う場面</span><select id="rescueWhen"></select></label>
+  </div>
+  <div class="row" id="rescueOtherRow" style="display:none">
+    <label class="fld wide"><span>頓用薬の名前（英語で記入）</span><input type="text" id="rescueOther"></label>
+  </div>
+  <div class="grp">薬物アレルギー</div>
+  <div class="row">
+    <label class="fld narrow"><span>記載</span><select id="allergy"><option value="">記載しない</option><option value="none">なし No known drug allergies</option><option value="yes">あり（右に記入）</option></select></label>
+    <label class="fld"><span>内容（英語）</span><input type="text" id="allergyText" placeholder="例: carbamazepine (skin rash)"></label>
+  </div>
+  <div class="warn">フェノバルビタール、クロナゼパム、クロバザム、ジアゼパム、ミダゾラムなどは、国によって持ち込みに事前の許可や所定の書類が必要です。この診断書だけで足りるとは限らないので、渡航先の大使館・領事館で確認するよう患者さんに伝えてください。</div>
+</section>
+
+<section class="card">
+  <h2>7. そのほかの治療・検査<small>任意</small></h2>
+  <div class="opts">
+    <label class="opt"><input type="checkbox" id="vns"><span><span class="ja">迷走神経刺激装置（VNS）を植え込んでいる</span><span class="en">保安検査で配慮を求める一文が入ります</span></span></label>
+    <label class="opt"><input type="checkbox" id="surg"><span><span class="ja">てんかん外科手術を受けている</span></span></label>
+    <label class="opt"><input type="checkbox" id="diet"><span><span class="ja">ケトン食療法を続けている</span></span></label>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <label class="fld narrow"><span>VNS植込み（年）</span><input type="number" id="vnsY" min="1990" max="2100"></label>
+    <label class="fld"><span>手術の内容（英語）</span><input type="text" id="surgText" placeholder="例: left anterior temporal lobectomy"></label>
+    <label class="fld narrow"><span>手術（年）</span><input type="number" id="surgY" min="1950" max="2100"></label>
+  </div>
+  <div class="row">
+    <label class="fld wide"><span>脳波所見（英語）</span><input type="text" id="eeg" list="eegList" placeholder="選ぶか、英語で記入"></label>
+    <datalist id="eegList"></datalist>
+  </div>
+  <div class="row">
+    <label class="fld wide"><span>頭部MRI所見（英語）</span><input type="text" id="mri" list="mriList" placeholder="選ぶか、英語で記入"></label>
+    <datalist id="mriList"></datalist>
+  </div>
+</section>
+
+<section class="card">
+  <h2>8. 記載する文<small>チェックした文が診断書に入ります</small></h2>
+  <div id="stBox"></div>
+  <div class="row" style="margin-top:8px">
+    <label class="fld wide"><span>追記（英語・任意）</span><textarea id="remarks"></textarea></label>
+  </div>
+</section>
+
+<section class="card">
+  <h2>9. 医師・医療機関<small>英語表記で</small></h2>
+  <div class="row">
+    <label class="fld"><span>医師名（ローマ字）</span><input type="text" id="drName" placeholder="例: Hanako SUZUKI"></label>
+    <label class="fld narrow"><span>学位</span><input type="text" id="drDeg" value="MD" list="degList"></label>
+    <datalist id="degList"><option value="MD"><option value="MD, PhD"></datalist>
+    <label class="fld"><span>医籍登録番号（任意）</span><input type="text" id="drLic"></label>
+  </div>
+  <div class="row">
+    <label class="fld"><span>診療科・資格</span><input type="text" id="drDept" placeholder="例: Department of Neurology"></label>
+    <label class="fld"><span>医療機関名</span><input type="text" id="hosp" placeholder="例: ABC General Hospital"></label>
+  </div>
+  <div class="row">
+    <label class="fld wide"><span>住所</span><input type="text" id="hospAddr" placeholder="例: 1-2-3 Chuo, Otsu, Shiga 520-0000, Japan"></label>
+  </div>
+  <div class="row">
+    <label class="fld"><span>電話</span><input type="text" id="hospTel" placeholder="例: +81-77-000-0000"></label>
+    <label class="fld"><span>メール（任意）</span><input type="text" id="hospMail"></label>
+  </div>
+  <div class="toolbar" style="margin:6px 0 0">
+    <button type="button" class="btn sub sm" id="saveDr">医師・医療機関の欄をこの端末に保存</button>
+    <button type="button" class="btn del sm" id="clearDr">保存を消す</button>
+    <span id="drMsg" class="hint" style="margin:0"></span>
+  </div>
+  <p class="hint">保存されるのはこの欄（9）だけで、この端末のブラウザの中に残ります。患者さんの情報は保存されません。</p>
+</section>
+
+</div>
+
+<div class="out-col">
+  <div class="toolbar">
+    <button type="button" class="btn" id="printBtn">印刷・PDF保存</button>
+    <button type="button" class="btn sub" id="copyBtn">文面をコピー</button>
+    <button type="button" class="btn del" id="resetBtn">患者さんの入力を消す</button>
+    <span id="msg"></span>
+  </div>
+  <div id="editedBar">文面を直接書き換えたので、左の選択を変えても文面には反映されません。
+    <button type="button" class="btn sub sm" id="regenBtn">選択内容から作り直す（書き換えは消えます）</button></div>
+  <div id="cert" contenteditable="true" spellcheck="true" lang="en" aria-label="英文診断書（直接編集できます）"></div>
+  <p class="hint out-note">文面はクリックして直接書き換えられます。印刷すると診断書の部分だけがA4で出ます。発作型の用語は ILAE 2017年分類に合わせています。内容は発行する医師が確認し、署名してください。</p>
+</div>
+</main>
+
+<script>
+var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+var PURPOSES = [
+  {id:'general', ja:'一般の診断書', en:'診断・治療内容の証明', title:'MEDICAL CERTIFICATE', st:['med_cont','contact']},
+  {id:'travel', ja:'海外渡航・薬の携行', en:'税関・航空会社・保安検査向け', title:'MEDICAL CERTIFICATE', st:['med_cont','carry','fit_fly','timezone','firstaid','call','contact']},
+  {id:'study', ja:'留学・学校', en:'学校・留学先の提出用', title:'MEDICAL CERTIFICATE', st:['med_cont','fit_study','sleep','water','firstaid','call','contact']},
+  {id:'work', ja:'就労', en:'勤務先の提出用', title:'MEDICAL CERTIFICATE', st:['med_cont','fit_work','contact']},
+  {id:'referral', ja:'海外の医師への紹介', en:'滞在先での診療継続の依頼', title:'MEDICAL SUMMARY AND LETTER OF REFERRAL', st:['med_cont','continue_care','contact']}
+];
+
+var EP_TYPES = [
+  {v:'Epilepsy', ja:'てんかん（病型を記載しない）'},
+  {v:'Focal epilepsy', ja:'焦点てんかん'},
+  {v:'Generalized epilepsy', ja:'全般てんかん'},
+  {v:'Combined generalized and focal epilepsy', ja:'全般焦点合併てんかん'},
+  {v:'Epilepsy of unknown type', ja:'病型不明のてんかん'}
+];
+
+var SYNDROMES = [
+  {v:'', ja:'記載しない'},
+  {v:'temporal lobe epilepsy', ja:'側頭葉てんかん'},
+  {v:'mesial temporal lobe epilepsy with hippocampal sclerosis', ja:'海馬硬化を伴う内側側頭葉てんかん'},
+  {v:'frontal lobe epilepsy', ja:'前頭葉てんかん'},
+  {v:'parietal lobe epilepsy', ja:'頭頂葉てんかん'},
+  {v:'occipital lobe epilepsy', ja:'後頭葉てんかん'},
+  {v:'juvenile myoclonic epilepsy', ja:'若年ミオクロニーてんかん'},
+  {v:'juvenile absence epilepsy', ja:'若年欠神てんかん'},
+  {v:'childhood absence epilepsy', ja:'小児欠神てんかん'},
+  {v:'epilepsy with generalized tonic-clonic seizures alone', ja:'全般強直間代発作のみを示すてんかん'},
+  {v:'self-limited epilepsy with centrotemporal spikes', ja:'中心側頭部棘波を示す自然終息性てんかん'},
+  {v:'Lennox-Gastaut syndrome', ja:'レノックス・ガストー症候群'},
+  {v:'Dravet syndrome', ja:'ドラベ症候群'},
+  {v:'_other', ja:'その他（英語で記入）'}
+];
+
+var ETIOS = [
+  {v:'', ja:'記載しない'},
+  {v:'structural', ja:'構造的'},
+  {v:'genetic', ja:'素因性（遺伝学的）'},
+  {v:'infectious', ja:'感染性'},
+  {v:'metabolic', ja:'代謝性'},
+  {v:'immune', ja:'免疫性'},
+  {v:'unknown', ja:'病因不明'}
+];
+var ETIO_SUGGEST = ['hippocampal sclerosis','focal cortical dysplasia','brain tumor','previous cerebral infarction','previous intracerebral hemorrhage','traumatic brain injury','cerebral cavernous malformation','perinatal brain injury','previous encephalitis','autoimmune encephalitis'];
+var EEG_SUGGEST = ['Focal epileptiform discharges over the left temporal region','Focal epileptiform discharges over the right temporal region','Generalized spike-and-wave discharges','No epileptiform discharges'];
+var MRI_SUGGEST = ['No abnormality','Left hippocampal sclerosis','Right hippocampal sclerosis'];
+
+var SEIZURES = [
+  {id:'fas', ja:'焦点意識保持発作', en:'focal aware seizures', old:'simple partial seizures'},
+  {id:'fias', ja:'焦点意識減損発作', en:'focal impaired awareness seizures', old:'complex partial seizures'},
+  {id:'fbtcs', ja:'焦点起始両側強直間代発作', en:'focal to bilateral tonic-clonic seizures', old:'secondarily generalized tonic-clonic seizures'},
+  {id:'gtcs', ja:'全般強直間代発作', en:'generalized tonic-clonic seizures', old:''},
+  {id:'abs', ja:'欠神発作', en:'absence seizures', old:''},
+  {id:'myo', ja:'ミオクロニー発作', en:'myoclonic seizures', old:''},
+  {id:'tonic', ja:'強直発作', en:'tonic seizures', old:''},
+  {id:'atonic', ja:'脱力発作', en:'atonic seizures', old:''},
+  {id:'utc', ja:'起始不明の強直間代発作', en:'tonic-clonic seizures of unknown onset', old:''}
+];
+
+var DRUGS = [
+  ['Levetiracetam','レベチラセタム'],['Lamotrigine','ラモトリギン'],['Lacosamide','ラコサミド'],
+  ['Sodium valproate','バルプロ酸ナトリウム'],['Carbamazepine','カルバマゼピン'],['Perampanel','ペランパネル'],
+  ['Zonisamide','ゾニサミド'],['Topiramate','トピラマート'],['Brivaracetam','ブリーバラセタム'],
+  ['Clobazam','クロバザム'],['Clonazepam','クロナゼパム'],['Phenytoin','フェニトイン'],
+  ['Phenobarbital','フェノバルビタール'],['Gabapentin','ガバペンチン'],['Oxcarbazepine','オクスカルバゼピン'],
+  ['Ethosuximide','エトスクシミド'],['Primidone','プリミドン'],['Rufinamide','ルフィナミド'],
+  ['Stiripentol','スチリペントール'],['Vigabatrin','ビガバトリン'],['Acetazolamide','アセタゾラミド'],
+  ['Cenobamate','セノバメート'],['Fenfluramine','フェンフルラミン']
+];
+var FREQS = [
+  {v:'1', ja:'1日1回', en:'once daily', n:1},
+  {v:'2', ja:'1日2回', en:'twice daily', n:2},
+  {v:'3', ja:'1日3回', en:'three times daily', n:3},
+  {v:'4', ja:'1日4回', en:'four times daily', n:4},
+  {v:'hs', ja:'1日1回 就寝前', en:'once daily at bedtime', n:1}
+];
+var RESCUES = [
+  {v:'', ja:'なし'},
+  {v:'Midazolam oromucosal solution (buccal)', ja:'ミダゾラム口腔用液'},
+  {v:'Diazepam rectal suppository', ja:'ジアゼパム坐剤'},
+  {v:'Diazepam nasal spray', ja:'ジアゼパム点鼻液'},
+  {v:'_other', ja:'その他（英語で記入）'}
+];
+var RESCUE_WHEN = [
+  {v:'to be administered if a convulsive seizure lasts 5 minutes or longer', ja:'けいれん発作が5分以上続くとき'},
+  {v:'to be administered when seizures occur repeatedly within a short period', ja:'発作が短時間に繰り返すとき'},
+  {v:'to be used as directed', ja:'指示どおりに使用'}
+];
+
+var ST_GROUPS = [
+  {g:'薬について', items:[
+    {id:'med_cont', ja:'薬を中断できないこと', en:'The patient requires regular, uninterrupted treatment with antiseizure medication. Missed doses or abrupt discontinuation may provoke seizures, including status epilepticus.'},
+    {id:'carry', ja:'薬を手荷物で携行すること', en:'__CARRY__'},
+    {id:'timezone', ja:'時差があっても服薬間隔を保つこと', en:'When travelling across time zones, the patient should continue to take the medication at regular intervals.'}
+  ]},
+  {g:'渡航・就学・就労', items:[
+    {id:'fit_fly', ja:'航空機での旅行に支障がない', en:"In my opinion, the patient's condition is stable and the patient is fit to travel by air."},
+    {id:'fit_study', ja:'就学・留学に支障がない', en:'In my opinion, the patient is fit to attend school and to take part in ordinary academic activities, including a study-abroad program.'},
+    {id:'fit_work', ja:'就労に支障がない', en:'In my opinion, the patient is fit to work.'},
+    {id:'no_restrict', ja:'日常生活に特別な制限は要らない', en:'No specific restrictions on daily activities are required.'}
+  ]},
+  {g:'生活上の注意', items:[
+    {id:'sleep', ja:'睡眠不足と過度の飲酒を避ける', en:'The patient should avoid sleep deprivation and excessive alcohol intake, which may trigger seizures.'},
+    {id:'water', ja:'一人での水泳・入浴を避ける', en:'The patient should not swim alone; swimming is permitted under supervision. Showering is preferable to bathing alone.'},
+    {id:'heights', ja:'高所作業・危険な機械の操作を避ける', en:'The patient should avoid working at unprotected heights and operating dangerous machinery.'},
+    {id:'photo', ja:'光感受性がある', en:'The patient is photosensitive; flashing or flickering lights may trigger seizures and should be avoided.'},
+    {id:'drive_no', ja:'現在は自動車を運転しない', en:'The patient should not drive a motor vehicle at present.'},
+    {id:'drive_local', ja:'運転の可否は現地の法令による', en:'Fitness to drive should be determined in accordance with the regulations of the country concerned.'}
+  ]},
+  {g:'発作が起きたとき', items:[
+    {id:'firstaid', ja:'発作時の対応', en:'If a seizure occurs, please protect the patient from injury, do not restrain the patient or put anything in the mouth, and turn the patient onto one side once the convulsion has stopped. Most seizures stop spontaneously within a few minutes.'},
+    {id:'call', ja:'救急要請の目安', en:'Please call emergency medical services if a convulsive seizure lasts longer than 5 minutes, if seizures recur without recovery of consciousness between them, or if the patient is injured or has difficulty breathing.'}
+  ]},
+  {g:'結び', items:[
+    {id:'continue_care', ja:'診療と処方の継続を依頼する', en:"I would be grateful if you could kindly take over the patient's care during the stay, including continued prescription of the medication listed above."},
+    {id:'contact', ja:'問い合わせ先の案内', en:'Please do not hesitate to contact me if any further information is required.'}
+  ]}
+];
+
+var edited = false;
+
+function $(id){ return document.getElementById(id); }
+function val(id){ var e = $(id); return e ? String(e.value).replace(/^\s+|\s+$/g,'') : ''; }
+function chk(id){ var e = $(id); return !!(e && e.checked); }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function radio(name){
+  var els = document.getElementsByName(name);
+  for (var i = 0; i < els.length; i++){ if (els[i].checked) return els[i].value; }
+  return '';
+}
+function fmtDate(iso){
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+  if (!m) return '';
+  return parseInt(m[3],10) + ' ' + MONTHS[parseInt(m[2],10)-1] + ' ' + m[1];
+}
+function ym(prefix){
+  var y = val(prefix + '_y'), m = val(prefix + '_m');
+  if (!y) return '';
+  return (m ? MONTHS[parseInt(m,10)-1] + ' ' : '') + y;
+}
+function num(n){
+  var s = String(Math.round(n * 1000) / 1000), p = s.split('.');
+  p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return p.join('.');
+}
+function joinList(a){
+  if (a.length <= 1) return a.join('');
+  if (a.length === 2) return a[0] + ' and ' + a[1];
+  return a.slice(0, a.length - 1).join(', ') + ', and ' + a[a.length - 1];
+}
+function capFirst(s){ return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+function endDot(s){ return /[.!?]$/.test(s) ? s : s + '.'; }
+function times(n){ return n === 1 ? 'once' : (n === 2 ? 'twice' : num(n) + ' times'); }
+
+function optHtml(list, sel){
+  var h = '';
+  for (var i = 0; i < list.length; i++){
+    var o = list[i];
+    h += '<option value="' + esc(o.v) + '"' + (o.v === sel ? ' selected' : '') + '>' + esc(o.ja) + (o.v && o.v.charAt(0) !== '_' && isNaN(o.v) && o.v !== 'hs' ? '　' + esc(o.v) : '') + '</option>';
+  }
+  return h;
+}
+
+function addMedRow(){
+  var d = document.createElement('div');
+  d.className = 'medrow';
+  var h = '<div class="row"><label class="fld"><span>薬</span><select class="m-drug"><option value="">選んでください</option>';
+  for (var i = 0; i < DRUGS.length; i++){
+    h += '<option value="' + DRUGS[i][0] + '">' + DRUGS[i][1] + '　' + DRUGS[i][0] + '</option>';
+  }
+  h += '<option value="_other">その他（英語で記入）</option></select></label>';
+  h += '<label class="fld m-otherw" style="display:none"><span>薬の名前（英語）</span><input type="text" class="m-other"></label>';
+  h += '<label class="fld narrow"><span>1回量（mg）</span><input type="number" class="m-dose" min="0" step="any"></label>';
+  h += '<label class="fld narrow"><span>回数</span><select class="m-freq">';
+  for (var j = 0; j < FREQS.length; j++){
+    h += '<option value="' + FREQS[j].v + '"' + (FREQS[j].v === '2' ? ' selected' : '') + '>' + FREQS[j].ja + '</option>';
+  }
+  h += '</select></label></div>';
+  h += '<div class="row" style="margin-bottom:0"><label class="fld"><span>備考（英語・任意。商品名、徐放錠、朝夕で量が違う場合など）</span><input type="text" class="m-note" placeholder="例: brand name in Japan: E Keppra / extended-release tablets"></label>';
+  h += '<button type="button" class="btn del sm m-del">削除</button></div>';
+  d.innerHTML = h;
+  $('meds').appendChild(d);
+}
+
+function readMeds(){
+  var rows = $('meds').children, out = [];
+  for (var i = 0; i < rows.length; i++){
+    var r = rows[i];
+    var drug = r.querySelector('.m-drug').value;
+    r.querySelector('.m-otherw').style.display = drug === '_other' ? '' : 'none';
+    if (drug === '_other') drug = r.querySelector('.m-other').value.replace(/^\s+|\s+$/g,'');
+    if (!drug) continue;
+    var dose = parseFloat(r.querySelector('.m-dose').value);
+    var fv = r.querySelector('.m-freq').value, f = FREQS[0];
+    for (var j = 0; j < FREQS.length; j++){ if (FREQS[j].v === fv) f = FREQS[j]; }
+    var note = r.querySelector('.m-note').value.replace(/^\s+|\s+$/g,'');
+    var s = drug;
+    if (dose > 0){
+      s += ' ' + num(dose) + ' mg ' + f.en;
+      if (f.n > 1) s += ' (' + num(dose * f.n) + ' mg/day)';
+    }
+    if (note) s += ' [' + note + ']';
+    out.push(s);
+  }
+  return out;
+}
+
+function carryText(){
+  var dest = val('dest'), period = val('period'), s = '';
+  if (dest || period){
+    s = 'The patient will be travelling' + (dest ? ' to ' + dest : '') + (period ? ' for ' + period.replace(/^for\s+/i,'') : '') + '. ';
+    if (/^(from|until|between)\s/i.test(period)) s = 'The patient will be travelling' + (dest ? ' to ' + dest : '') + ' ' + period + '. ';
+  }
+  s += 'The medications listed above are prescribed for the patient\'s own medical use. The patient needs to carry them in hand luggage, in a quantity sufficient for the period of travel.';
+  return s;
+}
+
+function build(){
+  var h = '', i;
+  var purpose = radio('purpose'), P = PURPOSES[0];
+  for (i = 0; i < PURPOSES.length; i++){ if (PURPOSES[i].id === purpose) P = PURPOSES[i]; }
+
+  var hosp = val('hosp'), addr = val('hospAddr'), tel = val('hospTel'), mail = val('hospMail');
+  if (hosp || addr){
+    h += '<div class="lh">';
+    if (hosp) h += '<div class="hn">' + esc(hosp) + '</div>';
+    var contact = [];
+    if (addr) contact.push(esc(addr));
+    if (tel) contact.push('Tel: ' + esc(tel));
+    if (mail) contact.push('E-mail: ' + esc(mail));
+    if (contact.length) h += '<div class="ha">' + contact.join(' / ') + '</div>';
+    h += '</div>';
+  }
+  h += '<div class="ttl">' + P.title + '</div>';
+  var dateStr = fmtDate(val('issueDate'));
+  if (dateStr) h += '<p class="dt">Date: ' + dateStr + '</p>';
+  if (val('addressee')) h += '<p>' + esc(val('addressee')) + (/[,:]$/.test(val('addressee')) ? '' : ',') + '</p>';
+
+  function kv(k, v){ return '<div class="kv"><span class="k">' + k + ':</span> <span>' + v + '</span></div>'; }
+
+  h += '<div class="sec">Patient</div>';
+  h += kv('Name', esc(val('ptName')) || '____________________');
+  if (fmtDate(val('ptDob'))) h += kv('Date of birth', fmtDate(val('ptDob')));
+  if (val('ptSex')) h += kv('Sex', val('ptSex'));
+  if (val('ptPass')) h += kv('Passport No.', esc(val('ptPass')));
+
+  var since = ym('care');
+  var open = 'This is to certify that the above-named patient ';
+  open += since ? 'has been under my care for epilepsy' : 'is under my care for epilepsy';
+  if (hosp) open += ' at ' + esc(hosp);
+  if (since) open += ' since ' + since;
+  open += '. The clinical details are as follows.';
+  h += '<p style="margin-top:10px">' + open + '</p>';
+
+  h += '<div class="sec">Diagnosis</div>';
+  var dx = val('epType');
+  var syn = val('syndrome');
+  if (syn === '_other') syn = val('synOther');
+  if (syn) dx += ' (' + esc(syn) + ')';
+  h += kv('Diagnosis', dx);
+  var et = val('etio'), etd = val('etioDetail');
+  if (et || etd){
+    var es = et ? capFirst(et) : '';
+    if (etd) es = es ? es + ' (' + esc(etd) + ')' : capFirst(esc(etd));
+    h += kv('Etiology', es);
+  }
+  if (val('onsetAge') !== '') h += kv('Age at onset', esc(val('onsetAge')) + (val('onsetAge') === '1' ? ' year' : ' years'));
+
+  var sz = [];
+  for (i = 0; i < SEIZURES.length; i++){
+    if (chk('sz_' + SEIZURES[i].id)){
+      var t = SEIZURES[i].en;
+      if (chk('oldTerm') && SEIZURES[i].old) t += ' (formerly "' + SEIZURES[i].old + '")';
+      sz.push(t);
+    }
+  }
+  if (sz.length) h += kv('Seizure types', capFirst(joinList(sz)));
+  if (val('szDesc')) h += kv('Description of seizures', esc(endDot(val('szDesc'))));
+
+  var meds = readMeds();
+  var status = radio('szStatus');
+  if (status === 'free'){
+    var fs = ym('free');
+    h += kv('Current status', fs ? 'The last seizure occurred in ' + fs + ', and the patient has been seizure-free since then' + (meds.length ? ' on the current medication.' : '.') : 'The patient is currently seizure-free' + (meds.length ? ' on the current medication.' : '.'));
+  } else if (status === 'ongoing'){
+    var n = parseFloat(val('freqN')), u = val('freqU'), ss = '';
+    if (n > 0) ss = 'Seizures currently occur approximately ' + times(n) + ' per ' + u + '.';
+    else ss = 'Seizures are not yet fully controlled.';
+    var ls = ym('last');
+    if (ls) ss += ' The most recent seizure occurred in ' + ls + '.';
+    h += kv('Current status', ss);
+  }
+  if (val('comorb')) h += kv('Other medical conditions', esc(capFirst(val('comorb'))));
+
+  h += '<div class="sec">Current Treatment</div>';
+  if (meds.length){
+    h += '<ol>';
+    for (i = 0; i < meds.length; i++) h += '<li>' + esc(meds[i]) + '</li>';
+    h += '</ol>';
+  } else {
+    h += '<p>No antiseizure medication is currently prescribed.</p>';
+  }
+  var rs = val('rescue');
+  if (rs === '_other') rs = val('rescueOther');
+  if (rs){
+    h += kv('Rescue medication', esc(rs) + (val('rescueDose') ? ' ' + esc(val('rescueDose')) : '') + ', ' + val('rescueWhen') + '.');
+  }
+  if (val('allergy') === 'none') h += kv('Drug allergies', 'No known drug allergies.');
+  if (val('allergy') === 'yes' && val('allergyText')) h += kv('Drug allergies', esc(capFirst(val('allergyText'))));
+  if (chk('vns')){
+    h += kv('Vagus nerve stimulation', 'A vagus nerve stimulator (VNS) ' + (val('vnsY') ? 'was implanted in ' + esc(val('vnsY')) : 'has been implanted') + '. The patient carries a magnet for the device. Please take this implanted medical device into consideration during security screening.');
+  }
+  if (chk('surg')){
+    h += kv('Epilepsy surgery', 'The patient underwent ' + (val('surgText') ? esc(val('surgText')) : 'epilepsy surgery') + (val('surgY') ? ' in ' + esc(val('surgY')) : '') + '.');
+  }
+  if (chk('diet')) h += kv('Dietary therapy', 'The patient is on ketogenic diet therapy.');
+
+  if (val('eeg') || val('mri')){
+    h += '<div class="sec">Investigations</div>';
+    if (val('eeg')) h += kv('EEG', esc(endDot(val('eeg'))));
+    if (val('mri')) h += kv('Brain MRI', esc(endDot(val('mri'))));
+  }
+
+  var body = [], closing = [];
+  for (i = 0; i < ST_GROUPS.length; i++){
+    for (var j = 0; j < ST_GROUPS[i].items.length; j++){
+      var it = ST_GROUPS[i].items[j];
+      if (!chk('st_' + it.id)) continue;
+      var tx = it.en === '__CARRY__' ? esc(carryText()) : esc(it.en);
+      if (ST_GROUPS[i].g === '結び') closing.push(tx); else body.push(tx);
+    }
+  }
+  if (val('remarks')) body.push(esc(endDot(val('remarks'))));
+  if (body.length){
+    h += '<div class="sec">Medical Opinion and Recommendations</div>';
+    for (i = 0; i < body.length; i++) h += '<p>' + body[i] + '</p>';
+  }
+  for (i = 0; i < closing.length; i++) h += '<p' + (i === 0 ? ' style="margin-top:12px"' : '') + '>' + closing[i] + '</p>';
+
+  h += '<div class="sig">';
+  h += '<div class="sigline">Signature: ______________________________</div>';
+  var dn = val('drName');
+  h += '<div>' + (dn ? esc(dn) + (val('drDeg') ? ', ' + esc(val('drDeg')) : '') : 'Name: ______________________________') + '</div>';
+  if (val('drDept')) h += '<div>' + esc(val('drDept')) + '</div>';
+  if (hosp) h += '<div>' + esc(hosp) + '</div>';
+  if (val('drLic')) h += '<div>Japanese Medical License No. ' + esc(val('drLic')) + '</div>';
+  h += '</div>';
+  return h;
+}
+
+function syncVisibility(){
+  var s = radio('szStatus');
+  $('freeRow').style.display = s === 'free' ? '' : 'none';
+  $('ongoRow').style.display = s === 'ongoing' ? '' : 'none';
+  $('synOtherRow').style.display = val('syndrome') === '_other' ? '' : 'none';
+  $('rescueOtherRow').style.display = val('rescue') === '_other' ? '' : 'none';
+  $('travelRow').style.display = radio('purpose') === 'travel' ? '' : 'none';
+}
+
+function gen(){
+  syncVisibility();
+  readMeds();
+  if (edited){ $('editedBar').style.display = 'block'; return; }
+  $('editedBar').style.display = 'none';
+  $('cert').innerHTML = build();
+}
+
+function applyPreset(){
+  var purpose = radio('purpose'), P = PURPOSES[0], i, j;
+  for (i = 0; i < PURPOSES.length; i++){ if (PURPOSES[i].id === purpose) P = PURPOSES[i]; }
+  for (i = 0; i < ST_GROUPS.length; i++){
+    for (j = 0; j < ST_GROUPS[i].items.length; j++){
+      var id = ST_GROUPS[i].items[j].id, on = false;
+      for (var k = 0; k < P.st.length; k++){ if (P.st[k] === id) on = true; }
+      $('st_' + id).checked = on;
+    }
+  }
+}
+
+function flash(id, text){
+  $(id).textContent = text;
+  setTimeout(function(){ $(id).textContent = ''; }, 2500);
+}
+
+function copyText(){
+  var text = $('cert').innerText.replace(/\n{3,}/g, '\n\n');
+  text = text.replace(/[～〜]/g, '-');
+  function fallback(){
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); flash('msg', 'コピーしました'); } catch (e) { flash('msg', 'コピーできませんでした'); }
+    document.body.removeChild(ta);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){ flash('msg', 'コピーしました'); }, fallback);
+  } else { fallback(); }
+}
+
+var DR_KEY = 'epicert-doctor';
+var DR_FIELDS = ['drName','drDeg','drLic','drDept','hosp','hospAddr','hospTel','hospMail'];
+function saveDr(){
+  var o = {}, i;
+  for (i = 0; i < DR_FIELDS.length; i++) o[DR_FIELDS[i]] = val(DR_FIELDS[i]);
+  try { localStorage.setItem(DR_KEY, JSON.stringify(o)); flash('drMsg', '保存しました'); } catch (e) { flash('drMsg', '保存できませんでした'); }
+}
+function loadDr(){
+  try {
+    var o = JSON.parse(localStorage.getItem(DR_KEY) || 'null');
+    if (!o) return;
+    for (var i = 0; i < DR_FIELDS.length; i++){ if (typeof o[DR_FIELDS[i]] === 'string') $(DR_FIELDS[i]).value = o[DR_FIELDS[i]]; }
+  } catch (e) {}
+}
+function clearDr(){
+  try { localStorage.removeItem(DR_KEY); flash('drMsg', '保存を消しました'); } catch (e) {}
+}
+
+function today(){
+  var d = new Date();
+  function p(n){ return n < 10 ? '0' + n : '' + n; }
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+
+function resetPatient(){
+  if (!window.confirm('患者さんに関する入力をすべて消します。医師・医療機関の欄は残ります。')) return;
+  var keep = {}, i;
+  for (i = 0; i < DR_FIELDS.length; i++) keep[DR_FIELDS[i]] = $(DR_FIELDS[i]).value;
+  var els = $('form').querySelectorAll('input,select,textarea');
+  for (i = 0; i < els.length; i++){
+    var e = els[i];
+    if (e.type === 'checkbox') e.checked = false;
+    else if (e.type === 'radio') e.checked = e.defaultChecked;
+    else if (e.tagName === 'SELECT') e.selectedIndex = 0;
+    else e.value = '';
+  }
+  for (i = 0; i < DR_FIELDS.length; i++) $(DR_FIELDS[i]).value = keep[DR_FIELDS[i]];
+  $('addressee').value = 'To Whom It May Concern';
+  $('issueDate').value = today();
+  $('freqU').value = 'month';
+  $('meds').innerHTML = '';
+  addMedRow();
+  applyPreset();
+  edited = false;
+  gen();
+}
+
+function init(){
+  var h = '', i, j;
+  for (i = 0; i < PURPOSES.length; i++){
+    h += '<label class="opt"><input type="radio" name="purpose" value="' + PURPOSES[i].id + '"' + (i === 0 ? ' checked' : '') + '><span><span class="ja">' + PURPOSES[i].ja + '</span><span class="en">' + PURPOSES[i].en + '</span></span></label>';
+  }
+  $('purposeBox').innerHTML = h;
+
+  var ms = document.querySelectorAll('.monthSel');
+  h = '<option value="">—</option>';
+  for (i = 1; i <= 12; i++) h += '<option value="' + i + '">' + i + '月</option>';
+  for (i = 0; i < ms.length; i++) ms[i].innerHTML = h;
+
+  $('epType').innerHTML = optHtml(EP_TYPES, 'Epilepsy');
+  $('syndrome').innerHTML = optHtml(SYNDROMES, '');
+  $('etio').innerHTML = optHtml(ETIOS, '');
+  $('rescue').innerHTML = optHtml(RESCUES, '');
+  h = '';
+  for (i = 0; i < RESCUE_WHEN.length; i++) h += '<option value="' + esc(RESCUE_WHEN[i].v) + '">' + RESCUE_WHEN[i].ja + '</option>';
+  $('rescueWhen').innerHTML = h;
+
+  function dl(id, list){
+    var s = '';
+    for (var k = 0; k < list.length; k++) s += '<option value="' + esc(list[k]) + '">';
+    $(id).innerHTML = s;
+  }
+  dl('etioList', ETIO_SUGGEST); dl('eegList', EEG_SUGGEST); dl('mriList', MRI_SUGGEST);
+
+  h = '';
+  for (i = 0; i < SEIZURES.length; i++){
+    h += '<label class="opt"><input type="checkbox" id="sz_' + SEIZURES[i].id + '"><span><span class="ja">' + SEIZURES[i].ja + '</span><span class="en">' + SEIZURES[i].en + '</span></span></label>';
+  }
+  $('szBox').innerHTML = h;
+
+  h = '';
+  for (i = 0; i < ST_GROUPS.length; i++){
+    h += '<div class="grp">' + ST_GROUPS[i].g + '</div><div class="opts">';
+    for (j = 0; j < ST_GROUPS[i].items.length; j++){
+      var it = ST_GROUPS[i].items[j];
+      var en = it.en === '__CARRY__' ? 'The medications listed above are prescribed for the patient\'s own medical use. The patient needs to carry them in hand luggage, ...（渡航先・期間を1で入れると冒頭に入ります）' : it.en;
+      h += '<label class="opt"><input type="checkbox" id="st_' + it.id + '"><span><span class="ja">' + it.ja + '</span><span class="en">' + esc(en) + '</span></span></label>';
+    }
+    h += '</div>';
+  }
+  $('stBox').innerHTML = h;
+
+  $('issueDate').value = today();
+  addMedRow();
+  loadDr();
+  applyPreset();
+
+  document.addEventListener('input', function(e){
+    if ($('cert').contains(e.target)){ edited = true; $('editedBar').style.display = 'block'; return; }
+    gen();
+  });
+  document.addEventListener('change', function(e){
+    if ($('cert').contains(e.target)) return;
+    if (e.target && e.target.name === 'purpose') applyPreset();
+    gen();
+  });
+  $('meds').addEventListener('click', function(e){
+    var t = e.target;
+    if (t && t.className && String(t.className).indexOf('m-del') >= 0){
+      var row = t.parentNode.parentNode;
+      row.parentNode.removeChild(row);
+      if (!$('meds').children.length) addMedRow();
+      gen();
+    }
+  });
+  $('addMed').addEventListener('click', function(){ addMedRow(); gen(); });
+  $('printBtn').addEventListener('click', function(){ window.print(); });
+  $('copyBtn').addEventListener('click', copyText);
+  $('resetBtn').addEventListener('click', resetPatient);
+  $('regenBtn').addEventListener('click', function(){ edited = false; gen(); });
+  $('saveDr').addEventListener('click', saveDr);
+  $('clearDr').addEventListener('click', clearDr);
+  gen();
+}
+init();
+</script><footer id="ics-footer" role="contentinfo"><div class="ics-footer-in"><nav aria-label="フッターリンク"><a href="index.html">ツール一覧</a><a href="https://blog.ichisouzo-lab.com/">解説ブログ</a><a href="https://ichisouzo-lab.com/">医知創造ラボ</a></nav><p>このツールは英文診断書の下書きを作るためのものです。記載内容は発行する医師が確認してください。</p><p>&copy; 医知創造ラボ</p></div></footer>
+</body>
+</html>
