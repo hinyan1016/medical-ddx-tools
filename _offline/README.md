@@ -28,3 +28,9 @@ python _offline/build_offline_bundle.py --lite --version 1.6 --release-date 2026
   `ichisouzo-offline-v*.zip`・`ichisouzo-offline-lite-*.zip` は portal の `scripts/refresh_home.py` が読む。変えるときは両方直す。
 - `licenses/` は MNI アトラスの配布条件・原データ。アトラスを更新したら作り直す。
 - ツール一覧（index.html）の書き方が変わって変換できないと、ビルドが止まる（壊れた版は出さない）。エラー文に直す箇所が出る。
+- 新しいツールが端末内に保存する（localStorage・sessionStorage・indexedDB）、または Service Worker を登録するだけなら、
+  自動リリースは止まらない（2026-12-15〜）。`verify_offline_bundle.py` の `ALLOWED_API` に無いページは「自動検出」として
+  題名がトップ・README.txt・リリースノートに載り、Actions のログに warning が出る。保存する内容を確かめたら、
+  `ALLOWED_API` と案内文（`release.py` の LIMITS、`build_offline_bundle.py` のトップと README）に書き足すと、自動検出の欄から外れる。
+- 外へ通信する処理（`fetch(`・XMLHttpRequest・sendBeacon・WebSocket・EventSource）が許可リスト外のページにあると、
+  今までどおり止まる。閉域網で使う版に通信が残るのは不具合なので、ツール側で file:// のときに動かない形にする。

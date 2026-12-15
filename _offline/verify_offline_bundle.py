@@ -27,8 +27,14 @@ RE_RES_EXT = re.compile(
 RE_LIVE_ANCHOR = re.compile(r'<a\b[^>]*\bhref="https?://[^"]*"', re.I)
 RE_IFRAME = re.compile(r'<iframe\b', re.I)
 RE_TITLE = re.compile(r'<title>\s*(\S.*?)</title>', re.S | re.I)
-RE_NET_API = re.compile(r'\bserviceWorker\b|\bfetch\s*\(|\bXMLHttpRequest\b|'
-                        r'\blocalStorage\b|\bsessionStorage\b|\bindexedDB\b|\bnavigator\.sendBeacon\b')
+# 外へ通信する API。許可リストに無いページで見つかれば FAIL（自動リリースを止める）。
+RE_NET_API = re.compile(r'\bfetch\s*\(|\bXMLHttpRequest\b|\bnavigator\.sendBeacon\b|'
+                        r'\bnew\s+WebSocket\b|\bnew\s+EventSource\b')
+# 端末の中だけで完結する API（2026-12-15 から止めない）。保存はこのブラウザー内だけで、外へは出ない。
+# serviceWorker は file:// では登録できない（Chromium も Edge も http(s) 限定）ので、閉域網で通信は起きない。
+# 許可リストに無いページで見つかったら「情報」として表示し、題名をトップ・README・リリースノートに自動で載せる。
+RE_LOCAL_API = re.compile(r'\bserviceWorker\b|\blocalStorage\b|\bsessionStorage\b|\bindexedDB\b')
+STORAGE_APIS = {"localStorage", "sessionStorage", "indexedDB"}
 
 # 意図して置いている参照・API（2026-11-01 v1.5 で追加）。
 # referral_helper の「紹介状単語データ.js」は利用者が自分のフォルダに置く任意ファイルで、無ければ内蔵プリセットで動く。
@@ -64,7 +70,10 @@ ALLOWED_API = {
     # コピー文の詳細版／簡潔版の選択だけを保存。患者の入力は保存しない。トップ・README に明記
     "tools/calorie_protein_calculator.html": {"localStorage"},
 }
-# ここに無いページで保存・通信APIが見つかると、自動リリースは止まる。内容を確かめてから足すこと。
+# ここにあるページは、保存する内容をトップ・README・リリースノートに手で書いてある（確認済み）。
+# ここに無いページで通信API（RE_NET_API）が見つかると、自動リリースは止まる。
+# 端末内保存（RE_LOCAL_API）だけなら止めず、題名を「自動検出」として案内に載せる。
+# 中身を確かめたら、ここと release.py・build_offline_bundle.py の案内文に足すと「自動検出」から外れる。
 
 SKIP_SCHEMES = ("http:", "https:", "//", "mailto:", "tel:", "javascript:", "data:", "#")
 
@@ -101,8 +110,52 @@ def html_files(root):
                 yield os.path.join(base, name)
 
 
+def unlisted_local_api(rel, text):
+    """許可リストに無い、端末内で完結する API の名前（ソート済み）。text は strip_noise 済み。"""
+    allowed = ALLOWED_API.get(rel.replace(os.sep, "/"), ())
+    return sorted({m.group(0) for m in RE_LOCAL_API.finditer(text)} - set(allowed))
+
+
+def page_title(text, fallback):
+    m = RE_TITLE.search(text)
+    if not m:
+        return fallback
+    title = re.sub(r"\s+", " ", m.group(1)).strip()
+    # 末尾のサイト名（「｜医知創造ラボ」等）だけを落とす。「紹介状（診療情報提供書）…」のような題名は切らない。
+    for sep in ("｜", "|", " - "):
+        head, _s, tail = title.rpartition(sep)
+        if head and re.search(r"医知創造|ichisouzo", tail, re.I):
+            title = head.strip()
+    return title or fallback
+
+
+def unlisted_storage_titles(root):
+    """許可リストに無く、端末内に保存する処理（localStorage 等）を含むページの題名。
+
+    トップ・README・リリースノートの「ブラウザー内に保存するページ」に自動で書き足すために使う。
+    serviceWorker だけのページは入力を保存しないので含めない。
+    """
+    titles = []
+    for path in html_files(root):
+        rel = os.path.relpath(path, root)
+        with open(path, encoding="utf-8") as f:
+            text = strip_noise(f.read())
+        if STORAGE_APIS & set(unlisted_local_api(rel, text)):
+            titles.append(page_title(text, os.path.basename(path)[:-5]))
+    return list(dict.fromkeys(titles))
+
+
+def auto_storage_sentence(titles):
+    """許可リストに無い端末内保存ページを案内に足す一文（無ければ空）。build・release の両方が使う。"""
+    if not titles:
+        return ""
+    return ("このほか、次のページもブラウザー内に保存する処理を含みます（自動で検出したもので、"
+            "保存する内容は個別に確認していません。外部には送信しません）："
+            + "、".join("「%s」" % t for t in titles) + "。")
+
+
 def check(root):
-    broken, ext_res, live_ext, net_api, no_title = [], [], [], [], []
+    broken, ext_res, live_ext, net_api, no_title, local_api = [], [], [], [], [], []
     total = 0
 
     for path in html_files(root):
@@ -137,10 +190,13 @@ def check(root):
             if m.group(0) in ALLOWED_API.get(rel.replace(os.sep, "/"), ()):
                 continue
             net_api.append((rel, m.group(0)))
+        found = unlisted_local_api(rel, text)
+        if found:
+            local_api.append((rel, "・".join(found)))
         if not RE_TITLE.search(text):
             no_title.append((rel, "<title> なし"))
 
-    return total, broken, ext_res, live_ext, net_api, no_title
+    return total, broken, ext_res, live_ext, net_api, no_title, local_api
 
 
 def report(label, items, limit=25):
@@ -198,7 +254,7 @@ def main():
 def check_one(root):
     print("=" * 60)
     print("検証対象: %s\n" % root)
-    total, broken, ext_res, live_ext, net_api, no_title = check(root)
+    total, broken, ext_res, live_ext, net_api, no_title, local_api = check(root)
     print("HTML %d ファイルを検査しました。\n" % total)
 
     # 0 件は「合格」ではなく「未検査」。空フォルダを掴んだときに PASS を返さない。
@@ -210,8 +266,16 @@ def check_one(root):
     fails += report("検査1 リンク切れ（相対リンクの実在）", broken)
     fails += report("検査2 外部リソース参照の残存", ext_res)
     fails += report("検査3 生きた外部リンク・埋め込みの残存", live_ext)
-    fails += report("検査4 通信・保存APIの残存", net_api)
+    fails += report("検査4 通信APIの残存", net_api)
     fails += report("検査5 <title> の無いページ", no_title)
+    if local_api:
+        # 止めない。保存する内容を確かめたら ALLOWED_API と案内文に足す（足すまでは「自動検出」として案内に載る）。
+        print("  [情報] 許可リストに無い端末内保存・SW 登録（止めない・案内に自動で載せる） : %d 件" % len(local_api))
+        for rel, detail in local_api[:25]:
+            print("         %s  ->  %s" % (rel, detail))
+        if os.environ.get("GITHUB_ACTIONS"):
+            print("::warning title=オフライン版::許可リストに無い端末内保存・SW 登録 %d 件: %s"
+                  % (len(local_api), ", ".join(rel.replace(os.sep, "/") for rel, _d in local_api[:10])))
 
     print("\n" + ("=" * 56))
     if fails:
@@ -223,4 +287,7 @@ def check_one(root):
 
 
 if __name__ == "__main__":
+    # Windows のコンソール（cp932）で「—」等が書けず落ちるのを防ぐ
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     sys.exit(main())

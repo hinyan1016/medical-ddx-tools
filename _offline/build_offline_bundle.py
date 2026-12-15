@@ -39,6 +39,9 @@ RELEASE_DATE = "20261101"  # 配布ZIP名・表示に付ける作成日（v1.4�
 BUILD_LABEL = "v" + VERSION + "-" + RELEASE_DATE
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import verify_offline_bundle  # noqa: E402  端末内保存ページの自動検出（案内文に載せる）
+from verify_offline_bundle import auto_storage_sentence  # noqa: E402
 # このスクリプトは medical-ddx-tools/_offline/ にある。ツール本体はその親フォルダ。
 SRC_TOOLS = os.path.dirname(HERE)
 # 症状チェッカーは別リポジトリ。既定は兄弟フォルダ（PC の Claude_task_new/ 配置）。--checkers で指定できる。
@@ -61,7 +64,8 @@ CHROME_CANDIDATES = [
 # ---------------------------------------------------------------- 正規表現
 
 RE_SW_INLINE = re.compile(r"<script>if\('serviceWorker'in navigator\).*?</script>\s*", re.S)
-RE_SW_BLOCK = re.compile(r"if\s*\(\s*'serviceWorker'\s+in\s+navigator\s*\)\s*\{")
+# 'serviceWorker'in（空白なし）や二重引用符の書き方も拾う（2026-12-15。新ツールの書き方の揺れで残らないように）
+RE_SW_BLOCK = re.compile(r"if\s*\(\s*(['\"])serviceWorker\1\s*in\s+navigator\s*\)\s*\{")
 RE_MANIFEST = re.compile(r'<link[^>]+rel="manifest"[^>]*>\s*', re.I)
 RE_APPLE_ICON = re.compile(r'<link[^>]+rel="apple-touch-icon"[^>]*>\s*', re.I)
 RE_GFONT = re.compile(r'<link[^>]*fonts\.(?:googleapis|gstatic)\.com[^>]*>\s*', re.I)
@@ -574,7 +578,7 @@ __VARIANT_NOTE__
 <div class="notice">
 <b>ネット接続なしで利用するための公開資料セットです。</b>
 入力した内容が外部へ送信されることはありません。<br>
-例外として、次のページは入力内容や表示設定をこのブラウザー内だけに保存します：「神経学的診察所見 記載補助」（マイ診察セット・定型フレーズ）、「紹介状・返書の入力補助」（登録した単語・定型文。本文と患者名は保存しない）、「成人の複視 初診時の鑑別支援」（入力中の所見。リセットで消去）、「周術期抗血栓薬コンサルト返書ツール」（入力中の内容。タブを閉じると消去）、「必要エネルギー・タンパク質・水分量計算ツール」（登録した自施設の食種。患者の入力は保存しない）、ツール一覧・NeuroFind（表示の切り替え・お気に入り）、各ツールのコピー文の詳細版／簡潔版の選択。<br>
+例外として、次のページは入力内容や表示設定をこのブラウザー内だけに保存します：「神経学的診察所見 記載補助」（マイ診察セット・定型フレーズ）、「紹介状・返書の入力補助」（登録した単語・定型文。本文と患者名は保存しない）、「成人の複視 初診時の鑑別支援」（入力中の所見。リセットで消去）、「周術期抗血栓薬コンサルト返書ツール」（入力中の内容。タブを閉じると消去）、「必要エネルギー・タンパク質・水分量計算ツール」（登録した自施設の食種。患者の入力は保存しない）、ツール一覧・NeuroFind（表示の切り替え・お気に入り）、各ツールのコピー文の詳細版／簡潔版の選択。__AUTO_STORAGE__<br>
 掲載内容は診療の補助を目的とした参考情報であり、診断そのものではありません。
 最終的な判断は必ず診療にあたる医師が行ってください。
 </div>
@@ -634,6 +638,19 @@ render('');
 """
 
 
+_AUTO_TITLES = None
+
+
+def auto_storage_titles():
+    """出力済みバンドル（DST）から、許可リストに無い端末内保存ページの題名を拾う（1回だけ走査）。"""
+    global _AUTO_TITLES
+    if _AUTO_TITLES is None:
+        _AUTO_TITLES = verify_offline_bundle.unlisted_storage_titles(DST)
+        if _AUTO_TITLES:
+            print("  端末内保存の自動検出（案内に追記）: %s" % "、".join(_AUTO_TITLES))
+    return _AUTO_TITLES
+
+
 def write_top_index(entries, date_str, variant_label=""):
     order = ["院内専用ツール", "診断ツール", "症状チェッカー", "患者ハンドアウト", "インフォグラフィック"]
     present = {e["s"] for e in entries}
@@ -646,7 +663,8 @@ def write_top_index(entries, date_str, variant_label=""):
             .replace("__VARIANT__", variant_label)
             .replace("__VARIANT_NOTE__", VARIANT_NOTE_LITE if variant_label else "")
             .replace("__VER__", BUILD_LABEL)
-            .replace("__DATE__", date_str))
+            .replace("__DATE__", date_str)
+            .replace("__AUTO_STORAGE__", auto_storage_sentence(auto_storage_titles())))
     with open(os.path.join(DST, "index.html"), "w", encoding="utf-8") as f:
         f.write(page)
 
@@ -767,7 +785,7 @@ __CONTENTS__
   タブを閉じると消去）、「必要エネルギー・タンパク質・水分量計算ツール」
   （登録した自施設の食種。患者の入力は保存しない）、
   ツール一覧・NeuroFind（表示の切り替え・お気に入り）、
-  各ツールのコピー文の詳細版／簡潔版の選択。
+  各ツールのコピー文の詳細版／簡潔版の選択。__AUTO_STORAGE__
   静的検査に加え、ネットワークを遮断したブラウザで確認しています。
   電子カルテ端末での動作・印刷・持込み可否は未確認です。
   検証環境・残る制約は VALIDATION.md を参照してください。
@@ -820,6 +838,8 @@ def write_readme(entries, date_str, variant_label, with_pdf):
             .replace(u"__DATE__", date_str)
             .replace(u"__TOTAL__", str(len(entries)))
             .replace(u"__CONTENTS__", u"\n".join(lines)))
+    auto = html.unescape(auto_storage_sentence(auto_storage_titles()))
+    text = text.replace(u"__AUTO_STORAGE__", (u"\n  " + auto) if auto else u"")
     with io.open(os.path.join(DST, "README.txt"), "w",
                  encoding="utf-8", newline="\r\n") as f:
         f.write(text)

@@ -27,6 +27,8 @@ JST = dt.timezone(dt.timedelta(hours=9))
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOLS_ROOT = os.path.dirname(HERE)
 RE_TITLE = re.compile(r"<title>(.*?)</title>", re.S | re.I)
+sys.path.insert(0, HERE)
+from verify_offline_bundle import auto_storage_sentence, unlisted_storage_titles  # noqa: E402
 
 # ツール側でオフライン版に入るもの（build_offline_bundle.py の収録範囲と合わせる）
 TOOL_PATH = re.compile(r"^(?:[^/]+\.html|handouts/.+|infographics/.+|assets/.+)$")
@@ -213,7 +215,7 @@ def summarize(changes, checkers_dir):
 LIMITS = """## 例外・制限
 
 - 公開サイトの内容を自動で変換して作った版です。医学内容を再審査・改変した更新ではありません。掲載の出典・注意事項・免責は公開版のままです。
-- 次のページは、入力内容や表示設定をブラウザー内（localStorage・sessionStorage）だけに保存します。外部には送信しません。「神経学的診察所見 記載補助」（マイ診察セット・定型フレーズ。所見の文章は保存しない）、「紹介状・返書の入力補助」（登録した単語・定型文。本文と患者名は保存しない）、「成人の複視 初診時の鑑別支援」（入力中の所見。リセットで消去）、「周術期抗血栓薬コンサルト返書ツール」（入力中の内容。タブを閉じると消去）、「必要エネルギー・タンパク質・水分量計算ツール」（登録した自施設の食種。患者の入力は保存しない）、ツール一覧・NeuroFind（表示の切り替え・お気に入り）、各ツールのカルテ用コピー文の詳細版／簡潔版の選択。
+- 次のページは、入力内容や表示設定をブラウザー内（localStorage・sessionStorage）だけに保存します。外部には送信しません。「神経学的診察所見 記載補助」（マイ診察セット・定型フレーズ。所見の文章は保存しない）、「紹介状・返書の入力補助」（登録した単語・定型文。本文と患者名は保存しない）、「成人の複視 初診時の鑑別支援」（入力中の所見。リセットで消去）、「周術期抗血栓薬コンサルト返書ツール」（入力中の内容。タブを閉じると消去）、「必要エネルギー・タンパク質・水分量計算ツール」（登録した自施設の食種。患者の入力は保存しない）、ツール一覧・NeuroFind（表示の切り替え・お気に入り）、各ツールのカルテ用コピー文の詳細版／簡潔版の選択。__AUTO_STORAGE__
 - 「紹介状・返書の入力補助」は、利用者が同じフォルダに置いた「紹介状単語データ.js」を、ブラウザー内に保存した単語が無いときに読み込みます。無くても内蔵の単語で動きます。
 - 電子カルテ端末・院内プリンタ、Firefox・Safari・IE11では未検証です。端末の設定によってコピー・印刷・保存が制限される場合があります。
 - 外部の文献・ブログ・YouTubeへのリンクは無効化しています。動画・スライド全体・原寸図解PNGの一部は収録していません。
@@ -258,7 +260,7 @@ def cmd_finalize(args):
              "軽量版%d件（図解とPDFなし）。\n\n" % (jp_day, len(full_e), tools, checkers, handouts, figures, len(lite_e)))
     diff = "## %s からの追加・更新\n\n%s\n\n" % (changes["prev_tag"][len("offline-"):], "\n".join(summarize(changes, args.checkers)))
     checks = ("## 検証（自動）\n\n"
-              "- 相対リンク・外部リソース・外部リンク・通信保存API・titleの5項目を、全HTML（通常版%d・軽量版%d）で静的に検査し、すべて合格。\n"
+              "- 相対リンク・外部リソース・外部リンク・通信API・titleの5項目を、全HTML（通常版%d・軽量版%d）で静的に検査し、すべて合格。\n"
               "- 同じ全HTMLを、ネットワークを遮断したChromiumで開き、JavaScriptエラー・外部への要求・読み込みに失敗した画像がゼロであることを確認（通常版%s・軽量版%sページ）。\n"
               "- 目次の複数語検索・説明文検索・種類の絞り込みと、ツール一覧から配布資料へのリンク（%s件）を操作して確認。\n"
               "- 印刷用PDF %d件を作成。\n\n"
@@ -266,7 +268,10 @@ def cmd_finalize(args):
                  full_b.get("ops", {}).get("tools_index_handout_links", "?"), pdfs))
     source = ("## ソース\n\n- medical-ddx-tools: %s（%s）\n- symptom-checker: %s（%s）\n"
               % (tools_sha, tools_day, checker_sha, checker_day))
-    notes = head + intro + diff + checks + LIMITS + "\n" + source
+    # 許可リストに無い端末内保存ページ（自動検出）を「例外・制限」に書き足す。軽量版は通常版の部分集合だが念のため両方見る。
+    auto = list(dict.fromkeys(unlisted_storage_titles(args.full) + unlisted_storage_titles(args.lite)))
+    limits = LIMITS.replace("__AUTO_STORAGE__", auto_storage_sentence(auto))
+    notes = head + intro + diff + checks + limits + "\n" + source
 
     validation = notes.replace("## ソース", "## 収録件数\n\n- 通常版：%s\n- 軽量版：%s\n\n## ソース" % (
         "・".join("%s %d" % kv for kv in fc.items()), "・".join("%s %d" % kv for kv in lc.items())))
