@@ -1,8 +1,9 @@
-const CACHE_NAME = 'ddx-tools-v682';
+const CACHE_NAME = 'ddx-tools-v683';
 const ASSETS = [
   './infographics/elderly-diabetes-diet-guidance/index.html',
   './infographics/elderly-diabetes-diet-guidance/infographic.png',
   './infographics/enteral-aspiration-prevention/index.html',
+  './infographics/enteral-aspiration-prevention/recurrence-flow.pdf',
   './infographics/enteral-aspiration-prevention/ward-flow.pdf',
   './infographics/enteral-aspiration-prevention/action-plan.pdf',
   './infographics/enteral-aspiration-prevention/overview.png',
