@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v683';
+const CACHE_NAME = 'ddx-tools-v684';
 const ASSETS = [
   './infographics/elderly-diabetes-diet-guidance/index.html',
   './infographics/elderly-diabetes-diet-guidance/infographic.png',
