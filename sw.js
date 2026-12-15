@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v675';
+const CACHE_NAME = 'ddx-tools-v676';
 const ASSETS = [
   './infographics/trochlear-nerve-palsy/index.html',
   './infographics/trochlear-nerve-palsy/infographic.png',
@@ -75,6 +75,10 @@ const ASSETS = [
   './infographics/b215-cadasil/FIG2.webp',
   './infographics/b215-cadasil/index.html',
   './infographics/b215-cadasil/infographic.png',
+  './infographics/b62-niid/ataka2021_fig1.jpg',
+  './infographics/b62-niid/index.html',
+  './infographics/b62-niid/infographic.png',
+  './infographics/b62-niid/tai2023_fig2.jpg',
   './infographics/b215-als-guideline/index.html',
   './infographics/b215-als-guideline/infographic.png',
   './infographics/b214-etizolam/index.html',
