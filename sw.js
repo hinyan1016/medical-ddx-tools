@@ -1,5 +1,15 @@
-const CACHE_NAME = 'ddx-tools-v684';
+const CACHE_NAME = 'ddx-tools-v685';
 const ASSETS = [
+  './infographics/ig01-arotinolol-essential-tremor/index.html',
+  './infographics/ig01-arotinolol-essential-tremor/overview.png',
+  './infographics/ig01-csf-albuminocytologic-dissociation/index.html',
+  './infographics/ig01-csf-albuminocytologic-dissociation/overview.png',
+  './infographics/ig01-doac-antiplatelet-lumbar-puncture/index.html',
+  './infographics/ig01-doac-antiplatelet-lumbar-puncture/overview.png',
+  './infographics/ig01-transfer-reluctant-family/index.html',
+  './infographics/ig01-transfer-reluctant-family/overview.png',
+  './infographics/ig01-bad-stroke-management/index.html',
+  './infographics/ig01-bad-stroke-management/overview.png',
   './infographics/elderly-diabetes-diet-guidance/index.html',
   './infographics/elderly-diabetes-diet-guidance/infographic.png',
   './infographics/enteral-aspiration-prevention/index.html',
