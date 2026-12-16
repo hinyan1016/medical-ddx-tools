@@ -1,5 +1,15 @@
-const CACHE_NAME = 'ddx-tools-v694';
+const CACHE_NAME = 'ddx-tools-v695';
 const ASSETS = [
+  './infographics/ig08-cerebral-circulation-drugs-review/index.html',
+  './infographics/ig08-cerebral-circulation-drugs-review/overview.png',
+  './infographics/ig08-hcc-treatment-2026/index.html',
+  './infographics/ig08-hcc-treatment-2026/overview.png',
+  './infographics/ig08-fenfluramine-adult-dee-transition/index.html',
+  './infographics/ig08-fenfluramine-adult-dee-transition/overview.png',
+  './infographics/ig08-parotid-radiotherapy-carotid-stroke/index.html',
+  './infographics/ig08-parotid-radiotherapy-carotid-stroke/overview.png',
+  './infographics/ig08-fnd-social-benefits-support/index.html',
+  './infographics/ig08-fnd-social-benefits-support/overview.png',
   './infographics/ig07-ips-cell-parkinson-future/index.html',
   './infographics/ig07-ips-cell-parkinson-future/overview.png',
   './infographics/ig07-icvad-comprehensive-review/index.html',
