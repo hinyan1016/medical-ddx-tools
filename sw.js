@@ -1,5 +1,15 @@
-const CACHE_NAME = 'ddx-tools-v692';
+const CACHE_NAME = 'ddx-tools-v693';
 const ASSETS = [
+  './infographics/ig06-iron-deficiency-neuropsychiatric/index.html',
+  './infographics/ig06-iron-deficiency-neuropsychiatric/overview.png',
+  './infographics/ig06-oral-nsaids-comparison-guide/index.html',
+  './infographics/ig06-oral-nsaids-comparison-guide/overview.png',
+  './infographics/ig06-japan-neurology-20years-progress/index.html',
+  './infographics/ig06-japan-neurology-20years-progress/overview.png',
+  './infographics/ig06-cardioembolic-stroke-anticoagulation-timing/index.html',
+  './infographics/ig06-cardioembolic-stroke-anticoagulation-timing/overview.png',
+  './infographics/ig06-schizophrenia-overview-treatment/index.html',
+  './infographics/ig06-schizophrenia-overview-treatment/overview.png',
   './infographics/ig05-seeg-presurgical-evaluation/index.html',
   './infographics/ig05-seeg-presurgical-evaluation/overview.png',
   './infographics/ig05-nst-three-layer-model/index.html',
