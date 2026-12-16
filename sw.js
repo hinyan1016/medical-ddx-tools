@@ -1,5 +1,15 @@
-const CACHE_NAME = 'ddx-tools-v686';
+const CACHE_NAME = 'ddx-tools-v687';
 const ASSETS = [
+  './infographics/ig02-unnatural-death-24h/index.html',
+  './infographics/ig02-unnatural-death-24h/overview.png',
+  './infographics/ig02-hyponatremia-ddx/index.html',
+  './infographics/ig02-hyponatremia-ddx/overview.png',
+  './infographics/ig02-focal-epilepsy-lateralizing/index.html',
+  './infographics/ig02-focal-epilepsy-lateralizing/overview.png',
+  './infographics/ig02-adult-nf1-therapeutics/index.html',
+  './infographics/ig02-adult-nf1-therapeutics/overview.png',
+  './infographics/ig02-metabo-waist-85-90/index.html',
+  './infographics/ig02-metabo-waist-85-90/overview.png',
   './infographics/postprandial-sleepiness/index.html',
   './infographics/postprandial-sleepiness/infographic.png',
   './infographics/ig01-arotinolol-essential-tremor/index.html',
