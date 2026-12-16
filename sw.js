@@ -1,5 +1,15 @@
-const CACHE_NAME = 'ddx-tools-v693';
+const CACHE_NAME = 'ddx-tools-v694';
 const ASSETS = [
+  './infographics/ig07-ips-cell-parkinson-future/index.html',
+  './infographics/ig07-ips-cell-parkinson-future/overview.png',
+  './infographics/ig07-icvad-comprehensive-review/index.html',
+  './infographics/ig07-icvad-comprehensive-review/overview.png',
+  './infographics/ig07-diabetes-guidelines-comparison/index.html',
+  './infographics/ig07-diabetes-guidelines-comparison/overview.png',
+  './infographics/ig07-common-cold-complete-guide/index.html',
+  './infographics/ig07-common-cold-complete-guide/overview.png',
+  './infographics/ig07-sglt2-inhibitors-heart-kidney/index.html',
+  './infographics/ig07-sglt2-inhibitors-heart-kidney/overview.png',
   './infographics/ig06-iron-deficiency-neuropsychiatric/index.html',
   './infographics/ig06-iron-deficiency-neuropsychiatric/overview.png',
   './infographics/ig06-oral-nsaids-comparison-guide/index.html',
