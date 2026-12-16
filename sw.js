@@ -1,5 +1,7 @@
-const CACHE_NAME = 'ddx-tools-v685';
+const CACHE_NAME = 'ddx-tools-v686';
 const ASSETS = [
+  './infographics/postprandial-sleepiness/index.html',
+  './infographics/postprandial-sleepiness/infographic.png',
   './infographics/ig01-arotinolol-essential-tremor/index.html',
   './infographics/ig01-arotinolol-essential-tremor/overview.png',
   './infographics/ig01-csf-albuminocytologic-dissociation/index.html',
