@@ -1,5 +1,15 @@
-const CACHE_NAME = 'ddx-tools-v697';
+const CACHE_NAME = 'ddx-tools-v698';
 const ASSETS = [
+  './infographics/ig09-infusion-pump-flow-vs-drop/index.html',
+  './infographics/ig09-infusion-pump-flow-vs-drop/overview.png',
+  './infographics/ig09-perioperative-drug-hold-resume/index.html',
+  './infographics/ig09-perioperative-drug-hold-resume/overview.png',
+  './infographics/ig09-kyphosis-desk-work-habits/index.html',
+  './infographics/ig09-kyphosis-desk-work-habits/overview.png',
+  './infographics/ig09-kyphosis-exercise-therapy/index.html',
+  './infographics/ig09-kyphosis-exercise-therapy/overview.png',
+  './infographics/ig09-vitamin-b1-deficiency-treatment/index.html',
+  './infographics/ig09-vitamin-b1-deficiency-treatment/overview.png',
   './infographics/repair-6802418398358178067/index.html',
   './infographics/repair-6802418398358178067/summary.png',
   './infographics/repair-6802418398483731787/index.html',
