@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v690';
+const CACHE_NAME = 'ddx-tools-v691';
 const ASSETS = [
   './infographics/ig04-hhv6-encephalitis-foscarnet-ganciclovir/index.html',
   './infographics/ig04-hhv6-encephalitis-foscarnet-ganciclovir/overview.png',
