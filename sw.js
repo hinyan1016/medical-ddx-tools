@@ -1,5 +1,15 @@
-const CACHE_NAME = 'ddx-tools-v691';
+const CACHE_NAME = 'ddx-tools-v692';
 const ASSETS = [
+  './infographics/ig05-seeg-presurgical-evaluation/index.html',
+  './infographics/ig05-seeg-presurgical-evaluation/overview.png',
+  './infographics/ig05-nst-three-layer-model/index.html',
+  './infographics/ig05-nst-three-layer-model/overview.png',
+  './infographics/ig05-fat-embolism-syndrome-starfield/index.html',
+  './infographics/ig05-fat-embolism-syndrome-starfield/overview.png',
+  './infographics/ig05-dementia-driving-license-family/index.html',
+  './infographics/ig05-dementia-driving-license-family/overview.png',
+  './infographics/ig05-epilepsy-20years-progress/index.html',
+  './infographics/ig05-epilepsy-20years-progress/overview.png',
   './infographics/ig04-hhv6-encephalitis-foscarnet-ganciclovir/index.html',
   './infographics/ig04-hhv6-encephalitis-foscarnet-ganciclovir/overview.png',
   './infographics/ig04-mci-ad-anti-amyloid-strategy/index.html',
