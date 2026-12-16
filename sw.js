@@ -1,5 +1,15 @@
-const CACHE_NAME = 'ddx-tools-v688';
+const CACHE_NAME = 'ddx-tools-v689';
 const ASSETS = [
+  './infographics/ig03-dementia-delirium/index.html',
+  './infographics/ig03-dementia-delirium/overview.png',
+  './infographics/ig03-suvorexant-lemborexant-ramelteon/index.html',
+  './infographics/ig03-suvorexant-lemborexant-ramelteon/overview.png',
+  './infographics/ig03-superficial-siderosis/index.html',
+  './infographics/ig03-superficial-siderosis/overview.png',
+  './infographics/ig03-levetiracetam-doac/index.html',
+  './infographics/ig03-levetiracetam-doac/overview.png',
+  './infographics/ig03-moyamoya-stroke/index.html',
+  './infographics/ig03-moyamoya-stroke/overview.png',
   './infographics/ig02-unnatural-death-24h/index.html',
   './infographics/ig02-unnatural-death-24h/overview.png',
   './infographics/ig02-hyponatremia-ddx/index.html',
