@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v704';
+const CACHE_NAME = 'ddx-tools-v705';
 const ASSETS = [
   './infographics/ig11-chronic-constipation-guidance/index.html',
   './infographics/ig11-chronic-constipation-guidance/overview.png',
@@ -16,6 +16,16 @@ const ASSETS = [
   './infographics/ig12-essential-tremor-update/overview.png',
   './infographics/ig12-stroke-treatment-20years/index.html',
   './infographics/ig12-stroke-treatment-20years/overview.png',
+  './infographics/ig13-glp1-analogs-new-era/index.html',
+  './infographics/ig13-glp1-analogs-new-era/overview.png',
+  './infographics/ig13-autism-spectrum-overview/index.html',
+  './infographics/ig13-autism-spectrum-overview/overview.png',
+  './infographics/ig13-japan-causes-of-death-20years/index.html',
+  './infographics/ig13-japan-causes-of-death-20years/overview.png',
+  './infographics/ig13-japan-2025-aging-medical-impact/index.html',
+  './infographics/ig13-japan-2025-aging-medical-impact/overview.png',
+  './infographics/ig13-collage-furufuru-antifungal-care/index.html',
+  './infographics/ig13-collage-furufuru-antifungal-care/overview.png',
   './infographics/ig12-intravascular-lymphoma-review/index.html',
   './infographics/ig12-intravascular-lymphoma-review/overview.png',
   './infographics/ig11-ips-cell-story/index.html',
