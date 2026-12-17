@@ -24,7 +24,7 @@
   :root {
     --dark: #1A5276;
     --primary: #1F6391;
-    --mid: #2E86C1;
+    --mid: #1f6391;
     --light: #E8F1F8;
     --red: #C0392B;
     --orange: #E08600;
@@ -199,6 +199,61 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();</script>
+<style>
+
+  :root { --gray:#475569; --red:#a02930; --green:#196943; --shadow:0 1px 4px #18354c14; }
+  .card { border:1px solid #d7e2ef; }
+  .alert-disclaimer { border:1px solid #d8ae61; border-radius:8px; }
+  .warning-box { border-radius:0; }
+  .warning-box.caution .head { color:#78500e; }
+  .card-body, .card-header, .toolbar { overflow-wrap:anywhere; }
+  .card-header { font-size:1.05rem; line-height:1.5; }
+  .card-body .hint, .card-body .empty-note, .alert-disclaimer, header p { font-size:0.9rem; }
+  header p { opacity:1; }
+  body input:not([type=radio]):not([type=checkbox]), body select, body textarea {
+    border-color:#64748b; border-radius:8px; font-size:1rem; min-height:44px; max-width:100%;
+  }
+  body button, body button.btn { min-height:44px; border-radius:8px; font-family:inherit; }
+  body button:disabled { background:#e2e8f0; color:#475569; border-color:#cbd5e1; cursor:not-allowed; opacity:1; }
+  body :focus-visible { outline:3px solid #1f6fd1 !important; outline-offset:2px; }
+  .state-note { font-size:0.9rem; line-height:1.6; color:#475569; margin:8px 0; }
+  .state-note[data-state=error], .state-note[data-state=dirty] { padding:9px 12px; background:#fbecec; color:#9a2c2c; border-left:4px solid currentColor; }
+  .state-note[data-state=dirty] { background:#fdf4e0; color:#78500e; }
+  .state-note[data-state=ready] { color:#1a5276; font-weight:700; }
+  .jump { display:inline-flex; align-items:center; min-height:44px; color:#1a5276; font-size:0.95rem; font-weight:600; text-underline-offset:3px; }
+  .jump-row { display:flex; flex-wrap:wrap; gap:0 18px; align-items:center; }
+  [id] { scroll-margin-top:12px; }
+  [hidden] { display:none !important; }
+  @media print { .jump, .jump-row, .copy-btn, .order-actions, .btns, .reset-btn, .toolbar, .ics-copymode { display:none !important; } }
+
+  #conditions .card { min-width:0; overflow:visible; }
+  #conditions .card-header { border-radius:10px 10px 0 0; border-bottom:1px solid #c6d9eb; }
+  .pill { background:#885300; }
+  .refs li { font-size:0.9rem; max-width:64ch; text-wrap:pretty; }
+  .container > .card:not(#resultCard) .card-body { max-width:82ch; margin:auto; }
+  details.fold, details.fold summary { border-radius:0; }
+  #recalcLink { color:#78500e; }
+  #conditions .seg button { min-height:44px; }
+  #conditions .seg { overflow:visible; border:none; gap:5px; }
+  #conditions .seg button { border:1px solid var(--primary); padding:8px; }
+  #conditions .checks label { min-height:44px; }
+  @media (min-width:760px) { .choice-description { display:none; } }
+  #targetText { color:#334155; font-size:0.9rem; }
+  #calcBtn { font-size:1rem; }
+  #resetBtn { margin-left:auto; }
+  .choice { text-align:left; color:#1a5276; background:none; font-size:inherit; text-decoration:underline; border:none; cursor:pointer; }
+  .choice[aria-pressed=true] { font-weight:700; text-decoration:none; }
+  .choice[aria-pressed=true]::before { content:"選択中　"; }
+  .week { grid-template-columns:repeat(auto-fit,minmax(64px,1fr)); }
+  .week div { font-size:0.95rem; }
+  .week input[type=number] { width:100%; }
+  .summary { font-size:1rem; }
+  @media (min-width:920px) {
+    .container { max-width:1080px; }
+    .dose-grid { display:grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap:16px; }
+  }
+
+</style>
 </head>
 <body>
 <nav id="ics-globalnav" style="background:#15324E;font-family:'Yu Gothic','游ゴシック','Segoe UI',sans-serif;font-size:14px;line-height:1.4;">
@@ -223,12 +278,15 @@
     <strong>⚠ 使用上の注意</strong>：処方する医師・薬剤師のための<strong>参考用</strong>の計算機です。提案は海外の指針（カナダBC州 2023、CHEST 2012）の表を機械的に当てはめたもので、日本人や国内の目標域（1.6-2.6 など）でこの表の成績を確かめた研究は確認できていません。出血・血栓のリスク、併用薬、肝腎機能、検査値の推移を確かめたうえで、処方医が決めてください。患者さんがご自身で用量を変えるためのものではありません。
   </div>
 
+  <div id="conditions">
+  <a class="jump" id="recalcLink" href="#calcBtn" hidden>入力変更あり　再計算へ移動</a>
+  <div class="dose-grid">
   <div class="card">
     <div class="card-header">① 目標と今回の検査値</div>
     <div class="card-body">
       <div class="field">
         <label for="preset">目標 PT-INR の範囲</label>
-        <select id="preset">
+        <select id="preset" aria-describedby="targetText">
           <option value="1.6,2.6">1.6-2.6　心房細動：一次予防の低リスク、または70歳以上（JCS/JHRS 2020）</option>
           <option value="2.0,3.0">2.0-3.0　心房細動：70歳未満の二次予防・高リスク（JCS/JHRS 2020）</option>
           <option value="1.5,2.5">1.5-2.5　静脈血栓塞栓症（JCS 2025）</option>
@@ -236,6 +294,7 @@
           <option value="2.0,3.0">2.0-3.0　機械弁：僧帽弁位、または塞栓リスクのある大動脈弁位（JCS 2020）</option>
           <option value="custom">範囲を自分で入力する</option>
         </select>
+        <div id="targetText" class="state-note"></div>
         <div class="inline hidden" id="customRange" style="margin-top:8px;">
           <input type="number" id="lo" step="0.1" min="1" max="4" value="2.0" inputmode="decimal" aria-label="目標下限">
           <span>から</span>
@@ -286,33 +345,37 @@
     </div>
   </div>
 
+  </div>
   <div class="card">
     <div class="card-header">③ 患者さんの状況</div>
     <div class="card-body">
       <div class="field">
         <label for="bleed">出血</label>
-        <select id="bleed">
+        <select id="bleed" aria-describedby="bleedText">
           <option value="none">出血はない</option>
           <option value="minor">軽い出血がある（鼻出血、歯肉出血、皮下出血など）</option>
           <option value="major">重大な出血がある、または疑う（頭蓋内、消化管、止まらない出血など）</option>
         </select>
+        <div class="state-note choice-description" id="bleedText"></div>
       </div>
       <div class="field">
         <label for="status">これまでの経過</label>
-        <select id="status">
+        <select id="status" aria-describedby="statusText">
           <option value="stable">維持期で、これまで用量を変えずに目標域で安定していた</option>
           <option value="repeat">維持期だが、前回も同じ向きに目標域を外れていた</option>
           <option value="recent">前回の用量変更から5日たっていない</option>
           <option value="init">飲み始めて間もない（導入期）</option>
         </select>
+        <div class="state-note choice-description" id="statusText"></div>
       </div>
       <div class="field hidden" id="initBox">
         <label for="initPhase">導入期の時期</label>
-        <select id="initPhase">
+        <select id="initPhase" aria-describedby="initPhaseText">
           <option value="early">開始から5日たっていない</option>
           <option value="chg">開始から5日以上たったが、前回の用量変更から5日たっていない</option>
           <option value="ok">開始からも、前回の用量変更からも5日以上たった</option>
         </select>
+        <div class="state-note choice-description" id="initPhaseText"></div>
         <div class="checks" style="margin-top:8px;">
           <label><input type="checkbox" id="initPrevLow"><span>前回の検査でも目標域より低かった</span></label>
           <label><input type="checkbox" id="shojiChk"><span>1日 2 mg で始めた場合の Shoji 2020 の推定値を参考に表示する（目標 1.6-2.6 のときだけ）</span></label>
@@ -348,14 +411,16 @@
         <label><input type="checkbox" id="thrombRisk"><span>血栓のリスクが高い（機械弁、最近の血栓塞栓症など）</span></label>
         <p class="hint">消化器の病気を併発したときや、食事が大きく変わったときは、BC 2023 は検査の回数を増やすことがあるとしています。用量を変えなくてよい理由には挙げられていないので、上の「一時的な原因」には含めていません。</p>
       </div>
+      <div id="calcState" role="status" class="state-note">今回のPT-INRと現在の用量を入力し、患者さんの状況を確認してください。</div>
       <div class="btns">
-        <button type="button" class="btn" id="calcBtn">提案を表示する</button>
+        <button type="button" class="btn" id="calcBtn" aria-controls="resultCard">提案を表示する</button>
         <button type="button" class="btn sub" id="resetBtn">入力を消す</button>
       </div>
     </div>
   </div>
 
-  <div class="card hidden" id="resultCard">
+  </div>
+  <div class="card hidden" id="resultCard" tabindex="-1" role="region" aria-label="提案">
     <div class="card-header">④ 提案</div>
     <div class="card-body" id="resultBody"></div>
   </div>
@@ -758,12 +823,47 @@
     $('weekInputs').innerHTML = h;
   })();
 
+  var stateNote = $('calcState');
+  var initialNote = stateNote.textContent;
+  function invalidate(){
+    if ($('resultCard').classList.contains('hidden')) return;
+    $('resultCard').classList.add('hidden');
+    $('resultBody').textContent = '';
+    lastInput = lastResult = lastCands = null;
+    picked = -1;
+    $('recalcLink').hidden = false;
+    stateNote.dataset.state = 'dirty';
+    stateNote.textContent = '入力が変わりました。再計算するまで前の提案はコピーできません。';
+    $('calcBtn').textContent = '再計算して提案を表示';
+  }
+  $('conditions').addEventListener('input', invalidate);
+  $('conditions').addEventListener('change', invalidate);
+  function showTarget(){
+    var ids = ['status','bleed','initPhase'];
+    for (var i = 0; i < ids.length; i++){
+      var field = $(ids[i]);
+      var label = field.options[field.selectedIndex].text;
+      $(ids[i] + 'Text').textContent = label.length > 16 ? label : '';
+    }
+    var p = $('preset');
+    $('targetText').textContent = p.value === 'custom' ? '' : p.options[p.selectedIndex].text;
+  }
+  showTarget();
+  $('conditions').addEventListener('change', showTarget);
+  window.addEventListener('pageshow', function(){
+    showTarget();
+    if (lastInput && JSON.stringify(lastInput) !== JSON.stringify(readInput())) invalidate();
+  });
   function bindSeg(id, fn){
     var btns = $(id).querySelectorAll('button'), i;
     for (i = 0; i < btns.length; i++) {
+      btns[i].setAttribute('aria-pressed', String(btns[i].classList.contains('active')));
       btns[i].addEventListener('click', function(){
+        if (this.classList.contains('active')) return;
+        invalidate();
         var all = this.parentNode.querySelectorAll('button'), j;
-        for (j = 0; j < all.length; j++) all[j].classList.remove('active');
+        for (j = 0; j < all.length; j++){ all[j].classList.remove('active'); all[j].setAttribute('aria-pressed', 'false'); }
+        this.setAttribute('aria-pressed', 'true');
         this.classList.add('active');
         fn(this.getAttribute('data-v'));
       });
@@ -775,7 +875,7 @@
     $('altBox').className = 'field' + (v === 'alt' ? '' : ' hidden');
     $('weekBox').className = 'field' + (v === 'week' ? '' : ' hidden');
   });
-  bindSeg('unitSeg', function(v){ unit = parseFloat(v); if (lastInput) calc(); });
+  bindSeg('unitSeg', function(v){ unit = parseFloat(v); });
 
   $('preset').addEventListener('change', function(){
     $('customRange').className = 'inline' + (this.value === 'custom' ? '' : ' hidden');
@@ -826,6 +926,7 @@
       for (i = 0; i < 7; i++) {
         v = parseFloat($('wd' + i).value);
         if (isNaN(v) || v < 0) return { error: '曜日ごとの量を7日分すべて入れてください（飲まない日は 0）。' };
+        if (v > 20) return { error: '1日量が 20 mg を超えています。入力の単位（mg）を確かめてください。' };
         cur.push(v); weekly += v;
       }
       if (weekly <= 0) return { error: '現在の量を入れてください。' };
@@ -901,7 +1002,7 @@
         h += '<div class="tbl-wrap"><table class="t"><tr><th style="background:#1A5276;color:#fff;">飲み方</th><th style="background:#1A5276;color:#fff;">1日平均（週あたり）</th><th style="background:#1A5276;color:#fff;">現在からの変化</th></tr>';
         for (i = 0; i < rows0.length; i++) {
           g = rows0[i];
-          h += '<tr class="pctRow' + (i === picked ? ' pick' : '') + '" data-i="' + i + '" style="cursor:pointer;"><td>' + esc(g.text) + (i === mark ? '<span class="pill">目安</span>' : '') + '</td>';
+          h += '<tr class="pctRow' + (i === picked ? ' pick' : '') + '" data-i="' + i + '" style="cursor:pointer;"><td><button class="choice" type="button" aria-pressed="' + (i === picked) + '">' + esc(g.text) + '</button>'  + (i === mark ? '<span class="pill">目安</span>' : '') + '</td>';
           h += '<td>' + fmtAvg(g.avg) + ' mg（週 ' + fmtAvg(g.weekly) + ' mg）</td>';
           h += '<td>約' + g.rp + '% ' + word + (g.band === 'above' ? '<span class="pill warn">20% を超える</span>' : (g.band === 'below' ? '<span class="pill warn">10% 未満</span>' : '')) + '</td></tr>';
         }
@@ -942,7 +1043,7 @@
     h += '<p class="hint" style="margin-top:8px;">参照：' + esc(r.basis) + '</p>';
 
     h += '<div class="sub-title">カルテ用の文</div><div class="ics-copymode"></div><div class="summary" id="summaryBox"></div>';
-    h += '<div class="btns"><button type="button" class="btn" id="copyBtn">📋 文をコピー</button></div>';
+    h += '<div class="btns"><button type="button" class="btn" id="copyBtn">カルテ用の文をコピー</button><a class="jump" href="#inr">入力に戻る</a></div>';
 
     $('resultBody').innerHTML = h;
     ICSCopy.set($('summaryBox'), summaryText(o, r, s));
@@ -950,20 +1051,22 @@
 
     var rows = $('resultBody').querySelectorAll('.pctRow');
     for (i = 0; i < rows.length; i++) {
-      rows[i].addEventListener('click', function(){ picked = parseInt(this.getAttribute('data-i'), 10); render(); });
+      rows[i].addEventListener('click', function(){ picked = parseInt(this.getAttribute('data-i'), 10); render(); $('resultBody').querySelector('.pick .choice').focus(); });
     }
     $('copyBtn').addEventListener('click', function(){
+      if (!lastInput || JSON.stringify(lastInput) !== JSON.stringify(readInput())) { invalidate(); return; }
       var btn = this;
       var text = $('summaryBox').textContent;
       text = text.replace(/[～〜]/g, '-');
       function done(ok){
         btn.textContent = ok ? '✓ コピー完了' : 'コピーできませんでした（文を選択してコピーしてください）';
         if (ok) btn.classList.add('copied');
-        setTimeout(function(){ btn.textContent = '📋 文をコピー'; btn.classList.remove('copied'); }, 2400);
+        setTimeout(function(){ btn.textContent = 'カルテ用の文をコピー'; btn.classList.remove('copied'); }, 2400);
       }
       function fallback(){
         var ok = false;
         var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta);
+        if (!document.body.contains(btn)) { document.body.removeChild(ta); return; }
         ta.select(); try { ok = document.execCommand('copy'); } catch (err) { ok = false; } document.body.removeChild(ta); done(ok);
       }
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -975,7 +1078,11 @@
   }
 
   function calc(){
+    $('recalcLink').hidden = true;
     var o = readInput();
+    stateNote.dataset.state = o.error ? 'error' : 'ready';
+    stateNote.textContent = o.error ? o.error : '計算済み　PT-INR ' + fmt(o.inr) + ' ／ ' + o.curText;
+    $('calcBtn').textContent = '提案を表示する';
     if (o.error) {
       $('resultBody').innerHTML = '<p class="err">' + esc(o.error) + '</p>';
       $('resultCard').className = 'card';
@@ -993,7 +1100,8 @@
 
   $('calcBtn').addEventListener('click', function(){
     calc();
-    $('resultCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('resultCard').focus({preventScroll:true});
+    $('resultCard').scrollIntoView({block:'start'});
   });
   $('resetBtn').addEventListener('click', function(){
     var i;
@@ -1005,7 +1113,19 @@
     var ls = document.querySelectorAll('.lowStart');
     for (i = 0; i < ls.length; i++) ls[i].checked = false;
     $('initBox').className = 'field hidden'; updateStartGuide();
-    $('resultCard').className = 'card hidden'; lastInput = null; lastResult = null;
+    invalidate();
+    $('preset').selectedIndex = 0;
+    $('lo').value = $('lo').defaultValue;
+    $('hi').value = $('hi').defaultValue;
+    $('customRange').className = 'inline hidden';
+    showTarget();
+    $('doseModeSeg').querySelector('button').click();
+    $('unitSeg').querySelector('button').click();
+    stateNote.dataset.state = 'empty';
+    $('recalcLink').hidden = true;
+    stateNote.textContent = initialNote;
+    $('calcBtn').textContent = '提案を表示する';
+    $('inr').focus();
   });
 })();
 </script><footer id="ics-footer" role="contentinfo"><div class="ics-footer-in"><nav aria-label="フッターリンク"><a href="index.html">ツール一覧</a><a href="https://blog.ichisouzo-lab.com/">解説ブログ</a><a href="https://ichisouzo-lab.com/">医知創造ラボ</a></nav><p>&copy; 医知創造ラボ</p></div></footer>
