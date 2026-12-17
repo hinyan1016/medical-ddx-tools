@@ -72,7 +72,7 @@
   .hero-badge { padding: 5px 10px; border: 1px solid rgba(255,255,255,.34); border-radius: 999px; font-size: .78rem; background: rgba(255,255,255,.08); }
   main { max-width: 1160px; margin: -14px auto 0; padding: 0 18px 48px; position: relative; }
   .notice {
-    background: var(--amber-wash); border: 1px solid #efd6a7; border-left: 5px solid var(--amber);
+    background: var(--amber-wash); border: 1px solid #efd6a7; border-color:#d6b871;
     border-radius: 12px; padding: 13px 15px; color: #66400f; box-shadow: var(--shadow); font-size: .9rem;
   }
   .source-strip {
@@ -215,6 +215,87 @@
   }
 </style>
 <style id="ics-base">/* 全ツール共通の基本スタイル（:where で詳細度0にし、各ツール固有の指定を優先） */html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","游ゴシック","Meiryo",system-ui,sans-serif}:where(button,input,select,textarea){font-family:inherit}:where(img,svg,video,canvas){max-width:100%}:where(input[type=checkbox],input[type=radio]){width:18px;height:18px;accent-color:#1f6fd1;vertical-align:middle;cursor:pointer}:where(button,select,summary,label){cursor:pointer}:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid #1f6fd1;outline-offset:2px}@media (pointer:coarse){:where(button,select,input[type=text],input[type=number],input[type=search],input[type=date]):where(:not(table *)){min-height:40px}}#ics-footer{display:block;position:static;width:auto;max-width:none;margin:40px 0 0;padding:0;background:#fff;border:0;border-top:1px solid #e2e8ef;border-radius:0;box-shadow:none;color:#5b6b7b;font-size:12.5px;line-height:1.8;text-align:left}#ics-footer .ics-footer-in{max-width:1040px;margin:0 auto;padding:18px 16px 28px}#ics-footer nav{position:static;background:none;padding:0;border:0;justify-content:flex-start;display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:8px}#ics-footer nav a{color:#1a5276;text-decoration:none;font-weight:600}#ics-footer nav a:hover{text-decoration:underline}#ics-footer p{margin:0;padding:0;text-align:left}@media print{#ics-footer{display:none!important}}</style>
+<style>
+  header h1 > span { display:inline-block; max-width:100%; }
+  .case-tools { column-gap:8px; }
+  .case-tools #addDrugBtn { flex:1 0 auto; width:auto; margin:0; min-height:44px; border:1px solid #1a5276; background:#1a5276; color:#fff; }
+  .case-tools #addDrugBtn:hover { background:#163d5a; }
+  .case-tools #loadExample { flex:1 0 auto; padding-inline:8px; }
+  #rxTotal:focus-visible { outline:3px solid #1f6fd1; outline-offset:2px; }
+  #exampleTag { color:#fff; font-size:1rem; font-weight:bold; margin-bottom:4px; }
+  .case-state { margin:10px 0; padding:10px 12px; background:#f2f6fb; color:#334155; font-size:.94rem; line-height:1.6; border-radius:8px; overflow-wrap:anywhere; }
+  .case-state[data-mode=example], .case-state[data-mode=pending] { background:#fdf4e0; color:#754708; }
+  .case-state[data-mode=ready] { background:#edf4fd; color:#1a5276; }
+  .case-tools { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; justify-content:space-between; margin:8px 0; }
+  .case-tools button, .case-link { display:inline-flex; align-items:center; min-height:44px; font:inherit; font-size:.93rem; font-weight:600; color:#1a5276; text-underline-offset:3px; }
+  .case-tools button { border:1px solid #64748b; border-radius:8px; background:#fff; cursor:pointer; padding:8px 12px; }
+  .case-tools button:enabled:hover { background:#edf4fd; }
+  body button:disabled, body .btn:disabled, body .copy-btn:disabled { cursor:not-allowed; background:#e2e8f0; color:#475569; border-color:#cbd5e1; opacity:1; box-shadow:none; }
+  body button:focus-visible, body a:focus-visible, body input:focus-visible, body select:focus-visible, body textarea:focus-visible, body summary:focus-visible { outline:3px solid #1f6fd1 !important; outline-offset:2px; }
+  [id] { scroll-margin-top:12px; }
+  [hidden] { display:none !important; }
+  @media print { .case-tools, .case-link { display:none !important; } .case-state[data-mode=example] { border:2px solid; } }
+
+  .layout > *, .drug-row > *, .card__head > * { min-width:0; }
+  .layout .card__body, .layout .card__head { overflow-wrap:anywhere; }
+  .layout .card__head p, .layout .row-meta, .layout .regimen-head, .layout .dose-wrap span, .layout .row-result span, .layout .mini-warning { font-size:.88rem; }
+  .layout .drug-row select, .layout .dose-wrap input, #targetDrugSelect, .tab-panel input[type=number], .tab-panel select {
+    font-size:1rem !important; min-height:44px; border-color:#64748b !important; max-width:100%;
+  }
+  .layout .drug-row .dose-wrap input { padding-right:4px; width:100%; }
+  .drug-row .dose-wrap { display:flex; gap:5px; align-items:center; }
+  .drug-row .dose-wrap span { position:static; transform:none; white-space:nowrap; color:#475569; }
+  .drug-row .remove-btn { min-height:44px; min-width:44px; border-color:#b57676; }
+  .layout .drug-row select { font-weight:500; }
+  .layout .drug-row input:disabled { background:#f2f6fb; }
+  .layout .regimen-head, .layout .drug-row { grid-template-columns:minmax(0,1.55fr) minmax(140px,.9fr) minmax(94px,.65fr) 44px; }
+  .layout .regimen-head { color:#475569; }
+  .layout .row-result { align-self:stretch; overflow-wrap:anywhere; }
+  .layout .row-result strong { font-size:.95rem; font-variant-numeric:tabular-nums; }
+  .layout .case-tools button, .layout button.btn, .tab-btn, [role=tab], .btn-add { min-height:44px; }
+  .rx-preview { margin:10px 0; white-space:pre-wrap; overflow-wrap:anywhere; color:#1e293b; background:#f2f6fb; padding:12px; border-radius:8px; font:inherit; font-size:.94rem; line-height:1.6; }
+  .rx-preview:empty { display:none; }
+  .rx-title { font-size:1rem; margin:12px 0 6px; line-height:1.5; }
+  .rx-actions { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:8px 0; }
+  #btnCopy, #copyBtn { min-height:44px; font-size:1rem; font-weight:700; border-radius:8px; padding:10px 16px; }
+  #btnCopy:enabled, #copyBtn:enabled { background:var(--deep); color:#fff; }
+  #copyStatus { font-size:.9rem; color:#334155; }
+  @media(max-width:1000px) { .layout { grid-template-columns:minmax(0,1fr); } }
+  @media(max-width:600px) {
+    .layout .regimen-head { display:none; }
+    .layout .drug-row { grid-template-columns:minmax(0,1fr) 44px; grid-template-areas:"drug del" "dose dose" "res res" "meta meta"; padding:12px 0; gap:8px; }
+    .layout .drug-row select { grid-area:drug; }
+    .layout .drug-row .remove-btn { grid-area:del; }
+    .layout .drug-row .dose-wrap { grid-area:dose; }
+    .layout .dose-wrap::before { content:"1日量"; white-space:nowrap; font-size:.94rem; }
+    .layout .drug-row .row-result { grid-area:res; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; min-height:36px; }
+    .layout .drug-row .row-meta { grid-area:meta; }
+    .tabs { display:grid; grid-template-columns:1fr 1fr; gap:4px; }
+    .tabs [role=tab] { white-space:normal; font-size:.9rem; padding:7px; }
+  }
+  @media print { .rx-actions, #copyStatus { display:none; } .rx-preview { background:white; } }
+
+  .total-hero { background:#124e56; }
+  .total-card .total-detail + .total-detail { padding-top:0; }
+  .total-card .total-label, .total-card .total-unit { font-size:1rem; opacity:1; }
+  .total-card .metric, .row-meta .pill { font-size:.9rem; }
+  .layout .drug-row .dose-wrap::before { content:none; }
+  @media(min-width:1001px) and (min-height:720px) { .total-card { max-height:calc(100vh - 24px); overflow:auto; } }
+  @media(max-height:719px), print { .total-card { position:static; max-height:none; overflow:visible; } }
+  @media print { .total-hero { background:white; color:#1e293b; } }
+
+
+  @media screen {
+    .hero { background:#163d5a; }
+    .hero__inner { padding-block:12px 18px; }
+    .hero h1 { text-wrap:balance; margin:6px 0; }
+    main { margin-top:12px; }
+    .notice { color:#66400f; font-size:.92rem; box-shadow:none; }
+    .tabs [role=tab] { min-height:44px; }
+    .source-details summary { display:list-item; cursor:pointer; padding:10px 0; color:#1a5276; min-height:44px; }
+    .source-details { margin-top:4px; }
+  }
+</style>
 </head>
 <body>
 <style>@media print{#ics-globalnav,.ics-backbar{display:none!important}}</style>
@@ -230,26 +311,21 @@
 <header class="hero">
   <div class="hero__inner">
     <a class="back" href="index.html">← ツール一覧へ</a>
-    <div class="eyebrow">FOR HEALTHCARE PROFESSIONALS</div>
-    <h1>抗パーキンソン病薬<br>LEDD換算・変換ツール</h1>
+    <h1><span>抗パーキンソン病薬</span> <span>LEDD換算ツール</span></h1>
     <p>日本神経学会の換算表を最優先に、複数薬剤の1日レボドパ換算量を見える化します。</p>
-    <div class="hero-badges">
-      <span class="hero-badge">日本神経学会2018を既定</span>
-      <span class="hero-badge">国内現行薬を確認</span>
-      <span class="hero-badge">端末内で計算</span>
     </div>
-  </div>
 </header>
 
 <main>
   <div class="notice"><strong>重要：</strong>LEDDは薬剤負荷を比較する目安であり、同じ数値でも同じ効果・安全性を保証しません。表示値を処方切替量、開始量、漸減量として使用せず、患者ごとに調整してください。</div>
-  <div class="source-strip" aria-label="根拠の優先順位">
+  <details class="source-details"><summary>換算根拠と補足値の扱いを確認</summary><div class="source-strip" aria-label="根拠の優先順位">
     <div class="source-chip"><strong>1｜日本神経学会 2018</strong><span>換算係数の正本・既定ON</span></div>
     <div class="source-chip"><strong>2｜厚労省・PMDA 2026</strong><span>国内現行薬と剤形の確認</span></div>
     <div class="source-chip"><strong>3｜学会表外補足（初期OFF）</strong><span>MDS 2023とハルロピPMDA橋渡し</span></div>
   </div>
 
-  <div class="tabs" role="tablist" aria-label="ツール機能">
+  </details>
+    <div class="tabs" role="tablist" aria-label="ツール機能">
     <button class="tab-btn" type="button" role="tab" aria-selected="true" aria-controls="panel-total" id="tab-total">総LEDD</button>
     <button class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-convert" id="tab-convert">薬剤間換算</button>
     <button class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-list" id="tab-list">国内薬剤一覧</button>
@@ -266,19 +342,25 @@
               <input type="checkbox" id="supplementToggle">
               <label for="supplementToggle"><strong>学会表外の補足値を含める</strong><span>MDS 2023補足に加え、ハルロピテープのPMDA橋渡し推定を含めます。いずれも日本神経学会の直接係数ではありません。</span></label>
             </div>
-            <div class="regimen-head" aria-hidden="true"><span>薬剤・製剤</span><span>1日量</span><span>LEDD寄与</span><span></span></div>
+            <div class="case-tools">
+          <button class="btn btn-primary" type="button" id="addDrugBtn">＋ 薬剤を追加</button>
+          <button type="button" id="loadExample">操作例を読み込む</button>
+          <a class="case-link" href="#rxTotal">計算結果へ</a>
+        </div>
+        <div id="rxState" class="case-state" role="status"></div>
+        <div class="regimen-head" aria-hidden="true"><span>薬剤・製剤</span><span>1日量</span><span>LEDD寄与</span><span></span></div>
             <div id="regimenRows"></div>
             <div id="regimenAlerts" aria-live="polite"></div>
             <div class="button-row">
-              <button class="btn btn-primary" type="button" id="addDrugBtn">＋ 薬剤を追加</button>
-              <button class="btn btn-quiet" type="button" id="resetBtn">リセット</button>
-              <button class="btn btn-quiet" type="button" id="printBtn">印刷</button>
+              <button class="btn btn-quiet" type="button" id="resetBtn">入力をクリア</button>
+
             </div>
           </div>
         </div>
       </div>
       <aside class="card total-card" aria-live="polite" aria-atomic="true">
-        <div class="total-hero">
+        <div class="total-hero" id="rxTotal" tabindex="-1">
+          <div id="exampleTag" hidden>操作例・転記不可</div>
           <div class="total-label">推定 総LEDD</div>
           <div class="total-value" id="totalValue">0</div>
           <div class="total-unit">mg/日</div>
@@ -288,6 +370,16 @@
           <div class="metric"><span>学会表外の補足</span><strong id="suppValue">含めない</strong></div>
           <div class="metric"><span>計算対象</span><strong id="countValue">0剤</strong></div>
           <div class="mini-warning">薬剤間の直接切替や急な中止を指示する値ではありません。</div>
+        </div>
+          <div class="total-detail">
+          <h2 id="rxOutput" tabindex="-1" class="rx-title">入力待ち</h2>
+          <div id="rxPreview" class="rx-preview"></div>
+          <div class="rx-actions">
+            <button class="btn btn-primary" type="button" id="copyBtn" disabled>計算結果をコピー</button>
+            <button class="btn btn-quiet" type="button" id="printBtn" disabled>印刷</button>
+          </div>
+          <div id="copyStatus" role="status"></div>
+          <a class="case-link" href="#rxState">処方入力へ戻る</a>
         </div>
       </aside>
     </div>
@@ -303,7 +395,7 @@
           <div class="field">
             <label for="convertFrom">換算元</label>
             <select id="convertFrom"></select>
-            <input id="convertDose" type="number" min="0" step="any" inputmode="decimal" value="1.5" aria-label="換算元の1日量">
+            <input id="convertDose" type="number" min="0" step="any" inputmode="decimal" placeholder="1日量を入力" aria-label="換算元の1日量">
             <div class="field-note" id="convertFromNote"></div>
           </div>
           <button class="swap-btn" type="button" id="swapBtn" aria-label="換算元と換算先を入れ替える">⇄</button>
@@ -412,7 +504,7 @@
             </ol>
           </div>
         </div>
-        <div class="button-row"><button class="btn btn-primary" type="button" id="copyBtn">計算結果をコピー</button><span class="copy-status" id="copyStatus" role="status"></span></div>
+        <a class="case-link" href="#tab-total" id="backToTotal">総LEDDの計算とコピーへ戻る</a>
       </div>
     </div>
   </section>
@@ -527,28 +619,28 @@
   }
   function addRow(drugId, dose){
     rowSequence += 1;
-    rows.push({key:rowSequence, drugId:drugId||'levodopa_dci', dose:typeof dose==='number'?dose:0});
+    rows.push({key:rowSequence, drugId:drugId||'', dose:typeof dose==='number'?dose:0});
     renderRows();
   }
   function removeRow(key){
     rows = rows.filter(function(row){ return row.key!==key; });
-    if(!rows.length){ addRow('levodopa_dci',0); return; }
+    if(!rows.length) exampleMode=false;
     renderRows();
   }
   function renderRows(){
     var host = document.getElementById('regimenRows');
     var html = '';
     rows.forEach(function(row){
-      var drug = getDrug(row.drugId);
+      var drug = row.drugId ? getDrug(row.drugId) : {inputLabel:'1日量',unit:'mg/日'};
       var inputStep = drug.validStep || 'any';
       var inputMin = drug.minDose || 0;
       var inputMax = drug.maxDose ? ' max="'+drug.maxDose+'"' : '';
       html += '<div class="drug-row" data-key="'+row.key+'">';
-      html += '<select class="drug-select" aria-label="薬剤">'+drugOptions(row.drugId)+'</select>';
-      html += '<div class="dose-wrap"><input class="dose-input" type="number" min="'+inputMin+'"'+inputMax+' step="'+inputStep+'" inputmode="decimal" value="'+(row.dose||'')+'" aria-label="'+drug.inputLabel+'"><span>'+drug.unit+'</span></div>';
+      html += '<select class="drug-select" aria-label="薬剤"><option value="">薬剤を選択</option>'+drugOptions(row.drugId)+'</select>';
+      html += '<div class="dose-wrap"><input class="dose-input" type="number" '+(row.drugId?'':'disabled ')+'min="'+inputMin+'"'+inputMax+' step="'+inputStep+'" inputmode="decimal" value="'+(row.dose||'')+'" aria-label="'+drug.inputLabel+'"><span>'+drug.unit+'</span></div>';
       html += '<div class="row-result"><strong>0 mg</strong><span>LEDD寄与</span></div>';
       html += '<button class="remove-btn" type="button" aria-label="この薬剤を削除">×</button>';
-      html += '<div class="row-meta"><span class="pill '+drug.source+'">'+sourceLabel(drug.source)+'</span><span>'+drug.formula+'</span><span>入力：'+drug.inputLabel+'</span>'+(drug.note?'<span>注意：'+drug.note+'</span>':'')+'</div>';
+      if (row.drugId) html += '<div class="row-meta"><span class="pill '+drug.source+'">'+sourceLabel(drug.source)+'</span><span>'+drug.formula+'</span><span>入力：'+drug.inputLabel+'</span>'+(drug.note?'<span>注意：'+drug.note+'</span>':'')+'</div>';
       html += '</div>';
     });
     host.innerHTML = html;
@@ -563,14 +655,15 @@
       var input = el.querySelector('.dose-input');
       var remove = el.querySelector('.remove-btn');
       select.addEventListener('change',function(){
-        rows.forEach(function(row){ if(row.key===key){ row.drugId=select.value; } });
+        rows.forEach(function(row){ if(row.key===key){ row.drugId=select.value; row.dose=0; } });
         renderRows();
+        document.querySelector('[data-key="' + key + '"] ' + (select.value ? 'input' : 'select')).focus();
       });
       input.addEventListener('input',function(){
         rows.forEach(function(row){ if(row.key===key){ row.dose=Math.max(0,Number(input.value)||0); } });
         calculate();
       });
-      remove.addEventListener('click',function(){ removeRow(key); });
+      remove.addEventListener('click',function(){ removeRow(key); rxEl('addDrugBtn').focus(); });
     });
   }
   function calculate(){
@@ -579,7 +672,7 @@
     var supplementTotal = 0;
     var levodopaBase = 0;
     var comtContribution = 0;
-    var rowValues = {};
+    var rowValues = {}, uncalculated = {};
     var positiveById = {};
     var unique = {};
     var alerts = [];
@@ -590,7 +683,7 @@
       var drug = getDrug(row.drugId);
       var contribution = 0;
       rowValues[row.key] = 0;
-      if(dose<=0){ return; }
+      if(!row.drugId || dose<=0){ return; }
       unique[row.drugId] = true;
       if(!positiveById[row.drugId]){ positiveById[row.drugId] = []; }
       positiveById[row.drugId].push(row);
@@ -624,6 +717,7 @@
     }
     function assignSpecial(id, value){
       var specialRows = positiveById[id] || [];
+      if (!(value > 0)) uncalculated[id] = true;
       specialRows.forEach(function(row,index){ rowValues[row.key] = index===0 ? value : 0; });
       if(specialRows.length>1){ alerts.push(getDrug(id).name+'が複数行に分かれています。合計用量で1回だけ計算しました。'); }
     }
@@ -703,7 +797,10 @@
     if(comtKinds>1){ alerts.push('複数のCOMT阻害薬関連行があります。実処方と重複入力を確認してください。'); }
 
     var total = jnsTotal + supplementTotal;
-    var count = Object.keys(unique).length;
+    var count = Object.keys(unique).filter(function(id){
+      return getDrug(id).source === 'jns' || supplementOn;
+    }).length;
+    var incomplete = rows.some(function(row){ return !row.drugId || !(row.dose > 0); });
     var rowElements = document.querySelectorAll('.drug-row');
     Array.prototype.forEach.call(rowElements,function(el){
       var key = Number(el.getAttribute('data-key'));
@@ -711,15 +808,32 @@
       rows.forEach(function(candidate){ if(candidate.key===key){ row=candidate; } });
       var drug = row ? getDrug(row.drugId) : DRUGS[0];
       var result = el.querySelector('.row-result strong');
-      if(row && row.dose>0 && drug.source!=='jns' && !supplementOn){ result.textContent='除外'; }
-      else { result.textContent=formatNumber(rowValues[key]||0)+' mg'; }
+      if(!row || !row.drugId || !(row.dose > 0)){ result.textContent='未入力'; }
+      else if(row && row.dose>0 && drug.source!=='jns' && !supplementOn){ result.textContent='除外'; }
+      else if(uncalculated[row.drugId]){ result.textContent='要確認'; }
+        else { result.textContent=formatNumber(rowValues[key]||0)+' mg'; }
     });
+    var missing = !rows.length ? '「薬剤を追加」から現在の処方を入力してください。' :
+      incomplete ? 'すべての行で薬剤と0より大きい1日量を入力するか、不要な行を削除してください。' :
+      !count ? '計算に含まれる薬剤がありません。補足値の設定を確認してください。' :
+        Object.keys(uncalculated).length || !(total > 0) ? '計算できない薬剤があります。注意事項と入力内容を確認してください。' : '';
+    rxStatus(missing, Object.keys(unique).length);
+    rxEl('printBtn').disabled = rxEl('copyBtn').disabled;
+    if (missing){
+      lastCalculation = null;
+      rxEl('totalValue').textContent = rxEl('jnsValue').textContent = rxEl('suppValue').textContent = '—';
+      rxEl('countValue').textContent = !count && rows.length && !incomplete ? '0剤' : '—';
+      rxEl('regimenAlerts').textContent = incomplete ? '' : alerts.join(' ');
+      rxEl('rxPreview').textContent = '';
+      return;
+    }
     document.getElementById('totalValue').textContent = formatNumber(total);
     document.getElementById('jnsValue').textContent = formatNumber(jnsTotal)+' mg';
     document.getElementById('suppValue').textContent = supplementOn ? formatNumber(supplementTotal)+' mg' : '含めない';
     document.getElementById('countValue').textContent = count+'剤';
     document.getElementById('regimenAlerts').innerHTML = alerts.map(function(message){ return '<div class="inline-alert">'+escapeHtml(message)+'</div>'; }).join('');
     lastCalculation = {total:total,jns:jnsTotal,supplement:supplementTotal,supplementOn:supplementOn,count:count,alerts:alerts,rowValues:rowValues};
+    updatePreview();
   }
 
   function renderConverterOptions(keepFrom,keepTo){
@@ -796,7 +910,14 @@
     var overLimit = limit!==null && result > limit + 1e-9;
     document.getElementById('convertFromNote').textContent='入力単位：'+from.unit+'｜'+from.formula;
     document.getElementById('convertToNote').textContent='出力単位：'+to.unit+'｜係数 ×'+to.factor+(limit!==null?'｜'+label.short+' '+limit+' mg/日'+(to.doseLimitNote?'（'+to.doseLimitNote+'）':''):'');
-    document.getElementById('convertLed').textContent=formatNumber(led)+' mg/日';
+    if (!(dose > 0)) {
+        rxEl('convertLed').textContent = rxEl('convertResult').textContent = '—';
+        rxEl('convertResult').classList.remove('over-limit');
+        rxEl('convertFormula').textContent = '換算元の1日量を入力してください。';
+        rxEl('convertLimitAlert').textContent = rxEl('bandBox').textContent = '';
+        return;
+      }
+      document.getElementById('convertLed').textContent=formatNumber(led)+' mg/日';
     var resultEl = document.getElementById('convertResult');
     resultEl.textContent=formatNumber(result)+' '+to.unit+(overLimit?'（上限超）':'');
     resultEl.classList.toggle('over-limit',overLimit);
@@ -852,8 +973,45 @@
     renderDrugTable();
   }
 
-  function copySummary(){
-    if(!lastCalculation){ calculate(); }
+
+var exampleMode = false;
+function rxEl(id){ return document.getElementById(id); }
+function rxStatus(missing, count){
+  var hint = rxEl('rxState');
+  var ready = !missing && !exampleMode;
+  hint.dataset.mode = exampleMode ? 'example' : missing ? 'pending' : 'ready';
+  hint.textContent = (exampleMode ? '操作例です。実際の処方は「入力をクリア」で例を消してから入力してください。' : '') +
+    (missing || '入力した薬剤　' + count + '剤。内訳と注意事項を確認してください。');
+  rxEl('loadExample').disabled = exampleMode;
+  rxEl('exampleTag').hidden = !exampleMode;
+  rxEl('copyBtn').disabled = !ready;
+  rxEl('copyStatus').textContent = '';
+  rxEl('rxOutput').textContent = exampleMode ? '操作例（コピー不可）' : missing ? '入力待ち' : 'コピーする文面';
+}
+function copySummary(){
+  var status = rxEl('copyStatus'), preview = rxEl('rxPreview');
+  if (exampleMode || rxEl('copyBtn').disabled || !preview.textContent) return;
+  var text = preview.textContent.replace(/[～〜]/g, '-');
+  function done(ok){
+    if (text === preview.textContent) status.textContent = ok ? 'コピーしました' : '文面を選択してコピーしてください。';
+  }
+  function fallback(){
+    if (text !== preview.textContent || rxEl('copyBtn').disabled) return;
+    var area = document.createElement('textarea');
+    area.value = text;
+    area.style.position = 'fixed';
+    document.body.appendChild(area);
+    area.select();
+    try { done(document.execCommand('copy')); } catch(e){ done(false); }
+    document.body.removeChild(area);
+    rxEl('copyBtn').focus();
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function(){ done(true); },fallback);
+  } else { fallback(); }
+}
+
+  function updatePreview(){
     var lines = [
       '抗パーキンソン病薬 推定LEDD',
       '総LEDD: '+formatNumber(lastCalculation.total)+' mg/日',
@@ -861,19 +1019,16 @@
       '学会表外補足: '+(lastCalculation.supplementOn?formatNumber(lastCalculation.supplement)+' mg/日':'含めない'),
       '注意: 処方切替量ではなく比較の目安。患者ごとに調整。'
     ];
-    var textValue=lines.join('\n').replace(/[～〜]/g, '-');
-    var status=document.getElementById('copyStatus');
-    if(navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(textValue).then(function(){ status.textContent='コピーしました'; },function(){ status.textContent='コピーできませんでした'; });
-    } else {
-      var area=document.createElement('textarea');
-      area.value=textValue;
-      document.body.appendChild(area);
-      area.select();
-      try { document.execCommand('copy'); status.textContent='コピーしました'; }
-      catch(error){ status.textContent='コピーできませんでした'; }
-      document.body.removeChild(area);
-    }
+    if (exampleMode) lines.unshift('【操作例】');
+    lines.push('計算対象: ' + lastCalculation.count + '剤');
+    rows.forEach(function(row){
+      var drug = getDrug(row.drugId);
+      var included = drug.source === 'jns' || lastCalculation.supplementOn;
+      lines.push('・' + drug.name + '（' + drug.inputLabel + '）' + row.dose + ' ' + drug.unit +
+        (included ? '' : '（補足OFFのため除外）'));
+    });
+    lastCalculation.alerts.forEach(function(msg){ lines.push('注意: ' + msg); });
+    rxEl('rxPreview').textContent = lines.join('\n').replace(/[～〜]/g, '-');
   }
 
   function setupTabs(){
@@ -895,16 +1050,33 @@
       });
     });
   }
-  document.getElementById('addDrugBtn').addEventListener('click',function(){ addRow('levodopa_dci',0); });
-  document.getElementById('resetBtn').addEventListener('click',function(){ rows=[]; rowSequence=0; document.getElementById('supplementToggle').checked=false; addRow('levodopa_dci',0); });
+  function clearRegimen(){
+    rows = [];
+    rowSequence = 0;
+    exampleMode = false;
+    rxEl('supplementToggle').checked = false;
+    renderRows();
+  }
+  rxEl('backToTotal').addEventListener('click',function(){ rxEl('tab-total').click(); });
+  rxEl('addDrugBtn').addEventListener('click',function(){
+    addRow('',0);
+    rxEl('regimenRows').lastElementChild.querySelector('select').focus();
+  });
+  rxEl('resetBtn').addEventListener('click', clearRegimen);
+  rxEl('loadExample').addEventListener('click',function(){
+    if (rows.length && !window.confirm('入力した処方を消して2剤の操作例に切り替えますか？')) return;
+    clearRegimen();
+    exampleMode = true;
+    addRow('levodopa_dci',300);
+    addRow('pramipexole',1.5);
+  });
   document.getElementById('printBtn').addEventListener('click',function(){ window.print(); });
   document.getElementById('supplementToggle').addEventListener('change',function(){ calculate(); });
   document.getElementById('copyBtn').addEventListener('click',copySummary);
   setupTabs();
   setupConverter();
   setupDrugList();
-  addRow('levodopa_dci',300);
-  addRow('pramipexole',1.5);
+  clearRegimen();
 }());
 </script><footer id="ics-footer" role="contentinfo"><div class="ics-footer-in"><nav aria-label="フッターリンク"><a href="index.html">ツール一覧</a><a href="https://blog.ichisouzo-lab.com/">解説ブログ</a><a href="https://ichisouzo-lab.com/">医知創造ラボ</a></nav><p>&copy; 医知創造ラボ</p></div></footer>
 </body>
