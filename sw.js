@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v708';
+const CACHE_NAME = 'ddx-tools-v709';
 const ASSETS = [
   './infographics/ig11-chronic-constipation-guidance/index.html',
   './infographics/ig11-chronic-constipation-guidance/overview.png',
@@ -812,6 +812,8 @@ const ASSETS = [
   './infographics/dural-avf-reference-repair-20261117/infographic.png',
   './infographics/young-pd-pregnancy-reference-repair-20261117/index.html',
   './infographics/young-pd-pregnancy-reference-repair-20261117/infographic.png',
+  './infographics/adult-obesity-treatment-japan-20261217/index.html',
+  './infographics/adult-obesity-treatment-japan-20261217/infographic.png',
   './infographics/migraine-drug-selection-reference-repair-20261117/index.html',
   './infographics/migraine-drug-selection-reference-repair-20261117/infographic.png',
   './infographics/cerebral-circulation-metabolism-drugs-reference-repair-20261117/index.html',
