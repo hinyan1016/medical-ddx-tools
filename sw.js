@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v718';
+const CACHE_NAME = 'ddx-tools-v719';
 const ASSETS = [
   './infographics/ig11-chronic-constipation-guidance/index.html',
   './infographics/ig11-chronic-constipation-guidance/overview.png',
@@ -1747,6 +1747,16 @@ const ASSETS = [
   './infographics/ig17-migraine-pharmacotherapy-20years/overview.png',
   './infographics/ig17-tuberous-sclerosis-complex-review/index.html',
   './infographics/ig17-tuberous-sclerosis-complex-review/overview.png',
+  './infographics/ig20-freestyle-libre2-insurance/index.html',
+  './infographics/ig20-freestyle-libre2-insurance/overview.png',
+  './infographics/ig20-valproate-men-family-facts/index.html',
+  './infographics/ig20-valproate-men-family-facts/overview.png',
+  './infographics/ig20-pseudogout-cppd-crowned-dens/index.html',
+  './infographics/ig20-pseudogout-cppd-crowned-dens/overview.png',
+  './infographics/ig20-levothyroxine-npo-replacement/index.html',
+  './infographics/ig20-levothyroxine-npo-replacement/overview.png',
+  './infographics/ig20-cluster-headache-2025-guide/index.html',
+  './infographics/ig20-cluster-headache-2025-guide/overview.png',
 ];
 
 // Install: cache all assets, skip waiting to activate immediately
