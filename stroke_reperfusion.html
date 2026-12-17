@@ -106,6 +106,39 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Kaku Goth
 </style>
 <script>/* 表示直後の自動スクロールを止め、操作後だけ次の項目へ移動する */(function(){function a(){window.__icsUserActed=true}['click','keydown','change','touchstart'].forEach(function(t){document.addEventListener(t,a,true)})})();</script>
 <style id="ics-base">/* 全ツール共通の基本スタイル（:where で詳細度0にし、各ツール固有の指定を優先） */html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","游ゴシック","Meiryo",system-ui,sans-serif}:where(button,input,select,textarea){font-family:inherit}:where(img,svg,video,canvas){max-width:100%}:where(input[type=checkbox],input[type=radio]){width:18px;height:18px;accent-color:#1f6fd1;vertical-align:middle;cursor:pointer}:where(button,select,summary,label){cursor:pointer}:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid #1f6fd1;outline-offset:2px}@media (pointer:coarse){:where(button,select,input[type=text],input[type=number],input[type=search],input[type=date]):where(:not(table *)){min-height:40px}}#ics-footer{display:block;position:static;width:auto;max-width:none;margin:40px 0 0;padding:0;background:#fff;border:0;border-top:1px solid #e2e8ef;border-radius:0;box-shadow:none;color:#5b6b7b;font-size:12.5px;line-height:1.8;text-align:left}#ics-footer .ics-footer-in{max-width:1040px;margin:0 auto;padding:18px 16px 28px}#ics-footer nav{position:static;background:none;padding:0;border:0;justify-content:flex-start;display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:8px}#ics-footer nav a{color:#1a5276;text-decoration:none;font-weight:600}#ics-footer nav a:hover{text-decoration:underline}#ics-footer p{margin:0;padding:0;text-align:left}@media print{#ics-footer{display:none!important}}</style>
+<style>
+  /* 入力と見直しの共通操作 */
+  .review-nav { display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; margin:6px 0; }
+  .review-nav a, .review-nav button, .review-link { display:inline-flex; align-items:center; min-height:44px; color:#1a5276; font:inherit; font-size:.93rem; font-weight:600; text-underline-offset:3px; }
+  .review-nav button { background:#fff; border:1px solid #64748b; padding:8px 12px; border-radius:8px; cursor:pointer; }
+  .review-note { color:#334155; background:#f2f6fb; font-size:.94rem; line-height:1.6; padding:10px 12px; border-radius:8px; margin:10px 0; overflow-wrap:anywhere; }
+  .review-note.pending { color:#754709; background:#fdf4e0; }
+  body :is(button,a,textarea,select,input,summary,[tabindex]):focus-visible { outline:3px solid #1f6fd1 !important; outline-offset:2px; box-shadow:0 0 0 2px white; }
+  body button:disabled, body button.btn:disabled { color:#475569; background:#e2e8f0; border-color:#cbd5e1; cursor:not-allowed; box-shadow:none; opacity:1; }
+  [id] { scroll-margin-block:14px; }
+  @media print { .review-nav,.review-link { display:none !important; } }
+
+  .header { background:#183f61; }
+  .header p { font-size:.93rem; opacity:1; }
+  #stepProgress { color:#183f61; font-weight:700; margin:8px 0 12px; }
+  .algo-note { border:1px solid #b9d2ea; font-size:.92rem; }
+  .step-card.inactive { opacity:1; background:#f2f6fb; box-shadow:none; border:1px solid #d7e2ef; }
+  .step-header { cursor:default; gap:10px; }
+  .step-title { font-size:1rem; line-height:1.5; margin:0; }
+  .step-number { margin-right:0; background:#1f6391; }
+  .step-number.done { background:#1f6b45; }
+  .step-subtitle, .step-hint { color:#475569; font-size:.9rem; }
+  .step-subtitle { flex-shrink:0; padding:0; }
+  .revise { flex-shrink:0; color:#1a5276; background:white; border:1px solid #64748b; font:inherit; font-size:.9rem; font-weight:600; border-radius:8px; min-height:44px; margin-left:auto; padding:8px 10px; cursor:pointer; }
+  .revise:hover { background:#edf4fd; }
+  .answer-summary { margin:0; padding:10px 14px; color:#1a5276; font-size:.94rem; background:#edf4fd; }
+  .option-btn, .check-item, .next-btn, .reset-btn { min-height:44px; font-size:1rem; }
+  .check-item input[type=checkbox] { pointer-events:auto; }
+  .check-item:focus-within { border-color:#1f6fd1; }
+  .next-btn:enabled { background:#1f6391; }
+  .step-card:focus { outline:3px solid #1f6fd1; outline-offset:2px; }
+
+</style>
 </head>
 <body>
 <nav id="ics-globalnav" style="background:#15324E;font-family:'Yu Gothic','游ゴシック','Segoe UI',sans-serif;font-size:14px;line-height:1.4;">
@@ -249,6 +282,7 @@ var STEPS = [
 ];
 
 var currentStep = 0;
+var reviewUntil = -1;
 var answers = {};
 var app = document.getElementById("app");
 
@@ -260,7 +294,7 @@ function selectSingle(stepId, value, stepIndex) {
   scrollToStep(currentStep);
 }
 
-function toggleCheck(stepId, value) {
+function toggleCheck(stepId, value, itemIndex) {
   if (!answers[stepId]) answers[stepId] = [];
   var arr = answers[stepId];
   var idx = arr.indexOf(value);
@@ -272,26 +306,31 @@ function toggleCheck(stepId, value) {
     answers[stepId] = arr.filter(function(v){ return v !== "none"; });
   }
   render();
+  var field = document.getElementById('check-' + currentStep + '-' + itemIndex);
+  if (field) field.focus({preventScroll:true});
 }
 
 function nextStep(stepIndex) {
+  if (!(answers[STEPS[stepIndex].id] || []).length) return;
   currentStep = stepIndex + 1;
   render();
   scrollToStep(currentStep);
 }
 
 function resetAll() {
+  reviewUntil = -1;
   Object.keys(answers).forEach(function(k){ delete answers[k]; });
   currentStep = 0;
   render();
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  document.getElementById('step-0').focus({preventScroll:true});
+  window.scrollTo({ top: 0, behavior: 'auto' });
 }
 
 function scrollToStep(idx) {
-  setTimeout(function(){
-    var el = document.getElementById("step-" + idx);
-    if (el) (window.__icsUserActed && el.scrollIntoView({ behavior: "smooth", block: "nearest" }));
-  }, 80);
+  var target = document.getElementById('step-' + idx);
+  if (!target) return;
+  target.focus({preventScroll:true});
+  target.scrollIntoView({block:'start'});
 }
 
 /* ── 適応判定ロジック ── */
@@ -682,15 +721,25 @@ function render() {
     var isDone = (i < currentStep);
     var cls = isDone ? "completed" : (isActive ? "" : "inactive");
 
-    html += '<div class="step-card ' + cls + '" id="step-' + i + '">';
-    html += '<div class="step-header"' + (isDone ? ' onclick="goToStep(' + i + ')"' : '') + '>';
-    html += '<div class="step-number' + (isDone ? ' done' : '') + '">' + (isDone ? "\u2713" : (i + 1)) + '</div>';
-    html += '<div class="step-title">' + step.title + '</div>';
-    html += '<div class="step-subtitle">' + step.subtitle + '</div>';
+    html += '<section class="step-card ' + cls + '" id="step-' + i + '" tabindex="-1" aria-labelledby="step-title-' + i + '">';
+    var picked = step.options.filter(function(o){
+      return step.type === 'single' ? answers[step.id] === o.value : (answers[step.id] || []).indexOf(o.value) >= 0;
+    }).map(function(o){ return o.label; });
+    html += '<div class="step-header"><span class="step-number' + (isDone ? ' done' : '') + '">' + (i+1) + '</span>';
+    html += '<h2 class="step-title" id="step-title-' + i + '">' + step.title + '</h2>';
+    if (isDone) {
+      html += '<button type="button" class="revise" onclick="goToStep(' + i + ')" aria-label="手順' + (i+1) + 'の回答を変更">回答を変更</button>';
+    } else {
+      html += '<span class="step-subtitle">' + (isActive ? '入力中' : i <= reviewUntil ? '再確認待ち' : '未回答') + '</span>';
+    }
     html += '</div>';
-
-    if (isActive || isDone) {
+    if (isDone) html += '<p class="answer-summary">回答済み　' + picked.join('、') + '</p>';
+    if (isActive) {
       html += '<div class="step-body">';
+      if (i <= reviewUntil) {
+        html += '<p class="review-note pending">手順' + (i+1) + (reviewUntil > i ? '〜' + (reviewUntil+1) : '') +
+          'を再確認してください。前の回答は選択されたままです。確認が終わるまで判定結果は表示しません。</p>';
+      }
       if (step.hint && isActive) {
         html += '<div class="step-hint">' + step.hint + '</div>';
       }
@@ -700,7 +749,7 @@ function render() {
         for (var j = 0; j < step.options.length; j++) {
           var opt = step.options[j];
           var selected = (answers[step.id] === opt.value);
-          html += '<button class="option-btn' + (selected ? ' selected' : '') + '" onclick="selectSingle(\'' + step.id + '\',\'' + opt.value + '\',' + i + ')">';
+          html += '<button class="option-btn' + (selected ? ' selected' : '') + '" aria-pressed="' + selected + '" onclick="selectSingle(\'' + step.id + '\',\'' + opt.value + '\',' + i + ')">';
           html += '<span class="icon">' + (opt.icon || "") + '</span>' + opt.label;
           html += '</button>';
         }
@@ -712,35 +761,37 @@ function render() {
           var opt = step.options[j];
           var checked = (currentAnswers.indexOf(opt.value) >= 0);
           var isContra = (opt.value !== "none" && checked && opt.label.indexOf("【慎重投与】") !== 0);
-          html += '<div class="check-item' + (checked ? ' checked' : '') + (isContra ? ' contra' : '') + '" onclick="toggleCheck(\'' + step.id + '\',\'' + opt.value + '\')">';
-          html += '<input type="checkbox"' + (checked ? ' checked' : '') + ' onclick="event.stopPropagation();toggleCheck(\'' + step.id + '\',\'' + opt.value + '\')">';
-          html += '<label>' + opt.label + '</label>';
-          html += '</div>';
+          html += '<label class="check-item' + (checked ? ' checked' : '') + (isContra ? ' contra' : '') + '">';
+        html += '<input type="checkbox" id="check-' + i + '-' + j + '"' + (checked ? ' checked' : '') +
+          ' onchange="toggleCheck(\'' + step.id + '\',\'' + opt.value + '\',' + j + ')"><span>' + opt.label + '</span></label>';
         }
         html += '</div>';
         if (isActive) {
-          html += '<button class="next-btn" onclick="nextStep(' + i + ')">次へ \u25B6</button>';
-        }
+          html += '<p class="review-note">該当する項目をすべて選択してください。なければ「該当なし」を選びます。</p>';
+        html += '<button type="button" class="next-btn" ' + (!currentAnswers.length ? 'disabled ' : '') + 'onclick="nextStep(' + i + ')">確認して次へ</button>';
       }
-      html += '</div>';
     }
     html += '</div>';
+  }
+  html += '</section>';
   }
 
   /* 結果表示 */
   if (currentStep >= STEPS.length) {
-    html += renderResults();
+    html += '<section tabindex="-1" id="step-' + STEPS.length + '" aria-label="判定結果">' + renderResults() + '</section>';
   }
 
   /* リセットボタン */
-  if (currentStep > 0) {
+  if (currentStep > 0 || reviewUntil >= 0) {
     html += '<button class="reset-btn" onclick="resetAll()">\uD83D\uDD04 最初からやり直す</button>';
   }
 
-  app.innerHTML = html;
+  app.innerHTML = '<p id="stepProgress" role="status">回答済み ' + currentStep + ' / ' + STEPS.length +
+      (currentStep === STEPS.length ? '　判定結果を表示中' : '　次は　' + STEPS[currentStep].title) + '</p>' + html;
 }
 
 function goToStep(idx) {
+  reviewUntil = Math.max(reviewUntil, currentStep - 1);
   currentStep = idx;
   render();
   scrollToStep(idx);

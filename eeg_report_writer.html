@@ -155,6 +155,39 @@
   }
 </style>
 <style id="ics-base">/* 全ツール共通の基本スタイル（:where で詳細度0にし、各ツール固有の指定を優先） */html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","游ゴシック","Meiryo",system-ui,sans-serif}:where(button,input,select,textarea){font-family:inherit}:where(img,svg,video,canvas){max-width:100%}:where(input[type=checkbox],input[type=radio]){width:18px;height:18px;accent-color:#1f6fd1;vertical-align:middle;cursor:pointer}:where(button,select,summary,label){cursor:pointer}:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid #1f6fd1;outline-offset:2px}@media (pointer:coarse){:where(button,select,input[type=text],input[type=number],input[type=search],input[type=date]):where(:not(table *)){min-height:40px}}#ics-footer{display:block;position:static;width:auto;max-width:none;margin:40px 0 0;padding:0;background:#fff;border:0;border-top:1px solid #e2e8ef;border-radius:0;box-shadow:none;color:#5b6b7b;font-size:12.5px;line-height:1.8;text-align:left}#ics-footer .ics-footer-in{max-width:1040px;margin:0 auto;padding:18px 16px 28px}#ics-footer nav{position:static;background:none;padding:0;border:0;justify-content:flex-start;display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:8px}#ics-footer nav a{color:#1a5276;text-decoration:none;font-weight:600}#ics-footer nav a:hover{text-decoration:underline}#ics-footer p{margin:0;padding:0;text-align:left}@media print{#ics-footer{display:none!important}}</style>
+<style>
+  /* 入力と見直しの共通操作 */
+  .review-nav { display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; margin:6px 0; }
+  .review-nav a, .review-nav button, .review-link { display:inline-flex; align-items:center; min-height:44px; color:#1a5276; font:inherit; font-size:.93rem; font-weight:600; text-underline-offset:3px; }
+  .review-nav button { background:#fff; border:1px solid #64748b; padding:8px 12px; border-radius:8px; cursor:pointer; }
+  .review-note { color:#334155; background:#f2f6fb; font-size:.94rem; line-height:1.6; padding:10px 12px; border-radius:8px; margin:10px 0; overflow-wrap:anywhere; }
+  .review-note.pending { color:#754709; background:#fdf4e0; }
+  body :is(button,a,textarea,select,input,summary,[tabindex]):focus-visible { outline:3px solid #1f6fd1 !important; outline-offset:2px; box-shadow:0 0 0 2px white; }
+  body button:disabled, body button.btn:disabled { color:#475569; background:#e2e8f0; border-color:#cbd5e1; cursor:not-allowed; box-shadow:none; opacity:1; }
+  [id] { scroll-margin-block:14px; }
+  @media print { .review-nav,.review-link { display:none !important; } }
+
+  .header h1 { font-size:clamp(1.38rem,3vw,1.65rem); }
+  #output { font-size:1rem; min-height:6rem; line-height:1.7; }
+  #output:empty::before { content:"所見や判読を入力すると、ここに文面が表示されます。"; color:#475569; }
+  .out-card .btnrow { gap:8px; }
+  .out-card .btnrow .btn { flex:1 1 auto; }
+  .btn, .btn.small, .seg button, .fld select, .fld input:not([type=checkbox]):not([type=radio]) { min-height:44px; }
+  .btn.small, .hint, .warn, details.help, details.help summary .op { font-size:.9rem; }
+  .fld input, .fld select, .fld textarea { font-size:1rem; border-color:#64748b; }
+  #copy-all:enabled { background:#1f6391; color:#fff; }
+  @media(max-width:540px){
+    .form-col .card:first-child .fld { flex-basis:100%; }
+    .form-col .card:first-child .fld select { max-width:100%; }
+  }
+  .jump { min-height:44px; }
+  @media(max-width:979px) {
+    html { scroll-padding-bottom:74px; }
+    .jump[hidden],body:has(.out-col:focus-within) .jump { display:none; }
+  }
+  @media(max-width:540px){ #copy-all { flex-basis:100%; } .out-card .btn { font-size:.94rem; padding-inline:7px; } }
+
+</style>
 </head>
 <body>
 <nav id="ics-globalnav" style="background:#15324E;font-family:'Yu Gothic','游ゴシック','Segoe UI',sans-serif;font-size:14px;line-height:1.4;">
@@ -169,7 +202,7 @@
 
 <div class="header">
   <a class="back-link" href="index.html">← 戻る</a>
-  <div class="header-sub">EEG REPORT WRITER</div>
+  <div aria-hidden="true" style="height:8px"></div>
   <h1>脳波所見作成ツール</h1>
   <p>所見を選ぶと、日本語・英語のレポート文がその場で組み上がります</p>
 </div>
@@ -179,7 +212,7 @@
     &#x26A0;&#xFE0F; 文章作成の補助ツールです。判読と最終的な文面は、判読医が記録を見て決めてください。「判読と推奨」の文は所見から自動で提案される下書きです。患者氏名やIDは入力しないでください（入力内容はこの端末の外へ送信されず、保存もしません）。
   </div>
 
-  <div class="form-col">
+  <div class="form-col" id="eeg-input" tabindex="-1">
     <!-- 0. 記入例 -->
     <div class="card">
       <h2>記入例・設定</h2>
@@ -499,7 +532,7 @@
   </div>
 
   <!-- 出力 -->
-  <div class="out-col" id="outCol">
+  <div class="out-col" id="outCol" tabindex="-1">
     <div class="card out-card">
       <div class="out-head">
         <h2 style="margin:0;">出力</h2>
@@ -510,13 +543,15 @@
         </div>
       </div>
       <p class="hint" id="langHint" style="margin-bottom:8px;"></p>
-      <div id="output" aria-live="polite"></div>
+      <div id="output" tabindex="0" aria-label="コピーする内容のプレビュー"></div>
+      <div id="copyState" class="review-note" role="status"></div>
       <div id="warnings"></div>
       <div class="btnrow" style="margin-top:10px;">
-        <button class="btn primary" type="button" onclick="copyText('all')">すべてコピー</button>
-        <button class="btn" type="button" onclick="copyText('findings')">所見だけコピー</button>
-        <button class="btn" type="button" onclick="copyText('interp')">判読だけコピー</button>
+        <button class="btn primary" type="button" id="copy-all" disabled onclick="copyText('all')">すべてコピー</button>
+        <button class="btn" type="button" id="copy-findings" disabled onclick="copyText('findings')">所見だけコピー</button>
+        <button class="btn" type="button" id="copy-interp" disabled onclick="copyText('interp')">判読だけコピー</button>
       </div>
+      <a href="#eeg-input" class="review-link">入力欄へ戻る</a>
     </div>
   </div>
 </div>
@@ -1584,17 +1619,21 @@ function buildParts() {
 
   return { FL: FL, IL: IL, head: head, fnd: fnd, noteBlock: noteBlock, act: act, interp: interp };
 }
-function buildText(which) {
-  var p = buildParts();
+function buildText(which, parts) {
+  var p = parts || buildParts();
   var fsec = [];
   fsec = fsec.concat(p.head);
   if (p.fnd.length) fsec = fsec.concat(p.fnd);
   if (p.noteBlock.length) { fsec.push(''); fsec = fsec.concat(p.noteBlock); }
   if (p.act) { fsec.push(''); fsec.push(p.FL === 'en' ? 'Activation: ' + p.act : '賦活：' + p.act); }  var titleF = p.FL === 'en' ? 'EEG FINDINGS' : '【脳波所見】';
   var titleI = S.lang === 'en' ? 'INTERPRETATION AND RECOMMENDATION' : '【判読と推奨】';
-  if (which === 'findings') return fsec.join('\n');
-  if (which === 'interp') return p.interp.join('\n');
-  return titleF + '\n' + fsec.join('\n') + '\n\n' + titleI + '\n' + p.interp.join('\n');
+  var findings = trim(fsec.join('\n')), interpretation = trim(p.interp.join('\n'));
+  if (which === 'findings') return findings;
+  if (which === 'interp') return interpretation;
+  var sections = [];
+  if (findings) sections.push(titleF + '\n' + findings);
+  if (interpretation) sections.push(titleI + '\n' + interpretation);
+  return sections.join('\n\n');
 }
 
 // ===== 警告 =====
@@ -1804,7 +1843,17 @@ function rerenderCard(i) {
 
 // ===== 出力の更新 =====
 function update() {
-  document.getElementById('output').textContent = buildText('all');
+  var parts = buildParts();
+  var findings = buildText('findings', parts), interpretation = buildText('interp', parts);
+  var all = buildText('all', parts).replace(/[～〜]/g, '-');
+  document.getElementById('output').textContent = all;
+  document.getElementById('copy-all').disabled = !all;
+  document.getElementById('copy-findings').disabled = !findings;
+  document.getElementById('copy-interp').disabled = !interpretation;
+  document.getElementById('copyState').textContent = '所見欄（臨床情報を含む）' + (findings ? 'あり' : '未入力') +
+    ' ／ 判読欄' + (interpretation ? 'あり' : '未入力') +
+    (!all ? '。入力するとコピーできます。' : !findings || !interpretation ? '。「すべてコピー」には内容のある欄だけを含めます。' : '');
+
   for (var i = 0; i < S.findings.length; i++) {
     var pv = document.getElementById('pv' + i);
     if (pv) pv.textContent = (S.lang === 'ja' ? findingLine(S.findings[i], 'ja') : findingLine(S.findings[i], 'en')) || '（未入力）';
@@ -1814,6 +1863,7 @@ function update() {
   document.getElementById('warnings').innerHTML = h;
   var langs = ['ja', 'en', 'mix'];
   for (var k = 0; k < langs.length; k++) {
+    document.getElementById('lang_' + langs[k]).setAttribute('aria-pressed', String(S.lang === langs[k]));
     document.getElementById('lang_' + langs[k]).className = S.lang === langs[k] ? 'on' : '';
   }
   var hint = { ja: '所見・判読とも日本語で出力します。', en: 'Findings and interpretation are written in English.', mix: '所見は英語、判読と推奨は日本語で出力します。判読は他科の先生にも読めるよう、部位名も日本語にします。' };
@@ -1831,7 +1881,12 @@ function update() {
   for (var s = 0; s < stg.length; s++) stg[s].textContent = S.term === 'classic' ? stg[s].getAttribute('data-c') : stg[s].getAttribute('data-n');
   document.getElementById('s4wrap').style.display = S.term === 'classic' ? '' : 'none';
 }
-function setLang(l) { S.lang = l; update(); }
+if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function(entries){
+      document.querySelector('.jump').hidden = entries[0].isIntersecting;
+    }).observe(document.getElementById('outCol'));
+  }
+  function setLang(l) { S.lang = l; update(); }
 
 // ===== 入力イベント =====
 function onStatic(e) {
@@ -1890,6 +1945,7 @@ function toast(msg) {
 }
 function copyText(which) {
   var text = buildText(which);
+  if (!text) return;
   text = text.replace(/[～〜]/g, '-');
   var done = function () { toast('コピーしました'); };
   var fallback = function () {
@@ -1897,7 +1953,7 @@ function copyText(which) {
     ta.value = text; ta.setAttribute('readonly', '');
     ta.style.position = 'fixed'; ta.style.top = '-1000px';
     document.body.appendChild(ta); ta.select();
-    try { document.execCommand('copy'); done(); } catch (err) { toast('コピーできませんでした'); }
+    try { if (document.execCommand('copy')) done(); else toast('コピーできませんでした'); } catch (err) { toast('コピーできませんでした'); }
     document.body.removeChild(ta);
   };
   if (navigator.clipboard && window.isSecureContext) {

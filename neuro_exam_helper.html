@@ -1816,6 +1816,50 @@ footer {
 }
 </style>
 <style id="ics-base">/* 全ツール共通の基本スタイル（:where で詳細度0にし、各ツール固有の指定を優先） */html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","游ゴシック","Meiryo",system-ui,sans-serif}:where(button,input,select,textarea){font-family:inherit}:where(img,svg,video,canvas){max-width:100%}:where(input[type=checkbox],input[type=radio]){width:18px;height:18px;accent-color:#1f6fd1;vertical-align:middle;cursor:pointer}:where(button,select,summary,label){cursor:pointer}:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid #1f6fd1;outline-offset:2px}@media (pointer:coarse){:where(button,select,input[type=text],input[type=number],input[type=search],input[type=date]):where(:not(table *)){min-height:40px}}#ics-footer{display:block;position:static;width:auto;max-width:none;margin:40px 0 0;padding:0;background:#fff;border:0;border-top:1px solid #e2e8ef;border-radius:0;box-shadow:none;color:#5b6b7b;font-size:12.5px;line-height:1.8;text-align:left}#ics-footer .ics-footer-in{max-width:1040px;margin:0 auto;padding:18px 16px 28px}#ics-footer nav{position:static;background:none;padding:0;border:0;justify-content:flex-start;display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:8px}#ics-footer nav a{color:#1a5276;text-decoration:none;font-weight:600}#ics-footer nav a:hover{text-decoration:underline}#ics-footer p{margin:0;padding:0;text-align:left}@media print{#ics-footer{display:none!important}}</style>
+<style>
+  /* 入力と見直しの共通操作 */
+  .review-nav { display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; margin:6px 0; }
+  .review-nav a, .review-nav button, .review-link { display:inline-flex; align-items:center; min-height:44px; color:#1a5276; font:inherit; font-size:.93rem; font-weight:600; text-underline-offset:3px; }
+  .review-nav button { background:#fff; border:1px solid #64748b; padding:8px 12px; border-radius:8px; cursor:pointer; }
+  .review-note { color:#334155; background:#f2f6fb; font-size:.94rem; line-height:1.6; padding:10px 12px; border-radius:8px; margin:10px 0; overflow-wrap:anywhere; }
+  .review-note.pending { color:#754709; background:#fdf4e0; }
+  body :is(button,a,textarea,select,input,summary,[tabindex]):focus-visible { outline:3px solid #1f6fd1 !important; outline-offset:2px; box-shadow:0 0 0 2px white; }
+  body button:disabled, body button.btn:disabled { color:#475569; background:#e2e8f0; border-color:#cbd5e1; cursor:not-allowed; box-shadow:none; opacity:1; }
+  [id] { scroll-margin-block:14px; }
+  @media print { .review-nav,.review-link { display:none !important; } }
+
+  #preset-heading { text-wrap:balance; }
+  .sec-note-input::placeholder, #free-append-input::placeholder { color:#475569; opacity:1; }
+  #editor-textarea { min-height:170px; }
+  .exam-start { background:white; border:1px solid #d7e2ef; border-radius:12px; padding:10px 12px; margin:0 0 12px; }
+  .exam-start .start-exam { background:#1f6391; color:white; padding:8px 14px; border-radius:8px; text-decoration:none; }
+  .exam-files { padding:14px; margin-top:16px; border-radius:12px; color:white; background:#18354c; }
+  .exam-files h2, .exam-files .review-link { color:white; font-size:1rem; }
+  .exam-files .header-actions { margin-top:10px; justify-content:flex-start; }
+  .chip, .btn, .mode-pill, .sec-nav-btn, .preset-btn, .guide-search-clear, .guide-nav button { min-height:44px; }
+  .chip { font-size:.95rem; line-height:1.5; }
+  .chip .ebpd-tag, .preset-group-badge { font-size:.82rem; line-height:1.5; }
+  .guide-search-box input, .quick-search-input, .sec-note-input, .editor-textarea, #free-append-input { font-size:1rem !important; min-height:44px; }
+  #btn-copy-abnormal-only { color:#613a00; background:#fdf4e0; }
+  #btn-float-copy { background:#11666b !important; }
+  #return-chip[hidden], .floating-copy-bar.editing, .floating-copy-bar.on-output { display:none; }
+  @media(max-width:900px) {
+    .floating-copy-bar:not(.has-report):not(.has-guide) { display:none; }
+    .floating-copy-bar { padding:6px 10px calc(6px + env(safe-area-inset-bottom)); gap:6px; flex-wrap:wrap; }
+    .floating-copy-info { font-size:.875rem; }
+    .floating-copy-actions { flex-wrap:wrap; gap:6px; }
+    .floating-copy-actions .btn { min-height:44px; font-size:.9rem; }
+    body { padding-bottom:152px; }
+    html { scroll-padding-bottom:144px; }
+    #quick-search-bar { flex-wrap:wrap; }
+    #chip-search-input { min-width:0; flex:1 1 195px; }
+    .exam-start { display:grid; grid-template-columns:1fr 1fr; gap:4px 8px; }
+    .exam-start a { justify-content:center; text-align:center; font-size:.9rem; }
+    .exam-start .start-exam { grid-column:1/-1; }
+  }
+  @media(max-height:520px) { #floating-copy-bar { display:none; } body { padding-bottom:12px; } }
+
+</style>
 </head>
 <body>
 <nav id="ics-globalnav" style="background:#15324E;font-family:'Yu Gothic','游ゴシック','Segoe UI',sans-serif;font-size:14px;line-height:1.4;">
@@ -1832,19 +1876,20 @@ footer {
   <div class="header-inner">
     <div class="header-title">
       <h1>神経学的診察所見 記載補助ツール</h1>
-      <p>6主訴パック・22疾患ハイライト ／ 画面内神経所見アシスト ／ 標準8系統＋EBPDセット ／ 詳細MMT・腱反射 ／ マイ診察セット保存 ／ 完全オフライン</p>
+      <p>診察した所見を選び、カルテ用の文章を確認します。</p>
     </div>
-    <div class="header-actions">
-      <a class="btn btn-header" href="general_exam_helper.html" data-web-only="true" title="バイタルサイン・全身の一般身体診察ツールへ切替" style="text-decoration:none;">🩺 一般診察ツールへ</a>
-      <button type="button" class="btn btn-header" id="btn-save-standalone-html" title="現在登録しているマイ診察セットやマイ定型フレーズを埋め込んだHTMLファイルを保存します（USB移動・電子カルテ端末用）">💾 マイセット・登録フレーズ入りHTMLを保存</button>
-      <button type="button" class="btn btn-header" id="btn-export-json" title="マイ診察セットとマイ定型フレーズをJSONファイルに書き出します">書き出し(.json)</button>
-      <button type="button" class="btn btn-header" id="btn-import-json" title="JSONファイルを読み込みます">読み込み(.json)</button>
-      <input type="file" id="file-import-json" accept=".json,application/json" hidden>
-    </div>
+
   </div>
 </header>
 
 <main>
+  <nav class="review-nav exam-start" aria-label="診察の入力と出力">
+    <a class="start-exam" href="#quick-search-bar">診察所見を入力</a>
+    <a href="#guide-heading">主訴・疾患から探す</a>
+    <a href="#preset-heading">診察セット</a>
+    <a href="#editor-heading">出力を確認</a>
+    <a href="#exam-files">保存・読み込み</a>
+  </nav>
   <!-- 上部コントロールバー：表記スタイル・出力形式・一括操作 -->
   <section class="top-control-bar" aria-label="出力表記スタイルとフォーマット設定">
     <div class="control-group">
@@ -1920,7 +1965,7 @@ footer {
       <section class="card" aria-labelledby="preset-heading">
         <div class="card-header">
           <div>
-            <h2 id="preset-heading">⚡ EBPD（感度・特異度）高効率セット ＆ 疾患別・再診セット</h2>
+            <h2 id="preset-heading" tabindex="-1">⚡ EBPD（感度・特異度）高効率セット ＆ 疾患別・再診セット</h2>
             <p class="sub-hint">高感度手技で除外（Rule-out）し高特異度手技で確定（Rule-in）するセットや、よく使う組み合わせをワンクリック適用できます</p>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -2119,9 +2164,9 @@ footer {
       </div>
 
       <!-- 所見クイック検索バー -->
-      <div class="quick-search-bar" id="quick-search-bar">
+      <div class="quick-search-bar" id="quick-search-bar" tabindex="-1">
         <span style="font-size:13px; font-weight:700; color:var(--navy);">🔍 所見検索：</span>
-        <input type="text" id="chip-search-input" class="quick-search-input" placeholder="手技名・症候・神経根で絞り込み（例：Hoover, RAPD, Split, L5, 嚥下, Babinski） [Escで解除]">
+        <input type="text" id="chip-search-input" aria-label="診察所見を検索" class="quick-search-input" placeholder="手技名・症候・神経根で検索 [Escで解除]">
         <span id="chip-search-count" class="quick-search-count" hidden>0 件</span>
         <button type="button" class="btn btn-secondary btn-xs" id="btn-clear-search" hidden>× クリア</button>
       </div>
@@ -2194,20 +2239,24 @@ footer {
     <aside class="card editor-panel" id="editor-panel-aside" aria-labelledby="editor-heading">
       <div class="card-header">
         <div>
-          <h2 id="editor-heading">
+          <h2 id="editor-heading" tabindex="-1">
             <span>📋 カルテ記載テキスト（出力・編集）</span>
-            <span id="editor-dirty-badge" class="editor-dirty-badge" hidden title="テキストエリアが直接編集されています。左のチップを操作した場合も自動で『↩ 戻す』履歴に保護されます">✍️ 手動編集あり</span>
+            <span id="editor-dirty-badge" class="editor-dirty-badge" hidden title="テキストエリアが直接編集されています。所見を操作した場合も自動で『↩ 戻す』履歴に保護されます">✍️ 手動編集あり</span>
           </h2>
-          <p class="sub-hint">左の選択からリアルタイム生成されます。直接編集後も自動退避で消えません</p>
+          <p class="sub-hint">選んだ所見を反映します。直接編集した文は再生成の前に退避します。</p>
         </div>
         <div style="display:flex; gap:5px;">
           <button type="button" class="btn btn-secondary btn-xs" id="btn-undo" title="1つ前の状態に戻します" disabled>↩ 戻す</button>
-          <button type="button" class="btn btn-secondary btn-xs" id="btn-resync" title="左側の選択状態から本文を再生成します">🔄 再生成</button>
+          <button type="button" class="btn btn-secondary btn-xs" id="btn-resync" title="選択した所見から本文を再生成します">🔄 再生成</button>
         </div>
       </div>
 
       <!-- 消し忘れ・所見間矛盾チェックアラート（画面上のみ表示・カルテ出力文には混入しない） -->
-      <div id="contradiction-box" class="contradiction-box" hidden>
+      <nav class="review-nav" aria-label="診察所見の見直し">
+          <button type="button" id="return-chip">直前の所見へ戻る</button>
+          <a href="#quick-search-bar">所見検索へ戻る</a>
+        </nav>
+        <div id="contradiction-box" class="contradiction-box" hidden>
         <div class="contradiction-head">
           <span>🚨 所見の組み合わせ確認（プリセット消し忘れチェック）</span>
           <button type="button" class="btn btn-danger btn-xs" id="btn-resolve-contradictions" title="競合している正常ベース所見チップを一括解除します">競合する正常チップを解除</button>
@@ -2230,12 +2279,12 @@ footer {
         <span id="abn-summary-text"></span>
       </div>
 
-      <textarea id="editor-textarea" class="editor-textarea" placeholder="左側の診察所見チップや「✨ 全8系統『正常』一括セット」をクリックすると、ここにカルテ記載用のテキストが自動生成されます。&#10;&#10;各系統の下にある「補足メモ」欄に入力した内容も自動で合体されます。"></textarea>
+      <textarea id="editor-textarea" class="editor-textarea" placeholder="診察所見や「✨ 全8系統『正常』一括セット」をクリックすると、ここにカルテ記載用のテキストが自動生成されます。&#10;&#10;各系統の下にある「補足メモ」欄に入力した内容も自動で合体されます。"></textarea>
 
       <!-- 自由追記メモ欄（チップを選び直しても消えない末尾追記枠） -->
       <div style="margin-top:8px;">
         <label for="free-append-input" style="display:block; font-size:12px; font-weight:700; color:var(--navy); margin-bottom:3px;">
-          ✏️ 末尾への自由追記メモ（左のチップを選び直しても消えずに末尾へ連結されます）：
+          ✏️ 末尾への自由追記メモ（所見を選び直しても消えずに末尾へ連結されます）：
         </label>
         <textarea id="free-append-input" rows="2" style="width:100%; padding:7px 9px; border:1px solid #9db4c5; border-radius:6px; font-size:13px;" placeholder="例：NIHSS 2点、mRS 1。前回（○月○日）と比較し右握力は改善傾向。"></textarea>
       </div>
@@ -2271,6 +2320,17 @@ footer {
       <div id="status-toast" class="toast-status" role="status" aria-live="polite" hidden></div>
     </aside>
   </div>
+  <section class="exam-files" id="exam-files" tabindex="-1" aria-label="登録データの管理と関連ツール">
+    <h2>診察セット・定型フレーズの管理</h2>
+    <div class="header-actions">
+      <a class="btn btn-header" href="general_exam_helper.html" data-web-only="true" title="バイタルサイン・全身の一般身体診察ツールへ切替" style="text-decoration:none;">🩺 一般診察ツールへ</a>
+      <button type="button" class="btn btn-header" id="btn-save-standalone-html" title="現在登録しているマイ診察セットやマイ定型フレーズを埋め込んだHTMLファイルを保存します（USB移動・電子カルテ端末用）">💾 マイセット・登録フレーズ入りHTMLを保存</button>
+      <button type="button" class="btn btn-header" id="btn-export-json" title="マイ診察セットとマイ定型フレーズをJSONファイルに書き出します">書き出し(.json)</button>
+      <button type="button" class="btn btn-header" id="btn-import-json" title="JSONファイルを読み込みます">読み込み(.json)</button>
+      <input type="file" id="file-import-json" accept=".json,application/json" hidden>
+    </div>
+    <a class="review-link" href="#quick-search-bar">所見入力へ戻る</a>
+  </section>
 </main>
 
 <!-- 狭幅・1カラム表示時の画面下部追従コピーバー（<=900pxで自動表示） -->
@@ -2278,7 +2338,7 @@ footer {
   <div class="floating-copy-info" id="floating-copy-info">選択 0 項目 ／ 0 行</div>
   <div class="floating-copy-actions">
     <button type="button" class="btn btn-xs mobile-next-hl" id="btn-float-next-hl" hidden>次の確認系統 ›</button>
-    <button type="button" class="btn btn-header btn-xs" id="btn-float-jump-editor">↓ 出力欄へ</button>
+    <button type="button" class="btn btn-header btn-xs" id="btn-float-jump-editor">出力を確認</button>
     <button type="button" class="btn btn-xs" id="btn-float-copy" style="background:#209498; border-color:#5eead4;">📋 カルテ用コピー</button>
   </div>
 </div>
@@ -4480,6 +4540,7 @@ footer {
           populateChipButton(btn, ch);
           btn.setAttribute('data-chip-id', ch.id);
           btn.addEventListener('click', function () {
+            lastExamChip = this.id;
             toggleChip(this.getAttribute('data-chip-id'));
           });
           chipList.appendChild(btn);
@@ -5177,6 +5238,14 @@ footer {
   /* =======================================================================
    * 7. チップのスマート排他選択・系統別一括操作
    * ======================================================================= */
+  var lastExamChip = '';
+  el('return-chip').addEventListener('click',function(){
+    var target = lastExamChip && el(lastExamChip);
+    if (!target || !target.getClientRects().length) target = el('chip-search-input');
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'center'});
+  });
+
   function toggleChip(chipId) {
     var info = chipIndex[chipId];
     if (!info) return;
@@ -5493,6 +5562,7 @@ footer {
 
   // 前の患者の所見が残らないよう、チップ以外の入力（詳細マトリクス・瞳孔径・GCS・握力・振動覚・メモ・末尾追記）もまとめて初期化する
   function resetPatientState() {
+    lastExamChip = '';
     state.activePreset = '';
     state.selectedChips = {};
     state.chipParams = {};
@@ -6084,6 +6154,7 @@ footer {
     var floatNextBtn = el('btn-float-next-hl');
     if (floatNextBtn) {
       floatNextBtn.hidden = !hasActive || hlSecCount < 2;
+      el('floating-copy-bar').classList.toggle('has-guide', !floatNextBtn.hidden);
     }
   }
 
@@ -7229,6 +7300,8 @@ footer {
       }
     }
     var floatInfo = el('floating-copy-info');
+    el('return-chip').hidden = !lastExamChip || !el(lastExamChip);
+    el('floating-copy-bar').classList.toggle('has-report', !!(selCount || text.trim()));
     if (floatInfo) {
       floatInfo.textContent = abnCount > 0
         ? ('選択 ' + selCount + ' 項目（陽性 ' + abnCount + '） ／ ' + lines + ' 行')
@@ -7765,6 +7838,9 @@ footer {
 
   function exportStandaloneHtml() {
     var clone = document.documentElement.cloneNode(true);
+    clone.querySelector('#floating-copy-bar').className = 'floating-copy-bar';
+    clone.querySelector('#floating-copy-info').textContent = '選択 0 項目 ／ 0 行';
+    clone.querySelector('#return-chip').hidden = true;
     var clearHtmlIds = [
       'exam-sections-container', 'snippets-container', 'custom-presets-bar',
       'contradiction-list', 'ebpd-pearl-body', 'abn-summary-text',
@@ -8216,7 +8292,7 @@ footer {
     el('btn-resync').addEventListener('click', function () {
       pushUndo();
       syncToEditor(true);
-      showToast('左側の選択状態からカルテ記載文を再生成しました。');
+      showToast('選択した所見からカルテ記載文を再生成しました。');
     });
 
     el('btn-copy-main').addEventListener('click', function () {
@@ -8241,6 +8317,18 @@ footer {
     el('btn-download-txt').addEventListener('click', downloadTxtFile);
 
     // 狭幅・1カラム時の画面下部フローティングバー
+    var floatBar = el('floating-copy-bar');
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function(entries){
+        floatBar.classList.toggle('on-output', entries[0].isIntersecting);
+      }).observe(el('editor-panel-aside'));
+    }
+    document.addEventListener('focusin', function(event){
+      floatBar.classList.toggle('editing', /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName));
+    });
+    document.addEventListener('focusout', function(){
+      if (floatBar.classList.contains('editing')) floatBar.classList.remove('editing');
+    });
     var floatCopyBtn = el('btn-float-copy');
     if (floatCopyBtn) {
       floatCopyBtn.addEventListener('click', function () {
@@ -8252,7 +8340,8 @@ footer {
       floatJumpBtn.addEventListener('click', function () {
         var asideEl = el('editor-panel-aside');
         if (asideEl && asideEl.scrollIntoView) {
-          asideEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          el('editor-heading').focus({preventScroll:true});
+          asideEl.scrollIntoView({block:'start'});
         }
       });
     }

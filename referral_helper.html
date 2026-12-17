@@ -707,7 +707,7 @@ main {
 }
 .editor-actions-primary {
   display: grid;
-  grid-template-columns: 1.35fr 1fr;
+    grid-template-columns: 1fr;
   gap: 8px;
   margin-top: 10px;
 }
@@ -923,6 +923,39 @@ footer {
 }
 </style>
 <style id="ics-base">/* 全ツール共通の基本スタイル（:where で詳細度0にし、各ツール固有の指定を優先） */html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","游ゴシック","Meiryo",system-ui,sans-serif}:where(button,input,select,textarea){font-family:inherit}:where(img,svg,video,canvas){max-width:100%}:where(input[type=checkbox],input[type=radio]){width:18px;height:18px;accent-color:#1f6fd1;vertical-align:middle;cursor:pointer}:where(button,select,summary,label){cursor:pointer}:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid #1f6fd1;outline-offset:2px}@media (pointer:coarse){:where(button,select,input[type=text],input[type=number],input[type=search],input[type=date]):where(:not(table *)){min-height:40px}}#ics-footer{display:block;position:static;width:auto;max-width:none;margin:40px 0 0;padding:0;background:#fff;border:0;border-top:1px solid #e2e8ef;border-radius:0;box-shadow:none;color:#5b6b7b;font-size:12.5px;line-height:1.8;text-align:left}#ics-footer .ics-footer-in{max-width:1040px;margin:0 auto;padding:18px 16px 28px}#ics-footer nav{position:static;background:none;padding:0;border:0;justify-content:flex-start;display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:8px}#ics-footer nav a{color:#1a5276;text-decoration:none;font-weight:600}#ics-footer nav a:hover{text-decoration:underline}#ics-footer p{margin:0;padding:0;text-align:left}@media print{#ics-footer{display:none!important}}</style>
+<style>
+  /* 入力と見直しの共通操作 */
+  .review-nav { display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; margin:6px 0; }
+  .review-nav a, .review-nav button, .review-link { display:inline-flex; align-items:center; min-height:44px; color:#1a5276; font:inherit; font-size:.93rem; font-weight:600; text-underline-offset:3px; }
+  .review-nav button { background:#fff; border:1px solid #64748b; padding:8px 12px; border-radius:8px; cursor:pointer; }
+  .review-note { color:#334155; background:#f2f6fb; font-size:.94rem; line-height:1.6; padding:10px 12px; border-radius:8px; margin:10px 0; overflow-wrap:anywhere; }
+  .review-note.pending { color:#754709; background:#fdf4e0; }
+  body :is(button,a,textarea,select,input,summary,[tabindex]):focus-visible { outline:3px solid #1f6fd1 !important; outline-offset:2px; box-shadow:0 0 0 2px white; }
+  body button:disabled, body button.btn:disabled { color:#475569; background:#e2e8f0; border-color:#cbd5e1; cursor:not-allowed; box-shadow:none; opacity:1; }
+  [id] { scroll-margin-block:14px; }
+  @media print { .review-nav,.review-link { display:none !important; } }
+
+  #copy-scope { min-width:0; border:0; margin:14px 0; padding:0; }
+  #copy-scope legend { color:#1a5276; font:inherit; font-weight:700; margin-bottom:6px; }
+  .scope-options { display:flex; gap:6px; flex-wrap:wrap; }
+  .scope-options label { display:flex; flex:1 0 auto; align-items:center; justify-content:center; gap:5px; padding:6px; min-height:44px; background:#fff; border:1px solid #64748b; border-radius:8px; color:#334155; cursor:pointer; font-size:.94rem; }
+  .scope-options label:has(:checked) { background:#edf4fd; border-color:#1f6391; color:#1a5276; font-weight:700; }
+  #copy-preview { background:#f8fafc; font:inherit; line-height:1.7; width:100%; padding:10px; border-radius:8px; border:1px solid #64748b; resize:vertical; }
+  #editor-textarea { min-height:200px; }
+  .btn,.call-pill,.cat-tab,.preset-btn,.snippet-mini-btn,.pin-btn,.file-menu-item,.preset-tab,.imaging-pill { min-height:44px; }
+  .snippet-mini-btn,.pin-btn { min-width:40px; }
+  .snippet-title-badge { font-size:.82rem; line-height:1.4; }
+  .call-pill,.cat-tab,.btn,.preset-btn,.preset-btn small { font-size:.92rem; }
+  .patient-bar input[type=text], .purpose-box select,#inp-purpose,.fill-list input,#snippet-search { font-size:1rem; min-height:44px; }
+  #editor-textarea { font-size:1rem; }
+  #remaining-top { flex-wrap:wrap; }
+  .purpose-input-row { flex-wrap:wrap; }
+  #inp-purpose { min-width:0; flex:1 1 190px; }
+  @media(max-width:980px) { html { scroll-padding-bottom:80px; } }
+  #btn-download-txt { width:100%; }
+  @media print { #copy-scope,#btn-download-txt,#remaining-top,#letter-state { display:none; } }
+
+</style>
 </head>
 <body>
 <nav id="ics-globalnav" style="background:#15324E;font-family:'Yu Gothic','游ゴシック','Segoe UI',sans-serif;font-size:14px;line-height:1.4;">
@@ -938,8 +971,8 @@ footer {
 <header>
   <div class="header-inner">
     <div class="header-title">
-      <h1>紹介状（診療情報提供書）入力補助ツール</h1>
-      <p>単語クリック展開 ／ 患者呼称連動 ／ 回復期リハADL組み立て ／ 「○○」選択ジャンプ ／ オフライン対応</p>
+      <h1>紹介状（診療情報提供書）<span style="display:inline-block">入力補助ツール</span></h1>
+      <p>呼称と定型文を選び、紹介目的と本文を編集します。</p>
     </div>
     <details class="file-menu" id="file-menu">
       <summary class="btn btn-header file-menu-summary">📁 単語データ・ファイル</summary>
@@ -959,6 +992,9 @@ footer {
 </header>
 
 <main>
+  <nav class="review-nav" aria-label="紹介状の入力と確認">
+    <a href="#call-pills">呼称を選ぶ</a><a href="#editor-heading">文面を編集</a><a href="#copy-scope">コピー前の確認</a>
+  </nav>
   <!-- 1. 患者の呼称＆頭部画像検査の選択バー -->
   <section class="patient-bar" aria-label="文面での患者呼称と頭部画像表記の設定">
     <div class="patient-bar-left">
@@ -979,7 +1015,8 @@ footer {
         <label for="custom-call-input">自由呼称：</label>
         <input type="text" id="custom-call-input" placeholder="例：本患者、同氏" value="本患者" maxlength="30" autocomplete="off">
       </div>
-      <span class="patient-preview-badge" id="current-call-preview">現在の展開語：○○様</span>
+      <span class="patient-preview-badge" id="current-call-preview">設定した呼称　○○様</span>
+        <a class="review-link" id="remaining-top" href="#editor-heading">未置換箇所を確認</a>
 
       <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding-left:10px; border-left:2px solid #d5e2eb;">
         <div class="patient-bar-label">🧠 頭部画像表記：</div>
@@ -1248,8 +1285,8 @@ footer {
     <aside class="card editor-panel" aria-labelledby="editor-heading">
       <div class="card-header">
         <div>
-          <h2 id="editor-heading">📝 紹介状・返書 作成エリア</h2>
-          <p class="sub-hint">カルテの「紹介目的」欄と「本文」欄にそれぞれワンクリックでコピーできます</p>
+          <h2 id="editor-heading" tabindex="-1">📝 紹介状・返書 作成エリア</h2>
+          <p class="sub-hint">紹介目的と本文を編集し、下のプレビューで転記する範囲を選びます。</p>
         </div>
         <div style="display:flex; gap:6px;">
           <button type="button" class="btn btn-secondary" id="btn-undo" title="直前の展開・編集を1つ元に戻します" disabled>↩ 1つ戻す</button>
@@ -1258,6 +1295,7 @@ footer {
       </div>
 
       <!-- 4. 電子カルテ用「紹介目的（1行要約）」分離コピー枠 -->
+      <div class="review-note" id="letter-state" role="status"></div>
       <div class="purpose-box">
         <div class="purpose-header">
           <label for="inp-purpose">📌 紹介目的（1行要約）：</label>
@@ -1274,7 +1312,7 @@ footer {
         </div>
         <div class="purpose-input-row">
           <input type="text" id="inp-purpose" value="精査結果のご報告と今後のご加療継続のお願い" placeholder="電子カルテの「紹介目的」欄に貼る1行テキスト">
-          <button type="button" class="btn btn-secondary" id="btn-copy-purpose" style="flex-shrink:0; padding:6px 11px;">📋 目的をコピー</button>
+          <button type="button" class="btn btn-secondary" id="purpose-preview">目的を確認</button>
         </div>
       </div>
 
@@ -1283,7 +1321,7 @@ footer {
         <div class="fill-list" id="fill-list"></div>
       </details>
 
-      <textarea id="editor-textarea" class="editor-textarea" placeholder="左側の「よく使う単語」や「ワンクリック基本骨格セット」をクリックすると、ここに文章が展開されます。&#10;&#10;文中に「○○」がある場合は、下の「次の『○○』を選択」ボタンで順番にジャンプして入力できます。"></textarea>
+      <textarea id="editor-textarea" aria-label="紹介状の本文" class="editor-textarea" placeholder="左側の「よく使う単語」や「ワンクリック基本骨格セット」をクリックすると、ここに文章が展開されます。&#10;&#10;文中に「○○」がある場合は、下の「次の『○○』を選択」ボタンで順番にジャンプして入力できます。"></textarea>
 
       <!-- 1. 「○○」書き換え忘れ防止＆選択ジャンプ＋日付挿入バー -->
       <div class="editor-helper-bar">
@@ -1303,14 +1341,20 @@ footer {
         <span id="placeholder-hint" class="sub-hint"></span>
       </div>
 
-      <div class="editor-actions-primary">
-        <button type="button" class="btn btn-large" id="btn-copy-all">📋 本文をクリップボードにコピー</button>
-        <button type="button" class="btn btn-secondary btn-large" id="btn-download-txt">💾 .txtで保存</button>
-      </div>
-      <div class="editor-actions-sub">
-        <button type="button" class="btn btn-secondary" id="btn-copy-both" style="width:100%; font-size:12.5px; padding:6px 10px;">📋 「【紹介目的】＋本文」をまとめてコピー</button>
-      </div>
-
+      <fieldset id="copy-scope" tabindex="-1">
+        <legend>コピーする範囲</legend>
+        <div class="scope-options">
+          <label><input type="radio" name="copyScope" value="purpose" id="btn-copy-purpose">紹介目的</label>
+          <label><input type="radio" name="copyScope" value="body" id="btn-copy-all" checked>本文</label>
+          <label><input type="radio" name="copyScope" value="both" id="btn-copy-both">目的と本文</label>
+        </div>
+        <div class="review-note" role="status" id="scope-state"></div>
+        <textarea id="copy-preview" aria-label="コピーする文面" readonly rows="5"></textarea>
+        <div class="editor-actions-primary">
+          <button type="button" class="btn btn-large" id="copy-selected" disabled>本文をコピー</button>
+        </div>
+      </fieldset>
+      <button type="button" class="btn btn-secondary" id="btn-download-txt">紹介状全体をテキストで保存</button>
       <button type="button" class="btn btn-secondary back-to-list-btn" id="btn-back-to-list">▲ 単語・定型文の一覧へ戻る</button>
       <div id="status-toast" class="toast-status" role="status" aria-live="polite" hidden></div>
     </aside>
@@ -2251,7 +2295,35 @@ footer {
     return matches;
   }
 
+  function refreshCopyPreview() {
+    var purpose = el('inp-purpose').value.trim();
+    var body = el('editor-textarea').value;
+    var scope = document.querySelector('input[name="copyScope"]:checked').value;
+    var label = {purpose:'紹介目的', body:'本文', both:'紹介目的と本文'}[scope];
+    var missing = [];
+    if (scope !== 'body' && !purpose) missing.push('紹介目的');
+    if (scope !== 'purpose' && !body.trim()) missing.push('本文');
+    var text = scope === 'purpose' ? purpose : scope === 'body' ? body : '【紹介目的】' + purpose + '\n\n' + body;
+    var remaining = findPlaceholderMatches(text).length;
+    var summary = '未置換の「○」　目的 ' + findPlaceholderMatches(purpose).length + 'か所 ／ 本文 ' + findPlaceholderMatches(body).length + 'か所';
+    el('remaining-top').textContent = summary;
+    el('letter-state').textContent = '設定した呼称　' + resolvePatientCall() + ' ／ ' + summary;
+    el('scope-state').textContent = missing.length ? missing.join('と') + 'を入力してください。' :
+      label + 'を転記します。' + (remaining ? '未置換の「○」が' + remaining + 'か所残っています。' : '文面と呼称を確認してください。');
+    el('scope-state').className = 'review-note' + (remaining || missing.length ? ' pending' : '');
+    var preview = el('copy-preview');
+    var output = missing.length ? '' : text.replace(/[～〜]/g, '-');
+    if (preview.value !== output) {
+      preview.value = output;
+      preview.scrollTop = 0;
+    }
+    el('copy-selected').textContent = label + 'をコピー';
+    el('copy-selected').disabled = !!missing.length;
+    return label;
+  }
+
   function updateEditorStats() {
+    refreshCopyPreview();
     if (!fillState.fromForm) buildFillForm();
     var text = el('editor-textarea').value;
     var chars = text.length;
@@ -2306,7 +2378,8 @@ footer {
     el('patient-name-box').hidden = !needsName;
     el('custom-call-box').hidden = (state.callMode !== 'custom');
 
-    el('current-call-preview').textContent = '現在の展開語：' + newCall;
+    el('current-call-preview').textContent = '設定した呼称　' + newCall;
+    refreshCopyPreview();
 
     var pills = el('call-pills').querySelectorAll('.call-pill');
     for (var i = 0; i < pills.length; i++) {
@@ -3019,6 +3092,9 @@ footer {
 
   function exportStandaloneHtml() {
     var clone = document.documentElement.cloneNode(true);
+    ['copy-preview','letter-state','scope-state','remaining-top','current-call-preview','fill-list','status-toast'].forEach(function(id){
+      clone.querySelector('#' + id).textContent = '';
+    });
     var sc = clone.querySelector('#snippets-container');
     if (sc) sc.innerHTML = '';
     var ta = clone.querySelector('#editor-textarea');
@@ -3100,14 +3176,14 @@ footer {
       targetEl.select();
       try {
         var ok = document.execCommand('copy');
-        targetEl.value = prevVal;
+        if (targetEl.value !== prevVal) targetEl.value = prevVal;
         if (ok) {
           showToast('📋 ' + label + 'をコピーしました！' + warnSuffix, matches.length > 0);
         } else {
           showToast(label + 'を選択しました。Ctrl+C キーでコピーしてください。', true);
         }
       } catch (e) {
-        targetEl.value = prevVal;
+        if (targetEl.value !== prevVal) targetEl.value = prevVal;
         showToast(label + 'を選択しました。Ctrl+C キーでコピーしてください。', true);
       }
     }
@@ -3533,14 +3609,19 @@ footer {
     el('sel-purpose-preset').addEventListener('change', function () {
       if (this.value) {
         el('inp-purpose').value = this.value;
+      refreshCopyPreview();
         this.value = '';
       }
     });
 
-    el('btn-copy-purpose').addEventListener('click', function () {
-      copyArbitraryText(el('inp-purpose').value, '紹介目的', el('inp-purpose'));
+    el('inp-purpose').addEventListener('input', refreshCopyPreview);
+    el('copy-scope').addEventListener('change', refreshCopyPreview);
+    el('purpose-preview').addEventListener('click',function(){
+      el('btn-copy-purpose').checked = true;
+      refreshCopyPreview();
+      el('copy-scope').focus();
+      el('copy-scope').scrollIntoView({block:'center'});
     });
-
     el('editor-textarea').addEventListener('input', updateEditorStats);
 
     el('btn-jump-placeholder').addEventListener('click', jumpToNextPlaceholder);
@@ -3589,19 +3670,11 @@ footer {
       showToast('本文をクリアしました。');
     });
 
-    el('btn-copy-all').addEventListener('click', function () {
-      copyArbitraryText(el('editor-textarea').value, '本文', el('editor-textarea'));
-    });
-
-    el('btn-copy-both').addEventListener('click', function () {
-      var purpose = el('inp-purpose').value.replace(/^\s+|\s+$/g, '');
-      var body = el('editor-textarea').value;
-      if (!body) {
-        showToast('本文が空です。', true);
-        return;
-      }
-      var combined = (purpose ? '【紹介目的】' + purpose + '\n\n' : '') + body;
-      copyArbitraryText(combined, '紹介目的＋本文', el('editor-textarea'));
+    el('copy-selected').addEventListener('click',function(){
+      var label = refreshCopyPreview();
+      var preview = el('copy-preview');
+      if (!preview.value) return;
+      copyArbitraryText(preview.value, label, preview);
     });
 
     el('btn-download-txt').addEventListener('click', downloadTxtFile);
@@ -3672,7 +3745,7 @@ footer {
       if (window.innerWidth > 980) { jumpEditorBtn.hidden = true; return; }
       var r = editorPanel.getBoundingClientRect();
       var visible = r.top < window.innerHeight - 80 && r.bottom > 0;
-      jumpEditorBtn.hidden = visible;
+      jumpEditorBtn.hidden = visible || window.scrollY < 120 || document.activeElement === el('snippet-search');
       var n = findPlaceholderMatches(el('editor-textarea').value).length;
       jumpEditorBtn.textContent = '📝 作成エリアへ' + (n > 0 ? '（○○ 残り' + n + '）' : '');
     }
@@ -3682,6 +3755,8 @@ footer {
     jumpEditorBtn.addEventListener('click', function () {
       editorPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
+    el('snippet-search').addEventListener('focus', updateJumpEditorBtn);
+    el('snippet-search').addEventListener('blur', updateJumpEditorBtn);
     window.addEventListener('scroll', updateJumpEditorBtn, { passive: true });
     window.addEventListener('resize', updateJumpEditorBtn);
     el('editor-textarea').addEventListener('input', updateJumpEditorBtn);

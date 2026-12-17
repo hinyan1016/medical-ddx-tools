@@ -115,6 +115,44 @@
 
 
 <style>@media print{#ics-globalnav,.ics-backbar{display:none!important}}</style>
+<style>
+  /* 入力と見直しの共通操作 */
+  .review-nav { display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; margin:6px 0; }
+  .review-nav a, .review-nav button, .review-link { display:inline-flex; align-items:center; min-height:44px; color:#1a5276; font:inherit; font-size:.93rem; font-weight:600; text-underline-offset:3px; }
+  .review-nav button { background:#fff; border:1px solid #64748b; padding:8px 12px; border-radius:8px; cursor:pointer; }
+  .review-note { color:#334155; background:#f2f6fb; font-size:.94rem; line-height:1.6; padding:10px 12px; border-radius:8px; margin:10px 0; overflow-wrap:anywhere; }
+  .review-note.pending { color:#754709; background:#fdf4e0; }
+  body :is(button,a,textarea,select,input,summary,[tabindex]):focus-visible { outline:3px solid #1f6fd1 !important; outline-offset:2px; box-shadow:0 0 0 2px white; }
+  body button:disabled, body button.btn:disabled { color:#475569; background:#e2e8f0; border-color:#cbd5e1; cursor:not-allowed; box-shadow:none; opacity:1; }
+  [id] { scroll-margin-block:14px; }
+  @media print { .review-nav,.review-link { display:none !important; } }
+
+  .input-panel input::placeholder { color:#475569; opacity:1; }
+  .cols > *, .drug-row > *, .row > * { min-width:0; }
+  .panel { border-radius:12px; }
+  .panel .hint, .panel .src, .panel .group-state, .panel .chk, .meta, .panel .panel-badge { font-size:.9rem; }
+  .panel .group-state { flex-wrap:wrap; gap:4px 12px; }
+  .panel .group-state label, .panel .chk label, .panel button, #statusBar button, .panel summary { min-height:44px; }
+  .panel .chk label { display:flex; align-items:center; }
+  .panel .chk input { margin-top:12px; }
+  .panel select,.panel input:not([type=checkbox]):not([type=radio]),textarea#letter { width:100%; max-width:100%; min-width:0; min-height:44px; border-radius:8px; font-size:1rem; }
+  textarea#letter { min-height:340px; font-family:inherit; line-height:1.75; }
+  .panel input[type=radio],.panel input[type=checkbox] { width:19px; height:19px; flex-shrink:0; }
+  #reviewValues { display:grid; grid-template-columns:auto minmax(0,1fr); margin:0; font-size:.94rem; }
+  #reviewValues dt, #reviewValues dd { margin:0; padding:9px 5px; border-bottom:1px solid #d7e2ef; overflow-wrap:anywhere; }
+  #reviewValues a { color:#1a5276; font-weight:bold; text-underline-offset:3px; }
+  .missing-list a { display:block; padding-block:8px; }
+  #statusBar button { flex-shrink:0; }
+  html { scroll-padding-bottom:88px; }
+  @media(max-width:620px) {
+    .panel { padding:12px; }
+    .drug-row { grid-template-columns:1fr 1fr; }
+    .drug-row > div:first-child { grid-column:1/-1; }
+    .drug-row button { grid-column:1/-1; justify-self:start; }
+    .panel table.plan { display:block; overflow-x:auto; }
+  }
+
+</style>
 <nav id="ics-globalnav" aria-label="サイト共通ナビゲーション" style="background:#15324E;font-family:'Yu Gothic','游ゴシック','Segoe UI',sans-serif;font-size:14px;line-height:1.4;">
 <div style="max-width:1040px;margin:0 auto;padding:8px 12px;display:flex;align-items:center;gap:2px;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;">
 <a href="https://ichisouzo-lab.com/" style="color:#fff;text-decoration:none;font-weight:700;letter-spacing:.04em;margin-right:auto;padding-right:8px;">医知創造ラボ</a>
@@ -158,6 +196,10 @@
   <div class="cols">
     <!-- ============ 入力 ============ -->
     <div class="input-panel">
+    <nav class="review-nav noprint" aria-label="症例入力と判定の移動">
+      <a href="#age">腎機能</a><a href="#medications">内服薬</a><a href="#domain">予定処置</a>
+      <a href="#chkA">確認事項</a><a href="#letterPanel">条件と返書</a>
+    </nav>
       <div class="panel">
         <h2>1. 症例<span class="panel-badge"></span></h2>
         <div class="actions" style="margin:0 0 10px">
@@ -179,7 +221,7 @@
             </select>
           </div>
           <div>
-            <label>発症からの月数</label>
+            <label for="onsetMonthsAgo">発症からの月数</label>
             <input type="number" id="onsetMonthsAgo" min="0" max="600" step="1" placeholder="例: 30">
           </div>
         </div>
@@ -187,8 +229,8 @@
         <label><input type="checkbox" id="hasAf"> 心房細動あり</label>
         <div id="afbox" style="display:none">
           <div class="row">
-            <div><label>CHADS2</label><input type="number" id="chads2" min="0" max="6" step="1"></div>
-            <div><label>CHA2DS2-VASc</label><input type="number" id="cha2ds2vasc" min="0" max="9" step="1"></div>
+            <div><label for="chads2">CHADS2</label><input type="number" id="chads2" min="0" max="6" step="1"></div>
+            <div><label for="cha2ds2vasc">CHA2DS2-VASc</label><input type="number" id="cha2ds2vasc" min="0" max="9" step="1"></div>
           </div>
           <label class="hint">下記のうち該当するものにチェック（BSG/ESGE の高リスク判定に使用）</label>
           <div class="chk"><input type="checkbox" class="afrf" value="chf"><span>うっ血性心不全</span></div>
@@ -199,17 +241,17 @@
 
         <label>腎機能の算出 <span class="hint">Cockcroft-Gault式（eGFRではありません）</span></label>
         <div class="row">
-          <div><label class="hint">年齢</label><input type="number" id="age" min="0" max="120"></div>
-          <div><label class="hint">体重(kg)</label><input type="number" id="weightKg" min="10" max="250" step="0.1"></div>
-          <div><label class="hint">性別</label><select id="sex"><option value="M">男性</option><option value="F">女性</option></select></div>
-          <div><label class="hint">血清Cr(mg/dL)</label><input type="number" id="creatinine" min="0.1" max="20" step="0.01"></div>
-          <div><label class="hint">Cr測定日</label><input type="date" id="creatinineDate"></div>
+          <div><label for="age" class="hint">年齢</label><input type="number" id="age" min="0" max="120"></div>
+          <div><label for="weightKg" class="hint">体重(kg)</label><input type="number" id="weightKg" min="10" max="250" step="0.1"></div>
+          <div><label for="sex" class="hint">性別</label><select id="sex"><option value="M">男性</option><option value="F">女性</option></select></div>
+          <div><label for="creatinine" class="hint">血清Cr(mg/dL)</label><input type="number" id="creatinine" min="0.1" max="20" step="0.01"></div>
+          <div><label for="creatinineDate" class="hint">Cr測定日</label><input type="date" id="creatinineDate"></div>
         </div>
         <div id="crclOut" class="src"></div>
       </div>
 
       <div class="panel">
-        <h2>2. 内服中の抗血栓薬<span class="panel-badge"></span></h2>
+        <h2 id="medications" tabindex="-1">2. 内服中の抗血栓薬<span class="panel-badge"></span></h2>
         <div id="drugs"></div>
         <button type="button" class="sub" id="btn-adddrug">＋ 薬剤を追加</button>
       </div>
@@ -218,7 +260,7 @@
         <h2>3. 予定処置<span class="panel-badge"></span></h2>
         <div class="row">
           <div>
-            <label>領域</label>
+            <label for="domain">領域</label>
             <select id="domain">
               <option value="">選択してください</option>
               <option value="endoscopy">消化器内視鏡</option>
@@ -229,22 +271,22 @@
             </select>
           </div>
           <div>
-            <label>処置</label>
+            <label for="procedure">処置</label>
             <select id="procedure"><option value="">先に領域を選択</option></select>
           </div>
         </div>
         <div class="row">
           <div><label for="surgeryDate">手術・処置予定日（任意）</label><input type="date" id="surgeryDate" aria-describedby="surgeryDateHint">
             <span class="hint" id="surgeryDateHint">未定なら空欄にしてください。手術の何日前かで表示します。</span></div>
-          <div><label>予定時刻</label>
+          <div><label for="surgeryTime">予定時刻</label>
             <select id="surgeryTime">
               <option value="unknown">不明</option><option value="am">午前</option><option value="pm">午後</option>
             </select>
           </div>
-          <div><label>緊急度</label>
+          <div><label for="urgency">緊急度</label>
             <select id="urgency"><option value="elective">待機</option><option value="emergency">緊急</option></select>
           </div>
-          <div><label>区域麻酔（脊麻・硬膜外・深部ブロック）</label>
+          <div><label for="regionalAnesthesia">区域麻酔（脊麻・硬膜外・深部ブロック）</label>
             <select id="regionalAnesthesia">
               <option value="no">予定なし</option><option value="yes">予定あり</option><option value="unknown">不明</option>
             </select>
@@ -268,8 +310,13 @@
         <div id="result"><p class="src">入力すると、ここに判定結果が表示されます。</p></div>
       </div>
 
-      <div class="panel" id="letterPanel" style="display:none">
-        <h2>返書（案）</h2>
+      <div class="panel" id="letterPanel" tabindex="-1" style="display:none">
+        <h2>入力条件と返書（案）</h2>
+      <div class="noprint">
+        <dl id="reviewValues"></dl>
+        <div id="reviewStatus" role="status" class="review-note"></div>
+        <nav class="review-nav" aria-label="判定と不足の確認"><a href="#resultPanel">判定・不足項目を確認</a><a href="#strokeType">入力に戻る</a></nav>
+      </div>
         <div class="banner warn noprint">
           これは<strong>案</strong>です。必ず全文をご確認・修正のうえ発行してください。
         </div>
@@ -281,16 +328,17 @@
           </select>
           <p class="hint" id="letterStyleHint">作成後も切り替えられます。簡潔版にも薬剤ごとの方針と症例ごとの注意点を記載します。</p>
         </div>
+
+        <div id="letterPending" class="noprint" style="display:none"></div>
+        <div id="letterBody">
+        <textarea id="letter" aria-label="返書案" readonly spellcheck="false"></textarea>
+        <div id="letterPrint"></div>
         <div class="confirm noprint">
           <input type="checkbox" id="confirmRead">
           <label for="confirmRead" style="margin:0;font-weight:normal">
             上記の内容を確認しました（チェックするとコピーできます）
           </label>
         </div>
-        <div id="letterPending" class="noprint" style="display:none"></div>
-        <div id="letterBody">
-        <textarea id="letter" readonly spellcheck="false"></textarea>
-        <div id="letterPrint"></div>
         <div class="actions noprint">
           <button type="button" id="btn-copy" disabled>クリップボードにコピー</button>
           <button type="button" class="sub" id="btn-print">印刷</button>
@@ -1848,9 +1896,9 @@
     var opts = '<option value="">薬剤を選択</option>';
     DRUG_ORDER.forEach(function (k) { opts += '<option value="' + k + '">' + L.DRUGS[k].jp + '</option>'; });
     div.innerHTML =
-      '<div><label class="hint">薬剤</label><select class="d-name">' + opts + '</select></div>' +
-      '<div><label class="hint">用量(mg)</label><input type="number" class="d-dose" step="0.25" min="0"></div>' +
-      '<div><label class="hint">用法</label><select class="d-freq">' +
+      '<div><label class="hint">薬剤</label><select class="d-name" aria-label="薬剤">' + opts + '</select></div>' +
+      '<div><label class="hint">用量(mg)</label><input type="number" class="d-dose" aria-label="用量（mg）" step="0.25" min="0"></div>' +
+      '<div><label class="hint">用法</label><select class="d-freq" aria-label="用法">' +
         '<option value="">既定</option><option value="od_morning">1日1回 朝</option>' +
         '<option value="od_evening">1日1回 夕</option><option value="bid">1日2回</option></select></div>' +
       '<div><button type="button" class="sub d-del">削除</button></div>' +
@@ -1869,8 +1917,8 @@
     var ex = div.querySelector('.d-extra');
     var isW = div.querySelector('.d-name').value === 'warfarin';
     if (isW && !ex.querySelector('.d-inr')) {
-      ex.innerHTML = '<div class="row"><div><label class="hint">直近PT-INR</label><input type="number" class="d-inr" step="0.1" min="0.5" max="12"></div>'
-        + '<div><label class="hint">INR測定日</label><input type="date" class="d-inrdate"></div></div>';
+      ex.innerHTML = '<div class="row"><div><label class="hint">直近PT-INR</label><input type="number" class="d-inr" aria-label="直近PT-INR" step="0.1" min="0.5" max="12"></div>'
+        + '<div><label class="hint">INR測定日</label><input type="date" class="d-inrdate" aria-label="INR測定日"></div></div>';
     } else if (!isW) {
       ex.innerHTML = '';
     }
@@ -1982,6 +2030,9 @@
     }
     ['A', 'B'].forEach(function (g) {
       var sel = document.querySelector('input[name="st' + g + '"]:checked');
+      if (sel && sel.value === 'none' && document.querySelector('.esc-' + g + ':checked')) {
+        p.push({ field:'checklist' + g, message:'確認事項 ' + g + ' で「非該当」と個別項目の両方が選択されています。選択を見直してください。' });
+      }
       if (sel && sel.value === 'some' && !document.querySelectorAll('.esc-' + g + ':checked').length) {
         p.push({ field: 'checklist' + g, some: true, message: '確認事項 ' + g + ' で「該当あり」が選ばれていますが、該当する項目にチェックがありません。' });
       }
@@ -2165,6 +2216,8 @@
     $('letterPanel').style.display = 'block';
     $('letterPending').style.display = 'none';
     $('letterBody').style.display = 'block';
+    $('confirmRead').disabled = false;
+    $('btn-print').disabled = false;
     updateLetter();
     setStatus('ok', r.escape ? '返書作成済み（個別判断）' : '返書作成済み');
   }
@@ -2180,9 +2233,65 @@
 
   /* ---- 自動更新（入力のたびに判定・返書を更新） ---- */
   var timer = null;
-  function scheduleUpdate() {
+  function scheduleUpdate(event) {
+    // 数値欄は input で処理済みの値が、フォーカスを離れたとき change でも届く。
+    var target = event && event.target;
+    if (target && target.tagName === 'INPUT' && /^(text|number|date)$/.test(target.type)) {
+      if (event.type === 'change' && target._reviewInput === target.value) {
+        delete target._reviewInput;
+        return;
+      }
+      if (event.type === 'input') target._reviewInput = target.value;
+    }
+    $('btn-copy').disabled = true;
+    $('confirmRead').checked = false;
+    $('confirmRead').disabled = true;
+    $('btn-print').disabled = true;
+    $('copyMsg').textContent = '';
+    $('reviewStatus').textContent = '変更内容を反映しています。';
     if (timer) clearTimeout(timer);
     timer = setTimeout(runUpdate, 250);
+  }
+  function reviewInput(input, problems) {
+    function choice(field) {
+      var node = $(field);
+      return node.value && node.selectedIndex >= 0 ? node.options[node.selectedIndex].text : '未選択';
+    }
+    function value(field, unit) {
+      return $(field).value === '' ? '未入力' : $(field).value + unit;
+    }
+    function row(field, name, detail) {
+      return '<dt><a href="#' + field + '">' + name + '</a></dt><dd>' + esc(detail) + '</dd>';
+    }
+    var meds = [];
+    Array.prototype.forEach.call(document.querySelectorAll('.drug-row'), function (box) {
+      var sel = box.querySelector('.d-name');
+      if (!sel.value) return;
+      var dose = box.querySelector('.d-dose').value;
+      var freq = box.querySelector('.d-freq');
+      var inr = box.querySelector('.d-inr');
+      meds.push(sel.options[sel.selectedIndex].text + (dose ? ' ' + dose + ' mg' : '（用量未入力）') +
+        (freq.value ? ' ／ ' + freq.options[freq.selectedIndex].text : '') +
+        (inr ? ' ／ PT-INR ' + (inr.value || '未入力') + ' ／ 測定日 ' + (box.querySelector('.d-inrdate').value || '未入力') : ''));
+    });
+    var groups = ['A','B'].map(function(g){
+      var picked = document.querySelector('input[name="st' + g + '"]:checked');
+      var flags = document.querySelectorAll('.esc-' + g + ':checked');
+      return g + ' ' + (!picked || picked.value === 'unconfirmed' ? '未確認' :
+        picked.value === 'none' ? (flags.length ? '選択が矛盾' : '非該当') : '該当あり ' + flags.length + '件');
+    });
+    var details = input.flags.map(function(code) { return L.ESCAPE_LABEL[code]; }).join('、');
+    $('reviewValues').innerHTML =
+      row('strokeType','病型・発症',choice('strokeType') + ' ／ ' + value('onsetMonthsAgo','か月前') + (input.hasAf ? ' ／ 心房細動あり' : '')) +
+      row('age','年齢・体重',value('age','歳') + ' ／ ' + choice('sex') + ' ／ ' + value('weightKg',' kg')) +
+      row('creatinine','血清Cr','Cr ' + value('creatinine',' mg/dL') + ' ／ 測定日 ' + value('creatinineDate','') + ($('crclOut').textContent ? ' ／ ' + $('crclOut').textContent : '')) +
+      row('medications','内服薬',meds.join('、') || '未選択') +
+      row('domain','処置',choice('domain') + ' ／ ' + choice('procedure')) +
+      row('surgeryDate','日程・麻酔', (input.surgeryDate || '日付未定') + ' ／ ' + choice('surgeryTime') + ' ／ ' + choice('urgency') + ' ／ 区域麻酔 ' + choice('regionalAnesthesia')) +
+      row('chkA','確認事項',groups.join(' ／ ') + (details ? ' ／ ' + details : ''));
+    $('reviewStatus').className = 'review-note' + (problems.length ? ' pending' : '');
+    $('reviewStatus').textContent = problems.length ? '要入力 ' + problems.length + '項目。判定欄の不足項目から修正できます。' :
+      '入力条件と判定結果を確認し、返書を最後までお読みください。';
   }
   function runUpdate() {
     timer = null;
@@ -2198,6 +2307,8 @@
       }
       return e;
     }) : []);
+    updateCrcl();
+    reviewInput(input, problems);
     if (problems.length) { showIncomplete(problems); return; }
     render(r);
   }
@@ -2269,6 +2380,7 @@
 
   /* ---- コピー（3段フォールバック） ---- */
   function copyLetter() {
+    if (timer || !currentResult || !$('confirmRead').checked || $('btn-copy').disabled) return;
     var ta = $('letter'), msg = $('copyMsg');
     var text = ta.value.replace(/[～〜]/g, '-');
     ta.value = text;
@@ -2309,6 +2421,7 @@
   });
   $('statusJump').addEventListener('click', function () {
     if (this.getAttribute('data-kind') === 'ok') {
+      $('letterPanel').focus({preventScroll:true});
       $('letterPanel').scrollIntoView({ block: 'start' });
     } else {
       var first = document.querySelector('.field-missing');
