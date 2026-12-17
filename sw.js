@@ -1,5 +1,15 @@
-const CACHE_NAME = 'ddx-tools-v698';
+const CACHE_NAME = 'ddx-tools-v699';
 const ASSETS = [
+  './infographics/ig10-kyphosis-red-flags-osteoporosis/index.html',
+  './infographics/ig10-kyphosis-red-flags-osteoporosis/overview.png',
+  './infographics/ig10-wernicke-encephalopathy-mri/index.html',
+  './infographics/ig10-wernicke-encephalopathy-mri/overview.png',
+  './infographics/ig10-antiepileptic-equivalent-dose/index.html',
+  './infographics/ig10-antiepileptic-equivalent-dose/overview.png',
+  './infographics/ig10-cerebellar-infarction-localization/index.html',
+  './infographics/ig10-cerebellar-infarction-localization/overview.png',
+  './infographics/ig10-als-clinical-update-2026/index.html',
+  './infographics/ig10-als-clinical-update-2026/overview.png',
   './infographics/ig09-infusion-pump-flow-vs-drop/index.html',
   './infographics/ig09-infusion-pump-flow-vs-drop/overview.png',
   './infographics/ig09-perioperative-drug-hold-resume/index.html',
