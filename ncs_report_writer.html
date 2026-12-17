@@ -41,8 +41,8 @@ if (location.protocol !== 'file:' && 'serviceWorker' in navigator) {
 <meta name="twitter:card" content="summary_large_image">
 <style>
   :root {
-    --navy: #1e3a5f;
-    --blue: #2059ab;
+    --navy: #1a5276;
+    --blue: #1f6391;
     --pale: #edf4fd;
     --line: #d7e2ef;
     --ink: #1e293b;
@@ -51,21 +51,38 @@ if (location.protocol !== 'file:' && 'serviceWorker' in navigator) {
   * { box-sizing: border-box; }
   body { margin: 0; background: #f2f6fb; color: var(--ink); font: 15px/1.6 "Yu Gothic UI", "Hiragino Sans", Meiryo, system-ui, sans-serif; }
   [hidden] { display: none !important; }
-  :focus-visible { outline: 3px solid #3174cb; outline-offset: 2px; }
-  .header { background: linear-gradient(120deg, #173653, #225bad); color: white; }
-  .header-inner { max-width: 1220px; margin: auto; padding: 14px 20px 20px; }
-  .header a { color: white; }
-  .header h1 { margin: 8px 0 2px; font-size: clamp(1.25rem, 2.8vw, 1.8rem); }
-  .header p { margin: 0; color: #edf5ff; }
-  main { max-width: 1220px; margin: auto; padding: 16px 16px 32px; }
+  :focus-visible { outline: 3px solid #1f6fd1; outline-offset: 2px; }
+  html { scroll-padding-top: 76px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .header { background: white; border-bottom: 1px solid var(--line); }
+  .header-inner, main { max-width: 1220px; margin: auto; padding: 12px 20px 16px; }
+  .header-links, .preset-top, .entry-tools, .report-head, .interp-top, .side-picker { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .header-links, .preset-top, .entry-tools, .report-head { justify-content: space-between; }
+  .header-links a, .interp-top a { color: var(--blue); font-size: .875rem; font-weight: 600; text-underline-offset: 3px; }
+  .header h1 { margin: 7px 0 1px; font-size: clamp(1.375rem, 3.5vw, 1.75rem); color: var(--ink); line-height: 1.4; }
+  .header h1 span { display: inline-block; color: var(--blue); }
+  .header p { margin: 4px 0 0; color: var(--muted); font-size: .9rem; }
+  .safety { color: #8a5a10; background: #fdf4e0; border-left: 4px solid #8a5a10; padding: 9px 14px; font-size: .875rem; }
+  .safety p { margin: 0; }
+  .navigator { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 8px 0; background: #f2f6fb; }
+  .navigator a { color: var(--navy); text-decoration: none; font-weight: 700; display: flex; align-items: center; justify-content: center; min-height: 44px; font-size: .9rem; padding: 0 12px; border-radius: 8px; }
+  .navigator a:hover { background: var(--line); }
+  .navigator .to-report { margin-left: auto; }
+  #preview.has-issues .copy-tools { border-top-color: #9a2c2c; }
+  #preview.has-issues #report-count { color: #9a2c2c; }
+  #issue-indicator { color: #9a2c2c; margin-left: 4px; font-weight: 900; }
+  #study-jump { width: auto; max-width: 360px; flex: 1; font-size: 1rem; min-height: 44px; }
+  #study-jump:disabled { color: var(--muted); opacity: 1; }
   .notice, .warning { padding: 10px 12px; border-radius: 9px; font-size: .875rem; }
-  .notice { margin: 0 0 14px; color: #63400f; background: #fff8e6; border: 1px solid #edd698; }
+  .notice { margin: 0 0 14px; color: #8a5a10; background: #fdf4e0; border: 1px solid #fdf4e0; }
   .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
-  .panel { background: white; border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 3px 12px rgba(30, 58, 95, .06); }
-  h2 { margin: 0 0 8px; border-left: 4px solid var(--blue); padding-left: 9px; color: var(--navy); font-size: 1.04rem; }
-  h3 { margin: 0; color: var(--navy); font-size: .98rem; }
+  .layout > * { min-width: 0; }
+  .panel { background: white; border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin-bottom: 16px; }
+  h2 { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--ink); font-size: 1.25rem; line-height: 1.5; }
+  .step { display: inline-grid; place-items: center; width: 28px; height: 28px; background: var(--navy); border-radius: 8px; color: white; font-size: 1rem; }
+  h3 { margin: 0; color: var(--navy); font-size: 1rem; }
   p { margin: 6px 0; }
-  .hint { color: var(--muted); font-size: .83rem; }
+  .hint { color: var(--muted); font-size: .875rem; }
   .reference-box { margin: 12px 0; padding: 10px 12px; background: var(--pale); border: 1px solid var(--line); border-radius: 9px; }
   .reference-box label { margin-top: 6px; }
   .reference-box input { max-width: 160px; }
@@ -74,78 +91,140 @@ if (location.protocol !== 'file:' && 'serviceWorker' in navigator) {
   .reference-values div { padding: 5px 8px; background: white; border: 1px solid var(--line); border-radius: 7px; }
   .reference-values dt { font-size: .78rem; }
   .reference-values dd { margin: 0; color: var(--navy); font-weight: 700; font-variant-numeric: tabular-nums; }
-  .reference { display: block; margin-top: 2px; color: var(--muted); font-size: .76rem; font-weight: 400; }
-  .comparison, .reference-count { display: inline-block; margin-top: 4px; padding: 1px 6px; border-radius: 5px; color: #8c2727; background: #ffebe8; font-size: .76rem; font-weight: 700; }
+  .reference { display: block; margin-top: 2px; color: var(--muted); font-size: .8rem; font-weight: 400; }
+  .comparison, .reference-count { display: inline-block; margin-top: 4px; padding: 1px 6px; border-radius: 5px; color: #9a2c2c; background: #fbecec; font-size: .8rem; font-weight: 700; }
   .candidate-box { margin-top: 8px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 7px; background: var(--pale); }
-  .candidate-box p { font-size: .83rem; }
+  .candidate-box p { font-size: .875rem; }
   .candidate-box button { margin: 2px 5px 3px 0; }
   .sample-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
-  .preset-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin: 8px 0; }
-  .preset { display: block; text-align: left; padding: 9px 11px; }
-  .preset strong { display: block; font-size: .92rem; }
-  .preset span { display: block; margin-top: 2px; color: var(--muted); font-size: .78rem; font-weight: 400; line-height: 1.45; }
+  .preset-top { margin-top: 14px; }
+  .navigator:not(.has-studies) { display: none; }
+  .side-picker { color: var(--muted); font-size: .875rem; font-weight: 600; }
+  .segments { display: flex; gap: 3px; border-radius: 10px; padding: 3px; background: var(--pale); }
+  .segments button { flex: 1; background: transparent; color: var(--ink); border: 0; min-width: 54px; padding: 6px 10px; white-space: nowrap; }
+  .segments button:not([aria-pressed="true"]):hover { background: white; }
+  .preset-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 10px 0; }
+  .preset { text-align: left; padding: 12px 14px; border-color: #64748b; display: flex; flex-direction: column; align-items: stretch; }
+  .preset:hover:not(:disabled) { border-color: var(--blue); }
+  .preset strong { display: flex; justify-content: space-between; gap: 4px; font-size: 1rem; color: var(--navy); }
+  .preset strong::after { content: '＋'; color: var(--blue); font-weight: 700; }
+  .preset span { display: block; margin-top: 3px; color: var(--muted); font-size: .84rem; font-weight: 400; line-height: 1.5; }
+  .single-title, .entry-tools { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 16px; }
+  .controls.single { display: grid; grid-template-columns: minmax(0, 1.1fr) 84px minmax(0, 1.2fr) auto; margin-top: 6px; }
+  .flags.settings { margin-top: 14px; }
+  .settings label { line-height: 1.5; }
+  .flags input { flex-shrink: 0; }
+  #input-status:not(:empty) { color: var(--navy); padding: 8px 0; }
   .study-head .study-actions { display: flex; flex-wrap: wrap; gap: 6px; }
   #studies.basic [data-adv], #studies.basic [data-mmn-site] { display: none; }
-  #advanced-criteria > summary { background: #f1f4f8; }
   #advanced-criteria #cidp-assessment { border-top: 0; }
   .cidp-item { margin: 7px 0; padding: 7px 9px; border: 1px solid var(--line); border-radius: 7px; }
   .cidp-item summary { cursor: pointer; font-weight: 700; color: var(--navy); background: var(--pale); padding: 5px; }
-  .cidp-item[data-cidp-status="met"] { border-color: #31845c; }
+  .cidp-item[data-cidp-status="met"] { border-color: #1f6b45; }
   .cidp-item li { font-size: .82rem; overflow-wrap: anywhere; }
   #cidp-assessment { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
   #cidp-clinical-fields textarea { min-height: 75px; }
   .interpretation-option { overflow-wrap: anywhere; }
   .interpretation-option h4 { margin: 8px 0 2px; color: var(--navy); font-size: .84rem; }
-  .interpretation-option ul { padding-left: 1.4em; margin: 4px 0 8px; font-size: .83rem; }
+  .interpretation-option ul { padding-left: 1.4em; margin: 4px 0 8px; font-size: .875rem; }
   .interpretation-option a { color: var(--blue); }
-  .reference-source summary { padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; background: #f7faff; color: var(--navy); font-weight: 700; cursor: pointer; }
+  .reference-source > summary { min-height: 44px; padding: 8px 4px; border-top: 1px solid var(--line); color: var(--navy); font-weight: 700; cursor: pointer; }
+  .reference-source > summary:hover, .reference-source[open] > summary { background: var(--pale); }
   .reference-source summary .hint { display: block; font-weight: 400; }
   .controls, .row, .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
   .controls { align-items: end; margin: 12px 0 0; }
   .controls label, .row label { flex: 1 1 125px; min-width: 0; }
   label { display: block; font-size: .84rem; font-weight: 600; }
   button, select, input, textarea { font: inherit; }
-  select, input[type="number"], textarea, #mmn-assessment input[type="text"], #mmn-assessment input[type="date"], [data-mmn-sensory-note] { display: block; width: 100%; min-width: 0; min-height: 42px; border: 1px solid #a9bed5; border-radius: 7px; color: var(--ink); padding: 6px 8px; background: white; }
-  input[data-outside] { border-color: #b32324; background: #fff5f3; }
+  select, input[type="number"], textarea, #mmn-assessment input[type="text"], #mmn-assessment input[type="date"], [data-mmn-sensory-note] { display: block; width: 100%; min-width: 0; min-height: 44px; font-weight: 400; font-size: 1rem; font-variant-numeric: tabular-nums; border: 1px solid #64748b; border-radius: 7px; color: var(--ink); padding: 6px 8px; background: white; }
+  input[data-outside] { border-color: #9a2c2c; background: #fbecec; }
   textarea { resize: vertical; min-height: 86px; }
-  button, .jump { min-height: 42px; border: 1px solid var(--blue); border-radius: 7px; padding: 6px 11px; background: white; color: var(--blue); font-size: .84rem; font-weight: 700; cursor: pointer; }
+  button { min-height: 44px; border: 1px solid var(--blue); border-radius: 7px; padding: 6px 11px; background: white; color: var(--blue); font-size: .84rem; font-weight: 700; cursor: pointer; }
   button:hover:not(:disabled) { background: var(--pale); }
-  .primary, .language button[aria-pressed="true"], .jump { color: white; background: var(--blue); }
-  .primary:hover:not(:disabled), .language button[aria-pressed="true"]:hover { background: #184785; }
-  button:disabled { opacity: .5; cursor: default; }
-  .study { margin: 12px 0 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-  .study-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; padding: 8px 11px; background: var(--pale); }
-  .remove { border-color: #a8b9cc; color: #36485c; }
-  .sites { display: grid; gap: 8px; padding: 10px; }
-  fieldset { min-inline-size: 0; margin: 0; padding: 6px 9px 9px; border: 1px solid var(--line); border-radius: 8px; }
-  legend { padding: 0 4px; color: var(--navy); font-size: .85rem; font-weight: 700; }
-  .state { max-width: 248px; margin-bottom: 6px; }
+  .primary, .segments button[aria-pressed="true"] { color: white; background: var(--blue); }
+  .primary:hover:not(:disabled), .segments button[aria-pressed="true"]:hover { background: var(--navy); }
+  button:disabled { color: var(--muted); border-color: var(--line); background: #f2f6fb; cursor: not-allowed; }
+  .study { border-top: 1px solid var(--line); padding-bottom: 8px; }
+  .study-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 12px; background: var(--pale); border-left: 4px solid var(--blue); }
+  .study-head h3 { font-size: 1.0625rem; }
+  .remove { border-color: #9a2c2c; color: #9a2c2c; margin-left: 8px; }
+  .remove:hover:not(:disabled) { background: #fbecec; }
+  .sites { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 14px 0; }
+  fieldset { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+  fieldset + fieldset { border-top: 1px solid var(--line); }
+  legend { padding: 0 8px 0 0; color: var(--navy); font-size: 1rem; font-weight: 700; }
+  .state { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 7px 0 10px; }
+  .state select { width: 258px; max-width: 100%; }
+  .origin { display: inline-block; color: var(--muted); background: #f2f6fb; font-size: .8rem; font-weight: 600; padding: 3px 8px; border-radius: 5px; }
+  .origin.automatic { color: var(--navy); background: var(--pale); }
+  .origin.needs-review { background: #fdf4e0; color: #8a5a10; }
+  [data-values] { align-items: flex-start; gap: 12px; }
+  .row input[type=number] { margin-top: 3px; }
+  .candidate-box[data-candidate] { border: 0; border-left: 3px solid var(--blue); border-radius: 0; }
+  .candidate-box[data-candidate] p { margin: 2px 0; }
   .flags { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; }
   .flags label { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; cursor: pointer; }
   input[type="checkbox"] { accent-color: var(--blue); width: 17px; height: 17px; }
-  input[aria-invalid="true"] { border-color: #b32324; }
+  input[aria-invalid="true"] { border-color: #9a2c2c; }
   .editors { display: grid; grid-template-columns: repeat(auto-fit, minmax(225px, 1fr)); gap: 10px; margin-top: 10px; }
   .editors button { margin: 5px 0 0; }
-  .language { margin-bottom: 5px; }
-  .report { background: #f7faff; border: 1px solid var(--line); border-radius: 9px; padding: 11px 12px; margin: 10px 0; }
-  .report h3 + div { margin-top: 3px; }
-  .report-body { white-space: pre-wrap; overflow-wrap: anywhere; }
-  #interpretation-section { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .language { margin: 16px 0 8px; }
+  #report-count { font-size: .875rem; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .report { padding: 16px 0 0; border-top: 1px solid var(--line); margin-top: 12px; }
+  .report-body { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.75; }
+  #interpretation-section { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .interp-top a { margin-left: auto; padding: 4px 0; }
   #messages:empty, #copy-status:empty { display: none; }
-  .warning { background: #fff1ef; border: 1px solid #f3c6bf; color: #8c2727; margin: 8px 0 0; padding-left: 28px; }
-  .jump { display: none; }
+  .warning { background: #fbecec; border: 1px solid #9a2c2c; color: #9a2c2c; margin: 8px 0 0; padding-left: 28px; }
+  .copy-tools { background: white; padding: 12px 0 0; margin-top: 16px; border-top: 1px solid var(--line); }
+  .copy-buttons button { flex: 1 1 auto; }
+  #copy-status { color: var(--navy); font-weight: bold; }
   @media (min-width: 1000px) {
-    .layout { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
-    #preview { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; }
+    .layout { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 20px; }
+    .safety { margin-bottom: 16px; }
+    .navigator { margin-top: -8px; }
+    #preview { position: sticky; top: 68px; max-height: calc(100vh - 84px); overflow: auto; scroll-padding-bottom: 132px; }
+    .copy-tools { position: sticky; bottom: -20px; padding-bottom: 16px; margin-bottom: -16px; }
   }
   @media (max-width: 999px) {
-    main { padding-bottom: 68px; }
-    .jump { display: flex; align-items: center; position: fixed; bottom: 12px; right: 12px; text-decoration: none; box-shadow: 0 3px 12px rgba(30, 58, 95, .3); }
+    .safety { margin-bottom: 10px; }
+    .navigator .to-report { color: white; background: var(--blue); }
+    .navigator .to-report:hover { background: var(--navy); }
+    #issue-indicator { color: white; }
   }
-  @media (max-width: 460px) {
-    main { padding-left: 10px; padding-right: 10px; }
-    .panel { padding: 11px; }
-    select, input[type="number"], textarea { font-size: 16px; }
+  @media (max-width: 640px) {
+    .header-inner, main { padding: 10px 12px; }
+    .header h1 { font-size: clamp(1.28rem, 6.45vw, 1.625rem); }
+    .header p { font-size: .84rem; }
+    .safety { padding: 8px 10px; font-size: .825rem; }
+    .panel { padding: 14px; }
+    .navigator { gap: 4px; }
+    .navigator a { padding: 0 7px; font-size: .85rem; min-width: 44px; }
+    .wide { display: none; }
+    #study-jump { padding: 4px; font-size: 16px; }
+    .preset-grid { grid-template-columns: 1fr; gap: 8px; }
+    .preset { padding: 9px 12px; }
+    .side-picker { width: 100%; justify-content: space-between; }
+    .controls.single { grid-template-columns: minmax(0, 1fr) 106px; }
+    .study-head { padding: 10px; }
+    .study-actions { justify-content: space-between; width: 100%; }
+    .state { gap: 4px 8px; min-height: 75px; }
+    .state select { order: 1; width: 100%; }
+    .row label { flex-basis: calc(50% - 6px); }
+    .editors { grid-template-columns: minmax(0, 1fr); }
+    .copy-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #copy-all { grid-column: 1 / -1; }
+    .copy-buttons button { padding-inline: 4px; }
+    .entry-tools button { width: 100%; }
+  }
+  @media (max-width: 370px) {
+    .header-inner, main { padding-inline: 8px; }
+    .navigator a { padding-inline: 4px; }
+    .segments button { padding-inline: 5px; min-width: 48px; }
+  }
+  @media (max-height: 480px) {
+    .navigator, #preview, .copy-tools { position: static; max-height: none; }
+    html { scroll-padding-top: 8px; }
   }
 </style>
 <style id="ics-base">/* 全ツール共通の基本スタイル（:where で詳細度0にし、各ツール固有の指定を優先） */html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","游ゴシック","Meiryo",system-ui,sans-serif}:where(button,input,select,textarea){font-family:inherit}:where(img,svg,video,canvas){max-width:100%}:where(input[type=checkbox],input[type=radio]){width:18px;height:18px;accent-color:#1f6fd1;vertical-align:middle;cursor:pointer}:where(button,select,summary,label){cursor:pointer}:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid #1f6fd1;outline-offset:2px}@media (pointer:coarse){:where(button,select,input[type=text],input[type=number],input[type=search],input[type=date]):where(:not(table *)){min-height:40px}}#ics-footer{display:block;position:static;width:auto;max-width:none;margin:40px 0 0;padding:0;background:#fff;border:0;border-top:1px solid #e2e8ef;border-radius:0;box-shadow:none;color:#5b6b7b;font-size:12.5px;line-height:1.8;text-align:left}#ics-footer .ics-footer-in{max-width:1040px;margin:0 auto;padding:18px 16px 28px}#ics-footer nav{position:static;background:none;padding:0;border:0;justify-content:flex-start;display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:8px}#ics-footer nav a{color:#1a5276;text-decoration:none;font-weight:600}#ics-footer nav a:hover{text-decoration:underline}#ics-footer p{margin:0;padding:0;text-align:left}@media print{#ics-footer{display:none!important}}</style>
@@ -164,47 +243,67 @@ if (location.protocol !== 'file:' && 'serviceWorker' in navigator) {
 
 <header class="header">
   <div class="header-inner">
-    <a href="index.html">← ツール一覧へ</a>
-    <h1>神経伝導検査 所見作成ツール</h1>
+    <div class="header-links">
+      <a href="index.html">← ツール一覧へ</a>
+      <a id="intro-article-link" href="https://blog.ichisouzo-lab.com/entry/2026/11/10/072139" target="_blank" rel="noopener noreferrer">使い方と製作過程 ↗<span class="sr-only">（別タブ）</span></a>
+    </div>
+    <h1>神経伝導検査 <span>所見作成ツール</span></h1>
     <p>手根管症候群・肘部管症候群・腓骨神経麻痺などの神経伝導検査の所見を、日本語と英語のレポートにまとめます。</p>
-    <p style="margin-top:8px;font-size:.9rem;"><a id="intro-article-link" href="https://blog.ichisouzo-lab.com/entry/2026/11/10/072139" target="_blank" rel="noopener noreferrer">紹介記事：使い方と製作過程（別タブ）</a></p>
   </div>
 </header>
 <main>
-  <p class="notice">医療者向けの文書作成補助です。各施設の基準と測定条件に沿って所見を選び、最終レポートは波形・臨床所見と照合してください。入力内容の保存や送信は行いません。患者氏名やIDは入力しないでください。</p>
+  <aside class="safety" aria-label="利用上の注意">
+    <p><strong>医療者向け</strong>　各施設の基準と測定条件に沿って所見を選び、最終レポートを波形・臨床所見と照合してください。</p>
+    <p><strong>患者氏名やIDは入力しないでください。</strong>入力内容の保存や送信は行いません。</p>
+  </aside>
+  <nav class="navigator" aria-label="作業位置の移動">
+    <a href="#input-title">検査を追加</a>
+    <select id="study-jump" aria-label="検査の入力欄へ移動" autocomplete="off" disabled><option value="">検査を選択</option></select>
+    <a href="#edit-title">解釈<span class="wide">を編集</span></a>
+    <a href="#preview" class="to-report">出力<span id="issue-indicator" hidden><span aria-hidden="true"> !</span><span class="sr-only">に確認事項あり</span></span></a>
+  </nav>
   <div class="layout">
     <div>
       <section class="panel" aria-labelledby="input-title">
-        <h2 id="input-title">1. 検査を追加</h2>
-        <p class="hint">疑う病態の検査セットを選ぶと、必要な検査欄がまとめて入ります。数値を入れた項目は文献基準と比べて自動で判定し、数値を入れない検査は「判定」を選ぶだけで所見になります。空欄のままの検査はレポートに出ません。</p>
-        <div class="reference-box" id="preset-box" aria-labelledby="preset-title">
-          <h3 id="preset-title">よく行う検査セット</h3>
-          <div class="controls" style="margin-top:6px"><label style="flex:0 1 150px">検査する側<select id="preset-side" autocomplete="off"><option value="r">右</option><option value="l">左</option><option value="both">両側</option></select></label></div>
+        <h2 id="input-title" tabindex="-1"><span class="step">1</span>検査を追加</h2>
+        <div id="preset-box" aria-labelledby="preset-title">
+          <div class="preset-top">
+            <h3 id="preset-title">よく行う検査セット</h3>
+            <div class="side-picker">
+              <span id="side-caption">検査する側</span>
+              <div class="segments" role="group" aria-labelledby="side-caption">
+                <button type="button" data-side="r" aria-pressed="true">右</button>
+                <button type="button" data-side="l" aria-pressed="false">左</button>
+                <button type="button" data-side="both" aria-pressed="false">両側</button>
+              </div>
+            </div>
+          </div>
           <div class="preset-grid">
             <button type="button" class="preset" data-preset="cts"><strong>手根管症候群</strong><span>正中神経の感覚・運動、尺骨神経の感覚（比較）</span></button>
-            <button type="button" class="preset" data-preset="une"><strong>肘部管症候群（肘部の尺骨神経障害）</strong><span>尺骨神経の運動（肘上まで）・感覚、正中神経の感覚（比較）</span></button>
+            <button type="button" class="preset" data-preset="une"><strong>肘部管症候群</strong><span>肘部の尺骨神経障害。尺骨神経の運動（肘上まで）・感覚、正中神経の感覚（比較）</span></button>
             <button type="button" class="preset" data-preset="fibular"><strong>腓骨神経麻痺</strong><span>腓骨神経の運動（腓骨頭上まで）、浅腓骨神経の感覚、脛骨神経の運動・腓腹神経の感覚（比較）</span></button>
             <button type="button" class="preset" data-preset="poly"><strong>多発ニューロパチーの確認</strong><span>腓腹・脛骨・腓骨神経と、正中神経の感覚・運動</span></button>
           </div>
-          <p class="hint">追加済みの検査はそのまま残ります。使わない検査は「削除」で外すか、空欄のままにしてください。</p>
+          <p class="hint">セットを選ぶと、まだ追加していない検査だけが入ります。空欄の検査は出力されません。</p>
         </div>
-        <p class="hint" style="margin-top:12px">セットにない検査は、神経・側・検査を選んで1つずつ追加します。</p>
-        <div class="controls">
+        <h3 class="single-title">検査を1つずつ追加</h3>
+        <div class="controls single">
           <label>神経<select id="nerve"></select></label>
           <label>側<select id="side"><option value="r">右</option><option value="l">左</option></select></label>
           <label>検査<select id="kind"></select></label>
           <button id="add-study" type="button" class="primary">検査を追加</button>
         </div>
-        <div class="flags" style="margin-top:10px">
+        <div class="flags settings">
           <label><input type="checkbox" id="auto-judge" checked autocomplete="off">数値を入れたら文献基準と比べて自動で判定する</label>
-          <button id="fill-normal" type="button">判定が空の検査をすべて「基準範囲内」にする</button>
-        </div>
-        <div class="flags">
           <label><input type="checkbox" id="show-advanced" autocomplete="off">脱髄の評価に使う詳細項目（CMAP持続時間・面積・伝導ブロックの比較）も入力する</label>
         </div>
-        <p class="hint">自動の判定は「判定」欄でいつでも直せます。施設の基準値で判定するときは、チェックを外すか「判定」を選び直してください。</p>
+        <p class="hint">数値を入力せずに「判定」だけを選ぶこともできます。施設の基準値を使う場合は、自動判定を外すか「判定」を選び直してください。</p>
+        <div class="entry-tools" id="entry-tools" hidden>
+          <h3 id="study-count"></h3>
+          <button id="fill-normal" type="button">未入力の部位を一括で「基準範囲内」にする</button>
+        </div>
         <p id="input-status" class="hint" role="status"></p>
-        <p id="empty-studies" class="hint">ここに追加した検査が表示されます。</p>
+        <p id="empty-studies" class="hint">追加した検査の入力欄がここに表示されます。</p>
         <div id="studies"></div>
         <details class="reference-source" id="f-reference-details" style="margin-top:14px">
         <summary><span>F波の最短潜時上限（身長から計算）</span><span class="hint">クリック／タップで開閉</span></summary>
@@ -238,7 +337,7 @@ if (location.protocol !== 'file:' && 'serviceWorker' in navigator) {
         </details>
       </section>
       <section class="panel" aria-labelledby="edit-title">
-        <h2 id="edit-title">2. 解釈を確認・編集</h2>
+        <h2 id="edit-title" tabindex="-1"><span class="step">2</span>解釈を確認・編集</h2>
         <p class="hint">所見から作った解釈の下書きは、右側または下の出力に表示されます。手根管症候群、肘部の尺骨神経障害、腓骨神経障害、多発ニューロパチーに合う組み合わせは、下書きに自動で入ります。文を直すときは編集欄に取り込んでください。欄を空にすると自動の下書きに戻ります。</p>
         <div aria-labelledby="interpretation-candidates-title">
           <h3 id="interpretation-candidates-title">所見の組み合わせから考えられる解釈と根拠</h3>
@@ -482,33 +581,41 @@ if (location.protocol !== 'file:' && 'serviceWorker' in navigator) {
       </section>
     </div>
     <section class="panel" id="preview" tabindex="-1" aria-labelledby="preview-title">
-      <h2 id="preview-title">3. レポート出力</h2>
-      <div class="buttons language" role="group" aria-label="出力言語">
+      <div class="report-head">
+        <h2 id="preview-title"><span class="step">3</span>レポート出力</h2>
+        <span id="report-count"></span>
+      </div>
+      <div class="segments language" role="group" aria-label="出力言語">
         <button id="lang-ja" type="button" data-lang="ja" aria-pressed="true">日本語</button>
         <button id="lang-en" type="button" data-lang="en" aria-pressed="false">English</button>
         <button id="lang-mix" type="button" data-lang="mix" aria-pressed="false">英日併記</button>
       </div>
       <p id="lang-hint" class="hint">所見と解釈を日本語で出力します。</p>
+      <ul id="messages" class="warning" aria-live="polite"></ul>
       <div class="report" id="report">
         <div id="findings-section">
           <h3 id="findings-title">神経伝導検査所見</h3>
           <div id="findings" class="report-body"></div>
         </div>
         <div id="interpretation-section">
-          <h3 id="interpretation-title">解釈</h3>
+          <div class="interp-top">
+            <h3 id="interpretation-title">解釈</h3>
+            <span id="interp-state" class="origin" hidden></span>
+            <a href="#edit-title">確認・編集</a>
+          </div>
           <div id="interpretation" class="report-body"></div>
         </div>
       </div>
-      <ul id="messages" class="warning" aria-live="polite"></ul>
-      <div class="buttons" style="margin-top: 10px">
+      <div class="copy-tools">
+      <div class="buttons copy-buttons">
         <button id="copy-all" type="button" class="primary">すべてコピー</button>
         <button id="copy-findings" type="button">所見だけコピー</button>
         <button id="copy-interpretation" type="button">解釈だけコピー</button>
       </div>
       <p id="copy-status" class="hint" role="status"></p>
+      </div>
     </section>
   </div>
-  <a class="jump" href="#preview">出力へ移動</a>
 </main>
 <script>
 'use strict';
@@ -746,12 +853,12 @@ function createSite(labels, fields, references, fNerve, segment, distalNerve, ac
   if (across) flagFields.push(acrossDropMetrics[across]);
   var fieldset = document.createElement('fieldset');
   fieldset.setAttribute('data-site', '');
-  var html = '<legend>' + labels[0] + '</legend><label class="state">判定<select data-state>';
+  var html = '<legend>' + labels[0] + '</legend><label class="state"><span>判定</span><select data-state>';
   states.forEach(function (state) {
     html += '<option value="' + state[0] + '">' + state[1] + '</option>';
     if (fNerve && state[0] === 'normal') html += '<option value="latency-within">' + stateText['latency-within'][0] + '</option>';
   });
-  html += '</select></label><div class="row" data-values>';
+  html += '</select><span class="origin" data-origin hidden></span></label><div class="row" data-values>';
   if (distalNerve) html += '<label data-adv>遠位持続時間の測定時LFF<select data-lff><option value="">未選択</option>' +
     '<option value="2">2 Hz</option><option value="5">5 Hz</option><option value="10">10 Hz</option><option value="20">20 Hz</option>' +
     '<option value="other">対応外の設定</option></select></label>';
@@ -829,6 +936,8 @@ function createSite(labels, fields, references, fNerve, segment, distalNerve, ac
   });
   site.state.addEventListener('change', function () {
     site.auto = false;
+    site.bulkNormal = false;
+    site.fromSample = false;
     var applied = site.appliedCandidate;
     if (applied && site.state.value !== 'abnormal') {
       applied.keys.forEach(function (key) {
@@ -883,7 +992,7 @@ function addStudy() {
   var existing = studies.filter(function (study) { return study.nerve === nerveId && study.kind === kind && study.side === side; })[0];
   if (existing) {
     byId('input-status').textContent = studyLabel(existing, 'ja') + 'は追加済みです。';
-    existing.sites[0].state.focus();
+    focusStudy(existing);
     return;
   }
   var nerve = nerves[nerveId];
@@ -893,7 +1002,7 @@ function addStudy() {
   node.className = 'study';
   node.setAttribute('data-study', '');
   node.innerHTML = '<div class="study-head"><div><h3>' + title + '</h3><span class="reference-count" data-reference-count hidden></span></div>' +
-    '<div class="study-actions"><button type="button" data-all-normal aria-label="' + title + 'の空欄の判定を基準範囲内にする">基準範囲内</button>' +
+    '<div class="study-actions"><button type="button" data-all-normal aria-label="' + title + 'の空欄の判定を基準範囲内にする">空欄を基準範囲内に</button>' +
     '<button class="remove" type="button" aria-label="' + title + 'を削除">削除</button></div></div><div class="sites"></div>';
   if (kind === 'motor') {
     nerve.motor.forEach(function (labels, index) {
@@ -911,11 +1020,13 @@ function addStudy() {
     renderReport();
   });
   node.querySelector('.remove').addEventListener('click', function () {
-    studies.splice(studies.indexOf(study), 1);
+    var index = studies.indexOf(study);
+    studies.splice(index, 1);
     node.parentNode.removeChild(node);
     byId('empty-studies').hidden = studies.length > 0;
     byId('input-status').textContent = title + 'を削除しました。';
-    byId('add-study').focus();
+    if (studies.length) focusStudy(studies[Math.min(index, studies.length - 1)]);
+    else byId('add-study').focus();
     renderReport();
   });
   studies.push(study);
@@ -923,8 +1034,8 @@ function addStudy() {
   if (kind === 'f') { renderFReferences(); byId('f-reference-details').open = true; }
   byId('empty-studies').hidden = true;
   byId('input-status').textContent = title + 'を追加しました。';
-  study.sites[0].state.focus();
   renderReport();
+  focusStudy(study);
 }
 
 // 判定が空の刺激部位を「基準範囲内」にする。数値や判定が入った部位は変えない。
@@ -935,6 +1046,7 @@ function markStudyNormal(study) {
     var unavailable = study.sites.some(function (item) { return isUnavailable(item.state.value); });
     if (site.state.value || hasValue || unavailable) return;
     site.state.value = 'normal';
+    site.bulkNormal = true;
     site.auto = false;
     site.appliedCandidate = null;
     site.applyControls();
@@ -943,7 +1055,7 @@ function markStudyNormal(study) {
 
 function addPreset(key) {
   var preset = presets[key];
-  var choice = byId('preset-side').value;
+  var choice = document.querySelector('[data-side][aria-pressed="true"]').getAttribute('data-side');
   var sides = choice === 'both' ? ['r', 'l'] : [choice];
   var first = null;
   var added = 0;
@@ -960,7 +1072,7 @@ function addPreset(key) {
   var sideName = choice === 'both' ? '両側' : choice === 'r' ? '右' : '左';
   byId('input-status').textContent = added ? preset.ja + 'の検査セット（' + sideName + '）を追加しました。数値を入れるか、判定を選んでください。'
     : preset.ja + 'の検査セット（' + sideName + '）は追加済みです。';
-  if (first) { first.node.scrollIntoView({ block: 'start' }); first.sites[0].state.focus(); }
+  if (first) focusStudy(first);
 }
 
 // 数値から出した候補を、判定が空の部位と自動で判定した部位に反映する。変えたら true。
@@ -2690,7 +2802,7 @@ var cidpSamples = {
 function hasSampleReplacementInput() {
   if (studies.length) return true;
   return Array.prototype.some.call(document.querySelectorAll('input, select, textarea'), function (input) {
-    if (['show-advanced', 'auto-judge', 'preset-side', 'nerve', 'side', 'kind'].indexOf(input.id) !== -1) return false;
+    if (['show-advanced', 'auto-judge', 'study-jump', 'nerve', 'side', 'kind'].indexOf(input.id) !== -1) return false;
     if (input.type === 'checkbox') return input.checked !== input.defaultChecked;
     if (input.tagName === 'SELECT') return input.value !== (input.options.length ? input.options[0].value : '');
     return !!input.value || !!(input.validity && input.validity.badInput);
@@ -2701,6 +2813,7 @@ function closeSampleRequests() {
   byId('mmn-sample-replace').hidden = true; byId('cidp-sample-replace').hidden = true;
 }
 function resetForReportSample() {
+  selectPresetSide('r');
   activeMMNSample = ''; activeCIDPSample = ''; closeSampleRequests();
   studies.forEach(function (study) { study.node.parentNode.removeChild(study.node); });
   studies = [];
@@ -2723,7 +2836,9 @@ function resetForReportSample() {
 function addSampleStudy(nerve, kind, side) {
   byId('nerve').value = nerve; refreshKinds(); byId('kind').value = kind; byId('side').value = side || 'r';
   addStudy();
-  return studies[studies.length - 1];
+  var study = studies[studies.length - 1];
+  study.sites.forEach(function (site) { site.fromSample = true; });
+  return study;
 }
 function loadMMNSample(kind) {
   var sample = mmnSamples[kind];
@@ -3415,6 +3530,49 @@ function renderInterpretationCandidates(candidates, invalid) {
   });
 }
 
+function selectPresetSide(side) {
+  Array.prototype.forEach.call(document.querySelectorAll('[data-side]'), function (button) {
+    button.setAttribute('aria-pressed', button.getAttribute('data-side') === side ? 'true' : 'false');
+  });
+}
+
+function focusStudy(study) {
+  study.sites[0].state.focus();
+  study.node.scrollIntoView({ block: 'start' });
+}
+
+// 判定の出所は表示専用。確認済みかどうかは推測しない。
+function showOrigin(site) {
+  var badge = site.node.querySelector('[data-origin]');
+  var applied = site.appliedCandidate;
+  var overridden = applied && Object.keys(applied.overridden).length > 0;
+  var source = site.auto ? '自動判定' : applied ? '候補を反映' :
+    site.bulkNormal && site.state.value === 'normal' ? '一括入力' :
+    site.fromSample ? 'サンプル' : '手動選択';
+  badge.hidden = !site.state.value;
+  badge.textContent = source + (overridden ? '・手動調整あり' : '');
+  badge.className = 'origin' + (site.auto && !overridden ? ' automatic' : '');
+}
+
+function updateNavigation(inReport, hasIssues) {
+  var jump = byId('study-jump');
+  var count = studies.length;
+  var labels = studies.map(function (study) { return studyLabel(study, 'ja'); });
+  var key = labels.join('|');
+  if (jump.getAttribute('data-items') !== key) {
+    jump.setAttribute('data-items', key);
+    jump.options.length = 1;
+    jump.options[0].text = count ? '入力欄へ（' + count + '件）' : '検査を選択';
+    jump.disabled = !count;
+    labels.forEach(function (label, i) { jump.add(new Option(label, String(i))); });
+    byId('entry-tools').hidden = !count;
+    byId('study-count').textContent = '検査入力　' + count + '件';
+  }
+  byId('report-count').textContent = count ? '所見に反映 ' + inReport + ' / ' + count + ' 件' : '';
+  byId('issue-indicator').hidden = !hasIssues;
+  document.querySelector('.navigator').classList.toggle('has-studies', !!count);
+}
+
 function renderReport() {
   syncMMNCSF();
   // 詳細項目は、チェックを入れたときと架空サンプルの表示中だけ見せる。
@@ -3519,6 +3677,7 @@ function renderReport() {
     byId('copy-' + part).disabled = invalid || !currentCopy[part] || (part !== 'findings' && stale[interpLang]);
   });
   var messages = byId('messages');
+  var previousIssues = messages.textContent;
   messages.textContent = '';
   if (stale[interpLang]) errors.push('解釈を編集したあとに所見が変わりました。解釈欄で現在の所見と照合すると、解釈をコピーできます。');
   errors.forEach(function (error) {
@@ -3526,6 +3685,15 @@ function renderReport() {
     li.textContent = error;
     messages.appendChild(li);
   });
+  studies.forEach(function (study) { study.sites.forEach(showOrigin); });
+  updateNavigation(data.length, errors.length > 0);
+  var state = byId('interp-state');
+  state.hidden = !interpretation;
+  state.textContent = stale[interpLang] ? '要再確認' :
+    byId('edit-' + interpLang).value.trim() ? '編集欄の内容' : '自動下書き';
+  state.className = 'origin ' + (stale[interpLang] ? 'needs-review' : 'automatic');
+  byId('preview').classList.toggle('has-issues', errors.length > 0);
+  if (errors.length && messages.textContent !== previousIssues) byId('preview').scrollTop = 0;
 }
 
 function copyFallback(value) {
@@ -3559,6 +3727,15 @@ function copyPart(part) {
 nerveOrder.forEach(function (key) { byId('nerve').add(new Option(nerves[key].ja, key)); });
 byId('nerve').addEventListener('change', refreshKinds);
 byId('add-study').addEventListener('click', addStudy);
+Array.prototype.forEach.call(document.querySelectorAll('[data-side]'), function (button) {
+  button.addEventListener('click', function () { selectPresetSide(button.getAttribute('data-side')); });
+});
+byId('study-jump').addEventListener('change', function () {
+  if (this.value === '') return;
+  var study = studies[Number(this.value)];
+  this.selectedIndex = 0;
+  if (study) focusStudy(study);
+});
 Array.prototype.forEach.call(document.querySelectorAll('[data-preset]'), function (button) {
   button.addEventListener('click', function () { addPreset(button.getAttribute('data-preset')); });
 });
@@ -3584,6 +3761,7 @@ byId('height-cm').addEventListener('input', function () {
     });
     byId('lang-hint').textContent = hints[lang];
     byId('lang-hint').lang = lang === 'en' ? 'en' : 'ja';
+    byId('preview').scrollTop = 0;
     renderReport();
   });
 });
