@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v701';
+const CACHE_NAME = 'ddx-tools-v702';
 const ASSETS = [
   './infographics/ig11-chronic-constipation-guidance/index.html',
   './infographics/ig11-chronic-constipation-guidance/overview.png',
@@ -8,6 +8,16 @@ const ASSETS = [
   './infographics/ig11-atopic-dermatitis-topical-20years/overview.png',
   './infographics/ig11-specific-ige-vs-bat/index.html',
   './infographics/ig11-specific-ige-vs-bat/overview.png',
+  './infographics/ig12-sga-schizophrenia-japan/index.html',
+  './infographics/ig12-sga-schizophrenia-japan/overview.png',
+  './infographics/ig12-csdh-epileptic-seizures/index.html',
+  './infographics/ig12-csdh-epileptic-seizures/overview.png',
+  './infographics/ig12-essential-tremor-update/index.html',
+  './infographics/ig12-essential-tremor-update/overview.png',
+  './infographics/ig12-stroke-treatment-20years/index.html',
+  './infographics/ig12-stroke-treatment-20years/overview.png',
+  './infographics/ig12-intravascular-lymphoma-review/index.html',
+  './infographics/ig12-intravascular-lymphoma-review/overview.png',
   './infographics/ig11-ips-cell-story/index.html',
   './infographics/ig11-ips-cell-story/overview.png',
   './infographics/ig10-kyphosis-red-flags-osteoporosis/index.html',
