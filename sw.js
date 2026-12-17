@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v713';
+const CACHE_NAME = 'ddx-tools-v714';
 const ASSETS = [
   './infographics/ig11-chronic-constipation-guidance/index.html',
   './infographics/ig11-chronic-constipation-guidance/overview.png',
@@ -1725,6 +1725,16 @@ const ASSETS = [
   './infographics/ig15-hpv-vaccine-update/overview.png',
   './infographics/ig15-acute-anemia-watershed-infarction/index.html',
   './infographics/ig15-acute-anemia-watershed-infarction/overview.png',
+  './infographics/ig17-dpc-neurology-discharge-rate/index.html',
+  './infographics/ig17-dpc-neurology-discharge-rate/overview.png',
+  './infographics/ig17-glp1-dementia-prevention/index.html',
+  './infographics/ig17-glp1-dementia-prevention/overview.png',
+  './infographics/ig17-generalized-epilepsy-asm-selection/index.html',
+  './infographics/ig17-generalized-epilepsy-asm-selection/overview.png',
+  './infographics/ig17-migraine-pharmacotherapy-20years/index.html',
+  './infographics/ig17-migraine-pharmacotherapy-20years/overview.png',
+  './infographics/ig17-tuberous-sclerosis-complex-review/index.html',
+  './infographics/ig17-tuberous-sclerosis-complex-review/overview.png',
 ];
 
 // Install: cache all assets, skip waiting to activate immediately
