@@ -364,6 +364,70 @@
   }
 </style>
 <style id="ics-base">/* 全ツール共通の基本スタイル（:where で詳細度0にし、各ツール固有の指定を優先） */html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","游ゴシック","Meiryo",system-ui,sans-serif}:where(button,input,select,textarea){font-family:inherit}:where(img,svg,video,canvas){max-width:100%}:where(input[type=checkbox],input[type=radio]){width:18px;height:18px;accent-color:#1f6fd1;vertical-align:middle;cursor:pointer}:where(button,select,summary,label){cursor:pointer}:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid #1f6fd1;outline-offset:2px}@media (pointer:coarse){:where(button,select,input[type=text],input[type=number],input[type=search],input[type=date]):where(:not(table *)){min-height:40px}}#ics-footer{display:block;position:static;width:auto;max-width:none;margin:40px 0 0;padding:0;background:#fff;border:0;border-top:1px solid #e2e8ef;border-radius:0;box-shadow:none;color:#5b6b7b;font-size:12.5px;line-height:1.8;text-align:left}#ics-footer .ics-footer-in{max-width:1040px;margin:0 auto;padding:18px 16px 28px}#ics-footer nav{position:static;background:none;padding:0;border:0;justify-content:flex-start;display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:8px}#ics-footer nav a{color:#1a5276;text-decoration:none;font-weight:600}#ics-footer nav a:hover{text-decoration:underline}#ics-footer p{margin:0;padding:0;text-align:left}@media print{#ics-footer{display:none!important}}</style>
+<style>
+/* 入力と結果の確認 */
+:root{--ui-accent:#1b3a5c;--ui-soft:#eaf3fa}
+body{color:#1e293b}
+header{background:var(--ui-accent);padding:20px 16px}
+header h1{font-size:clamp(1.23rem,3vw,1.55rem);line-height:1.45;letter-spacing:normal;text-wrap:balance;word-break:auto-phrase}
+header p,header a,header>a[style]{opacity:1;color:white!important;font-size:.93rem}
+header>a[style]{background:transparent!important;text-decoration:underline!important;text-underline-offset:4px}
+.container{padding-top:16px}
+.container :is(input:not([type=checkbox],[type=radio]),select,textarea){font-size:16px;border:1px solid #64748b;border-radius:8px;min-height:46px;max-width:100%}
+.container ::placeholder{color:#56677b;opacity:1}
+.container button{min-height:44px;touch-action:manipulation;line-height:1.5;white-space:normal;overflow-wrap:anywhere}
+.container :focus-visible{outline:3px solid #1f6fd1;outline-offset:3px}
+.container [hidden]{display:none!important}
+.container .btn-primary,.container .next-btn{background:var(--ui-accent);color:white;font-size:1rem;border-radius:8px}
+.container :is(.btn-primary,.next-btn):hover{filter:brightness(.90)}
+.container footer,body>footer:not(#ics-footer){color:#475569;font-size:.9rem}
+.container :is(h2,.step-title){line-height:1.5;word-break:auto-phrase}
+.action-note{margin:10px 0 14px;padding:10px 14px;border-radius:8px;background:var(--ui-soft);color:var(--ui-accent);font-size:.94rem;font-weight:600;line-height:1.65}
+.action-note:empty,.field-error:empty{display:none}
+.action-note.warn{background:#fff3da;color:#75430a}
+.field-error{display:block;margin:6px 0;color:#9a2c2c;font-size:.94rem;font-weight:600}
+.container input[aria-invalid=true]{border:2px solid #9a2c2c;background:#fff8f6}
+@media(max-width:560px){.container{padding:12px 10px}header{padding:14px 12px}}
+@media(prefers-reduced-motion:reduce){.container *{animation:none!important;transition:none!important}}
+
+</style>
+<style>
+.step-card.inactive,.path-nav:has(#reviewFirst[hidden]){display:none}
+.result-panel.show{animation:none}
+.result-panel .dx-card .dx-name{flex-wrap:wrap;gap:6px;align-items:baseline;line-height:1.55}
+.result-panel .prob-badge{white-space:nowrap;flex:none;font-size:.88rem}
+.dx-card.high .prob-badge{background:#a12a39}
+.dx-card.medium .prob-badge{background:#884405}
+.dx-card.low .prob-badge{background:#475569}
+.dx-card .dx-workup{color:#174e74;font-size:.94rem}
+.dx-card .dx-detail{color:#263d50;font-size:.97rem}
+.result-body .summary-tag{color:#123e60;background:#e7f3fd;font-size:.92rem}
+.step-card .next-btn{width:100%}
+.step-card .option-btn:not(.selected):hover{background:#f6f9fc;color:var(--ui-accent)}
+.step-card .change-note{order:-1}
+.path-nav button:disabled{display:none}
+.step-card input[type=checkbox],.step-card .option-btn{scroll-margin-top:108px}
+@media(max-width:600px){.result-body{padding:12px}.dx-card{padding:12px}.step-title{font-size:1rem}}
+.severity-mild{color:#135538}.severity-moderate{color:#75430a}.severity-severe{color:#9a2c2c}
+
+.path-nav{position:sticky;top:0;z-index:12;display:flex;align-items:center;gap:8px;background:#fff;color:var(--ui-accent);padding:8px 0;border-bottom:1px solid #b4c9dc;margin-bottom:14px}
+#pathState{font-weight:700;flex:1;line-height:1.4;font-size:.94rem;overflow-wrap:anywhere}
+.path-nav button{border:1px solid var(--ui-accent);border-radius:8px;background:white;color:var(--ui-accent);font-size:.94rem;padding:6px 12px;font-weight:600;cursor:pointer}
+#reviewCurrent{color:white;background:var(--ui-accent)}
+.step-card,.result-panel{scroll-margin-top:88px}
+.step-card{border:1px solid #bccedb;box-shadow:0 2px 8px #1639500b}
+.step-card .step-number{background:var(--ui-accent);color:#fff}
+.step-card .step-number.done{background:#196543}
+.step-card .hint,.step-card .step-subtitle,.algo-note{color:#41536b;font-size:.94rem;line-height:1.65}
+.step-card .option-btn,.step-card .check-item{font-size:1rem;line-height:1.55;min-height:48px;border:1px solid #8497ab;border-radius:9px;padding:12px 14px;align-items:center}
+.step-card .option-btn.selected,.step-card .check-item:has(:checked){box-shadow:inset 0 0 0 1px var(--ui-accent);border-color:var(--ui-accent);color:var(--ui-accent);background:var(--ui-soft)}
+.step-card .option-btn.selected:after{content:'✓';font-weight:700;margin-left:auto}
+.step-card .check-item input{accent-color:var(--ui-accent)}
+.change-note:not(:empty){margin-top:12px;color:#774409;background:#fff4d9;border-radius:8px;padding:10px 12px;font-size:.95rem}
+@media(max-width:590px){.path-nav{flex-wrap:wrap;gap:5px;padding:5px 0}.path-nav button{padding:6px 9px}#pathState{font-size:.9rem}.step-card,.result-panel{scroll-margin-top:110px}.step-body,.step-header{padding:14px}.step-card .check-item,.step-card .option-btn{padding:11px}}
+@media(max-height:500px){.path-nav{position:static}.step-card,.result-panel{scroll-margin-top:8px}}
+@media print{.path-nav,.change-note{display:none}}
+</style>
 </head>
 <body>
 <nav id="ics-globalnav" style="background:#15324E;font-family:'Yu Gothic','游ゴシック','Segoe UI',sans-serif;font-size:14px;line-height:1.4;">
@@ -388,6 +452,11 @@
   </div>
 
   <!-- Step 1: 重症度 -->
+  <nav class="path-nav" aria-label="入力と結果">
+    <span id="pathState" role="status"></span>
+    <button id="reviewFirst" hidden>最初の条件へ</button>
+    <button id="reviewCurrent">入力へ</button>
+  </nav>
   <div class="step-card" id="step1">
     <div class="step-header">
       <span class="step-number" id="sn1">1</span>
@@ -396,13 +465,13 @@
     <div class="step-body">
       <p class="hint">血清K値を選択してください。重症度により緊急性が変わります。</p>
       <div class="option-group" id="og-severity">
-        <button class="option-btn" onclick="selectSeverity('mild')">
+        <button class="option-btn" onclick="selectSeverity('mild',this)">
           <span class="icon">🟢</span>軽度：K 3.0〜3.4 mEq/L（多くは無症状）
         </button>
-        <button class="option-btn" onclick="selectSeverity('moderate')">
+        <button class="option-btn" onclick="selectSeverity('moderate',this)">
           <span class="icon">🟡</span>中等度：K 2.5〜2.9 mEq/L（症状出現）
         </button>
-        <button class="option-btn" onclick="selectSeverity('severe')">
+        <button class="option-btn" onclick="selectSeverity('severe',this)">
           <span class="icon">🔴</span>重度：K &lt; 2.5 mEq/L（致死的不整脈リスク）
         </button>
       </div>
@@ -418,10 +487,10 @@
     <div class="step-body">
       <p class="hint">高度白血球増多（白血病等）がある場合、採血後に試料内で細胞がKを取り込み偽性低値を呈することがあります。</p>
       <div class="option-group" id="og-pseudo">
-        <button class="option-btn" onclick="selectPseudo('no')">
+        <button class="option-btn" onclick="selectPseudo('no',this)">
           <span class="icon">✅</span>偽性低Kの可能性は低い（通常の患者）
         </button>
-        <button class="option-btn" onclick="selectPseudo('yes')">
+        <button class="option-btn" onclick="selectPseudo('yes',this)">
           <span class="icon">⚠️</span>高度白血球増多あり（偽性低Kの可能性）
         </button>
       </div>
@@ -437,28 +506,15 @@
     <div class="step-body">
       <p class="hint">Kが細胞内へ移動する原因がないか確認してください（該当するものをすべて選択）。</p>
       <div class="checklist" id="cl-shift">
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="insulin"> <label>インスリン投与中 / 再栄養症候群</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="beta2"> <label>β2刺激薬使用（気管支拡張薬など）</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="alkalosis"> <label>アルカローシス（pH上昇）</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="thyroid"> <label>甲状腺機能亢進症の所見あり</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="periodic"> <label>間欠的な四肢麻痺（周期性四肢麻痺の疑い）</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="hypothermia"> <label>低体温</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="none_shift"> <label>いずれも該当しない</label>
-        </div>
+        <label class="check-item"><input type="checkbox" value="insulin"><span>インスリン投与中 / 再栄養症候群</span></label>
+        <label class="check-item"><input type="checkbox" value="beta2"><span>β2刺激薬使用（気管支拡張薬など）</span></label>
+        <label class="check-item"><input type="checkbox" value="alkalosis"><span>アルカローシス（pH上昇）</span></label>
+        <label class="check-item"><input type="checkbox" value="thyroid"><span>甲状腺機能亢進症の所見あり</span></label>
+        <label class="check-item"><input type="checkbox" value="periodic"><span>間欠的な四肢麻痺（周期性四肢麻痺の疑い）</span></label>
+        <label class="check-item"><input type="checkbox" value="hypothermia"><span>低体温</span></label>
+        <label class="check-item"><input type="checkbox" value="none_shift"><span>いずれも該当しない</span></label>
       </div>
+      <div id="shiftError" class="field-error" role="alert"></div>
       <button class="next-btn" onclick="submitShift()">次へ →</button>
     </div>
   </div>
@@ -472,10 +528,10 @@
     <div class="step-body">
       <p class="hint">腎性喪失 vs 腎外性喪失を判断します。24時間蓄尿K &gt; 20 mEq/日、または随時尿K/Cr比 &gt; 13 mEq/gCr なら腎性喪失。</p>
       <div class="option-group" id="og-urine">
-        <button class="option-btn" onclick="selectUrineK('extrarenal')">
+        <button class="option-btn" onclick="selectUrineK('extrarenal',this)">
           <span class="icon">⬇️</span>尿中K低値（腎外性喪失）：24h尿K &lt; 20 mEq/日 or 尿K/Cr比 ≤ 13
         </button>
-        <button class="option-btn" onclick="selectUrineK('renal')">
+        <button class="option-btn" onclick="selectUrineK('renal',this)">
           <span class="icon">⬆️</span>尿中K高値（腎性喪失）：24h尿K ≥ 20 mEq/日 or 尿K/Cr比 &gt; 13
         </button>
       </div>
@@ -491,21 +547,11 @@
     <div class="step-body">
       <p class="hint">消化管からのK喪失が最多です。該当するものを選択してください。</p>
       <div class="checklist" id="cl-extrarenal">
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="diarrhea"> <label>下痢（急性 or 慢性）</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="vomiting"> <label>嘔吐 / 胃液ドレナージ</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="laxative"> <label>下剤乱用</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="poor_intake"> <label>食事摂取不足 / 低栄養</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="sweat"> <label>大量発汗 / 熱傷</label>
-        </div>
+        <label class="check-item"><input type="checkbox" value="diarrhea"><span>下痢（急性 or 慢性）</span></label>
+        <label class="check-item"><input type="checkbox" value="vomiting"><span>嘔吐 / 胃液ドレナージ</span></label>
+        <label class="check-item"><input type="checkbox" value="laxative"><span>下剤乱用</span></label>
+        <label class="check-item"><input type="checkbox" value="poor_intake"><span>食事摂取不足 / 低栄養</span></label>
+        <label class="check-item"><input type="checkbox" value="sweat"><span>大量発汗 / 熱傷</span></label>
       </div>
       <button class="next-btn" onclick="submitExtrarenal()">鑑別結果を表示 →</button>
     </div>
@@ -520,10 +566,10 @@
     <div class="step-body">
       <p class="hint">腎性K喪失を伴う場合、血圧で鑑別が大きく分岐します。</p>
       <div class="option-group" id="og-bp">
-        <button class="option-btn" onclick="selectBP('normal')">
+        <button class="option-btn" onclick="selectBP('normal',this)">
           <span class="icon">🔵</span>正常血圧 or 低血圧
         </button>
-        <button class="option-btn" onclick="selectBP('high')">
+        <button class="option-btn" onclick="selectBP('high',this)">
           <span class="icon">🔴</span>高血圧
         </button>
       </div>
@@ -539,13 +585,13 @@
     <div class="step-body">
       <p class="hint">血液ガスまたは血清HCO3-で判断してください。</p>
       <div class="option-group" id="og-acidbase">
-        <button class="option-btn" onclick="selectAcidBase('alkalosis')">
+        <button class="option-btn" onclick="selectAcidBase('alkalosis',this)">
           <span class="icon">🔼</span>代謝性アルカローシス（HCO3- 上昇 / pH上昇）
         </button>
-        <button class="option-btn" onclick="selectAcidBase('acidosis')">
+        <button class="option-btn" onclick="selectAcidBase('acidosis',this)">
           <span class="icon">🔽</span>代謝性アシドーシス（HCO3- 低下 / pH低下）
         </button>
-        <button class="option-btn" onclick="selectAcidBase('normal')">
+        <button class="option-btn" onclick="selectAcidBase('normal',this)">
           <span class="icon">➖</span>正常酸塩基平衡
         </button>
       </div>
@@ -561,21 +607,11 @@
     <div class="step-body">
       <p class="hint">該当するものをすべて選択してください。</p>
       <div class="checklist" id="cl-htn">
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="licorice"> <label>甘草（グリチルリチン）含有薬・食品の摂取歴</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="cushingoid"> <label>満月様顔貌・中心性肥満（クッシング様所見）</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="young"> <label>若年発症（&lt; 40歳）</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="family"> <label>家族歴あり（高血圧 / 低K血症）</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="renal_artery"> <label>腎血管性雑音 / 腎動脈狭窄の疑い</label>
-        </div>
+        <label class="check-item"><input type="checkbox" value="licorice"><span>甘草（グリチルリチン）含有薬・食品の摂取歴</span></label>
+        <label class="check-item"><input type="checkbox" value="cushingoid"><span>満月様顔貌・中心性肥満（クッシング様所見）</span></label>
+        <label class="check-item"><input type="checkbox" value="young"><span>若年発症（&lt; 40歳）</span></label>
+        <label class="check-item"><input type="checkbox" value="family"><span>家族歴あり（高血圧 / 低K血症）</span></label>
+        <label class="check-item"><input type="checkbox" value="renal_artery"><span>腎血管性雑音 / 腎動脈狭窄の疑い</span></label>
       </div>
       <button class="next-btn" onclick="submitHTN()">鑑別結果を表示 →</button>
     </div>
@@ -590,24 +626,12 @@
     <div class="step-body">
       <p class="hint">該当するものを選択してください。</p>
       <div class="checklist" id="cl-diuretic">
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="diuretic"> <label>利尿薬使用中（サイアザイド / ループ利尿薬）</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="young_onset"> <label>若年発症（小児〜青年期）</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="low_mg"> <label>低マグネシウム血症の合併</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="low_uca"> <label>低尿カルシウム</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="high_uca"> <label>高尿カルシウム</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="aminoglycoside"> <label>アミノグリコシド / アムホテリシンB使用</label>
-        </div>
+        <label class="check-item"><input type="checkbox" value="diuretic"><span>利尿薬使用中（サイアザイド / ループ利尿薬）</span></label>
+        <label class="check-item"><input type="checkbox" value="young_onset"><span>若年発症（小児〜青年期）</span></label>
+        <label class="check-item"><input type="checkbox" value="low_mg"><span>低マグネシウム血症の合併</span></label>
+        <label class="check-item"><input type="checkbox" value="low_uca"><span>低尿カルシウム</span></label>
+        <label class="check-item"><input type="checkbox" value="high_uca"><span>高尿カルシウム</span></label>
+        <label class="check-item"><input type="checkbox" value="aminoglycoside"><span>アミノグリコシド / アムホテリシンB使用</span></label>
       </div>
       <button class="next-btn" onclick="submitDiuretic()">鑑別結果を表示 →</button>
     </div>
@@ -641,30 +665,104 @@ var state = {
   diureticClues: []
 };
 
-function selectOption(groupId, btn) {
-  document.querySelectorAll('#' + groupId + ' .option-btn').forEach(function(b) { return b.classList.remove('selected'); });
-  btn.classList.add('selected');
-}
+// Earlier answers stay editable. Clear only the dependent branch when an option changes.
+var branchKeys = {"step1": "severity", "step2": "pseudo", "step3": "shifts", "step4": "urineK", "step5a": "extrarenal", "step5b": "bp", "step6a": "acidBase", "step6b": "htnClues", "step7": "diureticClues"};
+var resultBox = document.getElementById("resultPanel");
+var resultBody = document.getElementById("resultBody");
+var resetButton = document.getElementById("resetBtn");
+var pathState = document.getElementById('pathState');
+var jumpCurrent = document.getElementById('reviewCurrent');
+var jumpFirst = document.getElementById('reviewFirst');
+var cards = Array.from(document.querySelectorAll('.step-card'));
+var currentTargetCard = cards[0];
 
-function toggleCheck(item, ev) {
-  // Prevent double-toggle when clicking directly on the checkbox
-  if (ev && ev.target.tagName === 'INPUT') return;
-  var cb = item.querySelector('input[type="checkbox"]');
-  var val = cb.value;
-  var parent = item.closest('.checklist');
-  if (val.startsWith('none')) {
-    if (!cb.checked) {
-      parent.querySelectorAll('input[type="checkbox"]').forEach(function(c) { c.checked = false; });
-      cb.checked = true;
-    } else {
-      cb.checked = false;
-    }
-  } else {
-    cb.checked = !cb.checked;
-    var noneBox = parent.querySelector('input[value^="none"]');
-    if (noneBox) noneBox.checked = false;
-  }
+function jump(card) {
+  card.tabIndex=-1;
+  card.focus({preventScroll:true});
+  card.scrollIntoView({block:'start'});
 }
+function showStage(card,changed) {
+  currentTargetCard=card;
+  var isResult = card===resultBox;
+  jumpFirst.hidden = card===cards[0];
+  jumpCurrent.textContent=isResult?'結果へ':'入力へ';
+  var where = isResult?'結果を表示中':'Step '+card.id.slice(4).toUpperCase()+'　'+card.querySelector('.step-title').textContent;
+  pathState.textContent=(changed?'変更後の再確認　':'')+where;
+}
+jumpFirst.addEventListener('click',function(){jump(cards[0]);});
+jumpCurrent.addEventListener('click',function(){jump(currentTargetCard);});
+function clearOutput(){
+  resultBox.classList.remove('show');
+  resultBody.textContent='';
+  resetButton.style.display='none';
+}
+function clearCard(card,clearValues) {
+  var key=branchKeys[card.id];
+  if(clearValues)card.querySelector('.change-note').textContent='';
+  if(card.id==='step3')document.getElementById('shiftError').textContent='';
+  state[key]=Array.isArray(state[key])?[]:null;
+  card.classList.remove('completed','hidden');
+  var number=card.querySelector('.step-number');
+  number.classList.remove('done');
+  number.textContent=card.id.slice(4,5);
+  card.querySelectorAll('button.option-btn').forEach(function(b){
+    b.classList.remove('selected');
+    b.setAttribute('aria-pressed','false');
+  });
+  if(clearValues) card.querySelectorAll('input').forEach(function(c){c.checked=false;});
+}
+function revise(card,clearValues) {
+  var start=cards.indexOf(card);
+  var revisiting=start<cards.indexOf(currentTargetCard);
+  var hadResult=resultBox.classList.contains('show');
+  clearOutput();
+  for(var i=start;i<cards.length;i++){
+    var c=cards[i];
+    clearCard(c,i===start?false:clearValues);
+    if (i>start) c.classList.add('inactive');
+  }
+  var msg=card.querySelector('.change-note');
+  if(hadResult || revisiting){
+    msg.textContent=clearValues?'条件を変更しました。以降の項目を選び直してください。':'回答を変更しました。この先の項目をもう一度確認してください。';
+  }
+  showStage(card,hadResult);
+}
+function pick(button, val) {
+  var card=button.closest('.step-card');
+  var key=branchKeys[card.id];
+  if (state[key]===val) {
+    var next=cards.slice(cards.indexOf(card)+1).find(function(c){return !c.matches('.hidden,.inactive');});
+    jump(next || currentTargetCard);
+    return false;
+  }
+  revise(card,true);
+  state[key]=val;
+  button.classList.add('selected');
+  button.setAttribute('aria-pressed','true');
+  return true;
+}
+function changedCheck(e) {
+  var cb=e.target;
+  if(cb.type!=='checkbox') return;
+  var card=cb.closest('.step-card');
+  var boxes=card.querySelectorAll('input[type=checkbox]');
+  var exclusive=['none_shift'];
+  if(cb.checked) boxes.forEach(function(other){
+    if(other!==cb && (exclusive.indexOf(cb.value)>=0 || exclusive.indexOf(other.value)>=0)) other.checked=false;
+  });
+  revise(card,false);
+  var error=card.querySelector('.field-error');
+  if(error)error.textContent='';
+}
+cards.forEach(function(card){
+  var note=document.createElement('div');
+  note.className='change-note';
+  note.setAttribute('role','status');
+  card.querySelector('.step-body').prepend(note);
+  card.addEventListener('change',changedCheck);
+  card.querySelectorAll('button.option-btn').forEach(function(b){b.setAttribute('aria-pressed','false');});
+});
+showStage(cards[0],false);
 
 function getChecked(clId) {
   return Array.from(document.querySelectorAll('#' + clId + ' input:checked')).map(function(c) { return c.value; });
@@ -672,24 +770,30 @@ function getChecked(clId) {
 
 function activateStep(id) {
   var el = document.getElementById(id);
-  el.classList.remove('inactive', 'hidden');
-  setTimeout(function() { return el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 100);
+  el.classList.remove('inactive','hidden');
+  var changed=currentTargetCard.querySelector('.change-note');
+  var note=el.querySelector('.change-note');
+  note.textContent='';
+  if (changed && changed.textContent){
+    if (!currentTargetCard.querySelector('.next-btn')) note.textContent=changed.textContent;
+    changed.textContent='';
+  }
+  showStage(el,!!note.textContent);
+  jump(el);
 }
 function hideStep(id) { document.getElementById(id).classList.add('hidden'); }
 function markDone(snId) { document.getElementById(snId).classList.add('done'); document.getElementById(snId).textContent = '✓'; }
 
 // Step 1
-function selectSeverity(val) {
-  state.severity = val;
-  selectOption('og-severity', event.currentTarget);
+function selectSeverity(val, button) {
+  if (!pick(button,val)) return;
   markDone('sn1');
   activateStep('step2');
 }
 
 // Step 2
-function selectPseudo(val) {
-  state.pseudo = val;
-  selectOption('og-pseudo', event.currentTarget);
+function selectPseudo(val, button) {
+  if (!pick(button,val)) return;
   markDone('sn2');
   if (val === 'yes') {
     showPseudoResult();
@@ -717,7 +821,11 @@ function showPseudoResult() {
 // Step 3
 function submitShift() {
   state.shifts = getChecked('cl-shift');
-  if (state.shifts.length === 0) return;
+  if (!state.shifts.length) {
+    document.getElementById('shiftError').textContent='該当する項目か「いずれも該当しない」を選択してください。';
+    document.querySelector('#cl-shift input').focus();
+    return;
+  }
   markDone('sn3');
 
   var hasShift = !state.shifts.includes('none_shift') && state.shifts.length > 0;
@@ -733,9 +841,8 @@ function showShiftResult() {
 }
 
 // Step 4
-function selectUrineK(val) {
-  state.urineK = val;
-  selectOption('og-urine', event.currentTarget);
+function selectUrineK(val, button) {
+  if (!pick(button,val)) return;
   markDone('sn4');
   if (val === 'extrarenal') {
     activateStep('step5a');
@@ -757,9 +864,8 @@ function submitExtrarenal() {
 }
 
 // Step 5B: 血圧
-function selectBP(val) {
-  state.bp = val;
-  selectOption('og-bp', event.currentTarget);
+function selectBP(val, button) {
+  if (!pick(button,val)) return;
   markDone('sn5b');
   if (val === 'normal') {
     activateStep('step6a');
@@ -772,9 +878,8 @@ function selectBP(val) {
 }
 
 // Step 6A: 酸塩基
-function selectAcidBase(val) {
-  state.acidBase = val;
-  selectOption('og-acidbase', event.currentTarget);
+function selectAcidBase(val, button) {
+  if (!pick(button,val)) return;
   markDone('sn6a');
   if (val === 'alkalosis') {
     activateStep('step7');
@@ -808,7 +913,9 @@ function showResult(html) {
   document.getElementById('resultBody').innerHTML = getSeverityBanner() + getSummaryTags() + html + getTreatmentNote();
   panel.classList.add('show');
   document.getElementById('resetBtn').style.display = 'block';
-  setTimeout(function() { return panel.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 200);
+  cards.forEach(function(card){card.querySelector('.change-note').textContent='';});
+  showStage(resultBox,false);
+  jump(resultBox);
 }
 
 function getSeverityBanner() {
@@ -1026,15 +1133,18 @@ function dxCard(level, name, detail, workup) {
 }
 
 function resetAll() {
-  state = { severity: null, pseudo: null, shifts: [], urineK: null, bp: null, acidBase: null, extrarenal: [], htnClues: [], diureticClues: [] };
-  document.querySelectorAll('.step-card').forEach(function(c) { c.classList.add('inactive'); c.classList.remove('hidden'); });
-  document.getElementById('step1').classList.remove('inactive');
-  document.querySelectorAll('.step-number').forEach(function(s) { s.classList.remove('done'); s.textContent = s.id.replace('sn','').replace('a','').replace('b',''); });
-  document.querySelectorAll('.option-btn').forEach(function(b) { return b.classList.remove('selected'); });
-  document.querySelectorAll('input[type="checkbox"]').forEach(function(c) { return c.checked = false; });
-  document.getElementById('resultPanel').classList.remove('show');
-  document.getElementById('resetBtn').style.display = 'none';
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  clearOutput();
+  cards.forEach(function(card,i){
+    clearCard(card,true);
+    card.classList.toggle('inactive',i!==0);
+    card.querySelector('.change-note').textContent='';
+  });
+  var pattern=document.getElementById('og-pattern');
+  if(pattern) pattern.textContent='';
+  var error=document.getElementById('shiftError');
+  if(error) error.textContent='';
+  showStage(cards[0],false);
+  jump(cards[0]);
 }
 </script><footer id="ics-footer" role="contentinfo"><div class="ics-footer-in"><nav aria-label="フッターリンク"><a href="index.html">ツール一覧</a><a href="https://blog.ichisouzo-lab.com/">解説ブログ</a><a href="https://ichisouzo-lab.com/">医知創造ラボ</a></nav><p>&copy; 医知創造ラボ</p></div></footer>
 </body>

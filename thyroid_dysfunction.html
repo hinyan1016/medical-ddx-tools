@@ -105,7 +105,7 @@
   .result-panel.show { display: block; animation: fadeIn 0.4s ease; }
   @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
   .result-header {
-    padding: 16px 20px; background: linear-gradient(135deg, var(--navy), var(--blue));
+    padding: 16px 20px; background: var(--navy);
     color: var(--white); font-weight: 700; font-size: 1.15em; display: flex; align-items: center; gap: 8px;
   }
   .result-body { padding: 20px; }
@@ -183,6 +183,69 @@
   }
 </style>
 <style id="ics-base">/* 全ツール共通の基本スタイル（:where で詳細度0にし、各ツール固有の指定を優先） */html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","游ゴシック","Meiryo",system-ui,sans-serif}:where(button,input,select,textarea){font-family:inherit}:where(img,svg,video,canvas){max-width:100%}:where(input[type=checkbox],input[type=radio]){width:18px;height:18px;accent-color:#1f6fd1;vertical-align:middle;cursor:pointer}:where(button,select,summary,label){cursor:pointer}:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid #1f6fd1;outline-offset:2px}@media (pointer:coarse){:where(button,select,input[type=text],input[type=number],input[type=search],input[type=date]):where(:not(table *)){min-height:40px}}#ics-footer{display:block;position:static;width:auto;max-width:none;margin:40px 0 0;padding:0;background:#fff;border:0;border-top:1px solid #e2e8ef;border-radius:0;box-shadow:none;color:#5b6b7b;font-size:12.5px;line-height:1.8;text-align:left}#ics-footer .ics-footer-in{max-width:1040px;margin:0 auto;padding:18px 16px 28px}#ics-footer nav{position:static;background:none;padding:0;border:0;justify-content:flex-start;display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:8px}#ics-footer nav a{color:#1a5276;text-decoration:none;font-weight:600}#ics-footer nav a:hover{text-decoration:underline}#ics-footer p{margin:0;padding:0;text-align:left}@media print{#ics-footer{display:none!important}}</style>
+<style>
+/* 入力と結果の確認 */
+:root{--ui-accent:#194f74;--ui-soft:#eaf3fa}
+body{color:#1e293b}
+header{background:var(--ui-accent);padding:20px 16px}
+header h1{font-size:clamp(1.23rem,3vw,1.55rem);line-height:1.45;letter-spacing:normal;text-wrap:balance;word-break:auto-phrase}
+header p,header a,header>a[style]{opacity:1;color:white!important;font-size:.93rem}
+header>a[style]{background:transparent!important;text-decoration:underline!important;text-underline-offset:4px}
+.container{padding-top:16px}
+.container :is(input:not([type=checkbox],[type=radio]),select,textarea){font-size:16px;border:1px solid #64748b;border-radius:8px;min-height:46px;max-width:100%}
+.container ::placeholder{color:#56677b;opacity:1}
+.container button{min-height:44px;touch-action:manipulation;line-height:1.5;white-space:normal;overflow-wrap:anywhere}
+.container :focus-visible{outline:3px solid #1f6fd1;outline-offset:3px}
+.container [hidden]{display:none!important}
+.container .btn-primary,.container .next-btn{background:var(--ui-accent);color:white;font-size:1rem;border-radius:8px}
+.container :is(.btn-primary,.next-btn):hover{filter:brightness(.90)}
+.container footer,body>footer:not(#ics-footer){color:#475569;font-size:.9rem}
+.container :is(h2,.step-title){line-height:1.5;word-break:auto-phrase}
+.action-note{margin:10px 0 14px;padding:10px 14px;border-radius:8px;background:var(--ui-soft);color:var(--ui-accent);font-size:.94rem;font-weight:600;line-height:1.65}
+.action-note:empty,.field-error:empty{display:none}
+.action-note.warn{background:#fff3da;color:#75430a}
+.field-error{display:block;margin:6px 0;color:#9a2c2c;font-size:.94rem;font-weight:600}
+.container input[aria-invalid=true]{border:2px solid #9a2c2c;background:#fff8f6}
+@media(max-width:560px){.container{padding:12px 10px}header{padding:14px 12px}}
+@media(prefers-reduced-motion:reduce){.container *{animation:none!important;transition:none!important}}
+
+</style>
+<style>
+.step-card.inactive,.path-nav:has(#reviewFirst[hidden]){display:none}
+.result-panel.show{animation:none}
+.result-panel .dx-card .dx-name{flex-wrap:wrap;gap:6px;align-items:baseline;line-height:1.55}
+.result-panel .prob-badge{white-space:nowrap;flex:none;font-size:.88rem}
+.dx-card.high .prob-badge{background:#a12a39}
+.dx-card.medium .prob-badge{background:#884405}
+.dx-card.low .prob-badge{background:#475569}
+.dx-card .dx-workup{color:#174e74;font-size:.94rem}
+.dx-card .dx-detail{color:#263d50;font-size:.97rem}
+.result-body .summary-tag{color:#123e60;background:#e7f3fd;font-size:.92rem}
+.step-card .next-btn{width:100%}
+.step-card .option-btn:not(.selected):hover{background:#f6f9fc;color:var(--ui-accent)}
+.step-card .change-note{order:-1}
+.path-nav button:disabled{display:none}
+.step-card input[type=checkbox],.step-card .option-btn{scroll-margin-top:108px}
+@media(max-width:600px){.result-body{padding:12px}.dx-card{padding:12px}.step-title{font-size:1rem}}
+
+.path-nav{position:sticky;top:0;z-index:12;display:flex;align-items:center;gap:8px;background:#fff;color:var(--ui-accent);padding:8px 0;border-bottom:1px solid #b4c9dc;margin-bottom:14px}
+#pathState{font-weight:700;flex:1;line-height:1.4;font-size:.94rem;overflow-wrap:anywhere}
+.path-nav button{border:1px solid var(--ui-accent);border-radius:8px;background:white;color:var(--ui-accent);font-size:.94rem;padding:6px 12px;font-weight:600;cursor:pointer}
+#reviewCurrent{color:white;background:var(--ui-accent)}
+.step-card,.result-panel{scroll-margin-top:88px}
+.step-card{border:1px solid #bccedb;box-shadow:0 2px 8px #1639500b}
+.step-card .step-number{background:var(--ui-accent);color:#fff}
+.step-card .step-number.done{background:#196543}
+.step-card .hint,.step-card .step-subtitle,.algo-note{color:#41536b;font-size:.94rem;line-height:1.65}
+.step-card .option-btn,.step-card .check-item{font-size:1rem;line-height:1.55;min-height:48px;border:1px solid #8497ab;border-radius:9px;padding:12px 14px;align-items:center}
+.step-card .option-btn.selected,.step-card .check-item:has(:checked){box-shadow:inset 0 0 0 1px var(--ui-accent);border-color:var(--ui-accent);color:var(--ui-accent);background:var(--ui-soft)}
+.step-card .option-btn.selected:after{content:'✓';font-weight:700;margin-left:auto}
+.step-card .check-item input{accent-color:var(--ui-accent)}
+.change-note:not(:empty){margin-top:12px;color:#774409;background:#fff4d9;border-radius:8px;padding:10px 12px;font-size:.95rem}
+@media(max-width:590px){.path-nav{flex-wrap:wrap;gap:5px;padding:5px 0}.path-nav button{padding:6px 9px}#pathState{font-size:.9rem}.step-card,.result-panel{scroll-margin-top:110px}.step-body,.step-header{padding:14px}.step-card .check-item,.step-card .option-btn{padding:11px}}
+@media(max-height:500px){.path-nav{position:static}.step-card,.result-panel{scroll-margin-top:8px}}
+@media print{.path-nav,.change-note{display:none}}
+</style>
 </head>
 <body>
 <nav id="ics-globalnav" style="background:#15324E;font-family:'Yu Gothic','游ゴシック','Segoe UI',sans-serif;font-size:14px;line-height:1.4;">
@@ -207,6 +270,11 @@
   </div>
 
   <!-- Step 1: TSH値 -->
+  <nav class="path-nav" aria-label="入力と結果">
+    <span id="pathState" role="status"></span>
+    <button id="reviewFirst" hidden>最初の条件へ</button>
+    <button id="reviewCurrent">入力へ</button>
+  </nav>
   <div class="step-card" id="step1">
     <div class="step-header">
       <span class="step-number" id="sn1">1</span>
@@ -215,16 +283,16 @@
     <div class="step-body">
       <p class="hint">TSH値を選択してください。基準範囲は施設により異なります（一般的に0.4〜4.0 mIU/L程度）。</p>
       <div class="option-group" id="og-tsh">
-        <button class="option-btn" onclick="selectTSH('low')">
+        <button class="option-btn" onclick="selectTSH('low',this)">
           <span class="icon">⬇️</span>低値（抑制）：甲状腺中毒症を示唆
         </button>
-        <button class="option-btn" onclick="selectTSH('high')">
+        <button class="option-btn" onclick="selectTSH('high',this)">
           <span class="icon">⬆️</span>高値：原発性甲状腺機能低下症を示唆
         </button>
-        <button class="option-btn" onclick="selectTSH('normal')">
+        <button class="option-btn" onclick="selectTSH('normal',this)">
           <span class="icon">↔️</span>正常範囲：NTIS・回復期・中枢性低下・SITSHを考慮
         </button>
-        <button class="option-btn" onclick="selectTSH('unreliable')">
+        <button class="option-btn" onclick="selectTSH('unreliable',this)">
           <span class="icon">⚠️</span>信頼できない / 測定干渉疑い（ビオチン・異好性抗体など）
         </button>
       </div>
@@ -253,24 +321,12 @@
     <div class="step-body">
       <p class="hint">該当する症状をすべて選択してください。</p>
       <div class="checklist" id="cl-symptoms">
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="crisis"> <label>🔥 甲状腺クリーゼの徴候（高熱・著明な頻脈・心不全・意識障害）</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="coma"> <label>🧊 粘液水腫性昏睡の徴候（低体温・意識低下・低換気・徐脈）</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="hyper_sx"> <label>❤️ 亢進症状（動悸・振戦・体重減少・発汗増加・易刺激性）</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="hypo_sx"> <label>🐢 低下症状（倦怠感・寒がり・便秘・浮腫・体重増加・嗄声）</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="icu"> <label>🏥 ICU入室中 / 重症感染症 / 術後</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="asymptomatic"> <label>😶 無症候（検診・他疾患精査で偶然発見）</label>
-        </div>
+        <label class="check-item"><input type="checkbox" value="crisis"><span>🔥 甲状腺クリーゼの徴候（高熱・著明な頻脈・心不全・意識障害）</span></label>
+        <label class="check-item"><input type="checkbox" value="coma"><span>🧊 粘液水腫性昏睡の徴候（低体温・意識低下・低換気・徐脈）</span></label>
+        <label class="check-item"><input type="checkbox" value="hyper_sx"><span>❤️ 亢進症状（動悸・振戦・体重減少・発汗増加・易刺激性）</span></label>
+        <label class="check-item"><input type="checkbox" value="hypo_sx"><span>🐢 低下症状（倦怠感・寒がり・便秘・浮腫・体重増加・嗄声）</span></label>
+        <label class="check-item"><input type="checkbox" value="icu"><span>🏥 ICU入室中 / 重症感染症 / 術後</span></label>
+        <label class="check-item"><input type="checkbox" value="asymptomatic"><span>😶 無症候（検診・他疾患精査で偶然発見）</span></label>
       </div>
       <button class="next-btn" onclick="submitSymptoms()">次へ →</button>
     </div>
@@ -285,27 +341,13 @@
     <div class="step-body">
       <p class="hint">該当する所見をすべて選択してください。</p>
       <div class="checklist" id="cl-pe">
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="exophthalmos"> <label>👁️ 眼球突出 / バセドウ眼症（眼瞼後退・複視）</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="diffuse_goiter"> <label>🟠 びまん性甲状腺腫</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="nodular"> <label>🧩 結節性甲状腺腫（単発 or 多発）</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="tender"> <label>🤕 圧痛あり（有痛性甲状腺腫）</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="no_tender"> <label>🫥 甲状腺腫痛なし</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="rapid_growth"> <label>🧱 急速増大 + 圧迫症状（嚥下障害・呼吸困難・嗄声）</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="no_goiter"> <label>📏 甲状腺腫なし / 触知困難</label>
-        </div>
+        <label class="check-item"><input type="checkbox" value="exophthalmos"><span>👁️ 眼球突出 / バセドウ眼症（眼瞼後退・複視）</span></label>
+        <label class="check-item"><input type="checkbox" value="diffuse_goiter"><span>🟠 びまん性甲状腺腫</span></label>
+        <label class="check-item"><input type="checkbox" value="nodular"><span>🧩 結節性甲状腺腫（単発 or 多発）</span></label>
+        <label class="check-item"><input type="checkbox" value="tender"><span>🤕 圧痛あり（有痛性甲状腺腫）</span></label>
+        <label class="check-item"><input type="checkbox" value="no_tender"><span>🫥 甲状腺腫痛なし</span></label>
+        <label class="check-item"><input type="checkbox" value="rapid_growth"><span>🧱 急速増大 + 圧迫症状（嚥下障害・呼吸困難・嗄声）</span></label>
+        <label class="check-item"><input type="checkbox" value="no_goiter"><span>📏 甲状腺腫なし / 触知困難</span></label>
       </div>
       <button class="next-btn" onclick="submitPE()">次へ →</button>
     </div>
@@ -320,18 +362,10 @@
     <div class="step-body">
       <p class="hint">測定済みの抗体結果を選択してください。</p>
       <div class="checklist" id="cl-ab">
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="trab_pos"> <label>🧿 TRAb / TSAb 陽性</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="tpo_pos"> <label>🧾 TPOAb / TgAb 陽性</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="ab_neg"> <label>🚫 抗体すべて陰性</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="ab_unknown"> <label>❓ 未測定 / 結果不明</label>
-        </div>
+        <label class="check-item"><input type="checkbox" value="trab_pos"><span>🧿 TRAb / TSAb 陽性</span></label>
+        <label class="check-item"><input type="checkbox" value="tpo_pos"><span>🧾 TPOAb / TgAb 陽性</span></label>
+        <label class="check-item"><input type="checkbox" value="ab_neg"><span>🚫 抗体すべて陰性</span></label>
+        <label class="check-item"><input type="checkbox" value="ab_unknown"><span>❓ 未測定 / 結果不明</span></label>
       </div>
       <button class="next-btn" onclick="submitAb()">次へ →</button>
     </div>
@@ -346,36 +380,16 @@
     <div class="step-body">
       <p class="hint">該当する所見をすべて選択してください。未施行の検査は選択不要です。</p>
       <div class="checklist" id="cl-imaging">
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="scinti_high"> <label>☢️ シンチ：びまん性高取り込み（バセドウ病を支持）</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="scinti_hot"> <label>🔴 シンチ：hot nodule（機能性結節を支持）</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="scinti_low"> <label>⬛ シンチ：取り込み低下〜消失（破壊性を支持）</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="echo_flow_up"> <label>🌊 エコー：血流増加（産生過剰を支持）</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="echo_flow_down"> <label>🔻 エコー：血流低下（破壊性を支持）</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="echo_hypo"> <label>🔘 エコー：内部低エコー・不均質（橋本病示唆）</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="echo_pain_hypo"> <label>💧 エコー：疼痛部の低エコー域（亜急性甲状腺炎を支持）</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="crp_high"> <label>🌡️ CRP/ESR高値（炎症を示唆）</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="tg_low"> <label>📉 サイログロブリン(Tg)低値（外因性ホルモンを示唆）</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="imaging_none"> <label>📋 画像検査未施行 / 特記所見なし</label>
-        </div>
+        <label class="check-item"><input type="checkbox" value="scinti_high"><span>☢️ シンチ：びまん性高取り込み（バセドウ病を支持）</span></label>
+        <label class="check-item"><input type="checkbox" value="scinti_hot"><span>🔴 シンチ：hot nodule（機能性結節を支持）</span></label>
+        <label class="check-item"><input type="checkbox" value="scinti_low"><span>⬛ シンチ：取り込み低下〜消失（破壊性を支持）</span></label>
+        <label class="check-item"><input type="checkbox" value="echo_flow_up"><span>🌊 エコー：血流増加（産生過剰を支持）</span></label>
+        <label class="check-item"><input type="checkbox" value="echo_flow_down"><span>🔻 エコー：血流低下（破壊性を支持）</span></label>
+        <label class="check-item"><input type="checkbox" value="echo_hypo"><span>🔘 エコー：内部低エコー・不均質（橋本病示唆）</span></label>
+        <label class="check-item"><input type="checkbox" value="echo_pain_hypo"><span>💧 エコー：疼痛部の低エコー域（亜急性甲状腺炎を支持）</span></label>
+        <label class="check-item"><input type="checkbox" value="crp_high"><span>🌡️ CRP/ESR高値（炎症を示唆）</span></label>
+        <label class="check-item"><input type="checkbox" value="tg_low"><span>📉 サイログロブリン(Tg)低値（外因性ホルモンを示唆）</span></label>
+        <label class="check-item"><input type="checkbox" value="imaging_none"><span>📋 画像検査未施行 / 特記所見なし</span></label>
       </div>
       <button class="next-btn" onclick="submitImaging()">次へ →</button>
     </div>
@@ -390,42 +404,18 @@
     <div class="step-body">
       <p class="hint">該当する背景因子をすべて選択してください。</p>
       <div class="checklist" id="cl-bg">
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="amiodarone"> <label>💊 アミオダロン使用中</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="lithium"> <label>💊 リチウム使用中</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="ici"> <label>💉 免疫チェックポイント阻害薬使用中</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="iodine"> <label>🧪 ヨウ素大量暴露（造影剤・消毒薬・食品等）</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="thyroidectomy"> <label>🔪 甲状腺手術歴あり</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="rai"> <label>☢️ 放射性ヨウ素治療歴あり</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="pregnant"> <label>🤰 妊娠中（特に初期）</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="postpartum"> <label>👶 産後1年以内</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="thyroid_hormone"> <label>💊 甲状腺ホルモン剤服用中</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="pituitary_hx"> <label>🧠 下垂体疾患の既往 / 頭蓋内手術・放射線歴</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="family_hx"> <label>👨‍👩‍👧 甲状腺疾患の家族歴</label>
-        </div>
-        <div class="check-item" onclick="toggleCheck(this, event)">
-          <input type="checkbox" value="bg_none"> <label>特記すべき背景なし</label>
-        </div>
+        <label class="check-item"><input type="checkbox" value="amiodarone"><span>💊 アミオダロン使用中</span></label>
+        <label class="check-item"><input type="checkbox" value="lithium"><span>💊 リチウム使用中</span></label>
+        <label class="check-item"><input type="checkbox" value="ici"><span>💉 免疫チェックポイント阻害薬使用中</span></label>
+        <label class="check-item"><input type="checkbox" value="iodine"><span>🧪 ヨウ素大量暴露（造影剤・消毒薬・食品等）</span></label>
+        <label class="check-item"><input type="checkbox" value="thyroidectomy"><span>🔪 甲状腺手術歴あり</span></label>
+        <label class="check-item"><input type="checkbox" value="rai"><span>☢️ 放射性ヨウ素治療歴あり</span></label>
+        <label class="check-item"><input type="checkbox" value="pregnant"><span>🤰 妊娠中（特に初期）</span></label>
+        <label class="check-item"><input type="checkbox" value="postpartum"><span>👶 産後1年以内</span></label>
+        <label class="check-item"><input type="checkbox" value="thyroid_hormone"><span>💊 甲状腺ホルモン剤服用中</span></label>
+        <label class="check-item"><input type="checkbox" value="pituitary_hx"><span>🧠 下垂体疾患の既往 / 頭蓋内手術・放射線歴</span></label>
+        <label class="check-item"><input type="checkbox" value="family_hx"><span>👨‍👩‍👧 甲状腺疾患の家族歴</span></label>
+        <label class="check-item"><input type="checkbox" value="bg_none"><span>特記すべき背景なし</span></label>
       </div>
       <button class="next-btn" onclick="submitBg()">鑑別結果を表示 →</button>
     </div>
@@ -638,17 +628,103 @@ var state = {
 };
 
 /* ===== ヘルパー関数 ===== */
-function selectOption(groupId, btn) {
-  var btns = document.getElementById(groupId).querySelectorAll('.option-btn');
-  for (var i = 0; i < btns.length; i++) btns[i].classList.remove('selected');
-  btn.classList.add('selected');
-}
+// Earlier answers stay editable. Clear only the dependent branch when an option changes.
+var branchKeys = {"step1": "tsh", "step2": "pattern", "step3": "symptoms", "step4": "pe", "step5": "ab", "step6": "imaging", "step7": "bg"};
+var resultBox = document.getElementById("result-panel");
+var resultBody = document.getElementById("result-body");
+var resetButton = document.getElementById("reset-btn");
+var pathState = document.getElementById('pathState');
+var jumpCurrent = document.getElementById('reviewCurrent');
+var jumpFirst = document.getElementById('reviewFirst');
+var cards = Array.from(document.querySelectorAll('.step-card'));
+var currentTargetCard = cards[0];
 
-function toggleCheck(item, ev) {
-  if (ev.target.tagName === 'INPUT') return;
-  var cb = item.querySelector('input[type="checkbox"]');
-  cb.checked = !cb.checked;
+function jump(card) {
+  card.tabIndex=-1;
+  card.focus({preventScroll:true});
+  card.scrollIntoView({block:'start'});
 }
+function showStage(card,changed) {
+  currentTargetCard=card;
+  var isResult = card===resultBox;
+  jumpFirst.hidden = card===cards[0];
+  jumpCurrent.textContent=isResult?'結果へ':'入力へ';
+  var where = isResult?'結果を表示中':'Step '+card.id.slice(4).toUpperCase()+'　'+card.querySelector('.step-title').textContent;
+  pathState.textContent=(changed?'変更後の再確認　':'')+where;
+}
+jumpFirst.addEventListener('click',function(){jump(cards[0]);});
+jumpCurrent.addEventListener('click',function(){jump(currentTargetCard);});
+function clearOutput(){
+  resultBox.classList.remove('show');
+  resultBody.textContent='';
+  resetButton.style.display='none';
+}
+function clearCard(card,clearValues) {
+  var key=branchKeys[card.id];
+  if(clearValues)card.querySelector('.change-note').textContent='';
+  state[key]=Array.isArray(state[key])?[]:null;
+  card.classList.remove('completed','hidden');
+  var number=card.querySelector('.step-number');
+  number.classList.remove('done');
+  number.textContent=card.id.slice(4,5);
+  card.querySelectorAll('button.option-btn').forEach(function(b){
+    b.classList.remove('selected');
+    b.setAttribute('aria-pressed','false');
+  });
+  if(clearValues) card.querySelectorAll('input').forEach(function(c){c.checked=false;});
+}
+function revise(card,clearValues) {
+  var start=cards.indexOf(card);
+  var revisiting=start<cards.indexOf(currentTargetCard);
+  var hadResult=resultBox.classList.contains('show');
+  clearOutput();
+  for(var i=start;i<cards.length;i++){
+    var c=cards[i];
+    clearCard(c,i===start?false:clearValues);
+    if (i>start) c.classList.add('inactive');
+  }
+  var msg=card.querySelector('.change-note');
+  if(hadResult || revisiting){
+    msg.textContent=clearValues?'条件を変更しました。以降の項目を選び直してください。':'回答を変更しました。この先の項目をもう一度確認してください。';
+  }
+  showStage(card,hadResult);
+}
+function pick(button, val) {
+  var card=button.closest('.step-card');
+  var key=branchKeys[card.id];
+  if (state[key]===val) {
+    var next=cards.slice(cards.indexOf(card)+1).find(function(c){return !c.matches('.hidden,.inactive');});
+    jump(next || currentTargetCard);
+    return false;
+  }
+  revise(card,true);
+  state[key]=val;
+  button.classList.add('selected');
+  button.setAttribute('aria-pressed','true');
+  return true;
+}
+function changedCheck(e) {
+  var cb=e.target;
+  if(cb.type!=='checkbox') return;
+  var card=cb.closest('.step-card');
+  var boxes=card.querySelectorAll('input[type=checkbox]');
+  var exclusive=['ab_neg','ab_unknown','bg_none'];
+  if(cb.checked) boxes.forEach(function(other){
+    if(other!==cb && (exclusive.indexOf(cb.value)>=0 || exclusive.indexOf(other.value)>=0)) other.checked=false;
+  });
+  revise(card,false);
+  var error=card.querySelector('.field-error');
+  if(error)error.textContent='';
+}
+cards.forEach(function(card){
+  var note=document.createElement('div');
+  note.className='change-note';
+  note.setAttribute('role','status');
+  card.querySelector('.step-body').prepend(note);
+  card.addEventListener('change',changedCheck);
+  card.querySelectorAll('button.option-btn').forEach(function(b){b.setAttribute('aria-pressed','false');});
+});
+showStage(cards[0],false);
 
 function getChecked(clId) {
   var cbs = document.getElementById(clId).querySelectorAll('input[type="checkbox"]:checked');
@@ -659,21 +735,25 @@ function getChecked(clId) {
 
 function activateStep(id) {
   var el = document.getElementById(id);
-  if (el) {
-    el.classList.remove('inactive', 'hidden');
-    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  el.classList.remove('inactive','hidden');
+  var changed=currentTargetCard.querySelector('.change-note');
+  var note=el.querySelector('.change-note');
+  note.textContent='';
+  if (changed && changed.textContent){
+    if (!currentTargetCard.querySelector('.next-btn')) note.textContent=changed.textContent;
+    changed.textContent='';
   }
+  showStage(el,!!note.textContent);
+  jump(el);
 }
-
 function markDone(snId) {
   var sn = document.getElementById(snId);
   if (sn) { sn.textContent = '✓'; sn.classList.add('done'); }
 }
 
 /* ===== Step 1: TSH ===== */
-function selectTSH(val) {
-  state.tsh = val;
-  selectOption('og-tsh', event.currentTarget);
+function selectTSH(val, button) {
+  if (!pick(button,val)) return;
   markDone('sn1');
   document.getElementById('step1').classList.add('completed');
   buildPatternOptions(val);
@@ -708,16 +788,16 @@ function buildPatternOptions(tsh) {
   }
   var html = '';
   for (var i = 0; i < opts.length; i++) {
-    html += '<button class="option-btn" onclick="selectPattern(\'' + opts[i].val + '\')">' +
+    html += '<button class="option-btn" onclick="selectPattern(\'' + opts[i].val + '\',this)">' +
       '<span class="icon">' + opts[i].icon + '</span>' + opts[i].label + '</button>';
   }
   og.innerHTML = html;
+  og.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed','false');});
 }
 
 /* ===== Step 2: パターン ===== */
-function selectPattern(val) {
-  state.pattern = val;
-  selectOption('og-pattern', event.currentTarget);
+function selectPattern(val, button) {
+  if (!pick(button,val)) return;
   markDone('sn2');
   document.getElementById('step2').classList.add('completed');
   activateStep('step3');
@@ -1044,31 +1124,25 @@ function showResults() {
   document.getElementById('result-body').innerHTML = html;
   document.getElementById('result-panel').classList.add('show');
   document.getElementById('reset-btn').style.display = 'block';
-  document.getElementById('result-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  cards.forEach(function(card){card.querySelector('.change-note').textContent='';});
+  showStage(resultBox,false);
+  jump(resultBox);
 }
 
 /* ===== リセット ===== */
 function resetAll() {
-  state = { tsh: null, pattern: null, symptoms: [], pe: [], ab: [], imaging: [], bg: [] };
-  var steps = ['step1','step2','step3','step4','step5','step6','step7'];
-  for (var i = 0; i < steps.length; i++) {
-    var el = document.getElementById(steps[i]);
-    el.classList.remove('completed');
-    if (i > 0) el.classList.add('inactive');
-    var btns = el.querySelectorAll('.option-btn');
-    for (var j = 0; j < btns.length; j++) btns[j].classList.remove('selected');
-    var cbs = el.querySelectorAll('input[type="checkbox"]');
-    for (var k = 0; k < cbs.length; k++) cbs[k].checked = false;
-  }
-  var sns = ['sn1','sn2','sn3','sn4','sn5','sn6','sn7'];
-  for (var n = 0; n < sns.length; n++) {
-    var sn = document.getElementById(sns[n]);
-    sn.textContent = String(n + 1);
-    sn.classList.remove('done');
-  }
-  document.getElementById('result-panel').classList.remove('show');
-  document.getElementById('reset-btn').style.display = 'none';
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  clearOutput();
+  cards.forEach(function(card,i){
+    clearCard(card,true);
+    card.classList.toggle('inactive',i!==0);
+    card.querySelector('.change-note').textContent='';
+  });
+  var pattern=document.getElementById('og-pattern');
+  if(pattern) pattern.textContent='';
+  var error=document.getElementById('shiftError');
+  if(error) error.textContent='';
+  showStage(cards[0],false);
+  jump(cards[0]);
 }
 </script><footer id="ics-footer" role="contentinfo"><div class="ics-footer-in"><nav aria-label="フッターリンク"><a href="index.html">ツール一覧</a><a href="https://blog.ichisouzo-lab.com/">解説ブログ</a><a href="https://ichisouzo-lab.com/">医知創造ラボ</a></nav><p>&copy; 医知創造ラボ</p></div></footer>
 </body>
