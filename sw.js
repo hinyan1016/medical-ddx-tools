@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v720';
+const CACHE_NAME = 'ddx-tools-v721';
 const ASSETS = [
   './infographics/ig11-chronic-constipation-guidance/index.html',
   './infographics/ig11-chronic-constipation-guidance/overview.png',
@@ -1757,6 +1757,18 @@ const ASSETS = [
   './infographics/ig20-levothyroxine-npo-replacement/overview.png',
   './infographics/ig20-cluster-headache-2025-guide/index.html',
   './infographics/ig20-cluster-headache-2025-guide/overview.png',
+  './infographics/ig21-dental-caries-prevention-world-japan/index.html',
+  './infographics/ig21-dental-caries-prevention-world-japan/overview.png',
+  './infographics/ig21-herpes-zoster-vaccine-timing/index.html',
+  './infographics/ig21-herpes-zoster-vaccine-timing/overview.png',
+  './infographics/ig21-asm-overdose-paradoxical-seizures/index.html',
+  './infographics/ig21-asm-overdose-paradoxical-seizures/overview.png',
+  './infographics/ig21-parkinson-20years-progress/index.html',
+  './infographics/ig21-parkinson-20years-progress/overview.png',
+  './infographics/ig21-electronic-prescription-hospital-guide/index.html',
+  './infographics/ig21-electronic-prescription-hospital-guide/overview.png',
+  './infographics/ig21-epilepsy-stigma-japan/index.html',
+  './infographics/ig21-epilepsy-stigma-japan/overview.png',
 ];
 
 // Install: cache all assets, skip waiting to activate immediately
