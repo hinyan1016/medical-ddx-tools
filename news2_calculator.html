@@ -160,6 +160,7 @@
   @media (max-width:480px) {
     .lookup-table th, .lookup-table td { padding:6px 4px; overflow-wrap:anywhere; }
     #escTable { table-layout:fixed; font-size:.82em; }
+    #escTable td:last-child{padding:9px}
     #escTable th:first-child { width:19%; }
     #escTable th:nth-child(2) { width:15%; }
     #escTable th:nth-child(3) { width:26%; }
@@ -180,6 +181,69 @@
   footer a { color: var(--mid); text-decoration: none; }
 </style>
 <style id="ics-base">/* 全ツール共通の基本スタイル（:where で詳細度0にし、各ツール固有の指定を優先） */html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","游ゴシック","Meiryo",system-ui,sans-serif}:where(button,input,select,textarea){font-family:inherit}:where(img,svg,video,canvas){max-width:100%}:where(input[type=checkbox],input[type=radio]){width:18px;height:18px;accent-color:#1f6fd1;vertical-align:middle;cursor:pointer}:where(button,select,summary,label){cursor:pointer}:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid #1f6fd1;outline-offset:2px}@media (pointer:coarse){:where(button,select,input[type=text],input[type=number],input[type=search],input[type=date]):where(:not(table *)){min-height:40px}}#ics-footer{display:block;position:static;width:auto;max-width:none;margin:40px 0 0;padding:0;background:#fff;border:0;border-top:1px solid #e2e8ef;border-radius:0;box-shadow:none;color:#5b6b7b;font-size:12.5px;line-height:1.8;text-align:left}#ics-footer .ics-footer-in{max-width:1040px;margin:0 auto;padding:18px 16px 28px}#ics-footer nav{position:static;background:none;padding:0;border:0;justify-content:flex-start;display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:8px}#ics-footer nav a{color:#1a5276;text-decoration:none;font-weight:600}#ics-footer nav a:hover{text-decoration:underline}#ics-footer p{margin:0;padding:0;text-align:left}@media print{#ics-footer{display:none!important}}</style>
+<style>
+/* Keep the current score and the next field within keyboard and touch reach. */
+body header {background:var(--dark)}
+body header p,.result-hero .label,.result-hero .value small {color:#fff;opacity:1}
+header h1,.card-header{text-wrap:balance;word-break:auto-phrase}
+.container .card-header{color:var(--dark);line-height:1.55;margin:0}
+.container .card-body p a,.container .alert-disclaimer a,.container .refs a,body footer:not(#ics-footer) a{color:#18547a;text-decoration:underline;text-underline-offset:3px}
+.container .warning-box.info .head{color:#174e74}
+.container .card-body p a,.container .warning-box a,.container .card-body li a {color:#174e74!important}
+.container .metric .m-value small{color:#405469;opacity:1;font-size:14px}
+.score-nav{background:#f2f6fb;border-color:#d7e2ef}
+.score-nav button{white-space:nowrap}
+#score-state{font-size:14px}
+body footer:not(#ics-footer),body footer:not(#ics-footer) p,.container .license-note,.container .m-label,.container .hint{color:#435367;opacity:1;font-size:14px;line-height:1.6}
+.container .result-hero{background:var(--dark);padding:16px 12px;border-radius:12px;line-height:1.4}
+.result-hero .value{font-variant-numeric:tabular-nums}
+.result-hero .risk-pill{background:#fff;color:var(--dark);border-radius:8px;line-height:1.55;padding:6px 12px;max-width:100%;font-size:16px;opacity:1}
+.score-work{position:relative}
+.score-nav{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 0;background:var(--white,#fff);border-block:1px solid #cbd5e1;margin-bottom:12px}
+#score-state{flex:1;min-width:115px;padding:0 8px;color:var(--dark);font-weight:700;line-height:1.45;font-size:15px;font-variant-numeric:tabular-nums}
+.score-nav button,.score-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;font:inherit;font-weight:700;font-size:14px;line-height:1.45;border:1px solid #64748b;border-radius:8px;padding:6px 12px;color:var(--dark);background:white;cursor:pointer}
+.score-nav button:nth-of-type(2){background:var(--dark);border-color:var(--dark);color:#fff}
+.score-nav button:focus-visible,.score-link:focus-visible,.score-work .seg button:focus-visible{outline:3px solid #1f6fd1;outline-offset:2px}
+.score-nav button:hover,.score-link:hover{box-shadow:inset 0 0 0 2px currentColor}
+.score-work .param:focus-within{background:#edf4fd}
+.score-work .param,.score-work input,.score-work button,.score-work select,.score-work .card{scroll-margin-top:86px}
+.score-work input[type=number],.score-work input[type=date],.score-work select{font-size:16px;min-height:44px;border-color:#64748b;max-width:100%}
+.score-work .seg button,.score-work .copy-btn,.score-work .reset-btn{min-height:44px}
+.score-work .seg button.active{box-shadow:inset 0 -3px #a4d5f3}
+.score-work .param-score-badge.scnull{color:#36485a;background:#e5edf5}
+.score-work [aria-invalid=true]{border-color:#a52525!important}
+.score-review{margin:14px 0 18px}
+.review-caption{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 10px;color:var(--dark);font-weight:700;font-size:16px;line-height:1.55;margin:12px 0 8px}
+.review-caption small{font-weight:400;font-size:14px;color:#475569}
+.review-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:8px}
+.review-items .score-link{flex-direction:column;align-items:flex-start;text-align:left;gap:3px;padding:8px 10px;overflow-wrap:anywhere}
+.score-link span{font-size:14px;line-height:1.45;color:#475569;font-weight:500}
+.score-link[data-status=empty]{border-style:dashed;background:#f5f8fb;color:#374b61}
+.score-link[data-status=check]{background:#fdf4e0;border-color:#986317;color:#724508}
+@media(max-width:560px){
+ .score-nav{gap:5px;padding:6px 0}
+ .score-nav button{padding:6px 8px}
+ #score-state{font-size:14px;padding:0 4px}
+ .review-items{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .score-work .card-body{padding:14px 12px}
+}
+@media(max-width:365px){
+ #score-state{flex-basis:100%;text-align:center}
+ .score-nav button{flex:auto}
+ .score-work .param,.score-work input,.score-work button,.score-work select,.score-work .card{scroll-margin-top:108px}
+}
+@media print{.score-nav,.score-review small,.score-nav button,.score-work .jump-btn{display:none}.score-review .score-link{border:none;min-height:0;padding:2px}.score-work .result-hero,.score-work .result-hero *{color:#111!important;background:white!important}}
+
+#progress{color:white;line-height:1.6}
+#news-scale{display:block;margin:8px 0 0;font-weight:700;font-size:15px}
+#news-scale[data-check=true]{color:#ffe4a6}
+#news-fields{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}
+#resetNews,#confirmScale{min-height:44px}
+#confirmScale:not([hidden]){display:block;line-height:1.7}
+#segScale button.active,#segO2 button.active{background:var(--dark);color:white}
+#news-fields .score-link span{font-weight:700}
+
+</style>
 </head>
 <body>
 <nav id="ics-globalnav" style="background:#15324E;font-family:'Yu Gothic','游ゴシック','Segoe UI',sans-serif;font-size:14px;line-height:1.4;">
@@ -204,6 +268,13 @@
     急変が疑われるときは、入力の完了を待たずに院内の手順に従って対応してください。NEWS2の点数だけでRRSの起動を判断せず、スタッフの懸念も重視します。
   </div>
 
+  <div class="score-work">
+  <nav class="score-nav" aria-label="入力と集計の移動">
+    <span id="score-state" role="status"></span>
+    <button type="button" id="score-next">入力へ</button>
+    <button type="button" data-jump="score-result">集計へ</button>
+    <button type="button" data-jump="score-record">記録へ</button>
+  </nav>
   <!-- 入力 -->
   <div class="card">
     <div class="card-header news-head">バイタルサイン入力<button type="button" id="resetNews">入力をリセット</button></div>
@@ -281,22 +352,27 @@
   </div>
 
   <!-- 結果 -->
-  <div class="card">
-    <div class="card-header">🧮 NEWS2 合計・リスク判定</div>
+  <div class="card" id="score-result" tabindex="-1">
+    <h2 class="card-header">🧮 NEWS2 合計・リスク判定</h2>
     <div class="card-body">
       <div class="result-hero" aria-live="polite" aria-atomic="true">
         <div class="label">NEWS2 合計スコア</div>
         <div class="value"><span id="totalScore">—</span><small> / 20 点</small></div>
         <div class="risk-pill" id="riskPill">未入力</div>
+        <span id="news-scale"></span>
         <p id="progress"></p>
       </div>
-      <div id="warningArea"></div>
+      <section class="score-review" aria-label="項目の入力状況">
+        <div class="review-caption">入力の確認<small>項目を選ぶと入力欄に戻ります</small></div>
+        <div class="review-items" id="news-fields"></div>
+      </section>
+       <div id="warningArea"></div>
     </div>
   </div>
 
   <!-- 内訳 -->
   <div class="card">
-    <div class="card-header">🔎 スコア内訳</div>
+    <h2 class="card-header">🔎 スコア内訳</h2>
     <div class="card-body">
       <table class="lookup-table breakdown">
         <thead><tr><th class="left">パラメータ</th><th>入力値</th><th>点数</th></tr></thead>
@@ -307,7 +383,7 @@
 
   <!-- エスカレーション早見表 -->
   <div class="card">
-    <div class="card-header">🚦 エスカレーション基準（RCP 2017）</div>
+    <h2 class="card-header">🚦 エスカレーション基準（RCP 2017）</h2>
     <div class="card-body">
       <table class="lookup-table" id="escTable">
         <thead><tr><th>点数</th><th class="left">リスク</th><th class="left">観察頻度</th><th class="left">対応</th></tr></thead>
@@ -324,8 +400,8 @@
   </div>
 
   <!-- コピー -->
-  <div class="card">
-    <div class="card-header">📋 記録用サマリ（コピー可）</div>
+  <div class="card" id="score-record" tabindex="-1">
+    <h2 class="card-header">📋 記録用サマリ（コピー可）</h2>
     <div class="card-body">
       <div class="template-box" id="summaryBox"></div>
       <button class="copy-btn" type="button" id="copyBtn" disabled>📋 クリップボードにコピー</button>
@@ -333,9 +409,11 @@
     </div>
   </div>
 
+  </div>
+
   <!-- 関連情報 -->
   <div class="card">
-    <div class="card-header">📚 関連情報・参考文献</div>
+    <h2 class="card-header">📚 関連情報・参考文献</h2>
     <div class="card-body">
       <p style="font-size:0.9em;margin-bottom:8px;">
         🎬 動画解説: <a href="https://youtu.be/dEDZb8azjns" target="_blank" rel="noopener" style="color:var(--mid);">院内急変は“予測して動く”｜NEWS2とRapid Response System（RRS）を使いこなす</a><br>
@@ -534,6 +612,37 @@
     return L.join('\n');
   }
 
+  function moveToScoreField(id){
+    var field=document.getElementById(id);
+    if(!field)return;
+    var target=field.querySelector('button[aria-pressed="true"],button.active') || field.querySelector('button') || field;
+    if(field.hasAttribute('tabindex'))target=field;
+    var group=target.closest('.param');
+    target.focus({preventScroll:true});
+    if(group && group.offsetHeight < window.innerHeight-135)group.scrollIntoView({block:'center'});
+    else target.scrollIntoView({block:field===target && field.hasAttribute('tabindex')?'start':'center'});
+  }
+  document.querySelector('.score-work').addEventListener('click',function(event){
+    var jump=event.target.closest('[data-jump]');
+    if(jump)moveToScoreField(jump.getAttribute('data-jump'));
+  });
+  function scoreNav(text,id,label){
+    document.getElementById('score-state').textContent=text;
+    var button=document.getElementById('score-next');
+    button.textContent=label;
+    button.setAttribute('data-jump',id);
+  }
+  function reviewItem(parent,id,label,value,status){
+    var btn=document.createElement('button'),name=document.createElement('span');
+    btn.type='button';
+    btn.className='score-link';
+    btn.setAttribute('data-jump',id);
+    btn.setAttribute('data-status',status);
+    name.textContent=label;
+    btn.appendChild(name);
+    btn.appendChild(document.createTextNode(value));
+    parent.appendChild(btn);
+  }
   function update(){
     var vals = { resp:num(respEl), spo2:num(spo2El), sbp:num(sbpEl), hr:num(hrEl), temp:num(tempEl) };
     var scores = {
@@ -572,7 +681,26 @@
     document.getElementById('confirmScale').hidden = scale !== 2;
     if (scale === 2 && !scaleConfirmed.checked) missing.push('Scale 2の使用条件');
     var complete = missing.length === 0 && list.indexOf(null) === -1;
-    document.getElementById('progress').textContent = missing.length ? '要確認　' + missing.join('・') : '';
+    var scalePending=scale===2 && !scaleConfirmed.checked;
+    var scaleView=document.getElementById('news-scale');
+    scaleView.textContent=scale===1?'SpO2　Scale 1（標準）':'SpO2　Scale 2（使用条件'+(scalePending?'を要確認':'を確認済み')+'）';
+    scaleView.setAttribute('data-check',String(scalePending));
+    var targets=['resp','spo2','segO2','sbp','hr','segAcvpu','temp'];
+    var review=document.getElementById('news-fields'), first='', checked=0;
+    review.textContent='';
+    for(var k=0;k<targets.length;k++){
+      var field=document.getElementById(targets[k]);
+      var invalid=field.getAttribute('aria-invalid')==='true';
+      var empty=values[k]===null;
+      if(!empty)checked++;
+      if(empty && !first)first=targets[k];
+      var status=invalid?'要修正':empty?'未入力':list[k]===null?'採点保留':list[k]+'点';
+      reviewItem(review,targets[k],nameMap[k],status,invalid?'check':empty?'empty':list[k]===null?'check':'done');
+    }
+    reviewItem(review,scalePending?'scaleConfirmed':'segScale','SpO2スケール','Scale '+scale+(scalePending?'・要確認':''),scalePending?'check':'done');
+    document.getElementById('progress').textContent = checked+' / 7 項目入力済み'+(missing.length?'　要確認　'+missing.join('・'):'');
+    scoreNav(complete?'NEWS2　'+total+'点':scalePending?'Scale 2 要確認':checked+' / 7 項目入力済み',
+      scalePending?'scaleConfirmed':first||'resp',complete?'入力へ':'要確認へ');
     document.getElementById('totalScore').textContent = complete ? total : '—';
 
     var risk = getRisk(total, single3, complete);

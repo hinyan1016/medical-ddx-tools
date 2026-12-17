@@ -282,6 +282,86 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();</script>
+<style>
+/* Keep the current score and the next field within keyboard and touch reach. */
+body header {background:var(--dark)}
+body header p,.result-hero .label,.result-hero .value small {color:#fff;opacity:1}
+header h1,.card-header{text-wrap:balance;word-break:auto-phrase}
+.container .card-header{color:var(--dark);line-height:1.55;margin:0}
+.container .card-body p a,.container .alert-disclaimer a,.container .refs a,body footer:not(#ics-footer) a{color:#18547a;text-decoration:underline;text-underline-offset:3px}
+.container .warning-box.info .head{color:#174e74}
+.container .card-body p a,.container .warning-box a,.container .card-body li a {color:#174e74!important}
+.container .metric .m-value small{color:#405469;opacity:1;font-size:14px}
+.score-nav{background:#f2f6fb;border-color:#d7e2ef}
+.score-nav button{white-space:nowrap}
+#score-state{font-size:14px}
+body footer:not(#ics-footer),body footer:not(#ics-footer) p,.container .license-note,.container .m-label,.container .hint{color:#435367;opacity:1;font-size:14px;line-height:1.6}
+.container .result-hero{background:var(--dark);padding:16px 12px;border-radius:12px;line-height:1.4}
+.result-hero .value{font-variant-numeric:tabular-nums}
+.result-hero .risk-pill{background:#fff;color:var(--dark);border-radius:8px;line-height:1.55;padding:6px 12px;max-width:100%;font-size:16px;opacity:1}
+.score-work{position:relative}
+.score-nav{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 0;background:var(--white,#fff);border-block:1px solid #cbd5e1;margin-bottom:12px}
+#score-state{flex:1;min-width:115px;padding:0 8px;color:var(--dark);font-weight:700;line-height:1.45;font-size:15px;font-variant-numeric:tabular-nums}
+.score-nav button,.score-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;font:inherit;font-weight:700;font-size:14px;line-height:1.45;border:1px solid #64748b;border-radius:8px;padding:6px 12px;color:var(--dark);background:white;cursor:pointer}
+.score-nav button:nth-of-type(2){background:var(--dark);border-color:var(--dark);color:#fff}
+.score-nav button:focus-visible,.score-link:focus-visible,.score-work .seg button:focus-visible{outline:3px solid #1f6fd1;outline-offset:2px}
+.score-nav button:hover,.score-link:hover{box-shadow:inset 0 0 0 2px currentColor}
+.score-work .param:focus-within{background:#edf4fd}
+.score-work .param,.score-work input,.score-work button,.score-work select,.score-work .card{scroll-margin-top:86px}
+.score-work input[type=number],.score-work input[type=date],.score-work select{font-size:16px;min-height:44px;border-color:#64748b;max-width:100%}
+.score-work .seg button,.score-work .copy-btn,.score-work .reset-btn{min-height:44px}
+.score-work .seg button.active{box-shadow:inset 0 -3px #a4d5f3}
+.score-work .param-score-badge.scnull{color:#36485a;background:#e5edf5}
+.score-work [aria-invalid=true]{border-color:#a52525!important}
+.score-review{margin:14px 0 18px}
+.review-caption{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 10px;color:var(--dark);font-weight:700;font-size:16px;line-height:1.55;margin:12px 0 8px}
+.review-caption small{font-weight:400;font-size:14px;color:#475569}
+.review-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:8px}
+.review-items .score-link{flex-direction:column;align-items:flex-start;text-align:left;gap:3px;padding:8px 10px;overflow-wrap:anywhere}
+.score-link span{font-size:14px;line-height:1.45;color:#475569;font-weight:500}
+.score-link[data-status=empty]{border-style:dashed;background:#f5f8fb;color:#374b61}
+.score-link[data-status=check]{background:#fdf4e0;border-color:#986317;color:#724508}
+@media(max-width:560px){
+ .score-nav{gap:5px;padding:6px 0}
+ .score-nav button{padding:6px 8px}
+ #score-state{font-size:14px;padding:0 4px}
+ .review-items{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .score-work .card-body{padding:14px 12px}
+}
+@media(max-width:365px){
+ #score-state{flex-basis:100%;text-align:center}
+ .score-nav button{flex:auto}
+ .score-work .param,.score-work input,.score-work button,.score-work select,.score-work .card{scroll-margin-top:108px}
+}
+@media print{.score-nav,.score-review small,.score-nav button,.score-work .jump-btn{display:none}.score-review .score-link{border:none;min-height:0;padding:2px}.score-work .result-hero,.score-work .result-hero *{color:#111!important;background:white!important}}
+
+.score-work .param-score-badge{font-size:14px;line-height:1.5;color:#33465b;background:#e5edf5;white-space:normal}
+.score-work .param-score-badge.done{background:var(--dark);color:white}
+.score-work .field-label .noscore,.score-work .field-label .recall-tag{font-size:13px;line-height:1.55;color:#77430b;background:#fdf4e0}
+.score-work .card-header span[style]{color:#714208!important}
+.score-work .seg button{border-color:#8392a6;line-height:1.5;padding:8px 5px;font-size:15px}
+.score-work .seg button .pt{opacity:1;font-size:14px}
+.score-work .seg button.active,.score-work .seg button.na.active{background:var(--dark);border-color:var(--dark);color:white}
+.score-work .seg button.na:not(.active){color:#435367}
+.score-work .param-top{gap:8px}
+.score-work .day-input input[type=number]{font-size:19px}
+@media(min-width:720px){#answer-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#answer-list .score-link{font-variant-numeric:tabular-nums;font-size:15px}
+#answer-list .score-link span{color:var(--dark);font-weight:700}
+#answer-list .score-link[data-status=empty]{font-weight:500}
+.score-work .metric .m-label{font-size:14px}
+#gradePill.g1{background:#e4f6ed;color:#155638}
+#gradePill.g2{background:#fff2d1;color:#714606}
+#gradePill.g3{background:#ffead9;color:#823600}
+#gradePill.g4{background:#fce4e4;color:#852222}
+@media(max-width:600px){
+ .score-work .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .score-work .seg button{padding:8px 2px;font-size:14px;overflow-wrap:anywhere}
+ .score-work .seg button .pt{font-size:13px}
+ .score-work .param-top{flex-wrap:wrap}
+}
+
+</style>
 </head>
 <body>
 <nav id="ics-globalnav" style="background:#15324E;font-family:'Yu Gothic','游ゴシック','Segoe UI',sans-serif;font-size:14px;line-height:1.4;">
@@ -307,7 +387,7 @@
 
   <!-- 使い方 -->
   <div class="card">
-    <div class="card-header">📘 使い方</div>
+    <h2 class="card-header">📘 使い方</h2>
     <div class="card-body howto">
       <ol>
         <li>患者さんに<strong>公式の日本語版 HIT-6 質問票</strong>に記入してもらいます（項目4〜6は「この4週間」について尋ねる設問です）。</li>
@@ -320,9 +400,16 @@
     </div>
   </div>
 
+  <div class="score-work">
+  <nav class="score-nav" aria-label="入力と集計の移動">
+    <span id="score-state" role="status"></span>
+    <button type="button" id="score-next">入力へ</button>
+    <button type="button" data-jump="score-result">集計へ</button>
+    <button type="button" data-jump="score-record">記録へ</button>
+  </nav>
   <!-- 入力 -->
   <div class="card">
-    <div class="card-header">📝 回答の転記（6項目・<span style="color:var(--accent)">4週</span>＝この4週間について尋ねる項目）</div>
+    <h2 class="card-header">📝 回答の転記（6項目・<span style="color:var(--accent)">4週</span>＝この4週間について尋ねる項目）</h2>
     <div class="card-body">
       <div class="row-top">
         <div>
@@ -335,15 +422,19 @@
   </div>
 
   <!-- 結果 -->
-  <div class="card">
-    <div class="card-header">🧮 合計点・判定</div>
+  <div class="card" id="score-result" tabindex="-1">
+    <h2 class="card-header">🧮 合計点・判定</h2>
     <div class="card-body">
       <div class="result-hero">
         <div class="label">HIT-6 合計点（36〜78点）</div>
         <div class="value"><span id="totalScore">—</span><small> / 78 点</small></div>
         <div class="risk-pill" id="gradePill">未回答 6 項目</div>
       </div>
-      <div class="scale-wrap">
+      <section class="score-review" aria-label="採点項目">
+        <div class="review-caption"><span id="answer-count"></span><small>設問を選ぶと回答に戻ります</small></div>
+        <div class="review-items" id="answer-list"></div>
+      </section>
+       <div class="scale-wrap">
         <div class="scale-bar">
           <div class="z z1" style="width:32.14%"></div>
           <div class="z z2" style="width:14.29%"></div>
@@ -390,8 +481,8 @@
   </div>
 
   <!-- コピー -->
-  <div class="card">
-    <div class="card-header">📋 記録用サマリ（コピー可）</div>
+  <div class="card" id="score-record" tabindex="-1">
+    <h2 class="card-header">📋 記録用サマリ（コピー可）</h2>
     <div class="card-body">
       <div class="ics-copymode"></div>
       <div class="template-box" id="summaryBox"></div>
@@ -403,9 +494,11 @@
     </div>
   </div>
 
+  </div>
+
   <!-- 解釈 -->
   <div class="card">
-    <div class="card-header">💡 解釈のポイント</div>
+    <h2 class="card-header">💡 解釈のポイント</h2>
     <div class="card-body">
       <div class="warning-box info">
         <div class="head">4段階の判定区分</div>
@@ -430,7 +523,7 @@
 
   <!-- 参考文献 -->
   <div class="card">
-    <div class="card-header">📚 参考文献</div>
+    <h2 class="card-header">📚 参考文献</h2>
     <div class="card-body">
       <p style="font-size:0.9em;margin-bottom:8px;">
         🔗 関連ツール: <a href="mibs4_calculator.html" style="color:var(--mid);">MIBS-4 片頭痛発作間欠期負担スケール</a> ／ <a href="midas_calculator.html" style="color:var(--mid);">MIDAS 片頭痛支障度評価</a> ／ <a href="headache.html" style="color:var(--mid);">頭痛鑑別診断ツール</a>
@@ -574,6 +667,37 @@
     };
   }
 
+  function moveToScoreField(id){
+    var field=document.getElementById(id);
+    if(!field)return;
+    var target=field.querySelector('button[aria-pressed="true"],button.active') || field.querySelector('button') || field;
+    if(field.hasAttribute('tabindex'))target=field;
+    var group=target.closest('.param');
+    target.focus({preventScroll:true});
+    if(group && group.offsetHeight < window.innerHeight-135)group.scrollIntoView({block:'center'});
+    else target.scrollIntoView({block:field===target && field.hasAttribute('tabindex')?'start':'center'});
+  }
+  document.querySelector('.score-work').addEventListener('click',function(event){
+    var jump=event.target.closest('[data-jump]');
+    if(jump)moveToScoreField(jump.getAttribute('data-jump'));
+  });
+  function scoreNav(text,id,label){
+    document.getElementById('score-state').textContent=text;
+    var button=document.getElementById('score-next');
+    button.textContent=label;
+    button.setAttribute('data-jump',id);
+  }
+  function reviewItem(parent,id,label,value,status){
+    var btn=document.createElement('button'),name=document.createElement('span');
+    btn.type='button';
+    btn.className='score-link';
+    btn.setAttribute('data-jump',id);
+    btn.setAttribute('data-status',status);
+    name.textContent=label;
+    btn.appendChild(name);
+    btn.appendChild(document.createTextNode(value));
+    parent.appendChild(btn);
+  }
   function update(){
     clearCopyStatus();
     var answered = 0, total = 0;
@@ -581,6 +705,15 @@
       if (state[i] !== null){ answered++; total += OPTIONS[state[i]].pt; }
     }
     var complete = (answered === ITEMS.length);
+    var review=document.getElementById('answer-list'),next='';
+    review.textContent='';
+    for(var d=0;d<ITEMS.length;d++){
+      var answer=state[d]===null?null:OPTIONS[state[d]];
+      if(!answer&&!next)next='p_'+d;
+      reviewItem(review,'p_'+d,'設問'+(d+1),!answer?'未回答':answer.label+'（'+answer.pt+'点）',!answer?'empty':answer.na?'check':'done');
+    }
+    document.getElementById('answer-count').textContent='採点対象　'+answered+' / '+ITEMS.length+' 問 回答済み';
+    scoreNav(complete?'合計 '+total+'点':answered+' / '+ITEMS.length+' 問 回答済み',next||'p_0',next?'未回答へ':'入力へ');
     document.getElementById('answered').textContent = answered;
 
     var pill = document.getElementById('gradePill');
