@@ -28,7 +28,7 @@
     --bg-deep: #090d16;
     --text-primary: #f8fafc;
     --text-secondary: #94a3b8;
-    --text-muted: #64748b;
+    --text-muted: #a0b4ca;
     --accent-blue: #38bdf8;
     --accent-red: #f87171;
     --accent-green: #4ade80;
@@ -288,6 +288,67 @@
     color: #e2e8f0; padding: 8px 14px; border-radius: 6px; font-size: 0.8rem; z-index: 120; display: none;
   }
 </style>
+<style>
+
+body button,.header-actions .btn,.btn-group button,.plane-tabs button,.sidebar-tabs button,.legend-item,.displaybar label,.coord-form .btn {min-height:44px;min-width:40px;font-size:14px}
+body button:focus-visible,body summary:focus-visible {outline:3px solid #93c5fd;outline-offset:-3px}
+body select,body .coord-form input,body .search-input,#sel-3dmode{font-size:16px!important;min-height:40px}
+.coord-form input{width:65px;border-color:#8598af}
+.coord-form,.preset-scroll {gap:8px}
+.preset-scroll {flex-wrap:wrap;flex-basis:100%}
+#brand-subtitle,#coord-display,.note,.refs,.refs li,#credit,.legend-name,.legend-size,.legend-code,.view-title,.slice-indicator,.coord-form label,.toolbar-label {font-size:14px;line-height:1.55}
+.note,.refs li,#credit,.sidebar .territory-en {color:#afc1d6!important;font-size:14px}
+.atlas-warning{font-size:14px;padding:8px 12px 0;line-height:1.55;color:#e0ebfa;background:#0f172a}
+.search-input::placeholder{color:#acc3dd}
+.sidebar .legend-size{color:#b6c5d9}
+.atlas-credit{padding:6px 12px;flex:none;max-height:36vh;overflow:auto}
+.atlas-credit summary{font-size:14px;cursor:pointer;min-height:40px;padding:9px 0;color:#c3defd}
+#sidebar-tabs button[data-tab=list]{font-size:13px}
+@media print{.atlas-credit{max-height:none;overflow:visible}.atlas-credit #credit{display:block}}
+.brand-title,.brand-subtitle{white-space:normal}
+.header-actions .btn-group {display:flex;max-width:100%}
+.header-actions .btn-group button{white-space:normal;flex:1;padding:6px 9px}
+.plane-tabs {grid-template-columns:repeat(5,minmax(0,1fr))}
+.plane-tabs button,.sidebar-tabs button{min-width:0;padding:6px 2px}
+.btn-step,.zoom-ctrl button,.view3d-ctrl button{min-width:40px;min-height:40px;font-size:16px}
+.view-controls{max-width:100%;flex:1 1 215px}
+.slice-slider{width:60px;min-width:38px;min-height:40px}
+.view3d-ctrl,.zoom-ctrl{position:static;max-width:100%;justify-content:center}
+.image-tools{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 12px;flex:none;padding:4px}
+#plane-tabs button.active,.btn-group button.active{box-shadow:inset 0 -4px #acdcff}
+.atlas-shortcuts{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;align-items:center}
+.atlas-shortcuts summary,.atlas-shortcuts button,#return-view{font-size:14px;color:#c6e0ff;background:#14243a;border:1px solid #607994;border-radius:7px;padding:9px;min-height:44px;cursor:pointer}
+.atlas-shortcuts details{flex:1;min-width:0}
+.atlas-shortcuts details[open]{flex-basis:100%}
+#return-view{width:100%;margin-bottom:8px}
+#coord-display {overflow-wrap:anywhere}
+#sidebar-tabs button{line-height:1.45}
+@media(min-width:901px){
+ body{min-height:820px}
+ .main-layout{min-height:695px}
+ .viewport-container{overflow:visible;min-height:0}
+ .main-layout:has(details#atlas-position[open]){min-height:900px}
+ .header-actions .btn-group button{flex:auto;white-space:nowrap}
+ .viewports-grid{min-height:520px}
+ .viewports-grid.single{min-height:460px}
+ .sidebar-content{min-height:0}
+ .sidebar-tabs button[data-tab=learning]{grid-column:span 2}
+}
+@media(min-width:901px) and (max-width:1170px){.main-layout{min-height:830px}}
+@media(max-width:900px){
+ .header-actions{width:100%;justify-content:space-between}
+ .header-actions .btn-group{width:100%}
+ .header-actions .btn {padding:6px;flex:1;white-space:normal}
+ .displaybar{gap:4px 12px}
+ .displaybar label{font-size:14px}
+ .canvas-wrapper{height:min(90vw,68vh);min-height:240px}
+ .viewports-grid.single .view-panel.on{flex:none}
+ .view-controls{flex-basis:100%}
+ .sidebar-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .brand-icon{display:none}
+}
+
+</style>
 </head>
 <body>
 
@@ -311,8 +372,8 @@
   </div>
   <div class="header-actions">
     <div class="btn-group" role="group" aria-label="表示レベル">
-      <button type="button" id="btn-level-1" class="active" data-level="1">Level 1（30領域）</button>
-      <button type="button" id="btn-level-2" data-level="2">Level 2（4大血管）</button>
+      <button type="button" id="btn-level-1" class="active" aria-pressed="true" data-level="1">Level 1（30領域）</button>
+      <button type="button" id="btn-level-2" aria-pressed="false" data-level="2">Level 2（4大血管）</button>
     </div>
     <button type="button" class="btn btn-secondary" id="btn-copylink" title="今見ている位置のリンクをコピー">🔗 リンク</button>
     <button type="button" class="btn btn-secondary" id="btn-png" title="3断面と所見をPNGで保存">📷 画像保存</button>
@@ -322,7 +383,9 @@
 
 <div class="main-layout">
   <div class="viewport-container">
-    <div class="toolbar">
+    <div class="atlas-shortcuts">
+      <details id="atlas-position"><summary>代表断面・MNI座標</summary>
+      <div class="toolbar">
       <span class="toolbar-label">📌 代表断面</span>
       <div class="preset-scroll" id="preset-bar"></div>
       <form class="coord-form" id="coord-form" autocomplete="off">
@@ -334,7 +397,10 @@
       </form>
     </div>
 
-    <div class="plane-tabs" id="plane-tabs">
+    </details>
+      <button type="button" id="show-legend">領域の凡例へ</button>
+    </div>
+    <div class="plane-tabs" id="plane-tabs" tabindex="-1">
       <button type="button" data-layout="axial">横断</button>
       <button type="button" data-layout="coronal">冠状断</button>
       <button type="button" data-layout="sagittal">矢状断</button>
@@ -371,9 +437,11 @@
           <span class="ori-tag ori-top">A</span>
           <span class="ori-tag ori-bottom">P</span>
           <canvas id="canvas-axial" aria-label="横断像"></canvas>
-          <div class="zoom-ctrl"><button type="button" data-zoom="in" aria-label="拡大">＋</button><button type="button" data-zoom="out" aria-label="縮小">－</button><button type="button" data-zoom="reset" aria-label="表示を戻す">⟲</button></div>
+
           <div class="tooltip"></div>
         </div>
+        <div class="image-tools"><div class="zoom-ctrl"><button type="button" data-zoom="in" aria-label="拡大">＋</button><button type="button" data-zoom="out" aria-label="縮小">－</button><button type="button" data-zoom="reset" aria-label="表示を戻す">⟲</button></div></div>
+
       </div>
       <div class="view-panel on" id="panel-coronal" data-plane="coronal">
         <div class="view-header">
@@ -391,9 +459,11 @@
           <span class="ori-tag ori-top">S</span>
           <span class="ori-tag ori-bottom">I</span>
           <canvas id="canvas-coronal" aria-label="冠状断"></canvas>
-          <div class="zoom-ctrl"><button type="button" data-zoom="in" aria-label="拡大">＋</button><button type="button" data-zoom="out" aria-label="縮小">－</button><button type="button" data-zoom="reset" aria-label="表示を戻す">⟲</button></div>
+
           <div class="tooltip"></div>
         </div>
+        <div class="image-tools"><div class="zoom-ctrl"><button type="button" data-zoom="in" aria-label="拡大">＋</button><button type="button" data-zoom="out" aria-label="縮小">－</button><button type="button" data-zoom="reset" aria-label="表示を戻す">⟲</button></div></div>
+
       </div>
       <div class="view-panel on" id="panel-sagittal" data-plane="sagittal">
         <div class="view-header">
@@ -411,9 +481,11 @@
           <span class="ori-tag ori-top">S</span>
           <span class="ori-tag ori-bottom">I</span>
           <canvas id="canvas-sagittal" aria-label="矢状断"></canvas>
-          <div class="zoom-ctrl"><button type="button" data-zoom="in" aria-label="拡大">＋</button><button type="button" data-zoom="out" aria-label="縮小">－</button><button type="button" data-zoom="reset" aria-label="表示を戻す">⟲</button></div>
+
           <div class="tooltip"></div>
         </div>
+        <div class="image-tools"><div class="zoom-ctrl"><button type="button" data-zoom="in" aria-label="拡大">＋</button><button type="button" data-zoom="out" aria-label="縮小">－</button><button type="button" data-zoom="reset" aria-label="表示を戻す">⟲</button></div></div>
+
       </div>
       <div class="view-panel on" id="panel-3d" data-plane="3d">
         <div class="view-header">
@@ -430,7 +502,9 @@
         <div id="tract3d-status" class="note" role="status" style="display:none;padding:6px 10px;max-height:120px;overflow:auto;background:#0b1120;font-size:0.68rem;flex-shrink:0;"></div>
         <div class="canvas-wrapper mode-3d" id="wrap-3d">
           <canvas id="canvas-3d" aria-label="3D表示（ドラッグで回転）"></canvas>
-          <div class="view3d-ctrl" id="view3d-ctrl">
+
+        </div>
+        <div class="image-tools"><div class="view3d-ctrl" id="view3d-ctrl">
             <button type="button" data-view3d="front">前</button>
             <button type="button" data-view3d="back">後</button>
             <button type="button" data-view3d="left">左</button>
@@ -438,8 +512,8 @@
             <button type="button" data-view3d="top">上</button>
             <button type="button" data-view3d="bottom">下</button>
           </div>
-          <div class="zoom-ctrl"><button type="button" data-zoom="in" aria-label="拡大">＋</button><button type="button" data-zoom="out" aria-label="縮小">－</button><button type="button" data-zoom="reset" aria-label="表示を戻す">⟲</button></div>
-        </div>
+          <div class="zoom-ctrl"><button type="button" data-zoom="in" aria-label="拡大">＋</button><button type="button" data-zoom="out" aria-label="縮小">－</button><button type="button" data-zoom="reset" aria-label="表示を戻す">⟲</button></div></div>
+
       </div>
     </div>
   </div>
@@ -448,7 +522,7 @@
     <div class="sidebar-tabs" id="sidebar-tabs" role="tablist">
       <button type="button" data-tab="info" class="active">🩺 所見</button>
       <button type="button" data-tab="learning">🧠 解剖・神経束</button>
-      <button type="button" data-tab="list">📚 一覧</button>
+      <button type="button" data-tab="list">領域一覧・凡例</button>
       <button type="button" data-tab="lookup">🔎 逆引き</button>
       <button type="button" data-tab="lesion">✏️ 病変</button>
       <button type="button" data-tab="quiz">🎓 クイズ</button>
@@ -474,6 +548,7 @@
       <div id="learning-license"></div>
     </div>
     <div class="sidebar-content" id="tab-list">
+        <button type="button" id="return-view">断面図へ戻る</button>
       <input type="search" class="search-input" id="search-input" placeholder="血管名・症候・解剖で検索（例: 失語、視床、PICA）">
       <div class="legend-list" id="legend-container"></div>
     </div>
@@ -567,9 +642,11 @@
       </div>
       <button type="button" class="btn btn-secondary btn-small" id="btn-reset-all" style="align-self:flex-start;">表示設定を初期値に戻す</button>
     </div>
-    <div style="padding:0 12px 10px;flex-shrink:0;">
+    <p class="atlas-warning">教育用の資料です。血管支配には個人差が大きく、診断・治療は画像と臨床所見を総合して判断してください。</p>
+    <details class="atlas-credit">
+      <summary>出典・利用条件（CC BY-SA 4.0）</summary>
       <div class="credit" id="credit"></div>
-    </div>
+    </details>
   </aside>
 </div>
 
@@ -2601,6 +2678,8 @@ function onKey(e) {
 // =================================================================
 function setLevel(lv) {
   S.level = lv;
+    $('btn-level-1').setAttribute('aria-pressed',String(lv === 1));
+    $('btn-level-2').setAttribute('aria-pressed',String(lv === 2));
   $('btn-level-1').classList.toggle('active', lv === 1);
   $('btn-level-2').classList.toggle('active', lv === 2);
   if (S.highlight && lv !== 1) S.highlight = null;
@@ -2609,7 +2688,7 @@ function setLevel(lv) {
 function setLayout(mode) {
   S.layout = mode;
   if (mode === '3d' && R3.mode === 'all' && selectedTracts().length) { R3.mode = 'tracts'; $('sel-3dmode').value = 'tracts'; }
-  forEachNode(document.querySelectorAll('#plane-tabs button'), function (b) { b.classList.toggle('active', b.getAttribute('data-layout') === mode); });
+  forEachNode(document.querySelectorAll('#plane-tabs button'), function (b) { b.classList.toggle('active', b.getAttribute('data-layout') === mode); b.setAttribute('aria-pressed',String(b.classList.contains('active'))); });
   var grid = $('viewports-grid');
   grid.classList.toggle('single', mode !== 'all');
   forEachNode(grid.querySelectorAll('.view-panel'), function (p) {
@@ -2621,7 +2700,7 @@ function setLayout(mode) {
 }
 function setTab(tab) {
   S.tab = tab;
-  forEachNode(document.querySelectorAll('#sidebar-tabs button'), function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === tab); });
+  forEachNode(document.querySelectorAll('#sidebar-tabs button'), function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === tab); b.setAttribute('aria-pressed',String(b.classList.contains('active'))); });
   forEachNode(document.querySelectorAll('.sidebar-content'), function (el) { el.classList.toggle('on', el.id === 'tab-' + tab); });
   if (tab !== 'quiz') quizStop();
   if (tab === 'list') buildLegend();
@@ -2638,7 +2717,7 @@ function setTool(t) {
 }
 function setOvMode(m) {
   S.ovmode = m;
-  forEachNode(document.querySelectorAll('[data-ovmode]'), function (b) { b.classList.toggle('active', b.getAttribute('data-ovmode') === m); });
+  forEachNode(document.querySelectorAll('[data-ovmode]'), function (b) { b.classList.toggle('active', b.getAttribute('data-ovmode') === m); b.setAttribute('aria-pressed',String(b.classList.contains('active'))); });
   rebuildLUT(); requestRender();
 }
 function resetSettings() {
@@ -2655,7 +2734,19 @@ function resetSettings() {
   rebuildGeoms(); rebuildGray(); rebuildLUT(); requestRender();
 }
 
-function bindUI() {
+function focusPlane(){
+    var plane = $('plane-tabs').querySelector('.active') || $('plane-tabs');
+    plane.focus({preventScroll:true});
+    $('plane-tabs').scrollIntoView({block:'start'});
+  }
+  function bindUI() {
+    on($('atlas-position'),'toggle',function(){ markAllDirty(); requestRender(); });
+    on($('show-legend'),'click',function(){
+      setTab('list');
+      $('search-input').focus({preventScroll:true});
+      $('sidebar-tabs').scrollIntoView({block:'start'});
+    });
+    on($('return-view'),'click',focusPlane);
   forEachNode(document.querySelectorAll('[data-level]'), function (b) { on(b, 'click', function () { setLevel(parseInt(b.getAttribute('data-level'), 10)); }); });
   forEachNode(document.querySelectorAll('#plane-tabs button'), function (b) { on(b, 'click', function () { setLayout(b.getAttribute('data-layout')); }); });
   forEachNode(document.querySelectorAll('#sidebar-tabs button'), function (b) { on(b, 'click', function () { setTab(b.getAttribute('data-tab')); }); });
@@ -2703,7 +2794,7 @@ function bindUI() {
   on($('search-input'), 'input', buildLegend);
   on($('legend-container'), 'click', function (e) {
     var t = e.target; while (t && t !== this && !t.getAttribute('data-jump')) t = t.parentNode;
-    if (t && t !== this) { jumpToLabel(S.level, parseInt(t.getAttribute('data-jump'), 10)); setTab('info'); }
+    if (t && t !== this) { jumpToLabel(S.level, parseInt(t.getAttribute('data-jump'), 10)); setTab('info'); focusPlane(); }
   });
   on($('lookup-tags'), 'click', function (e) {
     var t = e.target; if (!t.getAttribute || !t.getAttribute('data-tag')) return;
@@ -2841,7 +2932,6 @@ function buildCredit() {
     '本ツールでは、領域のラベルを原データの ' + esc(A.vox[0]) + 'mm 格子のまま使い（Level 2 は Level 1 から作り直し）、日本語名・臨床解説を付けて表示しています（改変したアトラスデータも CC BY-SA 4.0 で提供）。' +
     (A.prob ? '確率マップ・境界領域は原著の ProbArterialAtlas_average・BorderZone_ProbAve を使い、原著が左半球にまとめて作っているため右半球は左右反転して表示しています。' : '') +
     (t1src ? '背景画像: ' + esc(t1src) + '。' : '') +
-    '<br>教育用の資料です。血管支配には個人差が大きく、診断・治療は画像と臨床所見を総合して判断してください。' +
     (BUILD_INFO && BUILD_INFO.date ? '　更新: ' + esc(BUILD_INFO.date) : '');
 }
 function init() {

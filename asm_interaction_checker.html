@@ -316,6 +316,33 @@ main { max-width: 1240px; margin: 0 auto; padding: 14px 14px 48px; }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();</script>
+<style>
+
+html{scroll-padding-top:74px}
+#drug-nav{position:sticky;top:0;z-index:8;background:#f2f6fb;padding:7px 0;display:flex;gap:6px;align-items:center;isolation:isolate}
+#drug-nav button,#drug-nav a{min-height:44px;font:inherit;font-size:14px;font-weight:700;border:1px solid #64748b;color:#1a5276;background:white;border-radius:8px;padding:6px 10px;display:inline-flex;justify-content:center;align-items:center;text-decoration:none;cursor:pointer}
+#drug-nav>a:last-of-type{background:#1f6391;border-color:#1f6391;color:white}
+#drug-nav #picked-toggle{flex:1;background:#edf4fd;border-color:#1f6391}
+#drug-nav #picked-toggle[aria-expanded=true]{background:#18354c;color:white}
+#picked{position:absolute;top:100%;left:0;right:0;background:white;padding:10px 12px;max-height:50vh;overflow-y:auto;overscroll-behavior:contain;box-shadow:0 8px 20px #18354c24;border:1px solid #94a3b8;border-radius:8px}
+#picked h3{margin:8px 0 4px;font-size:15px;color:#18354c}
+#drug-nav #picked button{width:100%;text-align:left;border:0;border-radius:0;border-bottom:1px solid #d7e2ef;justify-content:space-between;gap:8px;padding:7px 2px;color:#1e293b}
+#picked button span{color:#1f6391;text-decoration:underline;white-space:nowrap}
+#drug-nav #picked button:hover{background:#edf4fd}
+#asm-query,#q{font-size:16px;width:100%;min-height:44px;padding:9px;border:1px solid #64748b;border-radius:8px;background:white;color:#1e293b}
+#asm-query::placeholder,#q::placeholder{color:#475569}
+#asm-groups .achip[hidden],#asm-groups .tier[hidden]{display:none}
+#drug-empty,.hint,.tier .tier-desc,.achip .abr,.msel .pill,.mrow .ms,.panel .jump{font-size:14px;line-height:1.55}
+#asm-groups .achip .an,.mrow .mn{font-size:15px}
+#asm-groups .achip {padding:10px}
+.achip .ab{padding-right:24px}
+.panel .jump{display:inline-flex;align-items:center;min-height:44px}
+#med-selected .pill,.res-actions .btn{min-height:44px}
+@media(min-width:960px){.picker{top:64px;max-height:calc(100vh - 78px);scroll-padding:10px}#drug-nav{max-width:600px}}
+@media(max-width:480px){#drug-nav button,#drug-nav a{padding:6px 7px}}
+@media print{#drug-nav,#asm-query,#drug-empty{display:none}}
+
+</style>
 </head>
 <body>
 <nav id="ics-globalnav" style="background:#15324E;font-family:'Yu Gothic','游ゴシック','Segoe UI',sans-serif;font-size:14px;line-height:1.4;">
@@ -342,12 +369,21 @@ main { max-width: 1240px; margin: 0 auto; padding: 14px 14px 48px; }
   </div>
   <noscript><p class="noscript">このツールの利用にはJavaScriptが必要です。</p></noscript>
 
-  <div class="layout">
+  <nav id="drug-nav" aria-label="薬剤と結果の確認">
+  <a href="#asm-query" aria-label="抗てんかん発作薬の検索">ASM</a><a href="#q">併用薬</a>
+  <button type="button" id="picked-toggle" aria-expanded="false" aria-controls="picked">選択中 0件</button>
+  <a href="#results">結果へ</a>
+  <div id="picked" hidden></div>
+</nav>
+<div class="layout">
     <div class="picker">
       <section class="panel" aria-labelledby="h-asm">
         <h2 id="h-asm"><span class="step" aria-hidden="true">1</span>服用中の抗てんかん発作薬<span class="cnt" id="cnt-asm"></span><a class="jump" href="#results">結果へ ↓</a></h2>
         <p class="hint">複数選べます。もう一度押すと解除します。</p>
-        <div id="asm-groups"></div>
+        <label class="sr-only" for="asm-query">抗てんかん発作薬を絞り込む</label>
+      <input type="search" id="asm-query" placeholder="一般名・商品名・略号で絞り込み" autocomplete="off">
+      <p id="drug-empty" role="status" hidden>一致する抗てんかん発作薬がありません。</p>
+      <div id="asm-groups"></div>
       </section>
       <section class="panel" aria-labelledby="h-med">
         <h2 id="h-med"><span class="step" aria-hidden="true">2</span>併用薬<span class="cnt" id="cnt-med"></span><a class="jump" href="#results">結果へ ↓</a></h2>
@@ -1573,7 +1609,57 @@ function renderMedList() {
   refreshMarks();
 }
 
-function renderMedSelected() {
+var picked=document.getElementById('picked'), pickedToggle=document.getElementById('picked-toggle');
+  function showPicked(open){
+    picked.hidden=!open;
+    pickedToggle.textContent=pickedToggle.textContent.replace(/[▾▴]/,open?'▴':'▾');
+    pickedToggle.setAttribute('aria-expanded',String(open));
+  }
+  function updatePicked(){
+    var asms=selectedAsms(),meds=selectedMeds(),rows=[];
+    function group(title,ids,isAsm){
+      if(!ids.length)return;
+      rows.push('<h3>'+title+'（'+ids.length+'件）</h3>');
+      for(var i=0;i<ids.length;i++){
+        var id=ids[i],d=isAsm?ASM_BY_ID[id]:MED_BY_ID[id];
+        var name=isAsm?d.abbr+'　'+d.name+'（'+d.brand+'）':d.name+(d.sub?'　'+d.sub:'');
+        rows.push('<button type="button" data-remove="'+esc(id)+'" data-group="'+(isAsm?'asm':'med')+'">'+esc(name)+'<span>解除</span></button>');
+      }
+    }
+    group('抗てんかん発作薬',asms,true);group('併用薬',meds,false);
+    picked.innerHTML=rows.length?rows.join(''):'薬剤はまだ選択されていません。';
+    pickedToggle.textContent='選択中 '+(asms.length+meds.length)+'件 '+(picked.hidden?'▾':'▴');
+  }
+  pickedToggle.addEventListener('click',function(){showPicked(picked.hidden);});
+  picked.addEventListener('click',function(e){
+    var b=findUp(e.target,'data-remove',this);
+    if(!b)return;
+    var index=Array.prototype.indexOf.call(picked.querySelectorAll('button'),b);
+    var map=b.getAttribute('data-group')==='asm'?selAsm:selMed;
+    e.stopPropagation();delete map[b.getAttribute('data-remove')];update();
+    var rest=picked.querySelectorAll('button');
+    if(rest.length)rest[Math.min(index,rest.length-1)].focus();
+    else{showPicked(false);pickedToggle.focus();}
+  });
+  function dismissPicked(e){
+    if(!picked.hidden && !picked.contains(e.target) && e.target!==pickedToggle)showPicked(false);
+  }
+  document.addEventListener('click',dismissPicked);
+  document.addEventListener('focusin',dismissPicked);
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape'&&!picked.hidden){showPicked(false);pickedToggle.focus();}
+  });
+  document.getElementById('asm-query').addEventListener('input',function(){
+    var q=norm(this.value),nodes=document.querySelectorAll('#asm-groups [data-asm]'),count=0,i;
+    for(i=0;i<nodes.length;i++){
+      nodes[i].hidden=norm(nodes[i].textContent).indexOf(q)===-1;
+      if(!nodes[i].hidden)count++;
+    }
+    var tiers=document.querySelectorAll('#asm-groups .tier');
+    for(i=0;i<tiers.length;i++)tiers[i].hidden=!tiers[i].querySelector('[data-asm]:not([hidden])');
+    document.getElementById('drug-empty').hidden=count!==0;
+  });
+  function renderMedSelected() {
   var ids = selectedMeds(), h = [], i, m, box = document.getElementById('med-selected');
   for (i = 0; i < ids.length; i++) {
     m = MED_BY_ID[ids[i]];
@@ -1605,6 +1691,7 @@ function refreshMarks() {
   document.getElementById('cnt-asm').innerHTML = na ? na + '剤' : '';
   document.getElementById('cnt-med').innerHTML = nm ? nm + '項目' : '';
   renderMedSelected();
+  updatePicked();
 }
 
 function update() {
@@ -1770,6 +1857,7 @@ document.getElementById('med-selected').addEventListener('click', function (e) {
   var b = findUp(e.target, 'data-medrm', this);
   if (!b) { return; }
   delete selMed[b.getAttribute('data-medrm')];
+    document.getElementById('q').focus({preventScroll:true});
   update();
 });
 

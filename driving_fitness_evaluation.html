@@ -414,6 +414,34 @@ footer { font-size: 0.78rem; text-align: center; color: var(--muted); padding: 1
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();</script>
+<style>
+
+#drivingForm select,#drivingForm textarea,#record{font-size:16px;line-height:1.55;border-color:#64748b;min-height:46px;max-width:100%}
+.field,.grid,.maincol,.result,.resultbody{min-width:0}
+#drivingForm select:focus{outline:3px solid #1f6fd1;outline-offset:2px}
+.field:focus-within{background:#edf4fd;border-radius:8px;box-shadow:0 0 0 6px #edf4fd}
+.choice-full{display:block;font-size:14px;color:#475569;line-height:1.6;margin-top:6px}
+.choice-full[hidden]{display:none}
+.quick-nav a,.preset-bar .preset-btn,.buttons .btn{min-height:44px;align-content:center;font-size:14px}
+#drive-nav{position:sticky;top:0;background:#f2f6fb;z-index:4;display:flex;gap:8px;padding:7px 0;flex-wrap:wrap}
+#drive-nav button,.draft-jump{border:1px solid #1f6391;border-radius:8px;background:white;color:#1a5276;padding:7px 12px;min-height:44px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+#drive-nav button:last-child{background:#1f6391;color:white;flex:auto}
+#drive-nav button:disabled{color:#475569;border-color:#94a3b8}
+#pending-list{list-style:none;margin:0;padding:0}
+#pending-list li{margin:0;border-bottom:1px solid #d7e2ef}
+#pending-list button{display:flex;align-items:center;gap:10px;justify-content:space-between;width:100%;min-height:44px;background:white;color:#1a5276;text-align:left;padding:9px 4px;border:0;cursor:pointer;font:inherit;font-size:15px}
+#pending-list button::after{content:'入力へ';white-space:nowrap;font-size:14px;text-decoration:underline}
+#pending-list button:hover,#pending-list button:focus-visible{background:#edf4fd}
+.draft-jump{width:100%;margin:8px 0}
+#record{min-height:240px}
+#pending-title{scroll-margin-top:10px}
+#drivingForm select{scroll-margin-top:72px}
+#drivingForm .section,#drivingForm .field {scroll-margin-top:80px}
+@media(min-width:981px){.result{max-height:calc(100vh - 32px);overflow-y:auto;scrollbar-gutter:stable}}
+@media(max-width:600px){.resultbody{padding:14px}.buttons .btn{flex:1 0 auto}#copyBtn{flex-basis:100%}}
+@media print{#drive-nav,.draft-jump,#pending-list button::after{display:none}.result{overflow:visible;max-height:none}}
+
+</style>
 </head>
 <body>
 <a class="skip" href="#step1">入力欄へ移動</a>
@@ -470,6 +498,7 @@ footer { font-size: 0.78rem; text-align: center; color: var(--muted); padding: 1
   <div class="layout">
     <main class="maincol">
       <form id="drivingForm" autocomplete="off">
+        <nav id="drive-nav" aria-label="入力の確認"><button type="button" id="to-pending">未確認項目</button><button type="button" id="to-draft">書類プレビューへ</button></nav>
 
         <!-- STEP 1 -->
         <section class="section" id="step1">
@@ -792,14 +821,15 @@ footer { font-size: 0.78rem; text-align: center; color: var(--muted); padding: 1
       </div>
       <div class="resultbody">
         <div id="certBadgeArea"></div>
-        <div id="resultSummary"></div>
+        <button type="button" class="draft-jump" id="jump-record">記載メモを確認</button>
+          <div id="resultSummary"></div>
         <div class="buttons">
           <button type="button" class="btn" id="copyBtn">カルテ・診断書整理メモをコピー</button>
           <button type="button" class="btn secondary" id="printBtn">印刷</button>
           <button type="button" class="btn secondary" id="resetBtn">リセット</button>
         </div>
         <p id="copyStatus" role="status" aria-live="polite"></p>
-        <label for="record" style="display:block;font-size:0.8rem;font-weight:700;color:var(--navy);margin:6px 0 4px;">カルテ記載・診断書所見欄ドラフト（編集・コピー可）：</label>
+        <label for="record" style="display:block;font-size:0.8rem;font-weight:700;color:var(--navy);margin:6px 0 4px;">カルテ記載・診断書所見欄のプレビュー（入力欄で修正）</label>
         <div class="ics-copymode"></div>
         <textarea id="record" readonly></textarea>
       </div>
@@ -861,6 +891,7 @@ footer { font-size: 0.78rem; text-align: center; color: var(--muted); padding: 1
       roadTestReasons: [],
       cautions: [],
       missing: [],
+        missingFields: [],
       goodPoints: [],
       nextActions: []
     };
@@ -882,17 +913,20 @@ footer { font-size: 0.78rem; text-align: center; color: var(--muted); padding: 1
     if (s.docQual === 'need_referral') {
       res.roadTestReasons.push('診断書作成医師の専門医要件を満たさないため、脳神経内科・脳神経外科専門医または認知症専門医（認知症疾患医療センター等）への紹介が必要です。');
     } else if (s.docQual === 'unknown') {
+      res.missingFields.push('docQual');
       res.missing.push('診断書を作成できる医師の要件（専門医・指定医要件）の確認');
     }
 
     if (s.acuteClear === 'present') {
       res.stopReasons.push('意識障害・せん妄・急性期体調不良または強い鎮静薬の影響があるため、現時点での運転および適性評価は不適です。');
     } else if (s.acuteClear === 'unknown') {
+      res.missingFields.push('acuteClear');
       res.missing.push('意識障害・せん妄・急性期薬物影響の除外確認');
     }
 
     // Step 2: Dementia, Anti-dementia drug, Wayfinding, USN, Epilepsy
     if (!s.dementiaStatus) {
+      res.missingFields.push('dementiaStatus');
       res.missing.push('認知症・MCIの診断区分');
     } else if (s.dementiaStatus === 'dementia_fixed') {
       res.stopReasons.push('4大認知症（アルツハイマー型・血管性・前頭側頭型・レビー小体型）または回復見込みのない認知症と診断（道路交通法上、原則として免許の拒否または取消し対象）');
@@ -907,16 +941,19 @@ footer { font-size: 0.78rem; text-align: center; color: var(--muted); padding: 1
     if (s.antiDementiaDrug === 'yes') {
       res.stopReasons.push('アルツハイマー型認知症治療薬を使用中（高次脳機能学会指針上、基本的に認知症と診断していることとなり「運転を控えるべき」。カルテ・介護保険主治医意見書との整合性に注意）');
     } else if (s.antiDementiaDrug === 'unknown') {
+      res.missingFields.push('antiDementiaDrug');
       res.missing.push('抗認知症薬等の処方・お薬手帳の確認');
     }
 
     if (s.wayfinding === 'yes') {
       res.stopReasons.push('「行先忘れ」「道に迷う」「駐車場所がわからなくなる」症状が明らか（高次脳機能学会指針上、MCIであっても同乗者なしでの運転は控えるべき）');
     } else if (s.wayfinding === 'unknown') {
+      res.missingFields.push('wayfinding');
       res.missing.push('行先忘れ・道迷い・駐車場所忘れの有無（家族聴取）');
     }
 
     if (!s.usn) {
+      res.missingFields.push('usn');
       res.missing.push('半側空間無視・視覚消去現象の有無');
     } else if (s.usn === 'positive') {
       res.stopReasons.push('半側空間無視または視覚消去現象あり（BIT通常検査カットオフ以下／抹消試験の時間超過／視覚消去現象あり：高次脳機能学会指針で確実に「運転を控えるべき」）');
@@ -925,6 +962,7 @@ footer { font-size: 0.78rem; text-align: center; color: var(--muted); padding: 1
     }
 
     if (!s.epilepsy) {
+      res.missingFields.push('epilepsy');
       res.missing.push('症候性てんかん・発作のおそれの評価');
     } else if (s.epilepsy === 'sz_uncontrolled') {
       res.stopReasons.push('過去2年以内のてんかん発作（例外規定非該当）または繰り返す発作のおそれあり（最低2年間の無発作確認が必要）');
@@ -940,6 +978,7 @@ footer { font-size: 0.78rem; text-align: center; color: var(--muted); padding: 1
 
     // Step 3: Motor, Vision, SAS/Hypoglycemia
     if (!s.motor) {
+      res.missingFields.push('motor');
       res.missing.push('運動麻痺・深部感覚・小脳失調の評価');
     } else if (s.motor === 'severe') {
       res.stopReasons.push('運動麻痺・感覚障害・失調等により、運転補助装置を用いても安全な車両操作が困難');
@@ -952,6 +991,7 @@ footer { font-size: 0.78rem; text-align: center; color: var(--muted); padding: 1
     }
 
     if (!s.vision) {
+      res.missingFields.push('vision');
       res.missing.push('視力・視野障害（同名半盲等）・複視の評価');
     } else if (s.vision === 'unfit') {
       res.stopReasons.push('法定視力・視野基準を満たさない、または補正不能な複視等により安全運転困難');
@@ -962,6 +1002,7 @@ footer { font-size: 0.78rem; text-align: center; color: var(--muted); padding: 1
     }
 
     if (!s.sasHypo) {
+      res.missingFields.push('sasHypo');
       res.missing.push('睡眠時無呼吸症候群（重度の眠気）・無自覚性低血糖・薬剤性眠気の確認');
     } else if (s.sasHypo === 'present') {
       res.stopReasons.push('未治療の重度眠気（睡眠時無呼吸症候群等）、無自覚性低血糖、原因未解決の失神、または強い薬剤性ふらつきあり（治療・解消が確認されるまで運転を控えるべき）');
@@ -972,6 +1013,7 @@ footer { font-size: 0.78rem; text-align: center; color: var(--muted); padding: 1
     // Step 4: Neuropsychological tests (Flowchart I vs II)
     if (s.aphasia === 'no') {
       if (!s.fc1General) {
+        res.missingFields.push('fc1General');
         res.missing.push('フローチャートI：全般的知能・記憶（MMSE/HDS-R等）');
       } else if (s.fc1General === 'dementia_level') {
         res.stopReasons.push('MMSE/HDS-R等の高度低下および日常生活自立度低下（認知症レベル）');
@@ -984,6 +1026,7 @@ footer { font-size: 0.78rem; text-align: center; color: var(--muted); padding: 1
       }
 
       if (!s.fc1Attention) {
+        res.missingFields.push('fc1Attention');
         res.missing.push('フローチャートI：注意・処理速度（TMT-J・WAIS「符号」）');
       } else if (s.fc1Attention === 'wais_lt4') {
         res.stopReasons.push('TMT-J Part B異常 かつ WAIS-III/IV「符号」評価点4未満（-2SD未満）：高次脳機能学会指針上「運転を控えるべき」');
@@ -997,6 +1040,7 @@ footer { font-size: 0.78rem; text-align: center; color: var(--muted); padding: 1
     } else {
       // Flowchart II (With aphasia)
       if (!s.fc2General) {
+        res.missingFields.push('fc2General');
         res.missing.push('フローチャートII（失語症あり）：RCPM＋ROCF 3分後再生');
       } else if (s.fc2General === 'both_low_dementia') {
         res.stopReasons.push('失語症例でRCPMとROCF 3分後再生がともに年齢平均 -2SD 未満 かつ 日常生活自立度低下（認知症を疑う所見）');
@@ -1005,6 +1049,7 @@ footer { font-size: 0.78rem; text-align: center; color: var(--muted); padding: 1
       }
 
       if (!s.fc2Attention) {
+        res.missingFields.push('fc2Attention');
         res.missing.push('フローチャートII（失語症あり）：TMT-A＋WAIS「符号」（±CAT-R・CPT2）');
       } else if (s.fc2Attention === 'severe_low') {
         res.stopReasons.push('失語症例でWAIS「符号」評価点4未満（-2SD未満）またはCAT-R/CPT2でも注意・処理速度が著明低下（「運転を控えるべき」）');
@@ -1016,6 +1061,7 @@ footer { font-size: 0.78rem; text-align: center; color: var(--muted); padding: 1
     }
 
     if (!s.rocfExec) {
+      res.missingFields.push('rocfExec');
       res.missing.push('構成・視空間認知・遂行機能・失行（ROCF模写等）');
     } else if (s.rocfExec === 'border') {
       res.roadTestReasons.push('ROCF模写34点未満、または遂行機能低下・観念運動失行／観念失行あり：ドライビングシミュレーターや実車評価で実際の運転操作への影響を確認してください。');
@@ -1041,6 +1087,7 @@ footer { font-size: 0.78rem; text-align: center; color: var(--muted); padding: 1
     }
 
     if (!s.familyReport) {
+      res.missingFields.push('familyReport');
       res.missing.push('家族から見た日常生活・運転状況の聴取');
     } else if (s.familyReport === 'danger') {
       res.roadTestReasons.push('【重要】ご家族から最近のこすり傷・事故・信号見落とし・逆走・道迷い等の危険エピソードが報告されています。机上検査の数値が保たれていても運転中止または厳重な実車評価が必要です。');
@@ -1181,7 +1228,16 @@ footer { font-size: 0.78rem; text-align: center; color: var(--muted); padding: 1
     html += '<p>' + esc(res.adminOutlook) + '</p>';
     html += buildList('運転を控えるべき所見（レッドフラッグ）', res.stopReasons, '#991B1B');
     html += buildList('6か月以内の回復・無発作待機項目', res.hold6mReasons, '#92400E');
-    html += buildList('未確認の必須項目', res.missing, '#1E40AF');
+    byId('to-pending').textContent='未確認 '+res.missing.length+'件';
+      byId('to-pending').disabled=!res.missing.length;
+      if(res.missing.length){
+        html+='<h3 id="pending-title" tabindex="-1">未確認の必須項目（'+res.missing.length+'件）</h3><ul id="pending-list">';
+        for(var j=0;j<res.missing.length;j++){
+          html+='<li><button type="button" data-field="'+res.missingFields[j]+'">'+esc(res.missing[j])+'</button></li>';
+        }
+        html+='</ul>';
+      }
+      showLongChoices();
     html += buildList('注意事項・実車評価／条件検討ポイント', res.cautions, '#92400E');
     html += buildList('確認済みの基準内所見', res.goodPoints, '#14532D');
     html += buildList('推奨される次の一手・指導', res.nextActions, '#18354C');
@@ -1237,7 +1293,37 @@ footer { font-size: 0.78rem; text-align: center; color: var(--muted); padding: 1
     render();
   }
 
-  var form = byId('drivingForm');
+  function showLongChoices(){
+      var selects=byId('drivingForm').querySelectorAll('select');
+      var measure=document.createElement('canvas').getContext('2d');
+      for(var i=0;i<selects.length;i++){
+        var field=selects[i], label=byId(field.id+'-text');
+        if(!label){
+          label=document.createElement('span');
+          label.className='choice-full';label.id=field.id+'-text';label.setAttribute('aria-hidden','true');
+          field.insertAdjacentElement('afterend',label);
+        }
+        label.textContent=field.options[field.selectedIndex].text;
+        var style=window.getComputedStyle(field);
+        measure.font=style.fontWeight+' '+style.fontSize+' '+style.fontFamily;
+        label.hidden=!field.offsetWidth || measure.measureText(label.textContent).width < field.clientWidth-40;
+      }
+    }
+    window.addEventListener('resize',showLongChoices);
+    function jumpTo(id){
+      var el=byId(id);
+      if(!el)return;
+      el.focus({preventScroll:true});
+      el.scrollIntoView({block:id==='pending-title'?'start':'center'});
+    }
+    byId('to-pending').addEventListener('click',function(){jumpTo('pending-title');});
+    byId('to-draft').addEventListener('click',function(){jumpTo('record');});
+    byId('jump-record').addEventListener('click',function(){jumpTo('record');});
+    byId('resultSummary').addEventListener('click',function(e){
+      var field=e.target.getAttribute('data-field');
+      if(field)jumpTo(field);
+    });
+    var form = byId('drivingForm');
   form.addEventListener('change', function() {
     byId('copyStatus').textContent = '';
     render();

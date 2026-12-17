@@ -481,6 +481,31 @@
   footer { max-width: 1040px; margin: 28px auto 0; padding: 14px; text-align: center; color: var(--gray); font-size: 0.78em; line-height: 1.65; }
 </style>
 <style id="ics-base">/* 全ツール共通の基本スタイル（:where で詳細度0にし、各ツール固有の指定を優先） */html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","游ゴシック","Meiryo",system-ui,sans-serif}:where(button,input,select,textarea){font-family:inherit}:where(img,svg,video,canvas){max-width:100%}:where(input[type=checkbox],input[type=radio]){width:18px;height:18px;accent-color:#1f6fd1;vertical-align:middle;cursor:pointer}:where(button,select,summary,label){cursor:pointer}:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid #1f6fd1;outline-offset:2px}@media (pointer:coarse){:where(button,select,input[type=text],input[type=number],input[type=search],input[type=date]):where(:not(table *)){min-height:40px}}#ics-footer{display:block;position:static;width:auto;max-width:none;margin:40px 0 0;padding:0;background:#fff;border:0;border-top:1px solid #e2e8ef;border-radius:0;box-shadow:none;color:#5b6b7b;font-size:12.5px;line-height:1.8;text-align:left}#ics-footer .ics-footer-in{max-width:1040px;margin:0 auto;padding:18px 16px 28px}#ics-footer nav{position:static;background:none;padding:0;border:0;justify-content:flex-start;display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:8px}#ics-footer nav a{color:#1a5276;text-decoration:none;font-weight:600}#ics-footer nav a:hover{text-decoration:underline}#ics-footer p{margin:0;padding:0;text-align:left}@media print{#ics-footer{display:none!important}}</style>
+<style>
+
+html{scroll-padding-top:76px}
+.ctx-box select{font-size:16px;min-height:46px;border-color:#64748b;max-width:100%;width:100%}
+.ctx-box,.context-grid,.sign-name{min-width:0}
+.ctx-box .ctx-hint,.sign-name .en,.sign-name .rule-tag,.sign-badge,.seg button,.preset-btn,.sign-desc{font-size:14px;line-height:1.6}
+.sign-name .en,.ctx-box .ctx-hint{color:#475569}
+.b-null{background:#e5ebf2;color:#394c60}
+details.fold>summary .tap-guide{color:#1a5276}
+.seg button,.preset-btn,.copy-btn{min-height:44px}
+.sign-row:focus-within,.ctx-box:focus-within{box-shadow:0 0 0 3px #8bbdef;border-radius:8px}
+#sign-nav{position:sticky;top:0;z-index:6;display:flex;gap:6px;padding:7px 0;background:#f2f6fb;flex-wrap:wrap}
+#sign-nav button,.review-link{background:#fff;color:#1a5276;border:1px solid #64748b;border-radius:8px;min-height:44px;padding:7px 12px;cursor:pointer;font:inherit;font-weight:700;font-size:14px}
+#sign-nav button:last-child{margin-left:auto;background:#1f6391;color:white;border-color:#1f6391}
+#sign-review {margin:16px 0 20px}
+#sign-review h3{font-size:16px;color:#18354c;margin:14px 0 6px}
+.review-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:0 20px}
+.review-link{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 8px;text-align:left;padding:9px 2px;border:none;border-radius:0;border-bottom:1px solid #d7e2ef;line-height:1.55}
+.review-link span{grid-column:1;font-weight:400;font-size:15px;color:#1e293b}
+.review-link::after{content:'変更';grid-column:2;grid-row:1/3;text-decoration:underline}
+.review-link:hover,.review-link:focus-visible{background:#edf4fd}
+@media(max-width:540px){#sign-nav button{padding:6px 8px}.seg{flex-wrap:wrap}.seg button{overflow-wrap:anywhere}}
+@media print{#sign-nav,.review-link::after{display:none}}
+
+</style>
 </head>
 <body>
 <nav id="ics-globalnav" style="background:#15324E;font-family:'Yu Gothic','游ゴシック','Segoe UI',sans-serif;font-size:14px;line-height:1.4;">
@@ -522,7 +547,8 @@
     <button type="button" class="preset-btn clear-btn" id="topResetBtn">↺ すべてクリア</button>
   </div>
 
-  <!-- Step 1: 前提条件 -->
+  <nav id="sign-nav" aria-label="確認と入力"><button type="button" data-to="ctxLobe">前提条件</button><button type="button" data-to="signsContainer">徴候</button><button type="button" data-to="resultCard" id="sign-result">結果へ</button></nav>
+    <!-- Step 1: 前提条件 -->
   <div class="card">
     <div class="card-header">
       <span>Step 1. 解釈の前提条件（病型・言語優位半球・脳波・画像）</span>
@@ -605,9 +631,9 @@
   </div>
 
   <!-- Step 3: 結果と統合整理 -->
-  <div class="card" id="resultCard">
+  <div class="card" id="resultCard" tabindex="-1">
     <div class="card-header">
-      <span>📊 側方徴候の統合整理・起始半球の推定結果</span>
+      <h2 style="font:inherit;margin:0">側方徴候の統合整理・起始半球の推定結果</h2>
       <span style="font-size:0.8em;font-weight:600;color:var(--gray);" id="selectedCountBadge">選択徴候：0項目</span>
     </div>
     <div class="card-body">
@@ -617,6 +643,10 @@
         <div class="hero-pill" id="heroPill">複数の徴候と脳波・画像を組み合わせて評価してください</div>
       </div>
 
+      <section id="sign-review" aria-label="入力の見直し">
+        <h3>解釈の前提条件</h3><div id="ctx-list" class="review-grid"></div>
+        <h3>選択した徴候（患者本人の左右）</h3><div id="sign-list" class="review-grid"></div>
+      </section>
       <div class="hemi-grid">
         <div class="hemi-box left-box">
           <div class="hemi-head">
@@ -1430,6 +1460,41 @@
     return res;
   }
 
+  var ctxIds = ['ctxLobe', 'ctxDom', 'ctxSpikes', 'ctxIctalEeg', 'ctxMri', 'ctxFunc'];
+  var ctxLabels=['病型・焦点領域','言語優位半球の想定','発作間欠期の棘波','発作時脳波','頭部MRI','核医学・機能画像'];
+  function goToField(el){
+    if(!el)return;
+    el.focus({preventScroll:true});
+    var parent=el.closest('.sign-row,.ctx-box');
+    (parent||el).scrollIntoView({block:parent?'center':'start'});
+  }
+  document.getElementById('sign-nav').addEventListener('click',function(e){
+    var id=e.target.getAttribute('data-to');
+    if(id)goToField(id==='signsContainer'?container.querySelector('.seg .active'):document.getElementById(id));
+  });
+  function reviewRow(list,label,value,el){
+    var btn=document.createElement('button'),text=document.createElement('span');
+    btn.type='button';btn.className='review-link';btn.textContent=label;
+    text.textContent=value;btn.appendChild(text);
+    btn.addEventListener('click',function(){goToField(el);});
+    list.appendChild(btn);
+  }
+  function showReview(count){
+    var context=document.getElementById('ctx-list'),signs=document.getElementById('sign-list');
+    context.textContent='';signs.textContent='';
+    for(var j=0;j<ctxIds.length;j++){
+      var select=document.getElementById(ctxIds[j]);
+      reviewRow(context,ctxLabels[j],select.options[select.selectedIndex].text,select);
+    }
+    for(var k=0;k<SIGNS.length;k++){
+      var sign=SIGNS[k];
+      if(!state[sign.id]||state[sign.id]==='none')continue;
+      var active=document.getElementById('row_'+sign.id).querySelector('.seg .active');
+      if(active)reviewRow(signs,sign.name,active.textContent,active);
+    }
+    if(!count)signs.textContent='徴候はまだ選択されていません。';
+    document.getElementById('sign-result').textContent='結果へ（'+count+'項目）';
+  }
   function getContext() {
     return {
       lobe: document.getElementById('ctxLobe').value,
@@ -1458,6 +1523,7 @@
       for (var b = 0; b < btns.length; b++) {
         var bv = btns[b].getAttribute('data-val');
         var bk = btns[b].getAttribute('data-kind');
+        btns[b].setAttribute('aria-pressed',String(bv === val));
         btns[b].className = (bv === val) ? ('active ' + bk) : bk;
       }
 
@@ -1488,6 +1554,7 @@
       }
     }
 
+    showReview(activeCount);
     document.getElementById('selectedCountBadge').textContent = '選択徴候：' + activeCount + '項目';
     document.getElementById('leftCount').textContent = leftItems.length + ' 項目';
     document.getElementById('rightCount').textContent = rightItems.length + ' 項目';
@@ -1738,7 +1805,7 @@
     update();
   });
 
-  var ctxIds = ['ctxLobe', 'ctxDom', 'ctxSpikes', 'ctxIctalEeg', 'ctxMri', 'ctxFunc'];
+
   for (var c = 0; c < ctxIds.length; c++) {
     document.getElementById(ctxIds[c]).addEventListener('change', update);
   }
