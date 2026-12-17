@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v717';
+const CACHE_NAME = 'ddx-tools-v718';
 const ASSETS = [
   './infographics/ig11-chronic-constipation-guidance/index.html',
   './infographics/ig11-chronic-constipation-guidance/overview.png',
@@ -348,6 +348,8 @@ const ASSETS = [
   './infographics/paroxysmal-kinesigenic-dyskinesia/fig-cao2021-flowchart-ja.webp',
   './infographics/epilepsy-literature-2026-dec/index.html',
   './infographics/epilepsy-literature-2026-dec/overview.png',
+  './infographics/epilepsy-literature-2026-12-14/index.html',
+  './infographics/epilepsy-literature-2026-12-14/overview.png',
   './infographics/b206-myasthenia-gravis-immunotherapy/support.html',
   './infographics/b206-myasthenia-gravis-immunotherapy/support.png',
   './infographics/b206-medical-cannabis-evidence/support.html',
