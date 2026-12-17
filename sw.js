@@ -1,5 +1,15 @@
-const CACHE_NAME = 'ddx-tools-v699';
+const CACHE_NAME = 'ddx-tools-v700';
 const ASSETS = [
+  './infographics/ig11-chronic-constipation-guidance/index.html',
+  './infographics/ig11-chronic-constipation-guidance/overview.png',
+  './infographics/ig11-aga-treatment-personal-import/index.html',
+  './infographics/ig11-aga-treatment-personal-import/overview.png',
+  './infographics/ig11-atopic-dermatitis-topical-20years/index.html',
+  './infographics/ig11-atopic-dermatitis-topical-20years/overview.png',
+  './infographics/ig11-specific-ige-vs-bat/index.html',
+  './infographics/ig11-specific-ige-vs-bat/overview.png',
+  './infographics/ig11-ips-cell-story/index.html',
+  './infographics/ig11-ips-cell-story/overview.png',
   './infographics/ig10-kyphosis-red-flags-osteoporosis/index.html',
   './infographics/ig10-kyphosis-red-flags-osteoporosis/overview.png',
   './infographics/ig10-wernicke-encephalopathy-mri/index.html',
