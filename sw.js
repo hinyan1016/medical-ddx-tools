@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v709';
+const CACHE_NAME = 'ddx-tools-v710';
 const ASSETS = [
   './infographics/ig11-chronic-constipation-guidance/index.html',
   './infographics/ig11-chronic-constipation-guidance/overview.png',
@@ -26,6 +26,16 @@ const ASSETS = [
   './infographics/ig14-lifestyle-disease-treatment/overview.png',
   './infographics/ig14-adl-independence-scales/index.html',
   './infographics/ig14-adl-independence-scales/overview.png',
+  './infographics/ig16-pontine-taste-loss/index.html',
+  './infographics/ig16-pontine-taste-loss/overview.png',
+  './infographics/ig16-parkinson-treatment-japan/index.html',
+  './infographics/ig16-parkinson-treatment-japan/overview.png',
+  './infographics/ig16-neurology-genetic-tests/index.html',
+  './infographics/ig16-neurology-genetic-tests/overview.png',
+  './infographics/ig16-paraneoplastic-neurology/index.html',
+  './infographics/ig16-paraneoplastic-neurology/overview.png',
+  './infographics/ig16-als-needle-emg/index.html',
+  './infographics/ig16-als-needle-emg/overview.png',
   './infographics/ig13-glp1-analogs-new-era/index.html',
   './infographics/ig13-glp1-analogs-new-era/overview.png',
   './infographics/ig13-autism-spectrum-overview/index.html',
