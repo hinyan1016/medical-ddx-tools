@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v711';
+const CACHE_NAME = 'ddx-tools-v712';
 const ASSETS = [
   './infographics/ig11-chronic-constipation-guidance/index.html',
   './infographics/ig11-chronic-constipation-guidance/overview.png',
@@ -36,6 +36,16 @@ const ASSETS = [
   './infographics/ig16-paraneoplastic-neurology/overview.png',
   './infographics/ig16-als-needle-emg/index.html',
   './infographics/ig16-als-needle-emg/overview.png',
+  './infographics/ig18-valproate-carbapenems/index.html',
+  './infographics/ig18-valproate-carbapenems/overview.png',
+  './infographics/ig18-pertussis/index.html',
+  './infographics/ig18-pertussis/overview.png',
+  './infographics/ig18-cancer-biomarkers/index.html',
+  './infographics/ig18-cancer-biomarkers/overview.png',
+  './infographics/ig18-asm-breastfeeding/index.html',
+  './infographics/ig18-asm-breastfeeding/overview.png',
+  './infographics/ig18-j-osler-ai-review/index.html',
+  './infographics/ig18-j-osler-ai-review/overview.png',
   './infographics/ig13-glp1-analogs-new-era/index.html',
   './infographics/ig13-glp1-analogs-new-era/overview.png',
   './infographics/ig13-autism-spectrum-overview/index.html',
