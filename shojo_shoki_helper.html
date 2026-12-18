@@ -419,7 +419,7 @@
     <ol>
       <li>Trinka E, et al. A definition and classification of status epilepticus--Report of the ILAE Task Force on Classification of Status Epilepticus. Epilepsia. 2015. 56(10):1515-23. <a href="https://pubmed.ncbi.nlm.nih.gov/26336950/" target="_blank" rel="noopener">PubMed</a>（てんかん重積状態の時間の目安）</li>
       <li>Shindo Y, et al. Comparison of severity scoring systems A-DROP and CURB-65 for community-acquired pneumonia. Respirology. 2008. 13(5):731-5. <a href="https://pubmed.ncbi.nlm.nih.gov/18713094/" target="_blank" rel="noopener">PubMed</a>（A-DROPの各項目）</li>
-      <li>医療機関の医事（レセプト）担当者による資料「救命救急入院料・救急医療管理加算の症状詳記記載のポイント」（2026年12月）。救急入院向けの4項目、急変リスクの欄、救急医療管理加算の項目、過不足チェックの「請求時の注意」はこの資料に沿っています。審査の取り扱いは地域・時期で異なることがあります。</li>
+      <li>医療機関の医事（レセプト）担当者による資料「保険通信 11月号：救命救急入院料（特定集中治療室）・救急医療管理加算の症状詳記記載のポイント」（令和8年12月3日・医事入院業務課 2026.12.3 作成）。4つの基本構成・200-400字目安、救命救急入院料/特定集中治療室管理料の算定ポイント、救急医療管理加算1・2の書き分け、急変リスク、請求時の注意（疑い病名・月またぎ・検査目的入院等）はこの資料に沿っています。審査の取り扱いは地域・時期で異なることがあります。</li>
     </ol>
   </div>
 </form>
@@ -433,7 +433,7 @@
     <p class="note" style="margin:0 0 10px;">3つの問いに沿って整理します。ツール作者による整理で、公的な様式ではありません。</p>
     <div class="format-row"><label for="noteFormat">出力の形式</label>
       <select id="noteFormat"><option value="headings">見出しあり（3つの問い）</option><option value="plain">見出しなし（連続した文章）</option><option value="er4">救急入院向け（医事担当者が示した4項目）</option></select></div>
-    <p class="note" style="margin:0 0 10px;">救命救急入院料・救急医療管理加算の詳記は「救急入院向け」の形式が、発症・来院経過／来院時所見・重症度／緊急性・重篤性の根拠／実施した緊急処置・管理の順に並べます。</p>
+    <p class="note" style="margin:0 0 10px;">救命救急入院料・特定集中治療室管理料・救急医療管理加算の詳記は「救急入院向け」の形式が、発症・来院経過／来院時所見・重症度／緊急性・重篤性の根拠／実施した緊急処置・管理の順に並べます（目安200-400字程度）。</p>
     <div class="manual-bar" id="manualBar">下書きを手で直しています。直した内容を守るため、入力欄を変えても下書きは書き換わりません。
       <br><button type="button" class="btn btn-ghost" id="btnRebuild">選択内容から作り直す（手直しは消えます）</button></div>
     <div id="msg" role="status" aria-live="polite"></div>
@@ -474,7 +474,7 @@
 </div>
 </div>
 
-<footer>医知創造ラボ ｜ 症状詳記 作成補助ツール ｜ 更新：2026-12-02</footer>
+<footer>医知創造ラボ ｜ 症状詳記 作成補助ツール ｜ 更新：2026-12-18</footer>
 
 <script>
 (function () {
@@ -503,11 +503,24 @@
       「事務資料の4項目」形式で振り分けに使う。3つの問いの形式ではどちらも問い1に入る。
   */
   function vitalField() {
-    return { t: 'input', k: 'vital', label: '来院時のバイタルサイン', ph: '例：血圧 186/102 mmHg、脈拍 98/分、SpO2 95%（室内気）',
+    return { t: 'input', k: 'vital', label: '来院時のバイタルサイン', ph: '例：血圧 186/102 mmHg、脈拍 98/分、呼吸数 24/分、SpO2 95%（室内気）、体温 38.5℃',
       tpl: '来院時のバイタルサインは{v}であった。' };
   }
   function gcsField() {
     return { t: 'input', k: 'gcs', label: '意識レベル（GCS）', ph: '例：E2V2M5', tpl: 'GCSは{v}であった。', half: true };
+  }
+  function routeField() {
+    return { t: 'radio', k: 'route', label: '来院方法', g: 'onset', items: [
+      { id: 'ems', label: '救急搬送', text: '救急搬送された。' },
+      { id: 'ref', label: '紹介受診', text: '他院からの紹介で受診した。' },
+      { id: 'er', label: '救急外来を直接受診', text: '救急外来を直接受診した。' },
+      { id: 'none', label: '記載しない', text: '' } ] };
+  }
+  function labField() {
+    return { t: 'input', k: 'lab', label: '異常検査値（血液・血液ガス等）', ph: '例：pH 7.26、乳酸値 4.8 mmol/L、Hb 6.4 g/dL、Cr 2.35 mg/dL、トロポニン上昇、Plt 6.2万/μL', tpl: '検査では{v}を認めた。' };
+  }
+  function scoreField() {
+    return { t: 'input', k: 'score', label: '重症度スコア', ph: '例：qSOFA 3点、SOFA 8点、APACHE II 18点、NYHA IV度、Killip III度、PaO2/FiO2比 180', tpl: '重症度スコアは{v}であった。' };
   }
   var ADM = {
     stroke: [
@@ -520,6 +533,7 @@
         { id: 'other', label: 'その他・病型は検討中', dx: '脳梗塞' } ] },
       { t: 'select', k: 'side', label: '左右', options: ['', '右', '左', '両側'], half: true },
       { t: 'input', k: 'region', label: '部位・血管領域', ph: '例：中大脳動脈領域', half: true },
+      routeField(),
       { t: 'input', k: 'lkw', label: '発症時刻（または最終健常確認時刻）', ph: '例：10月1日 8時頃', tpl: '{v}に発症した。', half: true, g: 'onset' },
       { t: 'input', k: 'arrive', label: '来院時刻', ph: '例：同日 9時30分', tpl: '{v}に来院した。', half: true, g: 'onset' },
       { t: 'input', k: 'onset', label: '発症から来院まで', ph: '例：2時間', tpl: '発症から{v}で来院した。', half: true, g: 'onset' },
@@ -538,11 +552,14 @@
         { id: 'hem', label: 'CTで脳内血腫', text: '頭部CTで脳内に血腫を認めた。' },
         { id: 'shift', label: '正中偏位', text: '頭部CTで正中偏位を認めた。' } ] },
       { t: 'input', k: 'img', label: '画像所見の補足', ph: '例：左放線冠に長径15mmの梗塞巣を認めた', tpl: '{v}。' },
+      labField(),
+      scoreField(),
       { t: 'phr', k: 'risk', label: '差し迫った急変のリスク（緊急性の根拠）', g: 'risk', items: [
         { id: 'recur', label: '早期再発・神経症状の増悪', text: '早期の再発や神経症状の増悪のおそれが高かった。' },
         { id: 'herni', label: '脳浮腫・脳ヘルニア', text: '脳浮腫が進み、脳ヘルニアに至るおそれがあった。' },
         { id: 'hemo', label: '出血性梗塞・血腫の拡大', text: '出血性梗塞や血腫の拡大のおそれがあった。' },
-        { id: 'asp', label: '誤嚥・呼吸状態の悪化', text: '嚥下障害と意識障害のため、誤嚥による呼吸状態の悪化のおそれがあった。' } ] }
+        { id: 'asp', label: '誤嚥・呼吸状態の悪化', text: '嚥下障害と意識障害のため、誤嚥による呼吸状態の悪化のおそれがあった。' },
+        { id: 'home', label: '外来経過観察・帰宅では対応不能', text: '外来での経過観察や翌日以降の予定入院では急変時に対応できず、緊急入院が不可欠であった。' } ] }
     ],
     se: [
       { t: 'radio', k: 'sztype', label: '発作のかたち', g: 'onset', items: [
@@ -566,10 +583,13 @@
         { id: 'first', label: '初めての発作', text: 'これまでにてんかんの既往はなかった。' } ] },
       { t: 'list', k: 'cause', label: '考えられる原因・誘因', tpl: '原因・誘因として{v}が考えられた。',
         items: ['抗てんかん薬の怠薬・自己中断', '脳卒中後てんかん', '脳炎・脳症', '電解質異常・低血糖', '飲酒・アルコール離脱', '頭部外傷', '脳腫瘍'] },
+      labField(),
+      scoreField(),
       { t: 'phr', k: 'risk', label: '差し迫った急変のリスク（緊急性の根拠）', g: 'risk', items: [
         { id: 'refit', label: '再発作', text: '発作が再び起こるおそれが高かった。' },
         { id: 'resdep', label: '呼吸抑制', text: '再発作や静注薬による呼吸抑制のおそれがあった。' },
-        { id: 'asp', label: '誤嚥', text: '意識障害のため、誤嚥のおそれがあった。' } ] }
+        { id: 'asp', label: '誤嚥', text: '意識障害のため、誤嚥のおそれがあった。' },
+        { id: 'home', label: '外来経過観察・帰宅では対応不能', text: '外来での経過観察や翌日以降の予定入院では急変時に対応できず、緊急入院が不可欠であった。' } ] }
     ],
     mening: [
       { t: 'radio', k: 'mtype', label: '病型（疑いを含む）', items: [
@@ -578,6 +598,7 @@
         { id: 'hse', label: 'ヘルペス脳炎', dx: '単純ヘルペス脳炎' },
         { id: 'ae', label: '自己免疫性脳炎', dx: '自己免疫性脳炎' },
         { id: 'other', label: 'その他・原因を検討中', dx: '髄膜脳炎' } ] },
+      routeField(),
       { t: 'input', k: 'onset', label: '発症・来院までの経過', ph: '例：3日前から発熱と頭痛があり、本日から呼びかけへの反応が鈍くなった', tpl: '{v}。', g: 'onset' },
       { t: 'input', k: 'jcs', label: '意識レベル（JCS）', ph: '例：II-20', tpl: '意識レベルはJCS {v}であった。', half: true },
       gcsField(),
@@ -586,17 +607,21 @@
       vitalField(),
       { t: 'input', k: 'csf', label: '髄液所見', ph: '例：細胞数 1,200/μL（多核球優位）、蛋白 180 mg/dL、糖 20 mg/dL', tpl: '髄液検査では{v}であった。' },
       { t: 'input', k: 'img', label: '頭部MRI所見', ph: '例：頭部MRIで左側頭葉内側にFLAIR高信号を認めた', tpl: '{v}。' },
+      labField(),
+      scoreField(),
       { t: 'phr', k: 'risk', label: '差し迫った急変のリスク（緊急性の根拠）', g: 'risk', items: [
         { id: 'cons', label: '意識レベルの急速な低下', text: '意識レベルが急速に低下するおそれがあった。' },
         { id: 'edema', label: '脳浮腫・脳ヘルニア', text: '脳浮腫が進み、脳ヘルニアに至るおそれがあった。' },
         { id: 'se', label: 'けいれん重積への移行', text: 'けいれん重積状態へ移行するおそれがあった。' },
-        { id: 'resp', label: '呼吸状態の悪化', text: '呼吸状態が悪化するおそれがあった。' } ] }
+        { id: 'resp', label: '呼吸状態の悪化', text: '呼吸状態が悪化するおそれがあった。' },
+        { id: 'home', label: '外来経過観察・帰宅では対応不能', text: '外来での経過観察や翌日以降の予定入院では急変時に対応できず、緊急入院が不可欠であった。' } ] }
     ],
     gbs: [
       { t: 'radio', k: 'gtype', label: '病型', items: [
         { id: 'gbs', label: 'ギラン・バレー症候群', dx: 'ギラン・バレー症候群' },
         { id: 'mgc', label: '重症筋無力症クリーゼ', dx: '重症筋無力症クリーゼ' },
         { id: 'mg', label: '重症筋無力症の急性増悪', dx: '重症筋無力症' } ] },
+      routeField(),
       { t: 'input', k: 'onset', label: '発症・進行の経過', ph: '例：2日前から四肢の脱力が上行性に急速に進行した', tpl: '{v}。', g: 'onset' },
       { t: 'input', k: 'mmt', label: '筋力（MMT）', ph: '例：四肢近位筋 MMT 2/5', tpl: '筋力は{v}であった。', half: true },
       { t: 'input', k: 'vc', label: '呼吸機能・血液ガス', ph: '例：%VC 45%、PaCO2 52 Torr', tpl: '呼吸機能・血液ガスは{v}であった。', half: true },
@@ -606,12 +631,17 @@
         { id: 'resp', label: '呼吸筋麻痺の兆候（努力呼吸など）', text: '努力呼吸を認め、呼吸筋麻痺の兆候があった。' },
         { id: 'auto', label: '自律神経障害（不整脈・血圧変動）', text: '不整脈や血圧の変動など、自律神経障害を認めた。' } ] },
       vitalField(),
+      labField(),
+      scoreField(),
       { t: 'phr', k: 'risk', label: '差し迫った急変のリスク（緊急性の根拠）', g: 'risk', items: [
         { id: 'resp', label: '呼吸筋麻痺による急性呼吸不全', text: '呼吸筋麻痺による急性呼吸不全のおそれが切迫していた。' },
         { id: 'arr', label: '自律神経障害による致死的不整脈', text: '自律神経障害による致死的不整脈のおそれがあった。' },
-        { id: 'asp', label: '球麻痺による誤嚥', text: '球麻痺のため、誤嚥のおそれがあった。' } ] }
+        { id: 'asp', label: '球麻痺による誤嚥', text: '球麻痺のため、誤嚥のおそれがあった。' },
+        { id: 'home', label: '外来経過観察・帰宅では対応不能', text: '外来での経過観察や翌日以降の予定入院では急変時に対応できず、緊急入院が不可欠であった。' } ] }
     ],
     asp: [
+      routeField(),
+      { t: 'input', k: 'onset', label: '発症・来院までの経過', ph: '例：前日から高熱と呼吸困難が急速に悪化し、救急搬送された', tpl: '{v}。', g: 'onset' },
       { t: 'list', k: 'bg', label: '背景（嚥下機能が低下した原因）', tpl: '背景に{v}があり、嚥下機能が低下していた。',
         items: ['脳梗塞の後遺症', '脳出血の後遺症', '認知症', 'パーキンソン病', '神経筋疾患', '加齢による嚥下機能の低下'] },
       { t: 'phr', k: 'life', label: '生活の状況', items: [
@@ -621,19 +651,35 @@
         { id: 'recur', label: '誤嚥性肺炎を繰り返している', text: 'これまでにも誤嚥性肺炎を繰り返していた。' } ] },
       { t: 'list', k: 'sx', label: '来院時の症状', tpl: '{v}を認めた。',
         items: ['発熱', '呼吸困難', '湿性咳嗽', '喀痰の増加', '意識レベルの低下', '食事量の低下'] },
+      { t: 'input', k: 'jcs', label: '意識レベル（JCS）', ph: '例：II-20', tpl: '意識レベルはJCS {v}であった。', half: true },
+      gcsField(),
       { t: 'adrop', k: 'adrop', label: 'A-DROP' },
       { t: 'input', k: 'o2', label: '酸素化', ph: '例：室内気でSpO2 86%と低酸素血症を認めた', tpl: '{v}。' },
       { t: 'input', k: 'img', label: '画像所見', ph: '例：胸部CTで両側下葉の背側に浸潤影を認めた', tpl: '{v}。' },
-      { t: 'input', k: 'lab', label: '血液検査', ph: '例：白血球 15,800/μL、CRP 18.2 mg/dL', tpl: '血液検査では{v}であった。' },
+      { t: 'input', k: 'lab', label: '血液検査', ph: '例：WBC 15,800/μL、CRP 18.2 mg/dL、BUN 54 mg/dL、Cr 2.35 mg/dL、乳酸値 4.2 mmol/L', tpl: '血液検査では{v}であった。' },
       vitalField(),
+      scoreField(),
       { t: 'phr', k: 'risk', label: '差し迫った急変のリスク（緊急性の根拠）', g: 'risk', items: [
         { id: 'resp', label: '呼吸不全の進行', text: '呼吸不全が進行するおそれがあった。' },
-        { id: 'sepsis', label: '敗血症への進展', text: '敗血症へ進展するおそれがあった。' } ] }
+        { id: 'sepsis', label: '敗血症への進展', text: '敗血症へ進展するおそれがあった。' },
+        { id: 'home', label: '外来経過観察・帰宅では対応不能', text: '外来での経過観察や翌日以降の予定入院では急変時に対応できず、緊急入院が不可欠であった。' } ] }
     ],
     generic: [
-      { t: 'input', k: 'onset', label: '発症・来院までの経過', area: true, ph: '例：〇月〇日〇時頃（または最終健常確認時刻）に右片麻痺が出現し、救急搬送された', tpl: '{v}', g: 'onset' },
-      { t: 'input', k: 'state', label: '入院時の状態', area: true, ph: '自由記載（よく使う文は下で定型文として登録できます）', tpl: '{v}' },
-      { t: 'input', k: 'risk', label: '差し迫った急変のリスク（緊急性の根拠）', area: true, ph: '例：脳ヘルニア、呼吸不全、けいれん再発など、生命に関わる急変のおそれ', tpl: '{v}', g: 'risk' }
+      routeField(),
+      { t: 'input', k: 'onset', label: '発症・来院までの経過', area: true, ph: '例：〇月〇日〇時頃に発熱と意識レベル低下（または突然の吐血、呼吸困難等）が出現し、急速に増悪したため救急搬送された', tpl: '{v}', g: 'onset' },
+      { t: 'input', k: 'jcs', label: '意識レベル（JCS）', ph: '例：II-20', tpl: '意識レベルはJCS {v}であった。', half: true },
+      gcsField(),
+      vitalField(),
+      labField(),
+      scoreField(),
+      { t: 'input', k: 'state', label: '入院時の状態・画像所見', area: true, ph: '例：CTにて右水腎症および腎盂腎炎像を認めた／胸部X線で著明な肺うっ血を認めた等（よく使う文は下で定型文として登録できます）', tpl: '{v}' },
+      { t: 'phr', k: 'risk_phr', label: '差し迫った急変のリスク（緊急性の根拠・定型文）', g: 'risk', items: [
+        { id: 'shock', label: 'ショック・循環破綻の進行', text: 'ショック状態であり、放置すれば短時間で循環破綻や不可逆的な臓器障害に至る危険性が極めて高かった。' },
+        { id: 'resp', label: '急性呼吸不全・窒息・心停止', text: '急性呼吸不全を呈しており、外来治療では窒息や心停止に至るリスクが高く、緊急入院が必須であった。' },
+        { id: 'bleed', label: '活動性出血の持続による致死的リスク', text: '活動性出血の持続により致死的状態に陥る危険性が極めて高く、緊急入院・止血処置を要した。' },
+        { id: 'aki', label: '重症脱水・感染増悪・臓器障害（AKI等）の進行', text: '経口摂取不良かつ腎機能障害・感染増悪のリスクが高く、放置すれば敗血症性ショックや腎機能悪化に至るおそれがあるため緊急入院とした。' },
+        { id: 'home', label: '外来経過観察・帰宅では対応不能', text: '外来での経過観察や翌日以降の予定入院では対応できず、緊急入院が不可欠であった。' } ] },
+      { t: 'input', k: 'risk', label: '差し迫った急変のリスク（補足）', area: true, ph: '例：脳ヘルニア、呼吸不全、再出血、敗血症性ショックなど、生命に関わる急変のおそれ', tpl: '{v}', g: 'risk' }
     ]
   };
 
@@ -730,7 +776,21 @@
         { id: 'relapse', label: '肺炎の再燃', text: '経過中に肺炎の再燃を認め、抗菌薬による治療を再開した。' },
         { id: 'peg', label: '栄養方法の話し合い', text: '今後の栄養方法について、胃瘻造設の是非を含めて家族と話し合った。' } ] }
     ],
-    generic: []
+    generic: [
+      { t: 'phr', k: 'tx', label: '行った緊急処置・集中治療', items: [
+        { id: 'intub', label: '気道確保・気管挿管・人工呼吸管理', text: '直ちに気道確保を行い、気管挿管のうえ人工呼吸管理を開始した。' },
+        { id: 'nppv', label: 'NPPV（非侵襲的陽圧換気）', text: '入院直後よりNPPV（非侵襲的陽圧換気）を装着し呼吸管理を行った。' },
+        { id: 'pressor', label: '昇圧薬の持続静注（ノルアドレナリン等）', text: '細胞外液の急速負荷および昇圧薬（ノルアドレナリン等）の持続静注を開始した。' },
+        { id: 'aline', label: '観血的動脈圧モニタリング・分単位の薬剤調整', text: '観血的動脈圧モニタリング下で分単位の昇圧薬調整および厳重な全身管理を行った。' },
+        { id: 'chdf', label: '持続的血液濾過透析（CHDF）', text: '持続的血液濾過透析（CHDF）を施行し全身管理を行った。' },
+        { id: 'pci', label: '緊急カテーテル治療（PCI・ドレナージ等）', text: '緊急カテーテル治療（または緊急ドレナージ・ステント留置術）を施行した。' },
+        { id: 'endo', label: '緊急内視鏡的止血術', text: '緊急上部消化管内視鏡検査を行い、内視鏡的止血術を施行した。' },
+        { id: 'op', label: '緊急手術', text: '緊急手術を施行した。' },
+        { id: 'txf', label: '緊急輸血（赤血球濃厚液等）', text: '太径ルート確保のうえ、細胞外液急速投与および赤血球濃厚液等の緊急輸血を開始した。' },
+        { id: 'hf', label: '血管拡張薬持続静注・利尿薬静注（心不全治療）', text: '血管拡張薬の持続静注および利尿薬静注による前負荷・後負荷軽減治療を開始した。' },
+        { id: 'abx', label: '広域抗菌薬静注・輸液負荷（感染症・重症脱水）', text: '輸液負荷による循環血漿量補正・腎保護および抗菌薬の静脈内投与を開始した。' },
+        { id: 'mon', label: '連続心電図・SpO2・尿量・電解質の頻回監視', text: '厳密な水分出納管理、連続心電図・SpO2モニタリング、尿量・電解質・バイタルサインの頻回評価を行った。' } ] }
+    ]
   };
 
   var OUT_COMMON = { t: 'phr', k: 'gen', label: '経過のまとめ', items: [
@@ -784,9 +844,15 @@
       { id: 'dysph', f: ['all'], text: '嚥下障害と意識障害があり、誤嚥と呼吸状態の悪化に備えた監視を要した。' },
       { id: 'bp', f: ['all'], text: '血圧と血糖の変動が大きく、急性期の全身管理を要した。' },
       { id: 'team', f: ['all'], text: '医師、看護師、リハビリテーションの担当者が連携し、急性期から集中的に管理した。' } ] },
-    { id: 'kyumei', name: '救命救急入院料', f: ['all'], mgmt: true, emergency: true, reasons: [
+    { id: 'kyumei', name: '救命救急入院料', f: ['all'], mgmt: true, emergency: true,
+      note: '対象例：意識障害・昏睡、急性呼吸不全、急性心不全、ショック、重篤な代謝障害、広範囲熱傷、大手術後など。単なる「念のための経過観察」とみなされると減点対象になりやすいため、算定要件に合致する状態像を明記し、ICUレベルでの時間単位の全身管理・モニタリング・治療変更の経緯を書いてください。',
+      reasons: [
       { id: 'coma', f: ['all'], text: '来院時に重い意識障害があり、気道の確保と呼吸・循環の管理を要した。' },
       { id: 'ward', f: ['all'], text: '常時の監視と集中的な全身管理が欠かせず、一般病棟では対応が難しかった。' },
+      { id: 'hourly', f: ['all'], text: '一般病棟では困難な、ICUレベルの時間・分単位の全身管理、モニタリングおよび治療変更を要した。' },
+      { id: 'aline', f: ['all'], text: '観血的動脈圧測定下で、昇圧薬の持続投与と分単位の用量調整を要した。' },
+      { id: 'chdf', f: ['all'], text: '持続的血液濾過透析（CHDF）を含む集中的な臓器補助療法を要した。' },
+      { id: 'proc', f: ['all'], text: '緊急カテーテル治療・緊急内視鏡止血・緊急手術等の迅速な治療介入と、直後からの集中管理を要した。' },
       { id: 'st2', f: ['stroke'], text: '早期再発、脳浮腫の増悪、出血性変化のおそれが高く、厳格な神経学的観察と循環動態のモニタリングを要した。' },
       { id: 'mn1', f: ['mening'], text: '急速な意識レベルの低下、脳浮腫、けいれん重積への移行のおそれがあり、厳重な全身・神経管理を要した。' },
       { id: 'gb1', f: ['gbs'], text: '呼吸筋麻痺による急性呼吸不全と、自律神経障害による致死的不整脈のおそれがあり、呼吸・循環の監視を要した。' },
@@ -797,18 +863,36 @@
       { id: 'as2', f: ['asp'], text: '敗血症性ショックを伴い、昇圧薬による循環管理を要した。' },
       { id: 'vent', f: ['all'], text: '人工呼吸管理を要した。' } ] },
     { id: 'kyukan', name: '救急医療管理加算', f: ['all'], mgmt: true, emergency: true,
-      indicator: '入院時の状態の客観的な指標（加算1と加算2を切り分けた根拠）',
-      indicatorPh: '例：JCS II-20、右片麻痺（MMT 1/5）、SpO2 88%（室内気）',
-      note: '通知の対象状態は名前で選びます。記号（ア、イ…）は改定で変わることがあるため、最新の点数表・通知で確認してください。入院時点でその状態にあることが必要です。',
+      tiers: [
+        { id: '', label: '指定しない（救急医療管理加算）', name: '救急医療管理加算' },
+        { id: '1', label: '救急医療管理加算1（1-13の重篤な状態・厳格基準）', name: '救急医療管理加算1' },
+        { id: '2', label: '救急医療管理加算2（1-13に準ずる重篤な状態）', name: '救急医療管理加算2' }
+      ],
+      indicator: '入院時の状態の客観的な指標（加算1の厳格基準・重症度スコア等）',
+      indicatorPh: '例：JCS II-20、GCS E2V2M5、SpO2 88%（室内気）、PaO2/FiO2比 180、Hb 6.4 g/dL、NYHA IV度、Burn Index 12',
+      note: '令和6年度（2024年）改定以降、加算1は対象状態・客観的指標（JCS/GCS、SpO2/PaO2、NYHA分類、Burn Index等）・検査所見・緊急処置の整合性が厳格に審査されます。加算2は「加算1の厳格な数値基準には該当しないが緊急入院・治療が必須だった医学的根拠」と入院直後の治療・厳重観察を記載してください。',
       reasons: [
       { id: 'coma', f: ['all'], text: '入院時に意識障害（昏睡を含む）があり、緊急に入院して治療を行う必要があった。' },
       { id: 'resp', f: ['all'], text: '入院時に呼吸不全で重篤な状態にあり、緊急に入院して治療を行う必要があった。' },
       { id: 'shock', f: ['all'], text: '入院時にショックの状態にあり、緊急に入院して治療を行う必要があった。' },
+      { id: 'bleed', f: ['all'], text: '入院時に吐血・喀血または重篤な消化管出血があり、緊急止血・輸血等の治療を要した。' },
+      { id: 'hf', f: ['all'], text: '入院時に急性心不全（または慢性心不全の急性増悪）の状態にあり、緊急入院して呼吸・循環管理を行う必要があった。' },
+      { id: 'metab', f: ['all'], text: '入院時に重篤な代謝障害・急性腎障害・電解質異常があり、緊急入院して補正と全身管理を行う必要があった。' },
+      { id: 'emerg_op', f: ['all'], text: '緊急手術・緊急カテーテル治療または緊急内視鏡処置を要する重篤な状態であった。' },
       { id: 'tpa', f: ['stroke'], text: '緊急のカテーテル治療またはt-PA療法を必要とする状態であった。' },
       { id: 'other', f: ['all'], text: 'その他の重症な状態にあり、緊急に入院して治療を行う必要があった。' },
-      { id: 'notobs', f: ['all'], text: '経過観察や点滴だけでなく、来院時から緊急の検査と治療を要した。' } ] },
-    { id: 'icu', name: '特定集中治療室管理料', f: ['all'], mgmt: true, reasons: [
+      { id: 'notobs', f: ['all'], text: '経過観察や点滴だけでなく、来院時から緊急の検査と治療を要した。' },
+      { id: 'k2_basis', f: ['all'], text: '加算1の厳格な数値基準には該当しないものの、重症脱水・電解質異常・感染症・経口摂取不能により臓器障害や急変のリスクが高く、放置すればショックや全身状態悪化に至るおそれがあるため緊急入院が必須であった。' },
+      { id: 'k2_care', f: ['all'], text: '入院後直ちに輸液負荷・抗菌薬静注・電解質補正などの初期治療を開始し、尿量・電解質・バイタルサインを厳重に監視した。' } ] },
+    { id: 'icu', name: '特定集中治療室管理料', f: ['all'], mgmt: true, emergency: true,
+      note: '対象例：意識障害・昏睡、急性呼吸不全、急性心不全、ショック、重篤な代謝障害、広範囲熱傷、大手術後など。単なる「念のための経過観察」とみなされると減点対象になりやすいため、算定要件に合致する状態像を明記し、ICUレベルでの時間単位の全身管理・モニタリング・治療変更の経緯を書いてください。',
+      reasons: [
       { id: 'coma', f: ['all'], text: '重い意識障害があり、気道の確保と呼吸・循環の管理を要した。' },
+      { id: 'ward', f: ['all'], text: '常時の監視と集中的な全身管理が欠かせず、一般病棟では対応が難しかった。' },
+      { id: 'hourly', f: ['all'], text: '一般病棟では困難な、ICUレベルの時間・分単位の全身管理、モニタリングおよび治療変更を要した。' },
+      { id: 'aline', f: ['all'], text: '観血的動脈圧測定下で、昇圧薬の持続投与と分単位の用量調整を要した。' },
+      { id: 'chdf', f: ['all'], text: '持続的血液濾過透析（CHDF）を含む集中的な臓器補助療法を要した。' },
+      { id: 'proc', f: ['all'], text: '緊急カテーテル治療・緊急内視鏡止血・緊急手術等の迅速な治療介入と、直後からの集中管理を要した。' },
       { id: 'se1', f: ['se'], text: '難治性てんかん重積状態で、麻酔薬の持続静注と人工呼吸による集中管理を要した。' },
       { id: 'st1', f: ['stroke'], text: '重症の脳卒中で、意識障害と呼吸状態の悪化に備えた集中管理を要した。' },
       { id: 'mn1', f: ['mening'], text: '重い意識障害とけいれんがあり、気道の確保と呼吸・循環の集中管理を要した。' },
@@ -1073,8 +1157,13 @@
   function chargePanelHtml(ch, custom) {
     var h = '<div class="charge-head">' + chipHtml('checkbox', 'charge', ch.id, esc(ch.name) + (custom ? ' <span class="tag-mine">（自分で追加）</span>' : ''), false);
     if (custom) h += '<button type="button" class="del" data-delcharge="' + ch.id + '" title="この項目を削除">×</button>';
-    h += '</div><div class="charge-body">' + (ch.note ? '<p class="note" style="margin:0 0 8px;">' + esc(ch.note) + '</p>' : '') +
-      (ch.indicator ? '<div class="field"' + fk('chi_' + ch.id) + '><label for="chi_' + ch.id + '">' + esc(ch.indicator) + ' <span class="hint">（数値で）</span></label>' +
+    h += '</div><div class="charge-body">' + (ch.note ? '<p class="note" style="margin:0 0 8px;">' + esc(ch.note) + '</p>' : '');
+    if (ch.tiers && ch.tiers.length) {
+      h += '<div class="field"' + fk('cht_' + ch.id) + '><span class="label">区分（加算1・加算2）</span><div class="chips stack">';
+      for (var t = 0; t < ch.tiers.length; t++) h += chipHtml('radio', 'cht_' + ch.id, ch.tiers[t].id, esc(ch.tiers[t].label), t === 0);
+      h += '</div></div>';
+    }
+    h += (ch.indicator ? '<div class="field"' + fk('chi_' + ch.id) + '><label for="chi_' + ch.id + '">' + esc(ch.indicator) + ' <span class="hint">（数値で）</span></label>' +
         '<input type="text" id="chi_' + ch.id + '" placeholder="' + esc(ch.indicatorPh || '') + '"></div>' : '') +
       '<div class="field"' + fk('chd_' + ch.id) + '><label for="chd_' + ch.id + '">量・期間・回数 <span class="hint">（あてはまるもの）</span></label>' +
       '<input type="text" id="chd_' + ch.id + '" placeholder="例：10月1日から10月10日まで10日間"></div>' +
@@ -1264,6 +1353,8 @@
     for (var i = 0; i < list.length; i++) {
       var ch = list[i];
       if (on.indexOf(ch.id) < 0 || (ch.reasons && !inFor(ch.f, dz))) continue;
+      var tier = ch.tiers ? radioValue('cht_' + ch.id) : '', tierObj = ch.tiers ? findById(ch.tiers, tier) : null;
+      var displayName = tierObj ? tierObj.name : ch.name;
       var body = '', course = '', ids = checkedValues('rs_' + ch.id), chosen = false;
       for (var j = 0; ch.reasons && j < ch.reasons.length; j++) {
         var r = ch.reasons[j];
@@ -1277,7 +1368,7 @@
       body += mine + freeText('chf_' + ch.id);
       /* 理由として数える：定型文を選んだ、指標に数字がある、補足が10文字以上 */
       var reasonOk = chosen || !!mine || enoughText(val('chf_' + ch.id)) || (!!ch.indicator && hasNum(val('chi_' + ch.id)));
-      out.push({ id: ch.id, name: ch.name, reason: body, course: course, mgmt: !!ch.mgmt, emergency: !!ch.emergency, reasonOk: reasonOk,
+      out.push({ id: ch.id, name: displayName, tier: tier, reasonIds: ids, reason: body, course: course, mgmt: !!ch.mgmt, emergency: !!ch.emergency, reasonOk: reasonOk,
         detail: val('chd_' + ch.id), quantityReason: val('chq_' + ch.id) });
     }
     return out;
@@ -1285,12 +1376,12 @@
 
   /* 問い1の根拠として確認する入院時の欄 */
   var EVIDENCE_KEYS = {
-    stroke: ['nihss', 'jcs', 'gcs', 'mmt', 'sym', 'vital', 'find', 'img'],
-    se: ['sztype', 'dur', 'cluster', 'jcs', 'gcs', 'state', 'vital'],
-    mening: ['jcs', 'gcs', 'sym', 'vital', 'csf', 'img'],
-    gbs: ['mmt', 'vc', 'state', 'vital'],
-    asp: ['sx', 'adrop', 'o2', 'img', 'lab', 'vital'],
-    generic: ['state']
+    stroke: ['nihss', 'jcs', 'gcs', 'mmt', 'sym', 'vital', 'find', 'img', 'lab', 'score'],
+    se: ['sztype', 'dur', 'cluster', 'jcs', 'gcs', 'state', 'vital', 'lab', 'score'],
+    mening: ['jcs', 'gcs', 'sym', 'vital', 'csf', 'img', 'lab', 'score'],
+    gbs: ['mmt', 'vc', 'state', 'vital', 'lab', 'score'],
+    asp: ['sx', 'adrop', 'o2', 'img', 'lab', 'vital', 'jcs', 'gcs', 'score'],
+    generic: ['jcs', 'gcs', 'vital', 'lab', 'score', 'state']
   };
 
   /* 根拠の有無ではなく、本文に使う症状・所見・検査欄に入力があるかを確認する。 */
@@ -1315,7 +1406,10 @@
   }
   function meaningful(v) { return trim(v).replace(/[\s　、。,.．・:：;；\-‐ー－~～〜()（）「」『』【】\[\]\/／!！?？]/g, ''); }
   function enoughText(v) { return meaningful(v).length >= MIN_FREE; }
-  function hasNum(v) { return /[0-9０-９一二三四五六七八九十百]/.test(v || ''); }
+  function hasNum(v) {
+    var s = v || '';
+    return /[0-9０-９一二三四五六七八九十百ⅠⅡⅢⅣⅤ]/.test(s) || /(?:^|[^A-Za-z])(?:IV|III|II|I)(?=[^A-Za-z]|$)/.test(s);
+  }
   /* JCS：0、I-1〜3、II-10/20/30、III-100/200/300（R・I・A の付記可） */
   function jcsOk(v) {
     var t = toHalf(v).toUpperCase().replace(/[\s　]/g, '').replace(/^JCS/, '')
@@ -1332,7 +1426,7 @@
     return !!n && +n[1] >= 3 && +n[1] <= 15;
   }
   /* 欄ごとの確認：数値の欄は数字、時刻の欄は数字か10文字以上、それ以外の自由記載は10文字以上 */
-  var NUM_KEYS = ['mmt', 'mmt2', 'vital', 'csf', 'lab', 'o2', 'vc', 'mrs'];
+  var NUM_KEYS = ['mmt', 'mmt2', 'vital', 'csf', 'lab', 'o2', 'vc', 'mrs', 'score'];
   var TIME_KEYS = ['lkw', 'arrive', 'onset', 'start', 'dur', 'cluster'];
   function inputProblem(f, v) {
     if (!v) return '';
@@ -1495,8 +1589,10 @@
   }
 
   function updateCount() {
-    var t = $('note').value.replace(/\n/g, '');
-    $('count').textContent = '本文 ' + t.length + ' 字（改行を除く）';
+    var t = $('note').value.replace(/\n/g, ''), list = selectedCharges(), erMode = val('noteFormat') === 'er4';
+    for (var i = 0; i < list.length; i++) { if (list[i].emergency) erMode = true; }
+    $('count').textContent = '本文 ' + t.length + ' 字（改行を除く' +
+      (erMode ? '／救急入院向け詳記の目安：200-400字程度で簡潔に。複数項目がある場合は必要な事実を優先' : '') + '）';
   }
 
   /* 空欄と文字列だけを確認する。医学的妥当性を判定する規則ではない。 */
@@ -1560,27 +1656,43 @@
     }
 
     /* 医事担当者の資料で示された注意点（文字列と選択だけで確認する） */
-    var emergency = false, kyukan = false;
+    var emergency = false, kyukanCh = null;
     for (i = 0; i < list.length; i++) {
       if (list[i].emergency) emergency = true;
-      if (list[i].id === 'kyukan') kyukan = true;
+      if (list[i].id === 'kyukan') kyukanCh = list[i];
     }
-    var on = groupState('adm', ADM, function (f) { return f.g === 'onset'; });
+    var kyukan = !!kyukanCh;
+    var on = groupState('adm', ADM, function (f) { return f.g === 'onset' && f.k !== 'route'; });
     if (emergency && hasGroup(ADM, 'onset') && !on.ok) {
-      addMissing('missing_onset', null, null, names(ADM, 'adm', function (f) { return f.g === 'onset'; }));
+      addMissing('missing_onset', null, null, names(ADM, 'adm', function (f) { return f.g === 'onset' && f.k !== 'route'; }));
       thin(on.raw);
     }
     var body = text.replace(/^(?:【症状詳記】|傷病名：|年齢・性別：|入院期間：|転帰：|請求点数：).*$/mg, '');
-    var examAdm = /(?:MRI|ＭＲＩ|CT|脳波|髄液|検査|精査)[^。\n]{0,8}(?:のため|目的で?|目的の)(?:に)?(?:緊急)?入院|(?:精査|検査)入院/.exec(body);
+    var examAdm = /(?:MRI|ＭＲＩ|CT|ＣＴ|脳波|髄液|内視鏡|カテーテル|造影|検査|精査)[^。\n]{0,8}(?:のため|目的で?|目的の)(?:に)?(?:緊急)?入院|(?:精査|検査)入院/.exec(body);
     if (examAdm) add('請求時の注意', '「' + examAdm[0] + '」は検査目的の入院とみなされるおそれがあります。',
       '「急性期治療および厳重な経過観察・急変時対応のため入院し、緊急でMRI（脳波）を行った」のように、入院の理由を治療と管理で書いてください。', 2, 'exam_admission', ['note']);
     if (/疑い/.test(val('dx') || autoDx())) add('請求時の注意', '傷病名が「疑い」のままです。',
-      '疑い病名のまま退院・月をまたぐ場合は、臨床的に除外できていない理由と、治療を続ける必要性を一言添えてください。', 1, 'suspected_dx', ['dx', 'courseFree']);
+      '疑い病名のまま退院・月をまたぐ場合は、臨床的に除外できていない理由と、治療を続ける必要性を一言添えてください。前月の症状詳記をそのまま貼り付けることは避け、当月の経過を記載してください。', 1, 'suspected_dx', ['dx', 'courseFree']);
+    var admitVal = val('admit'), dischVal = val('discharge');
+    var monthSpan = val('dispo') === 'stay' || (/^\d{4}-\d{2}-\d{2}$/.test(admitVal) && /^\d{4}-\d{2}-\d{2}$/.test(dischVal) && admitVal.substring(0, 7) !== dischVal.substring(0, 7));
+    if (monthSpan) add('請求時の注意', '月をまたぐ入院・継続入院では、前月の詳記の丸写しに注意が必要です。',
+      '前月の症状詳記をそのまま貼り付けることは避け、当月の経過や継続治療・退院/転院調整の必要性を記載してください。', 3, 'month_span', ['courseFree']);
     if (kyukan && /JCS\s*(?:I|Ⅰ)?\s*[-ｰ－]?\s*[123](?![0-9０-９])/.test(body)) add('請求時の注意', '意識障害がJCS 1桁です。',
       '軽度の意識障害だけで救急医療管理加算1の「意識障害又は昏睡」とすると、加算2への減額や査定の対象になりやすいとされます。神経脱落症状、バイタルの異常、切迫した合併症のリスクなどを併記してください。', 1, 'jcs_single_digit',
       names(ADM, 'adm', function (f) { return f.k === 'sym' || f.k === 'mmt' || f.k === 'vital' || f.g === 'risk'; }).concat(['chi_kyukan']));
-    if (emergency && /経過観察(?:とした|を行った|のため)|点滴加療|点滴のみ/.test(body)) add('請求時の注意', '「経過観察」「点滴加療」だけと読める表現があります。',
-      '一般病棟での保存的な加療と区別がつかず、救命救急入院料・救急医療管理加算が査定されやすい書き方です。来院時の数値と、行った緊急処置・管理を具体的に書いてください。', 2, 'observation_only', ['note']);
+    var obsBody = body.replace(/厳重な経過観察/g, '');
+    if (emergency && /念のため(?:の)?経過観察|経過観察(?:とした|を行った|のため|目的|入院|のみ|だけ)|点滴加療|点滴のみ/.test(obsBody)) add('請求時の注意', '「念のための経過観察」「点滴加療」だけと読める表現があります。',
+      '一般病棟での保存的な加療と区別がつかず、救命救急入院料・特定集中治療室管理料・救急医療管理加算が査定されやすい書き方です。来院時の数値と、行った緊急処置・管理を具体的に書いてください。', 2, 'observation_only', ['note']);
+    if (kyukanCh && kyukanCh.tier === '1') {
+      var hasK1Num = hasNum(val('chi_kyukan')) || /(?:JCS|GCS|SpO2|PaO2|P\/F|PaO2\/FiO2|血圧|BP|脈拍|HR|呼吸数|RR|体温|NIHSS|NYHA|Killip|qSOFA|SOFA|APACHE|Hb|乳酸|pH|Cr|BUN|Plt|トロポニン|NT-proBNP|A-DROP|Burn|Shock Index)[^。！？!?\n]{0,20}(?:[0-9０-９ⅠⅡⅢⅣⅤ]|(?:^|[^A-Za-z])(?:IV|III|II|I)(?=[^A-Za-z]|$))/i.test(body);
+      if (!hasK1Num) add('請求時の注意', '救急医療管理加算1では客観的指標・重症度スコアの数値記載が必須です。',
+        '対象状態に加えて、JCS/GCS・SpO2/PaO2（PaO2/FiO2比）・NYHA分類・Burn Index・検査数値等を「入院時の状態の客観的な指標」または検査欄に入力してください。', 1, 'kyukan1_indicator', ['chi_kyukan']);
+    }
+    if (kyukanCh && kyukanCh.tier === '2') {
+      var hasK2Basis = kyukanCh.reasonIds.indexOf('k2_basis') >= 0 || /経口摂取|脱水|電解質|感染|急変|リスク|おそれ|ショック|腎機能|臓器障害|加算1|準ず|入院が必須|入院が不可欠/.test(body);
+      if (!hasK2Basis) add('請求時の注意', '救急医療管理加算2では「加算1の数値基準外でも緊急入院が必須だった医学的根拠」の記載が求められます。',
+        '脱水・電解質異常・感染症・経口摂取不能・臓器障害進行などのリスクと、外来経過観察では対応不能だった理由を「必要だった理由」で選ぶか補足してください。', 2, 'kyukan2_basis', ['rs_kyukan', 'chf_kyukan']);
+    }
 
     /* メタ情報・見出しを除き、同じ文と結論だけの短い表現を探す。 */
     var lines = text.replace(/\r/g, '').split('\n'), paragraphs = [], block = '', seen = {}, repeated = [], weak = [];
@@ -1606,7 +1718,7 @@
     }
     if (block) paragraphs.push(block);
     var weakPattern = /重篤のため|必要に応じて|加療を要した|十分な治療が必要/;
-    var concretePattern = /(?:NIHSS|JCS|SpO2|PaO2|CRP|BUN|白血球|血圧)[^。！？!?\n]{0,20}[0-9０-９]|片麻痺|嚥下障害|意識障害|呼吸不全|低酸素|浸潤影|梗塞巣|発作が止まら|発作の間に意識が回復しな|閉塞|狭窄/i;
+    var concretePattern = /(?:NIHSS|JCS|GCS|SpO2|PaO2|P\/F|PaO2\/FiO2|CRP|BUN|Cr|WBC|Hb|Plt|pH|乳酸|トロポニン|NT-proBNP|qSOFA|SOFA|APACHE|NYHA|Killip|A-DROP|Shock Index|Burn|白血球|血圧|脈拍|呼吸数|体温)[^。！？!?\n]{0,20}[0-9０-９]|片麻痺|嚥下障害|意識障害|呼吸不全|低酸素|浸潤影|肺うっ血|ショック|梗塞巣|露出血管|発作が止まら|発作の間に意識が回復しな|閉塞|狭窄/i;
     for (i = 0; i < paragraphs.length; i++) {
       var sentences = paragraphs[i].split(/[。！？!?]/);
       for (var j = 0; j < sentences.length; j++) {
@@ -1750,7 +1862,7 @@
     var er4 = val('noteFormat') === 'er4', heads = er4 ? ER_SECTIONS : QUESTIONS, word = er4 ? '項目' : '問い', list = selectedCharges(), i;
     var emergency = er4;
     for (i = 0; i < list.length; i++) { if (list[i].emergency) emergency = true; }
-    if (emergency) lines.push('・救命救急入院料・救急医療管理加算の説明では、病名ではなく来院時の切迫度と初期治療の密度が伝わるようにする。JCS/GCS・NIHSS・MMT・バイタルサイン・検査値は数値のまま残し、なぜ一般病棟ではなく救命・救急の管理が必要だったかを、行った緊急処置・管理と結びつける。「〜精査のため入院」など検査目的の入院と読める表現や、「経過観察」「点滴加療」だけの表現は要確認として指摘する。');
+    if (emergency) lines.push('・救命救急入院料・特定集中治療室管理料・救急医療管理加算の説明では、病名ではなく来院時の切迫度（重症度と生命危機の切迫性・緊急入院の絶対的必要性）と初期治療の密度（時間/分単位の全身管理等）が伝わるようにする。JCS/GCS・NIHSS・MMT・バイタルサイン・異常検査値（乳酸値、pH、トロポニン、Cr、Plt、Hb等）・重症度スコア（qSOFA、SOFA、APACHE II、NYHA、Killip、PaO2/FiO2比、Burn Index等）は数値のまま残す。救急医療管理加算1では客観的指標と緊急処置の整合性を、加算2では数値基準外でも緊急入院が必須だった医学的根拠と入院直後の治療・厳重観察を明記する。単一主題の詳記は200-400字程度を目安に簡潔にまとめる。「念のための経過観察」「〜精査のため入院」「点滴加療」だけの表現、疑い病名の理由不足、前月詳記の丸写しは要確認として指摘する。');
     lines.push(er4 ? '・次の4項目の順に、簡潔に整理する。この構成は医事担当者の資料に沿ったもので、公的な様式ではない。' :
       '・次の3つの問いの順に、簡潔に整理する。この構成はツール作者の整理で、公的な様式ではない。');
     for (i = 0; i < heads.length; i++) lines.push((i + 1) + '. ' + heads[i]);
@@ -2181,6 +2293,87 @@
     check(types().indexOf('suspected_dx') >= 0, '注意：疑い病名が出ない');
     resetAll();
     check(types().indexOf('exam_admission') < 0 && types().indexOf('suspected_dx') < 0, '注意：初期状態で出る');
+
+    /* 保険通信（2026.12.3）追加要件：asp・ICU・経過観察除外・加算1/2・月またぎ・汎用4例 */
+    resetAll(); setChecked('dz', ['asp']); onDzChange();
+    pick('charge', ['kyumei']); syncChargeOpen();
+    check(types().indexOf('missing_onset') >= 0, 'asp：発症・来院経過の未入力が出ない');
+    $(fieldName('asp', 'adm', 'onset')).value = '前日から発熱と呼吸困難が出現し救急搬送された';
+    $('noteFormat').value = 'er4';
+    t = txt();
+    check(t.indexOf('前日から発熱と呼吸困難が出現し救急搬送された。') > t.indexOf('■1. 発症・来院経過') &&
+      t.indexOf('前日から発熱と呼吸困難が出現し救急搬送された。') < t.indexOf('■2. 来院時所見・重症度'), 'asp：4項目の1に発症経過が入らない');
+    check(types().indexOf('missing_onset') < 0, 'asp：発症経過があるのに未入力と出る');
+
+    resetAll(); setChecked('dz', ['stroke']); onDzChange();
+    pick('charge', ['icu']); syncChargeOpen();
+    check(types().indexOf('missing_onset') >= 0, 'icu：発症時刻の未入力が出ない');
+    $('admFree').value = '急性期治療および厳重な経過観察・急変時対応のため入院し、緊急でMRIを施行した';
+    check(types().indexOf('observation_only') < 0 && types().indexOf('exam_admission') < 0, '注意：正当な厳重な経過観察・緊急MRIで誤検知');
+    $('admFree').value = '念のための経過観察とした';
+    check(types().indexOf('observation_only') >= 0, 'icu：念のための経過観察が出ない');
+    $('admFree').value = '経過観察目的で入院した';
+    check(types().indexOf('observation_only') >= 0, 'icu：経過観察目的で入院が出ない');
+
+    resetAll(); setChecked('dz', ['stroke']); onDzChange();
+    pick('charge', ['kyukan']); syncChargeOpen();
+    pick('cht_kyukan', ['1']); pick('rs_kyukan', ['resp']);
+    t = txt();
+    check(t.indexOf('（1）救急医療管理加算1') >= 0, '加算1：項目名に区分1が出ない');
+    check(types().indexOf('kyukan1_indicator') >= 0, '加算1：客観的指標なしが指摘されない');
+    $('chi_kyukan').value = 'SpO2 88%（室内気）';
+    check(types().indexOf('kyukan1_indicator') < 0, '加算1：SpO2記載後も指標不足と出る');
+
+    pick('cht_kyukan', ['2']); pick('rs_kyukan', ['other']); $('chi_kyukan').value = '';
+    t = txt();
+    check(t.indexOf('（1）救急医療管理加算2') >= 0, '加算2：項目名に区分2が出ない');
+    check(types().indexOf('kyukan2_basis') >= 0, '加算2：医学的根拠なしが指摘されない');
+    pick('rs_kyukan', ['k2_basis']);
+    check(types().indexOf('kyukan2_basis') < 0, '加算2：根拠選択後も不足と出る');
+
+    resetAll(); setChecked('dz', ['stroke']); onDzChange();
+    $('admit').value = '2026-12-01'; $('discharge').value = '2026-12-10'; $('dispo').value = 'home';
+    check(types().indexOf('month_span') < 0, '月またぎ：同月退院で誤検知');
+    $('dispo').value = 'stay';
+    check(types().indexOf('month_span') >= 0, '月またぎ：入院継続で注意が出ない');
+    $('dispo').value = 'home'; $('discharge').value = '2027-01-05';
+    check(types().indexOf('month_span') >= 0, '月またぎ：跨月退院で注意が出ない');
+
+    /* 汎用ひな型でPDF記載例（敗血症性ショック / 重症脱水・AKI）を組み立てられるか */
+    resetAll(); setChecked('dz', ['generic']); onDzChange();
+    $('dx').value = '尿路感染症に伴う敗血症性ショック';
+    pick(fieldName('generic', 'adm', 'route'), ['ems']);
+    $(fieldName('generic', 'adm', 'onset')).value = '12月1日、発熱および意識レベル低下のため救急搬送された';
+    $(fieldName('generic', 'adm', 'jcs')).value = 'II-20';
+    $(fieldName('generic', 'adm', 'vital')).value = '血圧 76/42 mmHg、脈拍 128/分、呼吸数 28/分、SpO2 87%（室内気）、体温 39.4℃';
+    $(fieldName('generic', 'adm', 'lab')).value = '血液ガスにてpH 7.26、乳酸値 4.8 mmol/Lと代謝性アシドーシス';
+    $(fieldName('generic', 'adm', 'score')).value = 'qSOFA 3点';
+    $(fieldName('generic', 'adm', 'state')).value = 'CTにて右水腎症および腎盂腎炎像を確認';
+    pick(fieldName('generic', 'adm', 'risk_phr'), ['shock', 'home']);
+    pick(fieldName('generic', 'course', 'tx'), ['intub', 'pressor', 'aline']);
+    pick('charge', ['kyumei']); syncChargeOpen(); pick('rs_kyumei', ['hourly']);
+    $('chd_kyumei').value = '3日間';
+    $('noteFormat').value = 'er4';
+    t = txt();
+    check(t.indexOf('undefined') < 0 && t.indexOf('null') < 0 && !/[～〜]/.test(t) && t.indexOf('。。') < 0, '汎用（敗血症）：整形異常');
+    check(t.indexOf('qSOFA 3点') > t.indexOf('■2. 来院時所見・重症度') && t.indexOf('qSOFA 3点') < t.indexOf('■3. 緊急性・重篤性の根拠'), '汎用（敗血症）：スコア配置');
+    check(t.indexOf('観血的動脈圧モニタリング') > t.indexOf('■4. 実施した緊急処置・管理'), '汎用（敗血症）：処置配置');
+
+    resetAll(); setChecked('dz', ['generic']); onDzChange();
+    $('dx').value = '急性腎盂腎炎・重症脱水・急性腎障害';
+    pick(fieldName('generic', 'adm', 'route'), ['ems']);
+    $(fieldName('generic', 'adm', 'onset')).value = '2日前より経口摂取がほぼできず、高熱と体動困難のため救急搬送された';
+    $(fieldName('generic', 'adm', 'vital')).value = '血圧 92/58 mmHg、脈拍 108/分、体温 38.9℃';
+    $(fieldName('generic', 'adm', 'lab')).value = 'WBC 16,800/μL、CRP 18.4 mg/dL、BUN 54 mg/dL、Cr 2.35 mg/dL';
+    pick(fieldName('generic', 'adm', 'risk_phr'), ['aki']);
+    pick(fieldName('generic', 'course', 'tx'), ['abx', 'mon']);
+    pick('charge', ['kyukan']); syncChargeOpen(); pick('cht_kyukan', ['2']);
+    pick('rs_kyukan', ['k2_basis', 'k2_care']);
+    $('chd_kyukan').value = '入院初日';
+    $('noteFormat').value = 'er4';
+    t = txt();
+    check(t.indexOf('undefined') < 0 && t.indexOf('null') < 0 && !/[～〜]/.test(t) && t.indexOf('。。') < 0, '汎用（加算2）：整形異常');
+    check(t.indexOf('救急医療管理加算2を算定した。') > t.indexOf('■4. 実施した緊急処置・管理'), '汎用（加算2）：算定文');
 
     /* 不足の欄に色を付け、入力すると消える。指摘から欄へ移動できる */
     function flagged(name) { var el = document.querySelector('[data-fk="' + name + '"]'); return el ? el.className : 'なし'; }
