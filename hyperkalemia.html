@@ -84,6 +84,14 @@
   @media (max-width: 480px) { header.tool-head h1 { font-size: 1.25em; } }
 </style>
 <style id="ics-base">/* 全ツール共通の基本スタイル（:where で詳細度0にし、各ツール固有の指定を優先） */html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","游ゴシック","Meiryo",system-ui,sans-serif}:where(button,input,select,textarea){font-family:inherit}:where(img,svg,video,canvas){max-width:100%}:where(input[type=checkbox],input[type=radio]){width:18px;height:18px;accent-color:#1f6fd1;vertical-align:middle;cursor:pointer}:where(button,select,summary,label){cursor:pointer}:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid #1f6fd1;outline-offset:2px}@media (pointer:coarse){:where(button,select,input[type=text],input[type=number],input[type=search],input[type=date]):where(:not(table *)){min-height:40px}}#ics-footer{display:block;position:static;width:auto;max-width:none;margin:40px 0 0;padding:0;background:#fff;border:0;border-top:1px solid #e2e8ef;border-radius:0;box-shadow:none;color:#5b6b7b;font-size:12.5px;line-height:1.8;text-align:left}#ics-footer .ics-footer-in{max-width:1040px;margin:0 auto;padding:18px 16px 28px}#ics-footer nav{position:static;background:none;padding:0;border:0;justify-content:flex-start;display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:8px}#ics-footer nav a{color:#1a5276;text-decoration:none;font-weight:600}#ics-footer nav a:hover{text-decoration:underline}#ics-footer p{margin:0;padding:0;text-align:left}@media print{#ics-footer{display:none!important}}</style>
+<style id="tool-readability">
+#copyBtn{background:#1a5276;color:white;min-height:46px}#copyMsg{color:#15573c;font-weight:bold}
+#copyPreview{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:.95rem;line-height:1.65;padding:12px;background:#f2f6fb;color:#18354c}
+#result details{margin-block:12px}#result details summary{cursor:pointer;min-height:44px;padding:10px;color:#1a5276;font-weight:bold}
+footer:not(#ics-footer),footer:not(#ics-footer) p{color:#475569}footer p a,footer p a:visited{color:#1a5276}
+body .foot li>a,body .refs li>a,body .ref-list li>a,body .card-body p>a,body .card p>a,body p>a[href^="#ref"],body .card-body sup>a,body .card-body li>a{color:#144c65!important}
+#result a,li>a{color:#17517a}
+</style>
 </head>
 <body>
 <nav id="ics-globalnav" style="background:#15324E;font-family:'Yu Gothic','游ゴシック','Segoe UI',sans-serif;font-size:14px;line-height:1.4;">
@@ -111,6 +119,7 @@
   <div id="result">
     <h2>考えられる原因と次に確かめること</h2>
     <div id="resultBody"></div>
+    <details><summary>コピーする要約を確認（クリック／タップで開閉）</summary><pre id="copyPreview"></pre></details>
     <div class="btn-row">
       <button type="button" class="btn primary" id="copyBtn">カルテ用の要約をコピー</button>
       <button type="button" class="btn ghost" id="resetBtn">最初からやり直す</button>
@@ -389,6 +398,7 @@ function renderResult() {
     }
   }
   document.getElementById('resultBody').innerHTML = h;
+  document.getElementById('copyPreview').textContent = summaryText().replace(/[～〜]/g, '-');
 }
 
 function summaryText() {
@@ -418,7 +428,7 @@ function copySummary() {
   var text = summaryText();
   text = text.replace(/[～〜]/g, '-');
   var msg = document.getElementById('copyMsg');
-  function ok() { msg.innerHTML = 'コピーしました。'; }
+  function ok() { if (document.getElementById('copyPreview').textContent === text) msg.textContent = 'コピーしました。'; }
   function fallback() {
     var ta = document.createElement('textarea');
     ta.value = text;
@@ -428,7 +438,7 @@ function copySummary() {
     document.body.appendChild(ta);
     ta.select();
     ta.setSelectionRange(0, text.length);
-    try { document.execCommand('copy'); ok(); } catch (e) { msg.innerHTML = 'コピーできませんでした。'; }
+    try { if (document.execCommand('copy')) ok(); else msg.textContent = 'コピーできませんでした。'; } catch (e) { msg.innerHTML = 'コピーできませんでした。'; }
     document.body.removeChild(ta);
   }
   if (navigator.clipboard && navigator.clipboard.writeText) {

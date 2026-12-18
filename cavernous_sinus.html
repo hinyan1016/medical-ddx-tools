@@ -173,6 +173,35 @@ svg { width: 100%; height: auto; display: block; }
 }
 </style>
 <style id="ics-base">/* 全ツール共通の基本スタイル（:where で詳細度0にし、各ツール固有の指定を優先） */html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","游ゴシック","Meiryo",system-ui,sans-serif}:where(button,input,select,textarea){font-family:inherit}:where(img,svg,video,canvas){max-width:100%}:where(input[type=checkbox],input[type=radio]){width:18px;height:18px;accent-color:#1f6fd1;vertical-align:middle;cursor:pointer}:where(button,select,summary,label){cursor:pointer}:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid #1f6fd1;outline-offset:2px}@media (pointer:coarse){:where(button,select,input[type=text],input[type=number],input[type=search],input[type=date]):where(:not(table *)){min-height:40px}}#ics-footer{display:block;position:static;width:auto;max-width:none;margin:40px 0 0;padding:0;background:#fff;border:0;border-top:1px solid #e2e8ef;border-radius:0;box-shadow:none;color:#5b6b7b;font-size:12.5px;line-height:1.8;text-align:left}#ics-footer .ics-footer-in{max-width:1040px;margin:0 auto;padding:18px 16px 28px}#ics-footer nav{position:static;background:none;padding:0;border:0;justify-content:flex-start;display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:8px}#ics-footer nav a{color:#1a5276;text-decoration:none;font-weight:600}#ics-footer nav a:hover{text-decoration:underline}#ics-footer p{margin:0;padding:0;text-align:left}@media print{#ics-footer{display:none!important}}</style>
+<style id="tool-readability">
+/* Keep labels clear of the vessel and nerve paths in both views. */
+#diagram .label-text[fill="#d4ac0d"],#diagram .label-text[fill="#998a00"]{fill:#735500}
+#diagram .label-text[fill="#e74c8b"]{fill:#902554}
+#diagram .label-text[fill="#d35400"]{fill:#973700}
+#diagram .label-text[fill="#1e8449"]{fill:#16643c}
+#diagram .label-text[fill="#999"],#diagram .label-text[fill="#888"],#diagram .label-text[fill="#bbb"]{fill:#475569}
+#sagittalView text[x="410"][y="55"]{transform:translateY(-12px);fill:#644821}
+#sagittalView text[x="280"][y="215"]{transform:translate(36px,-58px)}
+#sagittalView text[x="280"][y="230"]{transform:translate(36px,-61px)}
+#sagittalView text[x="400"][y="265"]{transform:translate(18px,26px)}
+#sagittalView text[x="430"][y="254"]{transform:translate(-12px,-4px)}
+#sagittalView text[x="630"][y="115"]{transform:translate(-23px,-20px)}
+#sagittalView text[x="665"][y="170"],#sagittalView text[x="668"][y="185"]{transform:translate(-11px,19px);text-anchor:end;fill:#604626}
+#sagittalView text[x="740"][y="175"],#sagittalView text[x="740"][y="192"]{transform:translateY(33px)}
+#diagram{overflow:auto;overscroll-behavior-inline:contain;max-width:100%;padding:8px}
+#diagram.enlarged{max-height:75vh}
+#diagram.enlarged svg{width:1050px;max-width:none}
+.diagram-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0;color:#334155;font-size:.9rem}
+#diagramZoom{min-height:44px;padding:8px 14px;border:1px solid #1a5276;border-radius:8px;background:#fff;color:#1a5276;font:inherit;font-weight:bold;cursor:pointer}
+#diagramZoom[aria-pressed=true]{color:#fff;background:#1a5276}
+button.ths-switch{padding:0;border:none;box-sizing:border-box;min-height:44px;width:66px;border-radius:22px;background:#606e7e}
+button.ths-switch:after{top:6px;left:6px;width:32px;height:32px}button.ths-switch.on{background:#a63729}
+.header .back-link{position:static;display:inline-flex;align-items:center;min-height:44px;opacity:1}
+.header p{opacity:1}
+#diagram:focus-visible,#diagramZoom:focus-visible,#thsSwitch:focus-visible{outline:3px solid #1f6fd1;outline-offset:2px}
+.view-toggle{max-width:100%}.view-toggle .view-btn{min-height:44px;white-space:normal;overflow-wrap:anywhere;padding:8px 12px}
+@media print{.diagram-controls{display:none}#diagram.enlarged{max-height:none}#diagram.enlarged svg{width:100%}}
+</style>
 </head>
 <body>
 <nav id="ics-globalnav" style="background:#15324E;font-family:'Yu Gothic','游ゴシック','Segoe UI',sans-serif;font-size:14px;line-height:1.4;">
@@ -194,16 +223,20 @@ svg { width: 100%; height: auto; display: block; }
   <!-- コントロール -->
   <div class="controls">
     <div class="view-toggle">
-      <button class="view-btn active" id="btnCoronal" onclick="switchView('coronal')">断面図（Coronal）</button>
-      <button class="view-btn" id="btnSagittal" onclick="switchView('sagittal')">側面図（Sagittal）</button>
+      <button class="view-btn active" id="btnCoronal" aria-pressed="true" onclick="switchView('coronal')">断面図（Coronal）</button>
+      <button class="view-btn" id="btnSagittal" aria-pressed="false" onclick="switchView('sagittal')">側面図（Sagittal）</button>
     </div>
     <div class="ths-toggle">
       <span>THS モード</span>
-      <div class="ths-switch" id="thsSwitch" onclick="toggleTHS()"></div>
+      <button type="button" class="ths-switch" id="thsSwitch" aria-label="THS モード" aria-pressed="false" onclick="toggleTHS()"></button>
     </div>
   </div>
 
-  <div class="svg-container">
+  <div class="diagram-controls">
+    <button type="button" id="diagramZoom" aria-pressed="false" aria-controls="diagram" onclick="toggleDiagramSize()">図を拡大</button>
+    <span id="panHelp">拡大した図は、スワイプやスクロール、矢印キーで移動できます。</span>
+  </div>
+  <div class="svg-container" id="diagram" tabindex="0" role="region" aria-label="海綿静脈洞の解剖図" aria-describedby="panHelp">
 
   <!-- ==================== 断面図（Coronal） ==================== -->
   <svg id="coronalView" viewBox="0 0 750 560" xmlns="http://www.w3.org/2000/svg">
@@ -486,7 +519,7 @@ svg { width: 100%; height: auto; display: block; }
 
   </div>
 
-  <div class="info-panel" id="infoPanel">
+  <div class="info-panel" id="infoPanel" aria-live="polite">
     <h3>構造を選択してください</h3>
     <p>図中の各構造（神経・血管）をクリックすると、詳細情報が表示されます。<br>
     <strong>重要な解剖ポイント：</strong>CN III, IV, V1, V2は外側壁の硬膜「内」を走行するのに対し、CN VIは洞腔「内」を自由に走行します。この違いがTolosa-Hunt症候群の症候学に直結します。</p>
@@ -581,7 +614,20 @@ function showInfo(key) {
   panel.innerHTML = html;
 }
 
+function toggleDiagramSize() {
+  var diagram = document.getElementById('diagram');
+  var btn = document.getElementById('diagramZoom');
+  var zoomed = diagram.classList.toggle('enlarged');
+  btn.setAttribute('aria-pressed', String(zoomed));
+  btn.textContent = zoomed ? '全体を表示' : '図を拡大';
+  diagram.scrollLeft = zoomed ? (diagram.scrollWidth - diagram.clientWidth) / 2 : 0;
+  diagram.scrollTop = 0;
+  if (zoomed) diagram.focus({preventScroll:true});
+}
+
 function switchView(view) {
+  document.getElementById('btnCoronal').setAttribute('aria-pressed', String(view === 'coronal'));
+  document.getElementById('btnSagittal').setAttribute('aria-pressed', String(view === 'sagittal'));
   var coronal = document.getElementById('coronalView');
   var sagittal = document.getElementById('sagittalView');
   var btnCoronal = document.getElementById('btnCoronal');
@@ -602,6 +648,7 @@ function switchView(view) {
 
 function toggleTHS() {
   thsMode = !thsMode;
+  document.getElementById('thsSwitch').setAttribute('aria-pressed', String(thsMode));
   var sw = document.getElementById('thsSwitch');
   var overlayC = document.getElementById('thsCoronal');
   var overlayS = document.getElementById('thsSagittal');

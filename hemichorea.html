@@ -172,6 +172,17 @@
   .nav-links a:hover { text-decoration: underline; }
 </style>
 <style id="ics-base">/* 全ツール共通の基本スタイル（:where で詳細度0にし、各ツール固有の指定を優先） */html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","游ゴシック","Meiryo",system-ui,sans-serif}:where(button,input,select,textarea){font-family:inherit}:where(img,svg,video,canvas){max-width:100%}:where(input[type=checkbox],input[type=radio]){width:18px;height:18px;accent-color:#1f6fd1;vertical-align:middle;cursor:pointer}:where(button,select,summary,label){cursor:pointer}:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid #1f6fd1;outline-offset:2px}@media (pointer:coarse){:where(button,select,input[type=text],input[type=number],input[type=search],input[type=date]):where(:not(table *)){min-height:40px}}#ics-footer{display:block;position:static;width:auto;max-width:none;margin:40px 0 0;padding:0;background:#fff;border:0;border-top:1px solid #e2e8ef;border-radius:0;box-shadow:none;color:#5b6b7b;font-size:12.5px;line-height:1.8;text-align:left}#ics-footer .ics-footer-in{max-width:1040px;margin:0 auto;padding:18px 16px 28px}#ics-footer nav{position:static;background:none;padding:0;border:0;justify-content:flex-start;display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:8px}#ics-footer nav a{color:#1a5276;text-decoration:none;font-weight:600}#ics-footer nav a:hover{text-decoration:underline}#ics-footer p{margin:0;padding:0;text-align:left}@media print{#ics-footer{display:none!important}}</style>
+<style id="tool-readability">
+header{background:#17466a}header p{opacity:1;color:white}.container .nav-links a{color:#17517a}body .card .subtitle{color:#475569}
+#progressBar{gap:6px;padding:10px 6px}
+#progressBar .progress-step{border:1px solid #64748b;background:#f2f6fb;color:#475569;min-width:44px;width:auto;height:auto;min-height:44px;border-radius:8px;padding:5px 9px;font:inherit;font-weight:700;transform:none;box-shadow:none}
+#progressBar .progress-step:disabled{opacity:1;cursor:default}
+#progressBar .active{background:#175780;color:white;border-color:#175780}
+#progressBar .done{color:#125239;background:#e8f4ed;border-color:#28654c}
+#progressBar .done::before{content:"✓ "}#progressBar .active::before{content:"現在 ";}
+#progressBar .progress-step:focus-visible{outline:3px solid #1f6fd1;outline-offset:2px}
+body .ref-box{color:#475569}body .ref-box a{color:#174c73}body .btn-primary:hover{background:#1a5276}body .btn-reset{background:#9a2c2c}
+</style>
 </head>
 <body>
 <nav id="ics-globalnav" style="background:#15324E;font-family:'Yu Gothic','游ゴシック','Segoe UI',sans-serif;font-size:14px;line-height:1.4;">
@@ -499,17 +510,25 @@ function initProgress() {
   var bar = document.getElementById('progressBar');
   bar.innerHTML = '';
   stepLabels.forEach(function(label, i) {
-    var el = document.createElement('div');
+    var el = document.createElement('button');
+    el.type = 'button';
     el.className = 'progress-step' + (i === 0 ? ' active' : '');
     el.textContent = label;
     el.onclick = function() { if (i <= currentStep) goToStepIndex(i); };
     bar.appendChild(el);
   });
+  updateProgress();
 }
 
 function updateProgress() {
   var dots = document.querySelectorAll('.progress-step');
   for (var i = 0; i < dots.length; i++) {
+    dots[i].disabled = i > currentStep;
+    var heading = document.querySelector('#' + stepIds[i] + ' h2');
+    dots[i].setAttribute('aria-label', (heading ? heading.textContent : stepLabels[i]) +
+      (i === currentStep ? '、現在の段階' : i < currentStep ? '、この段階に戻る' : '、未完了'));
+    if (i === currentStep) dots[i].setAttribute('aria-current', 'step');
+    else dots[i].removeAttribute('aria-current');
     dots[i].className = 'progress-step';
     if (i < currentStep) dots[i].classList.add('done');
     if (i === currentStep) dots[i].classList.add('active');
