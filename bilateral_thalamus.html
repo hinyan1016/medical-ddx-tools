@@ -26,11 +26,11 @@
     --primary: #6B3FA0;
     --primary-light: #F0E8FE;
     --accent-bg: #E8DEFA;
-    --red: #DC3545;
+    --red: #B52639;
     --yellow: #F5C518;
-    --green: #28A745;
-    --orange: #E8850C;
-    --gray: #6C757D;
+    --green: #1F6B45;
+    --orange: #914600;
+    --gray: #475569;
     --light-gray: #F4F6F8;
     --white: #FFFFFF;
     --shadow: 0 2px 8px rgba(60,24,116,0.10);
@@ -43,9 +43,9 @@
     color: #222; min-height: 100vh; padding: 0 0 40px;
   }
   header {
-    background: linear-gradient(135deg, #3C1874, #6B3FA0);
+    background: var(--primary-dark);
     color: var(--white); padding: 14px 20px 18px; text-align: center;
-    box-shadow: 0 4px 16px rgba(60,24,116,0.18);
+    box-shadow: none;
   }
   .back-bar { display: flex; align-items: center; margin-bottom: 8px; }
   .back-bar a {
@@ -63,7 +63,6 @@
     background: var(--white); border-radius: var(--radius);
     box-shadow: var(--shadow); margin-bottom: 18px; overflow: hidden; transition: opacity 0.3s;
   }
-  .step-card.inactive { opacity: 0.45; pointer-events: none; }
   .step-card.completed { opacity: 1; }
   .step-header {
     display: flex; align-items: center; gap: 10px; padding: 14px 18px;
@@ -99,18 +98,17 @@
   .check-item input[type="checkbox"] {
     width: 18px; height: 18px; accent-color: var(--primary); flex-shrink: 0; cursor: pointer;
   }
-  .check-item label { cursor: pointer; flex: 1; }
 
   .result-panel {
     background: var(--white); border-radius: var(--radius);
-    box-shadow: 0 4px 20px rgba(60,24,116,0.15); overflow: hidden;
+    box-shadow: none; overflow: hidden;
     margin-top: 24px; display: none;
   }
   .result-panel.show { display: block; animation: fadeIn 0.4s ease; }
   @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
 
   .result-header {
-    padding: 16px 20px; background: linear-gradient(135deg, #3C1874, #6B3FA0);
+    padding: 16px 20px; background: var(--primary-dark);
     color: var(--white); font-weight: 700; font-size: 1.15em;
     display: flex; align-items: center; gap: 8px;
   }
@@ -190,6 +188,118 @@
 </style>
 <script>/* 表示直後の自動スクロールを止め、操作後だけ次の項目へ移動する */(function(){function a(){window.__icsUserActed=true}['click','keydown','change','touchstart'].forEach(function(t){document.addEventListener(t,a,true)})})();</script>
 <style id="ics-base">/* 全ツール共通の基本スタイル（:where で詳細度0にし、各ツール固有の指定を優先） */html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","游ゴシック","Meiryo",system-ui,sans-serif}:where(button,input,select,textarea){font-family:inherit}:where(img,svg,video,canvas){max-width:100%}:where(input[type=checkbox],input[type=radio]){width:18px;height:18px;accent-color:#1f6fd1;vertical-align:middle;cursor:pointer}:where(button,select,summary,label){cursor:pointer}:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid #1f6fd1;outline-offset:2px}@media (pointer:coarse){:where(button,select,input[type=text],input[type=number],input[type=search],input[type=date]):where(:not(table *)){min-height:40px}}#ics-footer{display:block;position:static;width:auto;max-width:none;margin:40px 0 0;padding:0;background:#fff;border:0;border-top:1px solid #e2e8ef;border-radius:0;box-shadow:none;color:#5b6b7b;font-size:12.5px;line-height:1.8;text-align:left}#ics-footer .ics-footer-in{max-width:1040px;margin:0 auto;padding:18px 16px 28px}#ics-footer nav{position:static;background:none;padding:0;border:0;justify-content:flex-start;display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:8px}#ics-footer nav a{color:#1a5276;text-decoration:none;font-weight:600}#ics-footer nav a:hover{text-decoration:underline}#ics-footer p{margin:0;padding:0;text-align:left}@media print{#ics-footer{display:none!important}}</style>
+<style id="answer-review">
+  header { position:static; }
+  header p { opacity:1; text-wrap:balance; }
+  header a { background:transparent; min-height:44px; }
+  .container { max-width:820px; padding:16px; color:#1e293b; overflow-wrap:anywhere; }
+  .algo-note, .algo-note small, .hint, .single-hint, .selection-info { font-size:.875rem; line-height:1.6; }
+  .review-nav, .selection-info { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .review-nav { margin:12px 0 10px; color:#475569; font-size:.9rem; }
+  .review-nav strong, .selection-info strong { color:var(--primary-dark); }
+  .review-nav b { font-variant-numeric:tabular-nums; }
+  .step-card { border:1px solid #d7e2ef; border-radius:14px; margin-bottom:10px; box-shadow:none; }
+  .step-card.current { border-color:#64748b; }
+  .step-card .step-header { border:0; padding:10px 16px; cursor:default; background:transparent; }
+  .current .step-header { background:var(--primary-light); padding-block:14px; }
+  .step-header .step-title { color:#1e293b; font-size:1.08rem; line-height:1.45; margin:0; flex:1; }
+  .completed .step-title, .inactive .step-title { font-size:1rem; color:#1e293b; }
+  .completed .step-number, .inactive .step-number { background:#f2f6fb; color:#475569; }
+  .inactive .step-header { background:#f2f6fb; }
+  .step-body { padding:14px 16px 16px; }
+  .step-body.summary { padding:0 16px 12px 55px; line-height:1.6; font-size:.94rem; }
+  .step-body.pending { color:#8a5a10; font-weight:700; }
+  .question { font-weight:700; margin-bottom:4px; }
+  .current .hint, .single-hint, .selection-info { margin:0 0 10px; color:#475569; }
+  .selection-info { justify-content:space-between; gap:4px 10px; }
+  .selection-info strong { font-variant-numeric:tabular-nums; }
+  .current .option-btn, .current .check-item {
+    font:inherit; line-height:1.5; color:#1e293b; min-height:46px;
+    padding:10px 12px; gap:10px; border:1px solid #64748b; border-radius:8px; background:white;
+  }
+  .current .check-item input[type=checkbox] { scroll-margin-top:80px; width:20px; height:20px; margin:0; accent-color:var(--primary); }
+  .current .check-item.checked, .current .option-btn.selected {
+    background:var(--primary-light); border-color:var(--primary); box-shadow:inset 0 0 0 1px var(--primary); color:#1e293b;
+  }
+  .current .option-btn.selected:after { content:"✓"; margin-left:auto; font-weight:bold; }
+  .current .check-item:focus-within, #app button:focus-visible { outline:3px solid #1f6fd1; outline-offset:2px; }
+  .check-item input:focus-visible { outline:none; }
+  .edit-answer, .current .next-btn, .reset-btn {
+    min-height:44px; border-radius:8px; font:inherit; font-weight:600; padding:9px 16px; cursor:pointer;
+  }
+  .edit-answer, .reset-btn { background:white; border:1px solid #64748b; color:var(--primary-dark); }
+  .current .next-btn { background:var(--primary); color:white; margin-top:14px; width:100%; }
+  .current .next-btn:hover { background:var(--primary-dark); opacity:1; }
+  .reset-btn { margin-top:18px; color:#475569; }
+  .reset-btn:hover { background:#fbecec; color:#9a2c2c; }
+  .badge, .cat-tag { font-size:.875rem; white-space:normal; overflow-wrap:anywhere; }
+  @media (hover:hover) {
+    .current .check-item:hover, .current .option-btn:hover, .edit-answer:hover { border-color:var(--primary); background:var(--primary-light); }
+  }
+  @media (max-width:600px) {
+    .container { padding:12px 10px; }
+    .step-card .step-header, .step-body { padding:12px; }
+    .step-body.summary { padding-left:12px; }
+    header h1 { font-size:1.25rem; text-wrap:balance; }
+    .result-body { padding:12px; }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    #app *, #app .result-panel { transition:none; animation:none; }
+  }
+  header .back-bar { position:static; transform:none; display:inline-block; margin-bottom:6px; }
+  header .back-bar a { display:inline-flex; min-height:44px; align-items:center; padding:4px 12px; }
+  .check-item.none-row { margin-top:6px; }
+  #app > .algo-note { border:1px solid #d7e2ef; background:#f2f6fb; color:#1e293b; }
+  header {
+    display:grid; grid-template-columns:1fr minmax(0, 620px) 1fr;
+    gap:4px 12px; align-items:center; padding:20px max(12px, calc((100% - 1100px)/2));
+  }
+  header h1 { grid-column:2; grid-row:1; line-height:1.4; }
+  header p { grid-column:2; grid-row:2; font-size:.875rem; }
+  header .back-bar { grid-column:1; grid-row:1 / 3; justify-self:start; margin:0; }
+  header > a:last-child {
+    grid-column:3; grid-row:1 / 3; justify-self:end; margin:0 !important;
+    display:inline-flex !important; align-items:center; padding:6px 10px !important;
+  }
+  header h1, header p { text-wrap:balance; }
+  .step-card, .result-panel, #app button, .check-item { scroll-margin-top:68px; }
+  .review-nav { position:sticky; top:0; z-index:5; background:white; padding:6px 10px; min-height:48px; border-bottom:1px solid #d7e2ef; }
+  .review-nav button { margin-left:auto; min-height:44px; padding:6px 10px; background:var(--primary-light);
+    color:var(--primary-dark); border:1px solid #64748b; font:inherit; font-weight:bold; border-radius:8px; cursor:pointer; }
+  @media (max-width:980px) {
+    header { display:flex; flex-wrap:wrap; justify-content:center; padding:12px; gap:6px; }
+    header h1, header p { width:100%; order:-1; margin:0; }
+    header .back-bar { font-size:.875rem; }
+    header .back-bar a { padding:4px 6px; }
+  }
+  @media (max-height:460px) { .review-nav { position:static; } }
+  .review-nav span { flex:1; }
+  .review-nav button + button { margin-left:0; }
+  @media (max-width:700px) { .review-nav span { display:none; } }
+  @media (max-width:360px) { .review-nav { gap:5px; padding-inline:5px; } .review-nav button { padding-inline:6px; } }
+
+  #app .next-btn { justify-content:center; }
+  #app .next-btn:disabled { background:#d7e2ef; color:#475569; cursor:not-allowed; }
+  .step-card .step-title { min-width:0; }
+  .step-body .question { line-height:1.55; margin-bottom:8px; }
+  .step-card .check-item { cursor:pointer; }
+  #app .current .check-item input { cursor:pointer; }
+  .step-header .step-number { flex-shrink:0; }
+  .step-body .checklist { gap:8px; }
+  .check-item > span, .option-btn > span { min-width:0; }
+  .step-card .edit-answer { flex-shrink:0; }
+  .result-panel .dx-top, .result-panel .dx-name { flex-wrap:wrap; gap:6px; min-width:0; }
+  .result-panel .prob-badge, .result-panel .category-label { font-size:.875rem; }
+  .result-panel .alert-box.danger .alert-title { color:#9a2c2c; }
+  .review-nav { flex-wrap:nowrap; }
+  #app .result-panel { scroll-margin-top:68px; }
+  @media print { .review-nav, #app button { display:none; } }
+  .review-nav > * { min-width:0; }
+  @media (max-width:360px) {
+    .review-nav { font-size:.875rem; }
+    .review-nav button { padding-inline:5px; }
+  }
+</style>
 </head>
 <body>
 <nav id="ics-globalnav" style="background:#15324E;font-family:'Yu Gothic','游ゴシック','Segoe UI',sans-serif;font-size:14px;line-height:1.4;">
@@ -206,7 +316,7 @@
   <div class="back-bar"><a href="index.html">← 診断ツール一覧に戻る</a></div>
   <h1>両側視床FLAIR高信号 鑑別診断ツール</h1>
   <p>MRI所見・臨床経過・検査結果から両側視床病変の原因を系統的に鑑別</p>
-  <a href="https://hinyan1016.hatenablog.com/entry/2025/12/16/222109" target="_blank" rel="noopener" style="display:inline-block;margin-top:10px;padding:6px 16px;background:rgba(255,255,255,0.18);color:#fff;border-radius:20px;font-size:0.85em;text-decoration:none;border:1px solid rgba(255,255,255,0.35);">📝 解説ブログ記事を読む</a>
+  <a href="https://hinyan1016.hatenablog.com/entry/2025/12/16/222109" target="_blank" rel="noopener" style="display:inline-block;margin-top:10px;padding:6px 16px;color:#fff;border-radius:8px;font-size:0.85em;text-decoration:none;border:1px solid rgba(255,255,255,0.35);">📝 解説ブログ記事を読む</a>
 </header>
 
 <div class="container" id="app"></div>
@@ -601,10 +711,29 @@ function getProbLevel(score, maxScore) {
 var currentStep = 0;
 var answers = {};
 
-function render() {
-  var app = document.getElementById("app");
-  var html = "";
+// The furthest open step is retained while an earlier answer is edited.
+var resumeStep = 0;
+function choiceState(step) {
+  var selected = answers[step.id];
+  if (step.type === "single") return selected ? "選択済み" : "未確認";
+  if (!selected || !selected.length) return "未確認";
+  return selected.length + "件選択中";
+}
 
+function getSummary(step) {
+  var labels = [];
+  var selected = answers[step.id];
+  for (var j = 0; j < step.options.length; j++) {
+    var opt = step.options[j];
+    if (step.type === "single" ? selected === opt.value : selected && selected.indexOf(opt.value) !== -1) {
+      labels.push(opt.label);
+    }
+  }
+  return labels.length ? labels.join("、") : choiceState(step);
+}
+
+function render(moveFocus) {
+  var html = "";
   html += '<div class="emergency-box">\n' +
 '    <strong>🚨 まず血管性病変を除外：</strong>脳深部静脈血栓症・Percheron動脈梗塞・硬膜動静脈瘻は<strong>見逃すと致命的</strong>です。DWI/ADC、SWI、MRV/CTVを最優先で評価してください。\n' +
 '  </div>';
@@ -615,54 +744,147 @@ function render() {
 '    「<strong>血管性 → 感染・炎症 → 代謝・栄養 → 腫瘍 → 変性</strong>」の順に除外していくのが安全なアプローチです。\n' +
 '  </div>';
 
-  STEPS.forEach(function(step, i) {
-    var state = i < currentStep ? "completed" : i === currentStep ? "" : "inactive";
-    var numClass = i < currentStep ? "done" : "";
-    html += '<div class="step-card ' + state + '" id="step-' + i + '">';
-    html += '<div class="step-header">\n' +
-'      <span class="step-number ' + numClass + '">' + (i < currentStep ? "✓" : i + 1) + '</span>\n' +
-'      <span class="step-title">' + step.title + '</span>\n' +
-'    </div>';
-
-    if (i <= currentStep) {
+  var done = currentStep === STEPS.length;
+  var editing = currentStep < resumeStep;
+  var progress = done ? "" : STEPS[currentStep].title.split("（")[0].replace(/^Step [0-9]+：/, "");
+  html += '<div class="review-nav"><strong>' + (done ? "入力終了" : editing ? "回答を変更" : "入力中") +
+    '</strong><b>' + (done ? currentStep : currentStep + 1) + ' / ' + STEPS.length + '</b><span>' + progress + '</span>';
+  if (resumeStep) {
+    html += '<button type="button" onclick="jumpTo(\'.step-card\')">回答一覧</button>' +
+      '<button type="button" onclick="jumpTo(\'' + (done ? '.result-panel' : '.current') + '\')">' + (done ? "結果へ" : "入力へ") + '</button>';
+  }
+  html += '</div>';
+  for (var i = 0; i < STEPS.length; i++) {
+    var step = STEPS[i];
+    var active = currentStep === i;
+    var completed = !active && i < resumeStep;
+    var pending = completed && choiceState(step) === "未確認";
+    html += '<div id="step-' + i + '" class="step-card ' +
+      (active ? "current" : completed ? "completed" : "inactive") + '">';
+    html += '<div class="step-header"><span class="step-number">' + (i + 1) + '</span>';
+    html += '<h2 class="step-title" id="title-' + i + '" tabindex="-1">' + step.title.replace(/^Step [0-9]+：/, "") + '</h2>';
+    if (completed && !editing) {
+      html += '<button type="button" class="edit-answer" onclick="editStep(' + i + ')" aria-label="' + step.title + 'の回答を変更">変更</button>';
+    }
+    html += '</div>';
+    if (completed) {
+      html += '<div class="step-body summary' + (pending ? ' pending' : '') + '">' + getSummary(step) + '</div>';
+    }
+    if (active) {
       html += '<div class="step-body">';
-      html += '<p style="font-weight:600; margin-bottom:4px;">' + step.question + '</p>';
-      if (step.hint) html += '<p class="hint">' + step.hint + '</p>';
-
-      if (step.type === "single") {
-        html += '<div class="option-group">';
-        step.options.forEach(function(opt) {
-          var sel = answers[step.id] === opt.value ? "selected" : "";
-          html += '<button class="option-btn ' + sel + '" onclick="selectOption(\'' + step.id + '\', \'' + opt.value + '\', ' + i + ')">\n' +
-'            <span class="icon">' + opt.icon + '</span> ' + opt.label + '\n' +
-'          </button>';
-        });
-        html += '</div>';
+      if (step.question) html += '<p class="question">' + step.question + '</p>';
+      if (step.hint) html += '<div class="hint">' + step.hint + '</div>';
+      var multi = step.type === "multi";
+      var selected = answers[step.id] || [];
+      if (multi) {
+        html += '<div class="selection-info"><span>複数選択可。1つ以上選んでください。</span>' +
+          '<strong id="selection-state" role="status">' + choiceState(step) + '</strong></div>';
       } else {
-        html += '<div class="checklist">';
-        var checked = answers[step.id] || [];
-        step.options.forEach(function(opt) {
-          var isChecked = checked.includes(opt.value);
-          html += '<div class="check-item" onclick="toggleCheck(\'' + step.id + '\', \'' + opt.value + '\')">\n' +
-'            <input type="checkbox" ' + (isChecked ? "checked" : "") + ' tabindex="-1">\n' +
-'            <label>' + opt.label + '</label>\n' +
-'          </div>';
-        });
-        html += '</div>';
-        if (i === currentStep) {
-          var hasSelection = checked.length > 0;
-          html += '<button class="next-btn" onclick="nextStep(' + i + ')" ' + (hasSelection ? "" : "disabled") + '>\n' +
-'            次へ ▶\n' +
-'          </button>';
+        html += '<p class="single-hint">1つ選ぶと' + (editing ? '変更を反映します。' : '次に進みます。') + '</p>';
+      }
+      html += '<div class="' + (multi ? 'checklist' : 'option-group') + '" role="group" aria-labelledby="title-' + i + '">';
+      for (var j = 0; j < step.options.length; j++) {
+        var opt = step.options[j];
+        var value = opt.value;
+        if (multi) {
+          var checked = selected.indexOf(value) !== -1;
+          html += '<label class="check-item' + (isExclusive(value) ? ' none-row' : '') + (checked ? ' checked' : '') + '">';
+          html += '<input type="checkbox" value="' + value + '" onchange="toggleCheck(this)"' + (checked ? ' checked' : '') + '>';
+          html += '<span>' + opt.label + '</span></label>';
+        } else {
+          html += '<button type="button" class="option-btn' + (selected === value ? ' selected' : '') +
+            '" aria-pressed="' + (selected === value) + '" onclick="chooseOption(' + j + ')">';
+          html += '<span class="icon" aria-hidden="true">' + (opt.icon || '') + '</span><span>' + opt.label + '</span></button>';
         }
+      }
+
+      html += '</div>';
+      if (multi) {
+        var action = editing ? (resumeStep === STEPS.length ? "変更を反映して結果へ" : "変更を反映して入力に戻る") :
+          (i === STEPS.length - 1 ? "結果を確認" : "次へ");
+        html += '<button type="button" class="next-btn" onclick="nextStep()"' + (selected.length ? '' : ' disabled') + '>' + action + '</button>';
       }
       html += '</div>';
     }
     html += '</div>';
-  });
+  }
+  if (done) {
+    html += renderResults();
+  }
+  if (resumeStep || currentStep || STEPS[0].type === "multi") {
+    html += '<button type="button" class="reset-btn" onclick="resetAll()">最初からやり直す</button>';
+  }
+  document.getElementById("app").innerHTML = html;
+  if (moveFocus) {
+    jumpTo(done ? ".result-panel" : ".current");
+  }
+}
 
-  // 結果表示
-  if (currentStep >= STEPS.length) {
+function jumpTo(selector) {
+  var section = document.querySelector(selector);
+  var target = section.querySelector(".step-title") || section;
+  target.setAttribute("tabindex", "-1");
+  target.focus({preventScroll:true});
+  section.scrollIntoView({block:"start"});
+}
+
+function chooseOption(index) {
+  var step = STEPS[currentStep];
+  answers[step.id] = step.options[index].value;
+  nextStep();
+}
+
+function isExclusive(value) {
+  return value === "none" || value === "unknown";
+}
+
+function toggleCheck(input) {
+  var step = STEPS[currentStep];
+  var selected = answers[step.id] || [];
+  var removed = 0;
+  for (var i = selected.length - 1; i >= 0; i--) {
+    if (selected[i] === input.value) selected.splice(i, 1);
+    else if (input.checked && (isExclusive(input.value) || isExclusive(selected[i]))) {
+      selected.splice(i, 1);
+      removed++;
+    }
+  }
+  if (input.checked) selected.push(input.value);
+  answers[step.id] = selected;
+  document.querySelector(".current .next-btn").disabled = !selected.length;
+  var boxes = document.querySelectorAll(".current .check-item input");
+  for (var k = 0; k < boxes.length; k++) {
+    var box = boxes[k];
+    box.checked = selected.indexOf(box.value) !== -1;
+    box.parentNode.classList.toggle("checked", box.checked);
+  }
+  document.getElementById("selection-state").textContent = choiceState(step) +
+    (removed ? "（" + removed + "件解除）" : "");
+}
+
+function nextStep() {
+  var step = STEPS[currentStep];
+  if (step.type === "multi" && !(answers[step.id] || []).length) return;
+  currentStep = Math.max(currentStep + 1, resumeStep);
+  resumeStep = currentStep;
+  render(true);
+}
+
+function editStep(index) {
+  currentStep = index;
+  render(true);
+}
+
+function resetAll() {
+  answers = {};
+  currentStep = resumeStep = 0;
+  render(true);
+  window.scrollTo(0, 0);
+}
+
+
+function renderResults() {
+  var html = "";
     var scores = calcScores(answers);
     var ranked = rankDiseases(scores);
     var maxScore = ranked.length > 0 ? ranked[0].score : 1;
@@ -692,54 +914,7 @@ function render() {
 '      PCNSLが鑑別に挙がる場合、生検前のステロイド投与は診断を困難にするため避けてください。\n' +
 '    </p>';
     html += '</div></div>';
-  }
-
-  html += '<button class="reset-btn" onclick="resetAll()">🔄 最初からやり直す</button>';
-  app.innerHTML = html;
-
-  if (currentStep < STEPS.length) {
-    var el = document.getElementById('step-' + currentStep);
-    if (el) (window.__icsUserActed && el.scrollIntoView({ behavior: "smooth", block: "nearest" }));
-  } else {
-    var panel = document.querySelector(".result-panel");
-    if (panel) panel.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
-}
-
-function selectOption(stepId, value, stepIndex) {
-  answers[stepId] = value;
-  currentStep = stepIndex + 1;
-  render();
-}
-
-function toggleCheck(stepId, value) {
-  if (!answers[stepId]) answers[stepId] = [];
-  var arr = answers[stepId];
-  var idx = arr.indexOf(value);
-
-  if (value === "none" || value === "unknown") {
-    answers[stepId] = idx >= 0 ? [] : [value];
-  } else {
-    var noneIdx = arr.indexOf("none");
-    if (noneIdx >= 0) arr.splice(noneIdx, 1);
-    var unkIdx = arr.indexOf("unknown");
-    if (unkIdx >= 0) arr.splice(unkIdx, 1);
-    if (idx >= 0) arr.splice(idx, 1);
-    else arr.push(value);
-  }
-  render();
-}
-
-function nextStep(stepIndex) {
-  currentStep = stepIndex + 1;
-  render();
-}
-
-function resetAll() {
-  currentStep = 0;
-  Object.keys(answers).forEach(function(k) { return delete answers[k]; });
-  render();
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  return html;
 }
 
 render();

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v728';
+const CACHE_NAME = 'ddx-tools-v729';
 const ASSETS = [
   './infographics/ig11-chronic-constipation-guidance/index.html',
   './infographics/ig11-chronic-constipation-guidance/overview.png',
