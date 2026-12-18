@@ -186,6 +186,12 @@
     .jump[hidden],body:has(.out-col:focus-within) .jump { display:none; }
   }
   @media(max-width:540px){ #copy-all { flex-basis:100%; } .out-card .btn { font-size:.94rem; padding-inline:7px; } }
+  .st-panel { margin:6px 0 10px 22px; padding:10px 12px; border:1px solid #D7E2EF; background:#F2F6FB; border-radius:10px; }
+  .st-panel .preview-line { background:#FFFFFF; color:#1A5276; border:1px solid #D7E2EF; font-size:.9rem; }
+  .st-item + .st-item { margin-top:10px; padding-top:10px; border-top:1px solid #D7E2EF; }
+  .st-head { display:flex; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap; }
+  .st-head .sp { flex:1; }
+  @media(max-width:540px){ .st-panel { margin-left:4px; padding:10px; } }
 
 </style>
 </head>
@@ -255,7 +261,7 @@
           <ol>
             <li>判定（正常〜高度異常）と記録状態を書き、異常なら「EEG because of:」の後に背景活動を書きます。</li>
             <li>異常所見は1行1所見で番号を付け、「持続性・波形・周波数帯 → 分布 → 部位 → 出現頻度 → 出現状況」の順に並べます。</li>
-            <li>てんかん性放電と区別すべき良性亜型や睡眠所見は「Note」に分けて書きます。</li>
+            <li>てんかん性放電と区別すべき良性亜型・睡眠所見や、確定的な鋭波・棘波としない sharp transients は「Note」に分けて書きます。</li>
             <li>「判読と推奨」では、所見が何を示唆するか（びまん性異常・局在性異常・てんかん原性）と、臨床的相関や再検の要否をまとめます。</li>
           </ol>
           <p class="hint">出現頻度の「1/10-30p」は、10〜30ページ（画面）に1回の意味です。1ページの秒数は記録条件に合わせて読み替えてください。</p>
@@ -383,16 +389,20 @@
           </ul>
         </div>
       </details>
-      <p class="hint">各所見は、選んだ項目だけを文にします。分からない項目は「（未選択）」のままで構いません。</p>
+      <p class="hint">各所見は、選んだ項目だけを文にします。分からない項目は「（未選択）」のままで構いません。確定的な鋭波・棘波としない sharp transients は、下の「4. Note」から入力できます。</p>
       <div id="findings"></div>
       <p class="hint" id="noFinding">所見はまだありません。上のボタンで追加してください。</p>
     </div>
 
     <!-- 4. Note・賦活 -->
     <div class="card">
-      <h2>4. Note（良性亜型・睡眠関連など）と賦活</h2>
+      <h2 style="text-wrap:balance;">4. Note（sharp transients・良性亜型・睡眠関連など）と賦活</h2>
       <div class="note-grid">
-        <label class="chk"><input type="checkbox" data-s="nt.st">鋭一過性波 sharp transients（睡眠期）</label>
+        <label class="chk"><input type="checkbox" id="s_nt_st" data-s="nt.st">sharp transients（鋭一過性波）</label>
+      </div>
+      <p class="hint" style="margin:2px 0 6px 22px;">sharp wave・spike とすると取りすぎだが、再現性があれば sharp wave と解釈しうる波や、睡眠期の鋭一過性波を Note に記載します（局在・状態・回数も入力できます）。</p>
+      <div class="st-panel" id="stPanel" style="display:none;"></div>
+      <div class="note-grid">
         <label class="chk"><input type="checkbox" data-s="nt.p146">14&amp;6 Hz陽性棘波 14 &amp; 6 Hz positive spikes</label>
         <label class="chk"><input type="checkbox" data-s="nt.bets">small sharp spikes（BETS）</label>
         <label class="chk"><input type="checkbox" data-s="nt.wicket">wicket spikes</label>
@@ -525,7 +535,7 @@
             <li><b>正常脳波でもてんかんは否定されない・再検査</b>：発作間欠期てんかん性放電が見つかった患者のうち、初回の脳波で見つかったのは50%、3回目までで84%だった。<br>Salinsky M, et al. Effectiveness of multiple EEGs in supporting the diagnosis of epilepsy: an operational curve. Epilepsia. 1987;28(4):331-4. <a href="https://pubmed.ncbi.nlm.nih.gov/3622408/" target="_blank" rel="noopener">PMID 3622408</a></li>
           </ul>
           <p class="hint">「判読の体系」で ACNS 2021 を選ぶと、背景活動は ACNS 2021 の Section A（対称性・優位周波数・後頭部優位律動・連続性・反応性・状態変化・CAPE・電位・前後勾配・breach effect）で書きます。ACNS 2021 は重症患者の持続脳波の用語集で、後頭部優位律動の組織化の段階や、局在性徐波の持続性による読み分けは定めていません。そのため、組織化や徐波の持続性からびまん性異常の程度・器質的異常を導く文と、てんかん性放電から発作型を示唆する文は、ACNS 2021 では出力しません。ACNS の項目の日本語は本ツールでの訳で、英語の原語を併記しています。</p>
-          <p class="hint">文献を付けていない文（びまん性異常の程度、全般性・局在性放電と発作型の対応、睡眠期の鋭一過性波、覚醒と軽睡眠の繰り返しと睡眠時無呼吸、光突発反応、発作時脳波の起始部位やアーチファクトの記載など）は、臨床脳波レポートの一般的な記載例に沿った下書きです。</p>
+          <p class="hint">文献を付けていない文（びまん性異常の程度、全般性・局在性放電と発作型の対応、鋭一過性波（sharp transients）、覚醒と軽睡眠の繰り返しと睡眠時無呼吸、光突発反応、発作時脳波の起始部位やアーチファクトの記載など）は、臨床脳波レポートの一般的な記載例に沿った下書きです。</p>
         </div>
       </details>
     </div>
@@ -588,6 +598,21 @@ var SIDES = [
   ['B', '両側', 'bilateral', 'bilateral'],
   ['RL', '両側（右優位）', 'bilateral (R>L)', 'bilateral, right-predominant'],
   ['LR', '両側（左優位）', 'bilateral (L>R)', 'bilateral, left-predominant']
+];
+var ST_SIDES = SIDES.concat([
+  ['BI', '両側独立性', 'bilateral independent', 'bilateral independent']
+]);
+var ST_STATES = [
+  ['', '（記載しない）', '', ''],
+  ['sleep', '睡眠期', '睡眠期', 'during sleep'],
+  ['drowsy', '傾眠期', '傾眠期', 'during drowsiness'],
+  ['drowsysleep', '傾眠・睡眠期', '傾眠・睡眠期', 'during drowsiness and sleep'],
+  ['wake', '覚醒時', '覚醒時', 'during wakefulness']
+];
+var ST_INTERPS = [
+  ['equivocal', '確定的な鋭波とはしないが、再現性があれば鋭波と解釈しうる'],
+  ['nonepi', 'てんかん性放電とは判断しない（睡眠期・非特異的など）'],
+  ['none', '判読欄には書かない（所見のNoteのみ）']
 ];
 // ACNS 2021 の Main term 1（G・L・BI・UI・Mf）。regional は ACNS では L に含まれる。
 var DISTS = [
@@ -839,6 +864,7 @@ function defaults() {
     cls: '', pdrOrg: '', pdrF1: '', pdrF2: '', pdrAsym: 'none', pdrReact: '', special: 'none',
     findings: [],
     nt: { st: false, p146: false, bets: false, wicket: false, rmtd: false, phantom: false, beta: false, sorem: false, arousal: false, artifact: false },
+    stItems: [],
     phType: 'wham', phN: '', betaEx: 'no', hv: '', ps: '',
     diffDeg: 'auto', diffPred: 'none', prevDate: '', prevChg: '',
     rec: { clin: false, repeat: false, sleep: false, ltm: false, img: false, normal: false },
@@ -852,6 +878,14 @@ function newFinding(cat) {
   if (cat === 'asym') return { cat: 'asym', what: '', side: '', loc: '', deg: '' };
   if (cat === 'seiz') return { cat: 'seiz', kind: '', video: false, count: '', dist: '', side: '', loc: '', max: '', pat: '', f1: '', f2: '', prop: '', dur: '', dur2: '', durU: 's', ese: false, stype: '', state: '', lead: '', leadSec: '', post: '', postDur: '', postDurU: 's', evt: 'plain', pdrKept: false, evo_ja: '', evo_en: '', sem_ja: '', sem_en: '' };
   return { cat: 'other', ja: '', en: '' };
+}
+function newStItem() {
+  return { side: '', loc: '', max: '', state: '', count: '', interp: 'equivocal' };
+}
+function activeStItems() {
+  if (!S.nt.st) return [];
+  if (!S.stItems || !S.stItems.length) return [newStItem()];
+  return S.stItems;
 }
 S = defaults();
 
@@ -1139,9 +1173,89 @@ function findingLine(f, L) {
 }
 
 // ===== Note =====
+function stNoteLine(item, L) {
+  var en = L === 'en';
+  var mx = trim(item.max);
+  var noSide = (item.loc === 'vertex' || item.loc === 'midline');
+  var locPart = '';
+  if (item.side === 'BI' && !noSide) {
+    if (en) locPart = item.loc ? 'bilateral independent ' + (item.loc === 'hemisphere' ? 'hemispheres' : look(LOCS, item.loc)[2]) : 'bilateral independent';
+    else locPart = '両側独立性' + (item.loc ? '、両側' + look(LOCS, item.loc)[1] : '');
+  } else {
+    locPart = locWord(item, en ? 'en' : 'ja');
+  }
+  if (mx) locPart = locPart ? locPart + (en ? ' (max. ' + mx + ')' : '（' + mx + '最大）') : (en ? 'max. ' + mx : mx + '最大');
+  var stRow = item.state ? look(ST_STATES, item.state) : null;
+  var stt = (stRow && stRow[0]) ? (en ? stRow[3] : stRow[2]) : '';
+  var rawN = trim(item.count);
+  var cntPart = '';
+  if (/^\d+$/.test(rawN) && parseInt(rawN, 10) >= 1) {
+    var cntNum = String(parseInt(rawN, 10));
+    if (en) cntPart = cntNum === '1' ? 'once' : (cntNum === '2' ? 'twice' : 'x' + cntNum);
+    else cntPart = cntNum === '1' ? '記録中1回のみ' : '記録中' + cntNum + '回';
+  }
+  if (!locPart && !cntPart && stt) {
+    return en ? 'Sharp transients ' + stt : stt + 'の鋭一過性波（sharp transients）';
+  }
+  var parts = [en ? 'Sharp transients' : '鋭一過性波（sharp transients）'];
+  if (locPart) parts.push(locPart);
+  if (cntPart) parts.push(cntPart);
+  if (stt) parts.push(stt);
+  return parts.join(en ? ', ' : '、');
+}
+function stInterpLine(item, L) {
+  var mode = item.interp || 'equivocal';
+  if (mode === 'none') return '';
+  var en = L === 'en';
+  var mx = trim(item.max);
+  var noSide = (item.loc === 'vertex' || item.loc === 'midline');
+  var stRow = item.state ? look(ST_STATES, item.state) : null;
+  var stt = (stRow && stRow[0]) ? (en ? stRow[3] : stRow[2]) : '';
+  var subj;
+  if (en) {
+    if (item.side === 'BI' && !noSide) {
+      if (item.loc) {
+        var biLoc = item.loc === 'hemisphere' ? 'both hemispheres' : 'the ' + look(LOCS, item.loc)[3] + ' regions';
+        subj = 'The bilateral independent sharp transients over ' + biLoc + (stt ? ' ' + stt : '');
+      } else {
+        subj = 'The bilateral independent sharp transients' + (stt ? ' ' + stt : '');
+      }
+    } else {
+      var le = locWord(item, 'enlong');
+      if (le && !noSide && (item.side === 'RL' || item.side === 'LR')) {
+        le += (item.side === 'RL' ? ' (right-predominant)' : ' (left-predominant)');
+      }
+      if (le) subj = 'The sharp transients over ' + le + (stt ? ' ' + stt : '');
+      else if (mx) subj = 'The sharp transients (max. ' + mx + ')' + (stt ? ' ' + stt : '');
+      else subj = 'The sharp transients' + (stt ? ' ' + stt : '');
+    }
+    if (mode === 'nonepi') return subj + ' are not considered epileptiform.';
+    return subj + ' are not considered definite sharp waves or spikes, but may be interpreted as sharp waves if reproducible.';
+  }
+  if (item.side === 'BI' && !noSide) {
+    if (item.loc) {
+      var reg = '両側' + look(LOCS, item.loc)[1];
+      subj = stt ? stt + 'に' + reg + 'で独立してみられた鋭一過性波（sharp transients）' : reg + 'で独立してみられた鋭一過性波（sharp transients）';
+    } else {
+      subj = stt ? stt + 'に両側独立性にみられた鋭一過性波（sharp transients）' : '両側独立性の鋭一過性波（sharp transients）';
+    }
+  } else {
+    var lj = locWord(item, 'ja');
+    if (lj) subj = stt ? stt + 'に' + lj + 'でみられた鋭一過性波（sharp transients）' : lj + 'の鋭一過性波（sharp transients）';
+    else if (mx) subj = stt ? stt + 'に' + mx + '最大でみられた鋭一過性波（sharp transients）' : mx + '最大の鋭一過性波（sharp transients）';
+    else if (stt) subj = stt + 'の鋭一過性波（sharp transients）';
+    else subj = '鋭一過性波（sharp transients）';
+  }
+  if (mode === 'nonepi') return subj + 'は、てんかん性放電とは判断しない。';
+  return subj + 'は、現時点では確定的な鋭波・棘波とは判断しないが、再現性があれば鋭波と解釈しうる。';
+}
 function noteLines(L) {
   var out = [], en = (L === 'en' || L === 'mix');
-  if (S.nt.st) out.push(en ? 'Sharp transients during sleep' : '睡眠期の鋭一過性波（sharp transients）');
+  var stList = activeStItems();
+  for (var si = 0; si < stList.length; si++) {
+    var stl = stNoteLine(stList[si], en ? 'en' : 'ja');
+    if (stl) out.push(stl);
+  }
   if (S.nt.p146) out.push(en ? '14 & 6 Hz positive spikes' : '14&6 Hz陽性棘波');
   if (S.nt.bets) out.push(en ? 'Small sharp spikes (benign epileptiform transients of sleep)' : 'small sharp spikes（BETS）');
   if (S.nt.wicket) out.push(en ? 'Wicket spikes' : 'wicket spikes');
@@ -1483,12 +1597,16 @@ function interpLines(L) {
       out.push(en ? 'This meets the criteria for electrographic status epilepticus (ESE: seizure activity for 10 or more continuous minutes, or 20% or more of any 60-minute period).' : '脳波上のてんかん重積状態（ESE：10分以上連続、または任意の60分間の20%以上）の基準を満たす。');
     }
   }
+  var stList = activeStItems(), hasEquivSt = false, si;
+  for (si = 0; si < stList.length; si++) {
+    if ((stList[si].interp || 'equivocal') === 'equivocal') hasEquivSt = true;
+  }
   // 判定が未選択のときは、入力のない「てんかん性放電なし」を書かない
   if (S.cls && !hasEpi && !hasSz && !rppSeen && !(S.cls === 'normal' && !anyFinding)) {
     out.push(en ? 'No definite epileptiform discharges were recorded.' : '記録中に明らかなてんかん性放電を認めない。');
   }
   if (S.cls === 'normal' && !anyFinding) {
-    out.push(en ? 'No epileptiform discharges were recorded.' : '記録中に明らかなてんかん性放電を認めない。');
+    out.push(en ? (hasEquivSt ? 'No definite epileptiform discharges were recorded.' : 'No epileptiform discharges were recorded.') : '記録中に明らかなてんかん性放電を認めない。');
   }
   if (hasEpi && singleEpi) {
     out.push(en ? 'However, the epileptiform discharge was recorded only once; correlation with clinical seizures is required.' : 'ただし、てんかん性放電は記録中1回のみで、発作の有無との相関の検討を要する。');
@@ -1497,7 +1615,10 @@ function interpLines(L) {
 
   // 5) Note由来
   var noteI = [];
-  if (S.nt.st) noteI.push(en ? 'The sharp transients during sleep are not considered epileptiform.' : '睡眠期の鋭一過性波は、てんかん性放電とは判断しない。');
+  for (si = 0; si < stList.length; si++) {
+    var sil = stInterpLine(stList[si], en ? 'en' : 'ja');
+    if (sil) noteI.push(sil);
+  }
   if (S.nt.p146 || S.nt.bets || S.nt.wicket || S.nt.rmtd) {
     var bv = [];
     if (S.nt.p146) bv.push(en ? '14 & 6 Hz positive spikes' : '14&6 Hz陽性棘波');
@@ -1827,6 +1948,41 @@ function renderAcns() {
   h += '<p class="hint">ACNS 2021 の Section A の項目です。選んだ項目だけを文にします。後頭部優位律動は開眼で減衰することを確かめ、0.5 Hz単位で記載します。状態変化は、覚醒度や刺激に応じた2種類以上の背景活動がそれぞれ60秒以上続くものです。前後勾配は、前方が低電位・速い周波数、後方が高電位・遅い周波数の勾配が1分以上続くものです。</p>';
   document.getElementById('bgAcns').innerHTML = h;
 }
+function stSel(idx, key, list, cur, label, cls) {
+  var id = 'st_' + idx + '_' + key;
+  return '<div class="fld ' + (cls || '') + '"><label for="' + id + '">' + label + '</label><select id="' + id + '" data-st="' + idx + '" data-stk="' + key + '">' + opts(list, cur, 1, null) + '</select></div>';
+}
+function stTxt(idx, key, val, label, cls, ph, mode) {
+  var id = 'st_' + idx + '_' + key;
+  return '<div class="fld ' + (cls || '') + '"><label for="' + id + '">' + label + '</label><input type="text" id="' + id + '" data-st="' + idx + '" data-stk="' + key + '" value="' + esc(val) + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + (mode ? ' inputmode="' + mode + '"' : '') + '></div>';
+}
+function renderStItems() {
+  var box = document.getElementById('stPanel');
+  if (!box) return;
+  if (!S.nt.st) {
+    box.style.display = 'none';
+    box.innerHTML = '';
+    return;
+  }
+  if (!S.stItems || !S.stItems.length) S.stItems = [newStItem()];
+  var h = '';
+  for (var i = 0; i < S.stItems.length; i++) {
+    var it = S.stItems[i];
+    h += '<div class="st-item" id="sti' + i + '">';
+    if (S.stItems.length > 1) {
+      h += '<div class="st-head"><span class="finding-no">sharp transients #' + (i + 1) + '</span><span class="sp"></span>';
+      h += '<button class="btn small danger" type="button" onclick="delStItem(' + i + ')">削除</button></div>';
+    }
+    h += '<div class="row">' + stSel(i, 'side', blank(ST_SIDES), it.side || '', '左右', '') + stSel(i, 'loc', LOCS, it.loc || '', '部位', '') + stTxt(i, 'max', it.max || '', '最大電極（任意）', 'narrow', 'F7', '') + '</div>';
+    h += '<div class="row">' + stSel(i, 'state', ST_STATES, it.state || '', '出現時の状態（任意）', '') + stTxt(i, 'count', it.count || '', '回数（任意）', 'narrow', '1', 'numeric') + '</div>';
+    h += '<div class="row">' + stSel(i, 'interp', ST_INTERPS, it.interp || 'equivocal', '判読欄の扱い', 'wide') + '</div>';
+    h += '<div class="preview-line" id="stpv' + i + '"></div>';
+    h += '</div>';
+  }
+  h += '<div class="btnrow" style="margin-top:8px;"><button class="btn small ghost" type="button" onclick="addStItem()">＋ 別の部位を追加</button></div>';
+  box.style.display = '';
+  box.innerHTML = h;
+}
 function renderFindings() {
   var h = '';
   for (var i = 0; i < S.findings.length; i++) h += cardHTML(i);
@@ -1857,6 +2013,18 @@ function update() {
   for (var i = 0; i < S.findings.length; i++) {
     var pv = document.getElementById('pv' + i);
     if (pv) pv.textContent = (S.lang === 'ja' ? findingLine(S.findings[i], 'ja') : findingLine(S.findings[i], 'en')) || '（未入力）';
+  }
+  var stPanel = document.getElementById('stPanel');
+  if (stPanel) {
+    if (S.nt.st && !stPanel.children.length) renderStItems();
+    else if (!S.nt.st && stPanel.style.display !== 'none') renderStItems();
+    if (S.nt.st) {
+      var stCur = activeStItems();
+      for (var si = 0; si < stCur.length; si++) {
+        var spv = document.getElementById('stpv' + si);
+        if (spv) spv.textContent = stNoteLine(stCur[si], S.lang === 'ja' ? 'ja' : 'en');
+      }
+    }
   }
   var w = warnings(), h = '';
   for (var j = 0; j < w.length; j++) h += '<div class="warn">' + esc(w[j]) + '</div>';
@@ -1894,8 +2062,32 @@ function onStatic(e) {
   if (!path) return;
   var v = el.type === 'checkbox' ? el.checked : el.value;
   setPath(S, path, v);
+  if (path === 'nt.st') {
+    if (v && (!S.stItems || !S.stItems.length)) S.stItems = [newStItem()];
+    renderStItems();
+  }
   if (path === 'term' || path === 'school') renderFindings();
   update();
+}
+function onStItem(e) {
+  var el = e.target; var idx = el.getAttribute('data-st'); var key = el.getAttribute('data-stk');
+  if (idx == null || !key) return;
+  var i = parseInt(idx, 10);
+  if (!S.stItems || !S.stItems[i]) return;
+  S.stItems[i][key] = el.value;
+  update();
+}
+function addStItem() {
+  if (!S.nt.st) S.nt.st = true;
+  if (!S.stItems || !S.stItems.length) S.stItems = [newStItem()];
+  S.stItems.push(newStItem());
+  syncStatic(); renderStItems(); update();
+}
+function delStItem(i) {
+  if (!S.stItems) return;
+  S.stItems.splice(i, 1);
+  if (!S.stItems.length) { S.nt.st = false; syncStatic(); }
+  renderStItems(); update();
 }
 function onFinding(e) {
   var el = e.target; var idx = el.getAttribute('data-f'); var key = el.getAttribute('data-k');
@@ -1936,7 +2128,7 @@ function resetAll() {
   if (!window.confirm('入力内容をすべて消去します。よろしいですか？')) return;
   var lang = S.lang, term = S.term, school = S.school;
   S = defaults(); S.lang = lang; S.term = term; S.school = school;
-  syncStatic(); renderFindings(); update();
+  syncStatic(); renderStItems(); renderFindings(); update();
 }
 function toast(msg) {
   var t = document.getElementById('toast');
@@ -1983,6 +2175,7 @@ function loadSample(k) {
     f = newFinding('epi'); f.type = 'sharp'; f.dist = 'regional'; f.side = 'L'; f.loc = 'temporal'; f.max = 'F7'; f.a = '5'; f.b = '10'; f.mods = { sleep: true };
     S.findings.push(f);
     S.nt.st = true;
+    S.stItems = [{ side: '', loc: '', max: '', state: 'sleep', count: '', interp: 'nonepi' }];
     S.rec.img = true;
   } else if (k === 'diffuse') {
     S.age = '72'; S.sex = 'M'; S.clin_ja = '意識障害（代謝性脳症の疑い）'; S.clin_en = 'altered mental status, suspected metabolic encephalopathy';
@@ -2015,15 +2208,15 @@ function loadSample(k) {
     S.findings.push(f);
     S.rec.img = true;
   }
-  syncStatic(); renderFindings(); update();
+  syncStatic(); renderStItems(); renderFindings(); update();
   toast('記入例を読み込みました');
 }
 
 // ===== 起動 =====
 var formCol = document.querySelector('.form-col');
-formCol.addEventListener('input', function (e) { if (e.target.getAttribute('data-f') != null) onFinding(e); else onStatic(e); });
-formCol.addEventListener('change', function (e) { if (e.target.getAttribute('data-f') != null) onFinding(e); else onStatic(e); });
-renderAcns(); syncStatic(); renderFindings(); update();
+formCol.addEventListener('input', function (e) { if (e.target.getAttribute('data-f') != null) onFinding(e); else if (e.target.getAttribute('data-st') != null) onStItem(e); else onStatic(e); });
+formCol.addEventListener('change', function (e) { if (e.target.getAttribute('data-f') != null) onFinding(e); else if (e.target.getAttribute('data-st') != null) onStItem(e); else onStatic(e); });
+renderAcns(); syncStatic(); renderStItems(); renderFindings(); update();
 </script><footer id="ics-footer" role="contentinfo"><div class="ics-footer-in"><nav aria-label="フッターリンク"><a href="index.html">ツール一覧</a><a href="https://blog.ichisouzo-lab.com/">解説ブログ</a><a href="https://ichisouzo-lab.com/">医知創造ラボ</a></nav><p>診療ツールは臨床判断の補助であり、確定診断を行うものではありません。実臨床では総合的な臨床判断が必要です。</p><p>&copy; 医知創造ラボ</p></div></footer>
 </body>
 </html>
