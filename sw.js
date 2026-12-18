@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v730';
+const CACHE_NAME = 'ddx-tools-v731';
 const ASSETS = [
   './infographics/stroke-aphasia-unrepresented/index.html',
   './infographics/stroke-aphasia-unrepresented/infographic.png',
