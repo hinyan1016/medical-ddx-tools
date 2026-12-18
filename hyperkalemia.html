@@ -61,8 +61,8 @@
   #result h2 { color: var(--dark); font-size: 1.2em; margin-bottom: 10px; }
   .banner { border-radius: 9px; padding: 12px 14px; margin-bottom: 12px; font-weight: 700; line-height: 1.6; }
   .banner small { display: block; font-weight: 400; font-size: 0.9em; margin-top: 4px; }
-  .banner.red { background: var(--red-pale); color: var(--red); border: 1px solid #E6B0AA; }
-  .banner.amber { background: var(--amber-pale); color: var(--amber); border: 1px solid #F5CBA7; }
+  .banner.red { background: var(--red-pale); color: #9A2C2C; border: 1px solid #E6B0AA; }
+  .banner.amber { background: var(--amber-pale); color: #75430a; border: 1px solid #F5CBA7; }
   .banner.blue { background: var(--pale); color: var(--dark); border: 1px solid #AED6F1; }
   .banner.green { background: var(--green-pale); color: var(--green); border: 1px solid #A9DFBF; }
   .dx { border: 1px solid var(--line); border-left: 5px solid var(--primary); border-radius: 9px; padding: 12px 14px; margin-bottom: 10px; }
@@ -152,7 +152,7 @@ var STEPS = [
       { id: 'k_sev', label: '6.5 以上（重度）' }
     ]},
     { label: '所見', type: 'check', options: [
-      { id: 'ecg', label: '著しい心電図変化がある（尖ったT波、PR延長、QRS幅の拡大、P波の消失など）' },
+      { id: 'ecg', label: '高K血症を疑う心電図変化がある（尖ったT波、PR延長、QRS幅の拡大、P波の消失など）' },
       { id: 'weak', label: '高度の筋力低下や麻痺がある' },
       { id: 'noecg', label: 'まだ心電図をとっていない' }
     ]}
@@ -244,6 +244,7 @@ function renderSteps() {
       }
       h += '</div>';
     }
+    if (st.id === 'urgency') h += '<div role="status" id="earlyUrgency"></div>';
     h += '</div></div>';
   }
   document.getElementById('steps').innerHTML = h;
@@ -256,6 +257,10 @@ function renderSteps() {
 function onChange() {
   var inputs = document.getElementById('steps').getElementsByTagName('input');
   var i, id, lab;
+  // 心電図の所見ありと未施行が同時に残らないようにする。
+  if (this && this.checked && (this.value === 'ecg' || this.value === 'noecg')) {
+    document.querySelector(this.value === 'ecg' ? '[data-id="noecg"]' : '[data-id="ecg"]').checked = false;
+  }
   state = {};
   for (i = 0; i < inputs.length; i++) {
     id = inputs[i].getAttribute('data-id');
@@ -282,10 +287,10 @@ function has() {
 /* 緊急度の帯 */
 function urgency() {
   if (has('ecg', 'weak', 'k_sev')) {
-    return { cls: 'red', title: '緊急の対応が必要です', text: '著しい心電図変化、高度の筋力低下、重度（6.5 mmol/L 以上）のいずれかがあります。原因の検索と並行して、心電図モニターのもとで施設の手順に沿って対応してください。' };
+    return { cls: 'red', title: '緊急の対応が必要です', text: '心電図変化、高度の筋力低下、血清K 6.5 mmol/L以上のいずれかがあります。直ちに12誘導心電図を確認し、持続心電図モニター下で施設の緊急対応手順に従ってください。' };
   }
   if (has('k_mod')) {
-    return { cls: 'amber', title: '心電図とモニターを確かめます', text: '6.0 mmol/L を超える値では、12誘導心電図と心電図モニターが勧められています。心電図が正常でも高カリウム血症は否定できません。' };
+    return { cls: 'amber', title: '入院中は緊急に12誘導心電図を確認', text: '入院患者で血清Kが6.0 mmol/L以上なら、緊急に12誘導心電図を確認します。6.0〜6.4 mmol/Lでは高K血症に伴う心電図変化、全身状態不良、急上昇の見込みのいずれかがあれば持続心電図モニターも必要です。心電図が正常でも高K血症は否定できません。' };
   }
   if (has('k_mild')) {
     return { cls: 'blue', title: '軽度の範囲です', text: '再検で確かめながら原因を調べます。院外で見つかった場合、急性の体調不良、とくに急性腎障害があれば、軽度でも病院での評価が提案されています。心電図が正常でも高カリウム血症は否定できないので、値の推移と症状をあわせて判断します。' };
@@ -387,6 +392,7 @@ function renderResult() {
   if (has('noecg')) {
     h += '<div class="banner amber">心電図を確認してください<small>心電図が正常でも高カリウム血症は否定できませんが、変化があれば緊急度が上がります。</small></div>';
   }
+  document.getElementById('earlyUrgency').innerHTML = h;
   if (f.length === 0) {
     h += '<p class="empty">当てはまる項目にチェックを入れると、ここに原因の候補が並びます。</p>';
   } else {
@@ -409,10 +415,10 @@ function summaryText() {
   if (has('k_mild')) { lines.push('カリウム: 5.5-5.9 mmol/L（軽度）'); }
   if (has('k_mod')) { lines.push('カリウム: 6.0-6.4 mmol/L（中等度）'); }
   if (has('k_sev')) { lines.push('カリウム: 6.5 mmol/L 以上（重度）'); }
-  if (has('ecg')) { lines.push('著しい心電図変化: あり'); }
+  if (has('ecg')) { lines.push('高K血症を疑う心電図変化: あり'); }
   if (has('weak')) { lines.push('高度の筋力低下・麻痺: あり'); }
   if (has('noecg')) { lines.push('心電図: 未施行'); }
-  if (u) { lines.push('緊急度: ' + u.title); }
+  if (u) { lines.push('緊急度: ' + u.title + '　' + u.text); }
   if (f.length === 0) {
     lines.push('原因の候補: 未選択');
   } else {

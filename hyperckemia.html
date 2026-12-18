@@ -516,10 +516,10 @@ header>a[style]{background:transparent!important;text-decoration:underline!impor
       </thead>
       <tbody>
         <tr><td>白人女性 (18歳以上)</td><td>210 U/L</td><td>315 U/L</td></tr>
-        <tr><td>白人男性 (18-50歳)</td><td>400 U/L</td><td>600 U/L</td></tr>
+        <tr><td>白人男性 (18-49歳)</td><td>400 U/L</td><td>600 U/L</td></tr>
         <tr><td>白人男性 (50歳以上)</td><td>280 U/L</td><td>420 U/L</td></tr>
         <tr><td>黒人女性</td><td>414 U/L</td><td>621 U/L</td></tr>
-        <tr><td>黒人男性</td><td>801 U/L</td><td>1202 U/L</td></tr>
+        <tr><td>黒人男性</td><td>801 U/L</td><td>1201.5 U/L</td></tr>
       </tbody>
     </table>
 
@@ -876,6 +876,13 @@ document.getElementById('step1').addEventListener('input',function(){
   if(changed) document.getElementById('ckNotice').textContent='入力を変更しました。CK値をもう一度評価してください。';
   checkCK(false);
 });
+function ckRatioText(value) {
+  var display = value.toFixed(1);
+  if ([1, 1.5, 3, 10].indexOf(Number(display)) !== -1 && Number(display) !== value) {
+    return Number(value.toFixed(4)) === Number(display) ? String(value) : String(Number(value.toFixed(4)));
+  }
+  return display;
+}
 function evaluateCK() {
   clearStage(0);
   var missing=['sex','race','age'].filter(function(name){
@@ -896,8 +903,8 @@ function evaluateCK() {
   input.blur();
   data.ck = ck;
   data.uln = uln;
-  var ratio = (ck / uln).toFixed(1);
-  data.ckRatio = ratio;
+  data.ckRatio = ck / uln;
+  var ratio = ckRatioText(data.ckRatio);
 
   el.style.display = 'block';
 
@@ -905,12 +912,12 @@ function evaluateCK() {
     el.innerHTML = '<div class="ck-result ck-normal">CK ' + ck + ' U/L = ' + ratio + 'x ULN<br>正常範囲内</div>\n' +
 '      <div class="result-box result-normal">CK値は基準値内です。高CK血症の精査は不要です。</div>';
   } else if (ck <= uln * 1.5) {
-    el.innerHTML = '<div class="ck-result ck-elevated">CK ' + ck + ' U/L = ' + ratio + 'x ULN<br>軽度上昇（精査閾値未満）</div>\n' +
-'      <div class="result-box result-info">ULNは超えていますが精査閾値（1.5xULN = ' + Math.round(uln*1.5) + ' U/L）未満です。経過観察を推奨します。精査を進める場合は次へ。</div>';
+    el.innerHTML = '<div class="ck-result ck-elevated">CK ' + ck + ' U/L = ' + ratio + 'x ULN<br>軽度上昇（上限の1.5倍以下）</div>\n' +
+'      <div class="result-box result-info">基準上限を超えていますが、その1.5倍（' + (uln*1.5) + ' U/L）以下です。症状や経過を確認し、精査を進める場合は次へ。</div>';
     document.getElementById('ckNext').hidden=false;
   } else if (ck <= uln * 3) {
     el.innerHTML = '<div class="ck-result ck-elevated">CK ' + ck + ' U/L = ' + ratio + 'x ULN<br>精査閾値超過</div>\n' +
-'      <div class="result-box result-abnormal">1.5xULN以上です。系統的な鑑別診断を進めてください。</div>';
+'      <div class="result-box result-abnormal">基準上限の1.5倍を超えています。再検でも高値が続く場合は系統的な鑑別診断を進めてください。</div>';
     document.getElementById('ckNext').hidden=false;
   } else if (ck <= uln * 10) {
     el.innerHTML = '<div class="ck-result ck-high">CK ' + ck + ' U/L = ' + ratio + 'x ULN<br>中等度上昇（3xULN超）</div>\n' +
@@ -1116,7 +1123,7 @@ function showSummary() {
   var html = '<div class="summary-section">';
 
   // CK
-  html += '<div class="summary-item"><span class="summary-label">CK値</span><span class="summary-value ' + (data.ckRatio > 1.5 ? 'positive' : '') + '">' + (data.ck || '-') + ' U/L (' + (data.ckRatio || '-') + 'x ULN)</span></div>';
+  html += '<div class="summary-item"><span class="summary-label">CK値</span><span class="summary-value ' + (data.ckRatio > 1.5 ? 'positive' : '') + '">' + (data.ck == null ? '-' : data.ck) + ' U/L (' + (data.ckRatio == null ? '-' : ckRatioText(data.ckRatio)) + 'x ULN)</span></div>';
 
   // Neuro
   var neuroStr = (data.neuroFindings != null ? data.neuroFindings.length : undefined) > 0 ? data.neuroFindings.map(function(f) { return neuroLabels[f]; }).join(', ') : 'なし';

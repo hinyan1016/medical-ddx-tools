@@ -252,7 +252,7 @@
     font-size: 0.68rem;
     color: #94A3B8;
     line-height: 1.6;
-    padding-bottom: 20px;
+    padding: 0 8px 20px;
   }
   @media (max-width: 600px) {
     .header { padding: 16px 12px 12px; }
@@ -313,11 +313,24 @@ body .step-label{font-size:.9375rem;line-height:1.5;color:#164665;background:#e6
   </div>
   <div class="tool-footer">
     参考：日本臨床神経生理学会 Critical Care EEGの測定記録・判読指針<br>
-    ACNS Standardized Critical Care EEG Terminology 2021
+    <a href="https://www.acns.org/UserFiles/file/ACNSStandardizedCriticalCareEEGTerminology_rev2021.pdf#page=25" target="_blank" rel="noopener">ACNS Standardized Critical Care EEG Terminology 2021</a>
   </div>
 </div>
 
 <script>
+// ACNS 2021 IIC. PD・SWに共通の10秒間の平均周波数で判定する。
+function pdSwOptions(iic, other) {
+  return [
+    {label:"波形に明らかに同期する臨床症状がある", next:"result_ecsz", risk:"high"},
+    {label:"明確な進展（evolution）が10秒以上続く", next:"esz_confirmed", risk:"high"},
+    {label:"上記なし。てんかん性放電が平均2.5 Hz超で10秒以上続く", next:"result_ese_or_esz", risk:"high"},
+    {label:"発作基準に該当せず、平均1.0 Hz超〜2.5 Hz以下", next:iic, risk:"mid"},
+    {label:"発作基準に該当せず、平均0.5 Hz以上〜1.0 Hz以下でplus所見または変動あり", next:iic, risk:"mid"},
+    {label:"発作基準に該当せず、平均0.5 Hz以上〜1.0 Hz以下でplus所見も変動もなし", next:other, risk:"mid"},
+    {label:"発作基準に該当せず、平均0.5 Hz未満", next:other, risk:"mid"},
+    {label:"10秒間の評価ができない、または判断が難しい", next:"result_recheck", risk:"mid"}
+  ];
+}
 var STEPS = {
   start: {
     id: "start",
@@ -369,20 +382,15 @@ var STEPS = {
   lpd_assess: {
     id: "lpd_assess",
     title: "LPDs の評価",
-    question: "LPDs は周波数やplusの有無に関わらず発作リスクが高いパターンです。以下を確認してください。",
+    question: "片側性周期性放電（LPDs）の特徴を確認してください。",
     icon: "\uD83D\uDD34",
-    info: "LPDs は最も発作リスクが高い周期性パターンです",
-    options: [
-      { label: "平均 >2.5 Hz で10秒以上持続（10秒で25個超）", next: "result_ese_or_esz", risk: "high" },
-      { label: "平均 1.0\u301C2.5 Hz で10秒以上持続", next: "result_iic_high", risk: "high" },
-      { label: "平均 0.5\u301C1.0 Hz で plus or fluctuation あり", next: "result_iic_high", risk: "high" },
-      { label: "平均 <1.0 Hz で plus/fluctuation なし", next: "lpd_clinical", risk: "mid" }
-    ]
+    info: "LPDsでは発作との関連に注意します。上から順に、最初に当てはまる項目を選択してください。周波数は10秒間の平均です。変動はACNSのfluctuationを指します。",
+    options: pdSwOptions("result_iic_high", "lpd_clinical")
   },
   lpd_clinical: {
     id: "lpd_clinical",
     title: "LPDs \u2014 臨床症状との相関",
-    question: "脳波パターンに同期した臨床症状はありますか？",
+    question: "動画も含めて再確認し、波形に同期した微細な症状がないかを調べてください。",
     icon: "\uD83D\uDC41\uFE0F",
     info: "微妙な症状（顔面のピクつき、眼振、眼球偏倚など）も含めて確認",
     options: [
@@ -395,12 +403,8 @@ var STEPS = {
     title: "GPDs の評価",
     question: "GPDsの特徴を確認してください。",
     icon: "\uD83D\uDFE1",
-    info: "GPDs は周波数 >1.5Hz または plus がある場合に発作リスクが上昇",
-    options: [
-      { label: "平均 >2.5 Hz で10秒以上持続", next: "result_ese_or_esz", risk: "high" },
-      { label: "平均 >1.5 Hz、または plus（+F/+R/+S）あり", next: "result_iic_moderate", risk: "mid" },
-      { label: "平均 \u22661.5 Hz で plus なし（三相波様を含む）", next: "gpd_etiology", risk: "low" }
-    ]
+    info: "発作リスクの指標とIICの条件は別です。1.5 HzはIICの境界ではありません。上から順に、最初に当てはまる項目を選択してください。周波数は10秒間の平均です。変動はACNSのfluctuationを指します。",
+    options: pdSwOptions("result_iic_moderate", "gpd_etiology")
   },
   gpd_etiology: {
     id: "gpd_etiology",
@@ -417,12 +421,10 @@ var STEPS = {
   bipd_assess: {
     id: "bipd_assess",
     title: "BIPDs の評価",
-    question: "BIPDsが確認されました。BIPDsを有する患者はNCSzやNCSEを発症するリスクが高いです。",
+    question: "両側独立性周期性放電（BIPDs）の特徴を確認してください。",
     icon: "\uD83D\uDD34",
-    options: [
-      { label: "臨床症状（意識変容など）を伴う", next: "result_iic_high", risk: "high" },
-      { label: "臨床症状は明らかでない", next: "result_bipd_monitor", risk: "mid" }
-    ]
+    info: "意識障害だけではIICと判断できません。上から順に、最初に当てはまる項目を選択してください。周波数は10秒間の平均です。変動はACNSのfluctuationを指します。",
+    options: pdSwOptions("result_iic_high", "result_bipd_monitor")
   },
   rda_type: {
     id: "rda_type",
@@ -440,10 +442,13 @@ var STEPS = {
     title: "LRDA の評価",
     question: "LRDAの特徴を確認してください。",
     icon: "\uD83D\uDFE0",
-    info: "LRDA は周波数 >1.5Hz または plus がある場合に発作リスクが上昇",
+    info: "波形と同期する症状や明確な進展をまず確認します。発作基準に該当しない場合は、以下のLRDAの条件で評価します。",
     options: [
-      { label: "周波数 >1.5 Hz、または plus（+S）あり", next: "result_iic_moderate", risk: "mid" },
-      { label: "周波数 \u22661.5 Hz で plus なし", next: "result_lrda_low", risk: "low" }
+      { label: "波形に明らかに同期する臨床症状がある", next: "result_ecsz", risk: "high" },
+      { label: "明確な進展が10秒以上続く", next: "esz_confirmed", risk: "high" },
+      { label: "平均1.0 Hz超で10秒以上続き、plus所見または変動（fluctuation）がある", next: "result_iic_moderate", risk: "mid" },
+      { label: "平均1.0 Hz以下、またはplus所見も変動もない", next: "result_lrda_low", risk: "mid" },
+      { label: "持続時間が短い、または判断が難しい", next: "result_recheck", risk: "mid" }
     ]
   },
   grda_assess: {
@@ -462,12 +467,8 @@ var STEPS = {
     title: "棘徐波/鋭徐波（SW）の評価",
     question: "SW パターンの周波数を確認してください。",
     icon: "\u26A1",
-    options: [
-      { label: "平均 >2.5 Hz で10秒以上持続", next: "result_ese_or_esz", risk: "high" },
-      { label: "平均 1.0\u301C2.5 Hz で10秒以上持続", next: "result_iic_moderate", risk: "mid" },
-      { label: "平均 0.5\u301C1.0 Hz で plus or fluctuation あり", next: "result_iic_moderate", risk: "mid" },
-      { label: "散発的（上記に該当しない）", next: "result_interictal", risk: "low" }
-    ]
+    info: "上から順に、最初に当てはまる項目を選択してください。周波数は10秒間の平均です。変動はACNSのfluctuationを指します。",
+    options: pdSwOptions("result_iic_moderate", "result_sw_review")
   },
   fluctuation_check: {
     id: "fluctuation_check",
@@ -475,19 +476,21 @@ var STEPS = {
     question: "波形の周波数・形態・出現部位のいずれかが、1分以内の間隔で3回以上変化していますか？（evolution の定義は満たさない）",
     icon: "\uD83D\uDD04",
     options: [
-      { label: "はい \u2014 fluctuation あり", next: "result_iic_moderate", risk: "mid" },
+      { label: "はい \u2014 fluctuation あり", next: "freq_check_general", risk: "mid" },
       { label: "いいえ \u2014 変化なし or 判断困難", next: "freq_check_general", risk: "mid" }
     ]
   },
   freq_check_general: {
     id: "freq_check_general",
-    title: "周波数の確認",
-    question: "主要な波形パターンの平均周波数はどのくらいですか？",
-    icon: "\uD83D\uDCCF",
+    title: "波形の種類と持続時間の確認",
+    icon: "📏",
+    question: "評価している波形はどれですか？",
+    info: "周波数や変動だけではIICと判定できません。波形に応じてACNS 2021の条件を確認します。",
     options: [
-      { label: "平均 >2.5 Hz", next: "result_likely_esz", risk: "high" },
-      { label: "平均 1.0\u301C2.5 Hz", next: "result_iic_moderate", risk: "mid" },
-      { label: "平均 <1.0 Hz", next: "result_low_freq", risk: "low" }
+      { label: "周期性放電（PDs）", next: "pd_type", risk: "mid" },
+      { label: "棘徐波・鋭徐波（SW）", next: "sw_freq", risk: "mid" },
+      { label: "律動性デルタ活動（RDA）", next: "rda_type", risk: "mid" },
+      { label: "波形の種類が不明・その他", next: "result_recheck", risk: "mid" }
     ]
   },
   bg_only: {
@@ -533,7 +536,7 @@ var RESULTS = {
     title: "電気的発作（ESz）/ 重積の可能性",
     severity: "critical",
     action: "薬剤投与・増量を強く推奨",
-    detail: "平均2.5Hz超の周期性放電が10秒以上持続しており、ESzの基準を満たします。持続時間によりESEの可能性もあります。",
+    detail: "平均2.5Hz超のてんかん性放電が10秒以上持続しており、ESzの基準を満たします。持続時間によりESEの可能性もあります。",
     points: [
       "持続時間を確認（10分以上 or 60分中20%以上 \u2192 ESE）",
       "直ちに抗てんかん発作薬の投与・増量を検討",
@@ -556,8 +559,8 @@ var RESULTS = {
   result_iic_high: {
     title: "Ictal-Interictal Continuum（IIC）\u2014 高リスク",
     severity: "high",
-    action: "抗てんかん発作薬の試験的投与を推奨",
-    detail: "発作の基準は満たしませんが、発作リスクの高いパターンです。意識障害の原因となっている可能性があり、治療的試験（抗てんかん発作薬の試験的投与）が推奨されます。",
+    action: "発作との関連を専門医と速やかに評価",
+    detail: "選択した所見はIICの脳波基準に該当します。IICだけでは発作とは診断できません。症状・経過・背景疾患を確認し、治療的試験の要否を判断してください。",
     points: [
       "抗てんかん発作薬（ベンゾジアゼピン等）の試験的静注投与を検討",
       "脳波所見と臨床症状の両方が改善すれば発作と判断 \u2192 治療継続",
@@ -569,7 +572,7 @@ var RESULTS = {
     title: "Ictal-Interictal Continuum（IIC）\u2014 中等度リスク",
     severity: "moderate",
     action: "治療的試験を考慮",
-    detail: "IICに該当するパターンです。発作との関連は否定できず、臨床症状との相関を慎重に評価してください。",
+    detail: "選択した所見はIICの脳波基準に該当します。IICだけで発作とは診断できません。臨床症状や背景疾患と併せて評価してください。",
     points: [
       "臨床症状（意識レベルの変動等）と脳波変化の時間的相関を確認",
       "相関がある場合 \u2192 抗てんかん発作薬の試験的投与を検討",
@@ -581,7 +584,7 @@ var RESULTS = {
     title: "LPDs \u2014 要注意・継続監視",
     severity: "moderate",
     action: "CCEEG継続、薬剤投与を検討",
-    detail: "LPDsは周波数やplusに関わらず発作リスクが有意に高いパターンです。現時点で発作基準は満たしませんが、発作への移行に十分注意が必要です。",
+    detail: "LPDsは周波数やplusに関わらず発作リスクが有意に高いパターンです。この回答ではIICの周波数・追加所見の条件に該当しませんが、発作への移行に十分注意が必要です。",
     points: [
       "24時間以上のCCEEG継続を強く推奨",
       "発作への移行を監視（頻回の判読が必要）",
@@ -638,10 +641,10 @@ var RESULTS = {
     ]
   },
   result_lrda_low: {
-    title: "LRDA（低リスク）",
-    severity: "low",
-    action: "経過観察、原因疾患の治療",
-    detail: "周波数1.5Hz以下でplusを伴わないLRDAは、比較的発作リスクが低いですが、経過観察は必要です。",
+    title: "LRDAの経過を確認",
+    severity: "review",
+    action: "臨床症状と脳波の変化を確認",
+    detail: "現時点の回答ではLRDAのIIC条件に該当しません。発作のリスクは別に評価してください。",
     points: [
       "原因疾患の治療を優先",
       "CCEEGの継続で発作パターンへの移行を監視",
@@ -673,41 +676,19 @@ var RESULTS = {
       "新たなパターン出現時は再評価"
     ]
   },
-  result_interictal: {
-    title: "発作間欠期パターン",
-    severity: "low",
-    action: "経過観察、原因疾患の治療",
-    detail: "散発的なてんかん性放電は、ただちに薬剤増量の適応とはなりません。",
-    points: [
-      "発作への移行を監視するためCCEEG継続を検討",
-      "臨床症状との相関を評価",
-      "原因疾患の治療を優先",
-      "てんかんの既往がある場合は既存薬の血中濃度を確認"
-    ]
+  result_sw_review: {
+    title: "棘徐波・鋭徐波の経過を確認",
+    severity: "review",
+    action: "背景活動と臨床症状を確認",
+    detail: "現時点の回答ではSWのIIC条件に該当しません。発作の可能性を否定するものではありません。",
+    points: ["症状と波形の時間的な関係を確認", "持続時間・周波数・形態に変化があれば再評価"]
   },
-  result_likely_esz: {
-    title: "発作の可能性が高い",
-    severity: "high",
-    action: "薬剤投与を推奨、専門医コンサルト",
-    detail: "2.5Hz超のパターンがESzの定義に近い状態です。専門医による脳波判読を強く推奨します。",
-    points: [
-      "10秒以上の持続を確認 \u2192 ESzの基準を満たすか判定",
-      "抗てんかん発作薬の投与を開始・増量",
-      "ビデオ記録で臨床症状も確認",
-      "てんかん専門医・脳波専門医へのコンサルト"
-    ]
-  },
-  result_low_freq: {
-    title: "低頻度パターン \u2014 慎重な経過観察",
-    severity: "low",
-    action: "原因疾患の治療を優先、安易な薬剤増量は避ける",
-    detail: "1Hz未満の低頻度パターンで、plus/fluctuationも伴わない場合は、発作リスクは比較的低いです。",
-    points: [
-      "原因疾患の治療を最優先",
-      "CCEEGで経時的変化を監視",
-      "パターンの悪化（周波数上昇、plus出現等）時は再評価",
-      "不明な場合は専門医にコンサルト"
-    ]
+  result_recheck: {
+    title: "判定を保留します",
+    severity: "review",
+    action: "専門医と記録を速やかに再確認",
+    detail: "この情報だけでは発作やIICの有無は判断できません。患者の状態を優先して対応してください。",
+    points: ["波形の種類、周波数、持続時間と進展を確認", "臨床症状との対応、plus所見と変動を確認"]
   },
   result_bg_continuous: {
     title: "背景活動の徐波化",
@@ -762,10 +743,11 @@ var RESULTS = {
 };
 
 var severityConfig = {
-  critical: { color: "#DC2626", bg: "#FEF2F2", border: "#FECACA", label: "\u7DCA\u6025", icon: "\uD83D\uDEA8" },
-  high:     { color: "#EA580C", bg: "#FFF7ED", border: "#FED7AA", label: "\u9AD8\u30EA\u30B9\u30AF", icon: "\u26A0\uFE0F" },
-  moderate: { color: "#CA8A04", bg: "#FEFCE8", border: "#FEF08A", label: "\u4E2D\u7B49\u5EA6", icon: "\uD83D\uDD36" },
-  low:      { color: "#16A34A", bg: "#F0FDF4", border: "#BBF7D0", label: "\u4F4E\u30EA\u30B9\u30AF", icon: "\u2705" },
+  review: {color:"#75430a", bg:"#FFF8E8", border:"#D5A752", label:"要評価", icon:"🔎"},
+  critical: { color: "#AD1C1C", bg: "#FEF2F2", border: "#FECACA", label: "\u7DCA\u6025", icon: "\uD83D\uDEA8" },
+  high:     { color: "#9A3412", bg: "#FFF7ED", border: "#FED7AA", label: "\u9AD8\u30EA\u30B9\u30AF", icon: "\u26A0\uFE0F" },
+  moderate: { color: "#75430A", bg: "#FEFCE8", border: "#FEF08A", label: "\u4E2D\u7B49\u5EA6", icon: "\uD83D\uDD36" },
+  low:      { color: "#166534", bg: "#F0FDF4", border: "#BBF7D0", label: "\u4F4E\u30EA\u30B9\u30AF", icon: "\u2705" },
   favorable:{ color: "#0891B2", bg: "#ECFEFF", border: "#A5F3FC", label: "\u826F\u597D", icon: "\uD83D\uDC9A" }
 };
 

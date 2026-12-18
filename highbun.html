@@ -750,6 +750,21 @@ function refreshRatio(){
   document.getElementById('summaryContent').textContent='';
   calcRatio(false);
 }
+function bunCrRatio(bun, cr) {
+  var value = bun / cr;
+  // 2.1 / 0.14 などで境界に生じる浮動小数点誤差だけを吸収する。
+  for (var edge of [10, 15, 20]) {
+    if (Math.abs(value - edge) <= Number.EPSILON * edge) return edge;
+  }
+  return value;
+}
+function ratioText(value) {
+  var rounded = Number(value.toFixed(1));
+  if ([10, 15, 20].indexOf(rounded) !== -1 && value !== rounded) {
+    return String(Number(value.toFixed(3)) === rounded ? value : Number(value.toFixed(3)));
+  }
+  return value.toFixed(1);
+}
 function calcRatio(required) {
   var bun = parseFloat(document.getElementById('bunValue').value);
   var cr = parseFloat(document.getElementById('crValue').value);
@@ -767,7 +782,7 @@ function calcRatio(required) {
     if (required) (badB?b:c).focus();
     return false;
   }
-  var ratio = (bun / cr).toFixed(1);
+  var ratio = bunCrRatio(bun, cr);
   el.style.display = 'block';
 
   var cls, label;
@@ -776,14 +791,14 @@ function calcRatio(required) {
     label = '腎前性 / 腎外性を示唆';
   } else if (ratio >= 10) {
     cls = 'ratio-normal';
-    label = '正常範囲';
+    label = '比は10〜20の範囲内（腎機能の正常を示すものではありません）';
   } else {
     cls = 'ratio-low';
     label = '肝機能低下 / 低栄養を示唆';
   }
 
   el.innerHTML = '<div class="ratio-display ' + cls + '">\n' +
-'    <div class="ratio-value">BUN/Cr = ' + ratio + '</div>\n' +
+'    <div class="ratio-value">BUN/Cr = ' + ratioText(ratio) + '</div>\n' +
 '    <div class="ratio-label">' + label + '</div>\n' +
 '  </div>';
 }
@@ -796,7 +811,7 @@ function evaluateStep1() {
 
   data.bun = bun;
   data.cr = cr;
-  data.ratio = (bun / cr).toFixed(1);
+  data.ratio = bunCrRatio(bun, cr);
 
   // Score based on ratio
   scores = { prerenal: 0, renal: 0, postrenal: 0, other: 0 };
@@ -1070,7 +1085,7 @@ function showSummary() {
   html += '<div style="margin-bottom:16px;">';
   html += '<div class="summary-item"><span class="summary-label">BUN</span><span class="summary-value positive">' + data.bun + ' mg/dL</span></div>';
   html += '<div class="summary-item"><span class="summary-label">Cr</span><span class="summary-value">' + data.cr + ' mg/dL</span></div>';
-  html += '<div class="summary-item"><span class="summary-label">BUN/Cr比</span><span class="summary-value positive">' + data.ratio + '</span></div>';
+  html += '<div class="summary-item"><span class="summary-label">BUN/Cr比</span><span class="summary-value positive">' + ratioText(data.ratio) + '</span></div>';
   if (!isNaN(data.fena)) {
     html += '<div class="summary-item"><span class="summary-label">FENa</span><span class="summary-value">' + data.fena + '%</span></div>';
   }
@@ -1178,7 +1193,7 @@ function clearStage(n) {
 function syncStage(){
   document.getElementById('startOver').hidden=!currentStep;
   var msg='画面 '+(currentStep+1)+' / '+steps.length;
-  if (currentStep && data.ratio!=null) msg+='　BUN/Cr '+data.ratio;
+  if (currentStep && data.ratio!=null) msg+='　BUN/Cr '+ratioText(data.ratio);
   document.getElementById('stageName').textContent=msg;
 }
 document.querySelectorAll('.radio-group').forEach(function(group,n){

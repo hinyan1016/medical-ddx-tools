@@ -284,7 +284,7 @@
     font-size: 0.9em;
     line-height: 1.6;
   }
-  .emergency-box strong { color: var(--red); }
+  .emergency-box strong { color: #9A2C2C; }
 
   .severity-indicator {
     display: inline-flex;
@@ -463,13 +463,17 @@ header>a[style]{background:transparent!important;text-decoration:underline!impor
       <span class="step-title">血清カリウム値（重症度評価）</span>
     </div>
     <div class="step-body">
-      <p class="hint">血清K値を選択してください。重症度により緊急性が変わります。</p>
+      <p class="hint">血清K値を選んでください。重症度と緊急性は別に評価します。</p>
+      <div class="emergency-box"><strong>K 2.5 mEq/L以下、心電図異常、筋力低下や麻痺などの神経筋症状のいずれかがあれば、原因検索を待たずに緊急評価・治療を進めてください。</strong></div>
       <div class="option-group" id="og-severity">
         <button class="option-btn" onclick="selectSeverity('mild',this)">
-          <span class="icon">🟢</span>軽度：K 3.0〜3.4 mEq/L（多くは無症状）
+          <span class="icon">🟢</span>軽度：K 3.0以上3.5未満 mEq/L（多くは無症状）
         </button>
         <button class="option-btn" onclick="selectSeverity('moderate',this)">
-          <span class="icon">🟡</span>中等度：K 2.5〜2.9 mEq/L（症状出現）
+          <span class="icon">🟡</span>中等度：K 2.5超3.0未満 mEq/L
+        </button>
+        <button class="option-btn" onclick="selectSeverity('boundary',this)">
+          <span class="icon">🔴</span>中等度：K 2.5 mEq/Lちょうど（緊急対応）
         </button>
         <button class="option-btn" onclick="selectSeverity('severe',this)">
           <span class="icon">🔴</span>重度：K &lt; 2.5 mEq/L（致死的不整脈リスク）
@@ -485,6 +489,7 @@ header>a[style]{background:transparent!important;text-decoration:underline!impor
       <span class="step-title">偽性低カリウム血症の除外</span>
     </div>
     <div class="step-body">
+      <div id="earlyUrgency" role="status"></div>
       <p class="hint">高度白血球増多（白血病等）がある場合、採血後に試料内で細胞がKを取り込み偽性低値を呈することがあります。</p>
       <div class="option-group" id="og-pseudo">
         <button class="option-btn" onclick="selectPseudo('no',this)">
@@ -787,6 +792,7 @@ function markDone(snId) { document.getElementById(snId).classList.add('done'); d
 // Step 1
 function selectSeverity(val, button) {
   if (!pick(button,val)) return;
+  document.getElementById('earlyUrgency').innerHTML = (val === 'boundary' || val === 'severe') ? getSeverityBanner() : '';
   markDone('sn1');
   activateStep('step2');
 }
@@ -804,7 +810,7 @@ function selectPseudo(val, button) {
 
 function showPseudoResult() {
   var html = '\n' +
-'    <div class="severity-indicator severity-mild">偽性低カリウム血症の可能性</div>\n' +
+'    <div class="severity-indicator severity-moderate">偽性低カリウム血症の可能性</div>\n' +
 '    <div class="dx-card high">\n' +
 '      <div class="dx-name">偽性低カリウム血症 <span class="prob-badge">要確認</span></div>\n' +
 '      <div class="dx-detail">\n' +
@@ -920,14 +926,17 @@ function showResult(html) {
 
 function getSeverityBanner() {
   var map = {
-    mild: ['severity-mild', '軽度低K血症（3.0〜3.4 mEq/L）'],
-    moderate: ['severity-moderate', '中等度低K血症（2.5〜2.9 mEq/L）'],
-    severe: ['severity-severe', '重度低K血症（< 2.5 mEq/L）— 緊急補正要']
+    mild: ['severity-mild', '軽度低K血症（3.0以上3.5未満 mEq/L）'],
+    moderate: ['severity-moderate', '中等度低K血症（2.5超3.0未満 mEq/L）'],
+    boundary: ['severity-severe', '中等度低K血症（2.5 mEq/L）— 緊急対応が必要'],
+    severe: ['severity-severe', '重度低K血症（< 2.5 mEq/L）— 緊急対応が必要']
   };
   var _d1 = map[state.severity] || ['', ''], cls = _d1[0], txt = _d1[1];
   var banner = '<div class="severity-indicator ' + cls + '">' + txt + '</div>';
-  if (state.severity === 'severe') {
-    banner += '<div class="emergency-box"><strong>🚨 緊急対応：</strong>K &lt; 2.5 mEq/Lは致死的不整脈のリスクが高く、心電図モニター下での静脈的K補正を直ちに開始する。原因検索と並行して治療を優先すること。</div>';
+  if (state.severity === 'severe' || state.severity === 'boundary') {
+    banner += '<div class="emergency-box"><strong>血清Kが2.5 mEq/L以下です。</strong>速やかに心電図と症状を確認し、心電図監視下で緊急対応を進めてください。偽性低値を疑う場合も直ちに再検し、緊急評価を遅らせないでください。</div>';
+  } else {
+    banner += '<p><strong>心電図異常、筋力低下や麻痺などの神経筋症状があれば、値にかかわらず緊急対応が必要です。</strong></p>';
   }
   return banner;
 }
@@ -947,7 +956,10 @@ function getSummaryTags() {
 
 function getTreatmentNote() {
   var note = '<div class="divider"></div><div class="section-label">治療の基本方針</div>';
-  if (state.severity === 'severe') {
+  if (state.pseudo === 'yes') {
+    return note + '<p>採血条件と再検値を速やかに確認し、症状と心電図も踏まえて補正の要否を判断してください。</p>';
+  }
+  if (state.severity === 'severe' || state.severity === 'boundary') {
     note += '<ul class="workup-list">\n' +
 '      <li>💉 静脈的K補正（KClを生食で希釈、心電図モニター下）。KCl注の電子添文の上限：<strong>濃度 40 mEq/L以下・速度 20 mEq/時以下・1日 100 mEq以下</strong>。原液・急速静注は不可</li>\n' +
 '      <li>⚠️ 初期補正ではブドウ糖液での希釈を避ける（インスリン分泌でKがさらに細胞内へ移行）</li>\n' +
@@ -957,14 +969,14 @@ function getTreatmentNote() {
 '    </ul>';
   } else if (state.severity === 'moderate') {
     note += '<ul class="workup-list">\n' +
-'      <li>💊 経口KCl補充が第一選択（症状あれば静注も検討）</li>\n' +
+'      <li>💊 緊急所見がなく消化管が使える場合は、経口補充を優先</li>\n' +
 '      <li>🔬 血清Mg測定：低Mg合併時はMg補正も必須</li>\n' +
-'      <li>📊 1〜2日おきに血清K再検</li>\n' +
+'      <li>📊 症状・腎機能・補正方法に応じて血清Kを再検</li>\n' +
 '      <li>🏥 原因治療が重要</li>\n' +
 '    </ul>';
   } else {
     note += '<ul class="workup-list">\n' +
-'      <li>💊 経口KCl補充（40〜60 mEq/日を分割投与）</li>\n' +
+'      <li>💊 緊急所見がなく消化管が使える場合は、経口補充を検討</li>\n' +
 '      <li>🔬 低Mg合併がないか確認</li>\n' +
 '      <li>🏥 原因治療で改善するか経過観察</li>\n' +
 '      <li>❤️ 心疾患合併時はK ≥ 4.0を目標に積極補充</li>\n' +

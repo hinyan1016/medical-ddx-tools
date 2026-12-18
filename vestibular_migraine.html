@@ -456,7 +456,7 @@ var STEPS = [
     id: "vertigo_episodes",
     title: "めまい発作の回数（A項目）",
     question: "中等度〜重度のめまい発作（持続5分〜72時間）を、これまでに何回経験しましたか？",
-    hint: "前庭性片頭痛の診断基準では「5回以上のエピソード」が必要です。1回や2回だけでは確定診断は付けられません",
+    hint: "前庭性片頭痛の診断基準では「5回以上のエピソード」が必要です。1回や2回では回数の基準を満たしません",
     type: "single",
     options: [
       { label: "5回以上経験している", value: "5_or_more", icon: "📊" },
@@ -513,7 +513,7 @@ var STEPS = [
     id: "exclusion",
     title: "他疾患を示唆する所見（D項目）",
     question: "以下のうち、当てはまるものをすべて選択してください",
-    hint: "これらは前庭性片頭痛以外の疾患を疑わせる所見です。該当があれば鑑別診断が必要です",
+    hint: "強い構音障害、複視、片麻痺、意識障害などが今ある場合は、回答を中断し119番へ連絡してください。",
     type: "multi",
     options: [
       { label: "発作のたびに進行する難聴がある（メニエール病疑い）", value: "fluctuating_hearing_loss" },
@@ -548,7 +548,7 @@ var STEPS = [
     id: "redflag",
     title: "レッドフラッグ（緊急性の評価）",
     question: "以下のうち、現在または最近の発作で当てはまるものをすべて選択してください",
-    hint: "該当があれば前庭性片頭痛の前に脳卒中・腫瘍などの除外が必要です",
+    hint: "突然の激しい症状、麻痺、強いふらつき、発熱と首の硬さなどが今あれば、回答を中断し119番へ連絡してください。",
     type: "multi",
     options: [
       { label: "突然（数秒で完成）の激しいめまいや頭痛", value: "thunderclap" },
@@ -572,7 +572,7 @@ function evaluateCriteria(a) {
     A: false, // ≥5 episodes, 5min-72h, moderate-severe
     B: false, // migraine history
     C: false, // ≥50% with migraine features
-    D: true,  // not better explained by another disorder
+    D: null,  // 診察で確認
     redflag: false,
     A_detail: "",
     B_detail: "",
@@ -595,8 +595,8 @@ function evaluateCriteria(a) {
 
   // === B項目: 片頭痛歴 ===
   var mh = a.migraine_history;
-  result.B = (mh === "diagnosed_active" || mh === "diagnosed_past" || mh === "undiagnosed_likely");
-  result.B_detail = result.B ? "✓ 片頭痛歴あり（現在または既往）" : "✗ 片頭痛歴なし";
+  result.B = (mh === "diagnosed_active" || mh === "diagnosed_past");
+  result.B_detail = result.B ? "診断歴あり（現在または過去）" : mh === "undiagnosed_likely" ? "未診断のため要確認" : "診断歴なし";
 
   // === C項目: 50%以上の発作で片頭痛特徴 ===
   var mf = a.migraine_features || [];
@@ -660,14 +660,16 @@ function evaluateCriteria(a) {
     });
     hasExclusion = true;
   }
-  result.D = !hasExclusion;
-  result.D_detail = result.D ? "✓ 他疾患を示唆する所見なし" : "⚠ 鑑別が必要な所見あり（下記参照）";
+  // 問診だけでは他の原因を除外できない。
+  result.D = null;
+  result.D_detail = hasExclusion ? "他の病気も考えられます（下記参照）" : "医師による確認が必要です";
 
   // === レッドフラッグ ===
   var rf = a.redflag || [];
-  var rfActive = false;
-  for (var i = 0; i < rf.length; i++) { if (rf[i] !== "none") { rfActive = true; break; } }
-  result.redflag = rfActive;
+  result.urgent = ex.indexOf("neuro_deficits") >= 0 || rf.some(function(flag) {
+    return ["thunderclap", "focal", "ataxia", "infection"].indexOf(flag) !== -1;
+  });
+  result.redflag = result.urgent || rf.some(function(flag) { return flag !== "none"; });
 
   return result;
 }
@@ -699,7 +701,7 @@ function render(moveFocus) {
 
   html += '<div class="algo-note">';
   html += '<strong>使い方：</strong>このツールは<strong>Bárány Society / IHS 2021 アップデート</strong>の前庭性片頭痛（Vestibular Migraine）診断基準を基に、症状を質問形式で評価します。8ステップですべて答えると判定結果が表示されます。<br>';
-  html += '<strong>注意：</strong>このツールは医師の診断を代替するものではありません。判定結果は受診時の参考としてご活用ください。';
+  html += '<strong>突然の激しい頭痛やめまい、片側の脱力、ろれつが回らない、立てないなどの症状が今あれば、回答を続けず119番に連絡してください。</strong> このチェックだけでは診断できません。';
   html += '</div>';
 
   var done = currentStep === STEPS.length;
@@ -851,38 +853,29 @@ function renderResults() {
     html += '<div class="result-header">&#128202; セルフチェック結果</div>';
     html += '<div class="result-body">';
 
-    // レッドフラッグ警告（最優先）
     if (ev.redflag) {
-      html += '<div class="verdict-card not_met" style="border-color:#9A2C2C;background:#F8D7DA;">';
-      html += '<div class="v-title" style="color:#9A2C2C;">&#9888;&#65039; レッドフラッグあり ─ 早急な医療機関受診を</div>';
-      html += '<div class="v-detail">突然発症、新規発症の高齢者、進行性、神経局在症状などのいずれかに該当しています。<strong>前庭性片頭痛の判定より先に、脳卒中・脳腫瘍などの中枢性疾患の除外が必要</strong>です。';
-      html += '神経内科・脳神経外科・救急外来を受診し、頭部MRI（DWI含む）など適切な検査を受けてください。</div>';
-      html += '</div>';
+      var urgent = ev.urgent;
+      html += '<div class="red-flag-box" role="alert"><div class="rf-title">危険徴候があります。判定を保留します</div>';
+      if (urgent) {
+        html += '<p><strong>突然の激しいめまいや頭痛、麻痺、複視、意識障害、ろれつが回らない、立てない、発熱と首の硬さなどが今ある場合は、すぐに119番へ連絡してください。</strong> 症状が治まっていても、速やかに救急外来で評価を受けてください。</p>';
+      } else {
+        html += '<p><strong>高齢で初めて起きた場合や症状が次第に悪くなる場合は、早めに脳神経内科などを受診してください。</strong> 突然の悪化や麻痺、ろれつが回らないなどの症状があれば119番へ連絡してください。</p>';
+      }
+      html += '<p>脳卒中など、他の病気が原因でないかを先に調べる必要があります。</p></div>';
+      return html + '</div></div>';
     }
 
-    // 主判定
     var verdict = "not_met";
-    var verdictTitle = "";
-    var verdictDetail = "";
-    if (ev.A && ev.B && ev.C && ev.D) {
-      verdict = "definite";
-      verdictTitle = "✅ Definite VM（確定診断 ─ 前庭性片頭痛）";
-      verdictDetail = "Bárány Society / IHS 2021 基準A〜Dをすべて満たしています。<strong>前庭性片頭痛の確定診断</strong>に該当します。";
-      verdictDetail += "頭痛外来・神経内科で治療方針（急性期治療・予防薬）の相談をお勧めします。";
-    } else if (ev.A && (ev.B || ev.C) && ev.D) {
+    var verdictTitle = "めまいの原因を医師にご相談ください";
+    var verdictDetail = "回答だけでは原因を特定できません。下の表を受診時の参考にしてください。";
+    if (ev.differentials.length) {
+      verdictTitle = "他の病気についても確認が必要です";
+      verdictDetail = "下の鑑別項目を参考に、耳鼻咽喉科や脳神経内科でご相談ください。";
+    } else if (ev.A && (ev.B || ev.C)) {
       verdict = "probable";
-      verdictTitle = "🟡 Probable VM（可能性が高い ─ 前庭性片頭痛疑い）";
-      verdictDetail = "発作回数・持続時間・強度のA項目を満たしており、";
-      verdictDetail += ev.B ? "<strong>片頭痛歴（B項目）あり</strong>" : "<strong>めまい時の片頭痛特徴（C項目）あり</strong>";
-      verdictDetail += "ですが、もう一方が確認できません。<strong>前庭性片頭痛の可能性が高い状態（Probable VM）</strong>です。";
-      verdictDetail += "頭痛日記をつけながら専門医での評価を受けてください。";
-    } else {
-      verdict = "not_met";
-      verdictTitle = "❌ 現時点では前庭性片頭痛の基準を満たさない";
-      verdictDetail = "Bárány Society 基準のいくつかの項目を満たしていません。下記の項目別評価をご確認ください。";
-      verdictDetail += "別の疾患（BPPV、メニエール病、PPPD、起立性めまいなど）の可能性も含めて、医療機関での評価をお勧めします。";
+      verdictTitle = "前庭性片頭痛の可能性があります";
+      verdictDetail = "めまいの回数、持続時間、強さが目安に合っています。片頭痛の診断歴や発作中の症状を医師に伝え、他の病気で説明できないか確認を受けてください。";
     }
-
     html += '<div class="verdict-card ' + verdict + '">';
     html += '<div class="v-title">' + verdictTitle + '</div>';
     html += '<div class="v-detail">' + verdictDetail + '</div>';
@@ -900,10 +893,10 @@ function renderResults() {
     html += '<tr><td><strong>C</strong></td><td>めまい発作の50%以上で片頭痛特徴を伴う（頭痛・光音過敏・前兆）</td>';
     html += '<td class="' + (ev.C ? "met" : "not-met") + '">' + ev.C_detail + '</td></tr>';
     html += '<tr><td><strong>D</strong></td><td>他のICHD-3診断や前庭障害でよりよく説明できない</td>';
-    html += '<td class="' + (ev.D ? "met" : "not-met") + '">' + ev.D_detail + '</td></tr>';
+    html += '<td class="not-met">' + ev.D_detail + '</td></tr>';
     html += '</table>';
     html += '<div style="font-size:0.82em;color:#666;margin-top:8px;">';
-    html += '※ Definite VM: A+B+C+Dすべて / Probable VM: A + (BまたはC) + D';
+    html += '※ Dは問診だけでは判定できません。めまいや頭痛の経過を受診時にお伝えください。';
     html += '</div>';
     html += '</div>';
 
@@ -946,18 +939,8 @@ function renderResults() {
       html += '</div>';
     }
 
-    // 治療の概要
-    if (verdict === "definite" || verdict === "probable") {
-      html += '<div class="summary-box" style="background:#E8F5E9;">';
-      html += '<div class="summary-title" style="color:#1F6B45;">&#128138; 主な治療選択肢（参考）</div>';
-      html += '<div style="font-size:0.92em;line-height:1.7;">';
-      html += '<strong>急性期治療：</strong>トリプタン系（スマトリプタン等）、制吐薬（メトクロプラミド）、安静・暗所<br>';
-      html += '<strong>予防薬：</strong>ロメリジン（ミグシス）、プロプラノロール（β遮断薬）、バルプロ酸、トピラマート<br>';
-      html += '<strong>★最新★：</strong>CGRP関連抗体製剤（エムガリティ、アジョビ、アイモビーグ）─ 頭痛・めまい両方に有効性が報告されています<br>';
-      html += '<strong>非薬物療法：</strong>前庭リハビリテーション、規則的睡眠、トリガー回避、漢方（半夏白朮天麻湯・苓桂朮甘湯）<br>';
-      html += '<span style="font-size:0.85em;color:#666;">※ 治療は必ず医師の指示のもとで行ってください</span>';
-      html += '</div>';
-      html += '</div>';
+    if (verdict === "probable") {
+      html += '<div class="summary-box"><div class="summary-title">受診時に相談すること</div>発作時の対処、予防の必要性、リハビリテーションについては、診断を受けてから医師と相談してください。</div>';
     }
 
     // 注意事項
@@ -968,7 +951,7 @@ function renderResults() {
     html += '<li><strong>難聴を伴うめまいの繰り返し</strong> ─ メニエール病鑑別のため耳鼻咽喉科で聴力検査を</li>';
     html += '<li><strong>頭痛日記をつける</strong> ─ 発作日時・持続・強度・トリガー・薬効を記録すると診断・治療に役立つ</li>';
     html += '<li><strong>市販薬の使いすぎに注意</strong> ─ 月10日以上の鎮痛薬使用は薬物乱用頭痛を招く可能性</li>';
-    html += '<li><strong>このツールは診断補助です</strong> ─ 確定診断は神経内科・頭痛外来・耳鼻咽喉科の医師が行います</li>';
+    html += '<li><strong>このツールは診断補助です</strong> ─ 診断は神経内科・頭痛外来・耳鼻咽喉科の医師が行います</li>';
     html += '</ul>';
     html += '</div>';
 
