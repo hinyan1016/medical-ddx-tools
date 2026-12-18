@@ -217,7 +217,7 @@ var STEPS = [
   },
   {
     id: "history",
-    title: "出 ― 出血・手術の既往歴",
+    title: "出 ― 出血・手術歴と治療中の薬剤",
     subtitle: "Step 4/7",
     type: "multi",
     hint: "1か月/3か月/21日/14日ルールを確認。該当するものをすべて選択。【慎重投与】は適応外ではなく、適応を個別に慎重に検討する項目。",
@@ -230,6 +230,7 @@ var STEPS = [
       { label: "非外傷性頭蓋内出血の既往（時期問わず）", value: "ich_history" },
       { label: "急性大動脈解離の合併（疑い含む）", value: "aortic_dissection" },
       { label: "【慎重投与】脳動脈瘤・頭蓋内腫瘍・脳動静脈奇形・もやもや病", value: "avm_aneurysm" },
+      { label: "【慎重投与】アルツハイマー病に対する抗アミロイド抗体（レカネマブなど）で治療中", value: "anti_amyloid" },
       { label: "【慎重投与】81歳以上", value: "age81" },
       { label: "【慎重投与】NIHSS 26以上", value: "nihss26" },
       { label: "【慎重投与】10日以内の生検・外傷、分娩・流早産", value: "recent_minor" },
@@ -429,6 +430,7 @@ function evaluate() {
   var histCautions = {
     "old_stroke": "1か月以上経過した脳梗塞",
     "avm_aneurysm": "脳動脈瘤・頭蓋内腫瘍・脳動静脈奇形・もやもや病",
+    "anti_amyloid": "抗アミロイド抗体で治療中",
     "age81": "81歳以上",
     "nihss26": "NIHSS 26以上",
     "recent_minor": "10日以内の生検・外傷、分娩・流早産"
@@ -436,6 +438,9 @@ function evaluate() {
   history.forEach(function(v){
     if (histCautions[v]) result.rtpa.cautions.push(histCautions[v]);
   });
+  if (history.indexOf("anti_amyloid") >= 0) {
+    result.rtpa.warnings.push("抗アミロイド抗体による治療中に静注血栓溶解療法を行い、脳出血を来した報告があります。薬剤と投与歴を確認し、脳卒中専門医と適応を慎重に検討してください（日本脳卒中学会 2023年追補）。");
+  }
   if (history.indexOf("old_stroke") >= 0) {
     result.rtpa.warnings.push("アルテプラーゼ添付文書では「3か月以内の脳梗塞」を禁忌としている。学会指針（1か月）との違いに留意し、施設の方針を確認");
   }
@@ -536,7 +541,7 @@ function evaluate() {
   }
 
   /* rt-PA + EVT の関係 */
-  if (result.rtpa.eligible && result.evt.eligible) {
+  if (result.rtpa.eligible && !result.rtpa.cautions.length && result.evt.eligible) {
     if (time === "within_4_5h") {
       result.evt.notes.push("rt-PA適応あり: ブリッジング療法（rt-PA先行 \u2192 血栓回収）を推奨");
     }
@@ -546,7 +551,7 @@ function evaluate() {
   }
 
   /* 2h20m ルール */
-  if (result.rtpa.eligible && result.evt.eligible && severity === "lvo_anterior") {
+  if (result.rtpa.eligible && !result.rtpa.cautions.length && result.evt.eligible && severity === "lvo_anterior") {
     if (time === "4_5h_to_6h" || time === "unknown_mismatch") {
       /* この場合rt-PAはeligibleでないはずだが念のため */
     }
@@ -569,18 +574,18 @@ function renderResults() {
   if (r.rtpa.eligible) {
     html += '<div class="result-panel">';
     if (r.rtpa.cautions.length > 0) {
-      html += '<div class="result-header caution">\u26A0 rt-PA 静注療法: 適応あり（慎重投与項目あり）</div>';
+      html += '<div class="result-header caution">\u26A0 rt-PA 静注療法の適応を慎重に検討</div>';
     } else {
       html += '<div class="result-header go">\u2705 rt-PA 静注療法: 適応あり</div>';
     }
     html += '<div class="result-body">';
-    html += '<p><strong>アルテプラーゼ 0.6 mg/kg 静注の適応あり</strong></p>';
+    if (!r.rtpa.cautions.length) html += '<p><strong>アルテプラーゼ 0.6 mg/kg 静注の適応あり</strong></p>';
     if (r.rtpa.cautions.length > 0) {
       html += '<p style="color:#856404;font-weight:600;">慎重投与項目（適応の可否を慎重に検討し、実施する場合は本人・家族に説明して同意を得る）:</p><div style="margin:4px 0 8px">';
       r.rtpa.cautions.forEach(function(c){ html += '<span class="warn-tag">\u26A0 ' + c + '</span> '; });
       html += '</div>';
     }
-    html += '<p>来院後は可及的速やかに（目標: door-to-needle 60分以内）投与を開始してください。</p>';
+    if (!r.rtpa.cautions.length) html += '<p>来院後は可及的速やかに（目標: door-to-needle 60分以内）投与を開始してください。</p>';
     if (r.rtpa.warnings.length > 0) {
       html += '<p style="color:#856404;font-weight:600;">\u26A0 注意事項:</p><ul>';
       r.rtpa.warnings.forEach(function(w){ html += '<li>' + w + '</li>'; });
@@ -675,13 +680,16 @@ function renderResults() {
   html += '<div class="result-header info">\uD83D\uDCCB 判定サマリー</div>';
   html += '<div class="result-body">';
   html += '<div class="summary-grid">';
-  html += '<div class="summary-item"><div class="val">' + (r.rtpa.eligible ? (r.rtpa.cautions.length > 0 ? '<span style="color:var(--orange)">\u26A0 適応（慎重投与）</span>' : '<span style="color:var(--green)">\u2705 適応</span>') : '<span style="color:var(--red)">\u274C 禁忌</span>') + '</div><div class="lbl">rt-PA 静注</div></div>';
+  html += '<div class="summary-item"><div class="val">' + (r.rtpa.eligible ? (r.rtpa.cautions.length > 0 ? '<span style="color:var(--orange)">\u26A0 慎重に検討</span>' : '<span style="color:var(--green)">\u2705 適応</span>') : '<span style="color:var(--red)">\u274C 禁忌</span>') + '</div><div class="lbl">rt-PA 静注</div></div>';
   html += '<div class="summary-item"><div class="val">' + (r.evt.eligible ? '<span style="color:var(--green)">\u2705 適応</span>' : (r.evt.consider ? '<span style="color:var(--orange)">\u26A0 要検討</span>' : '<span style="color:var(--gray)">- 限定的</span>')) + '</div><div class="lbl">血栓回収術</div></div>';
   html += '</div>';
 
   /* 推奨アクション */
   html += '<p style="font-weight:700;margin-top:12px;color:var(--navy);">\u25B6 推奨アクション:</p>';
-  if (r.rtpa.eligible && r.evt.eligible) {
+  if (r.rtpa.eligible && r.rtpa.cautions.length) {
+    html += '<p><strong>慎重投与項目があります。</strong>脳卒中専門医と直ちに相談し、静注療法の利益と危険性を比較して適応を判断してください。</p>';
+    if (r.evt.eligible || r.evt.consider) html += '<p>血管評価と血栓回収チームへの連絡も並行して進めてください。</p>';
+  } else if (r.rtpa.eligible && r.evt.eligible) {
     html += '<p>\u2705 <strong>ブリッジング療法:</strong> rt-PA投与を開始しつつ、血栓回収チーム/施設への連絡を並行して進める。</p>';
   } else if (r.rtpa.eligible && !r.evt.eligible && !r.evt.consider) {
     html += '<p>\u2705 <strong>rt-PA単独投与:</strong> アルテプラーゼ 0.6 mg/kg を速やかに開始。神経症状悪化時は血管評価を再検討。</p>';
@@ -698,7 +706,7 @@ function renderResults() {
   html += '<p style="font-size:0.8rem;color:var(--gray);margin-top:10px;border-top:1px solid #eee;padding-top:8px;">';
   html += '\u26A0 本ツールは判断支援であり、最終的な治療決定は臨床状況と上級医の判断に基づいてください。';
   html += '<br>禁忌・慎重投与の区分は日本脳卒中学会の適正治療指針に従い、添付文書と異なる項目は注意事項に記載。';
-  html += '<br>準拠: 脳卒中治療ガイドライン2021〔改訂2025〕、静注血栓溶解（rt-PA）療法 適正治療指針 第三版（2023年9月追補）、経皮経管的脳血栓回収用機器 適正使用指針 第5版、AHA/ASA Guidelines 2019、アルテプラーゼ添付文書</p>';
+  html += '<br>準拠: 脳卒中治療ガイドライン2021〔改訂2025〕、<a href="https://www.jsts.gr.jp/img/rt-pa03_supple.pdf">静注血栓溶解（rt-PA）療法 適正治療指針 第三版（2023年9月追補）</a>、経皮経管的脳血栓回収用機器 適正使用指針 第5版、AHA/ASA Guidelines 2019、アルテプラーゼ添付文書</p>';
   html += '</div></div>';
 
   return html;
