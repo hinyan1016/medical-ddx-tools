@@ -344,7 +344,7 @@ var DISEASES = {
     category: "structural",
     emoji: "💥",
     detail: "<strong>突然発症の頭痛＋意識障害</strong>が典型。重症例（WFNS grade IV-V）では昏睡で搬送される。瞳孔不同があれば後交通動脈瘤によるテント切痕ヘルニアを考える。再破裂、水頭症、脳血管攣縮に注意（Connolly, Stroke 2012）。",
-    workup: "頭部CT（感度発症6h以内で98%以上）、CT陰性なら腰椎穿刺、CTA"
+    workup: "非造影頭部CTを急ぐ。陰性でも疑いが残れば発症からの時間、神経所見、穿刺の安全性を考慮し、追加検査を専門医と判断する。"
   },
   sdh_edh: {
     name: "急性硬膜下/硬膜外血腫",
@@ -392,7 +392,7 @@ var DISEASES = {
     name: "低血糖",
     category: "metabolic",
     emoji: "📉",
-    detail: "<strong>最も早く除外すべき可逆的原因</strong>。インスリン・SU薬使用中の糖尿病患者、飲酒後、低栄養、敗血症、肝不全、副腎不全が背景。片麻痺など<strong>局在性神経徴候を呈することがある</strong>（脳卒中類似）。ベッドサイド血糖測定で即座に判定し、ブドウ糖投与で速やかに意識が改善するなら確定的。",
+    detail: "<strong>最も早く除外すべき可逆的原因</strong>。インスリン・SU薬使用中の糖尿病患者、飲酒後、低栄養、敗血症、肝不全、副腎不全が背景。片麻痺など<strong>局在性神経徴候を呈することがある</strong>（脳卒中類似）。ベッドサイド血糖測定で即座に判定し、血糖補正後に意識が改善しても、他の原因の併存を評価する。",
     workup: "ベッドサイド血糖測定（最優先）、原因検索（薬剤、肝機能、副腎機能）"
   },
   hhs_dka: {
@@ -497,7 +497,7 @@ var STEPS = [
     question: "以下の初期評価で異常があるものを選んでください（複数選択可）",
     hint: "致死的で可逆的な全身要因を最優先で是正する。ABC（気道・呼吸・循環）＋血糖＋体温。",
     options: [
-      { value: "hypoglycemia", label: "低血糖（血糖 < 60 mg/dL）" },
+      { value: "hypoglycemia", label: "低血糖（糖尿病治療中の警戒値は70 mg/dL未満。意識障害の原因は別途評価）" },
       { value: "hyperglycemia", label: "著明な高血糖（> 400 mg/dL）" },
       { value: "hypoxia", label: "低酸素（SpO2 < 90%）" },
       { value: "hypotension", label: "低血圧・ショック" },
@@ -983,6 +983,23 @@ function getSummary(step) {
   return labels.length ? labels.join("、") : choiceState(step);
 }
 
+function clinicalNotice(a) {
+  function has(key, values) {
+    return (a[key] || []).some(function(x){return values.indexOf(x) >= 0;});
+  }
+  if (has("vitals",["hypoglycemia"])) return "低血糖への緊急対応を優先し、血糖と意識の回復を再評価してください。気道・呼吸・循環の評価と、他の原因の検索を並行します。";
+  return "意識障害では入力を待たずに気道・呼吸・循環を評価し、血糖を直ちに確認してください。";
+}
+function clinicalBox() {
+  return '<div id="clinical-notice" role="alert" style="font-weight:700;color:#922b21;line-height:1.65">' + clinicalNotice(answers) + '</div>';
+}
+function refreshNotice() {
+  var box = document.getElementById("clinical-notice");
+  var text = clinicalNotice(answers);
+  if (!box || text === box.textContent) return;
+  box.textContent = text;
+  if (text && box.getBoundingClientRect().top < 85) box.scrollIntoView({block:"center"});
+}
 function render(moveFocus) {
   var html = "";
   html += '<div class="algo-note">';
@@ -1019,6 +1036,7 @@ function render(moveFocus) {
     }
     if (active) {
       html += '<div class="step-body">';
+      html += clinicalBox();
       if (step.question) html += '<p class="question">' + step.question + '</p>';
       if (step.hint) html += '<div class="hint">' + step.hint + '</div>';
       var multi = step.type === "multi";
@@ -1115,6 +1133,7 @@ function toggleCheck(input) {
   }
   if (input.checked) selected.push(input.value);
   answers[step.id] = selected;
+  refreshNotice();
   var boxes = document.querySelectorAll(".current .check-item input");
   for (var k = 0; k < boxes.length; k++) {
     var box = boxes[k];
@@ -1158,13 +1177,15 @@ function renderResults() {
 
   var html = '<div class="result-panel">';
   html += '<h2>📋 鑑別診断の結果</h2>';
+  html += clinicalBox();
+  html += '<p>候補の相対点は入力した所見に基づく独自の点数です。診断確率や緊急度を表しません。</p>';
 
   // --- 突然発症アラート ---
   if (answers.onset === "sudden") {
     html += '<div class="alert-box alert-red">';
     html += '<strong>🚨 突然発症の意識障害 — 緊急評価が必要</strong><br>';
     html += '血管性病変（脳出血、SAH、BAO）を最優先で除外してください。<br>';
-    html += '初期評価：頭部CT → CTA（後方循環評価）。SAH疑いでCT陰性なら腰椎穿刺。';
+    html += '初期評価：頭部CT → CTA（後方循環評価）。SAHの疑いが残れば、CTの撮影時期や所見、全身状態を踏まえて追加検査を緊急に相談します。';
     html += '</div>';
   }
 
@@ -1237,7 +1258,7 @@ function renderResults() {
     html += '<div class="disease-header">';
     html += '<span class="disease-name">' + d.emoji + ' ' + d.name + '</span>';
     html += '<span class="badge ' + level + '">';
-    html += level === "high" ? "可能性 高" : (level === "medium" ? "可能性 中" : "可能性 低");
+    html += level === "high" ? "相対点 高" : (level === "medium" ? "相対点 中" : "相対点 低");
     html += '</span>';
     html += '</div>';
     html += '<span class="cat-tag ' + catClass + '">' + catLabel + '</span>';

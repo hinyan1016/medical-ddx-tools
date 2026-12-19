@@ -665,13 +665,14 @@ var STEPS = [
     id: "nystagmus",
     title: "眼振・眼球運動所見",
     question: "観察された眼振・眼球運動所見を選択してください",
-    hint: "HINTSはAVS＋自発眼振がある患者に、訓練された診察者が行う場合に有用（GRACE-3）",
+    hint: "HITの加点は、急性前庭症候群で自発眼振と訓練を受けた診察者による評価を確認した場合に限ります。HIT単独では脳卒中を除外できません。",
     type: "multi",
     options: [
-      { label: "方向固定性の水平（回旋混合）眼振（末梢性パターン）", value: "peripheral_nystagmus" },
+      { label: "方向固定性の水平（回旋混合）自発眼振", value: "peripheral_nystagmus" },
       { label: "方向交代性注視眼振（右を見ると右向き、左を見ると左向き）", value: "gaze_evoked" },
       { label: "垂直性眼振（上向きまたは下向き）", value: "vertical" },
       { label: "純回旋性眼振", value: "pure_torsional" },
+      { label: "自発眼振があり、訓練を受けた診察者がHINTSを実施", value: "hints_context" },
       { label: "Head impulse test正常（補正サッカードなし）", value: "hit_normal" },
       { label: "Head impulse test異常（補正サッカードあり）", value: "hit_abnormal" },
       { label: "Skew deviation陽性", value: "skew" },
@@ -862,14 +863,14 @@ function calcScores(answers) {
     scores.posterior_stroke += 4;
     scores.central_positional += 3;
   }
-  if (nyst.indexOf("hit_normal") >= 0) {
+  if (canUseHit(answers) && nyst.indexOf("hit_normal") >= 0) {
     // AVS文脈でのHIT正常は中枢性を示唆
     if (synd === "avs") {
       scores.posterior_stroke += 4;
       scores.vestibular_neuritis -= 2;
     }
   }
-  if (nyst.indexOf("hit_abnormal") >= 0) {
+  if (canUseHit(answers) && nyst.indexOf("hit_abnormal") >= 0) {
     scores.vestibular_neuritis += 4;
     // ただしAICA梗塞でもHIT異常がありうる
     if (danger.indexOf("new_hearing_loss") >= 0) {
@@ -1022,9 +1023,9 @@ function getProbLevel(score, maxScore) {
 }
 
 function getProbLabel(level) {
-  if (level === "high") return "可能性高";
-  if (level === "medium") return "可能性中";
-  return "可能性低";
+  if (level === "high") return "相対点 高";
+  if (level === "medium") return "相対点 中";
+  return "相対点 低";
 }
 
 // ===== UI =====
@@ -1052,6 +1053,34 @@ function getSummary(step) {
   return labels.length ? labels.join("、") : choiceState(step);
 }
 
+function canUseHit(a) {
+  var eye = a.nystagmus || [];
+  return a.syndrome === "avs" && eye.includes("hints_context") &&
+    !eye.includes("no_nystagmus") && !eye.includes("not_assessed");
+}
+function eyeConflict(x,y) {
+  var pair = [x,y];
+  return (pair.includes("hit_normal") && pair.includes("hit_abnormal")) ||
+    (pair.includes("no_nystagmus") && (pair.includes("hints_context") || pair.includes("peripheral_nystagmus")));
+}
+function clinicalNotice(a) {
+  function has(key, values) {
+    return (a[key] || []).some(function(x){return values.indexOf(x) >= 0;});
+  }
+  if ((a.danger_signs || []).some(function(x){return x !== "none";}) || has("nystagmus",["vertical","gaze_evoked","pure_torsional","skew"]) || (canUseHit(a) && has("nystagmus",["hit_normal"]))) return "危険徴候または中枢性を疑う所見があります。急に生じた場合は脳卒中などの緊急評価を優先してください。";
+  if (a.syndrome === "avs" && has("nystagmus",["no_nystagmus","not_assessed"])) return "歩行・体幹の安定性と神経所見を確認します。眼振がない場合や未評価の場合は、HINTSで脳卒中を除外できません。";
+  return "";
+}
+function clinicalBox() {
+  return '<div id="clinical-notice" role="alert" style="font-weight:700;color:#922b21;line-height:1.65">' + clinicalNotice(answers) + '</div>';
+}
+function refreshNotice() {
+  var box = document.getElementById("clinical-notice");
+  var text = clinicalNotice(answers);
+  if (!box || text === box.textContent) return;
+  box.textContent = text;
+  if (text && box.getBoundingClientRect().top < 85) box.scrollIntoView({block:"center"});
+}
 function render(moveFocus) {
   var html = "";
   html += '<div class="algo-note">';
@@ -1087,6 +1116,7 @@ function render(moveFocus) {
     }
     if (active) {
       html += '<div class="step-body">';
+      html += clinicalBox();
       if (step.question) html += '<p class="question">' + step.question + '</p>';
       if (step.hint) html += '<div class="hint">' + step.hint + '</div>';
       var multi = step.type === "multi";
@@ -1159,13 +1189,14 @@ function toggleCheck(input) {
   var removed = 0;
   for (var i = selected.length - 1; i >= 0; i--) {
     if (selected[i] === input.value) selected.splice(i, 1);
-    else if (input.checked && (isExclusive(input.value) || isExclusive(selected[i]))) {
+    else if (input.checked && (eyeConflict(input.value, selected[i]) || isExclusive(input.value) || isExclusive(selected[i]))) {
       selected.splice(i, 1);
       removed++;
     }
   }
   if (input.checked) selected.push(input.value);
   answers[step.id] = selected;
+  refreshNotice();
   document.querySelector(".current .next-btn").disabled = !selected.length;
   var boxes = document.querySelectorAll(".current .check-item input");
   for (var k = 0; k < boxes.length; k++) {
@@ -1207,6 +1238,8 @@ function renderResults() {
     html += '<div class="result-panel show">';
     html += '<div class="result-header">&#128202; 鑑別診断リスト</div>';
     html += '<div class="result-body">';
+  html += clinicalBox();
+  html += '<p>候補の相対点は入力した所見に基づく独自の点数です。診断確率や緊急度を表しません。</p>';
 
     // サマリー
     var syndLabel = "";
@@ -1231,7 +1264,7 @@ function renderResults() {
       html += '<div class="alert-box danger">';
       html += '<div class="alert-title">&#9888;&#65039; 危険徴候あり</div>';
       html += '中枢性病変の除外が優先されます。特にAVSでは後方循環脳卒中を常に念頭に置いてください。<br>';
-      html += '<strong>頭部CTは脳卒中除外目的には推奨されません</strong>（感度約29%）。訓練された診察者によるHINTS、または確認検査としてのMRI-DWIを検討してください。';
+    html += '頭部CTだけでは脳卒中を除外できません。HINTSは急性前庭症候群で自発眼振があり、訓練を受けた診察者が行う場合に限ります。中枢性を疑う所見や判定困難な所見があれば緊急に専門評価とMRI・MRAを検討します。';
       html += '</div>';
     }
 

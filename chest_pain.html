@@ -338,8 +338,8 @@ var DISEASES = {
     name: "肺塞栓症（PE）",
     category: "vascular",
     emoji: "🫁",
-    detail: "<strong>胸膜性痛＋呼吸困難＋頻脈</strong>の組み合わせが典型。片脚腫脹、喀血、VTEリスク因子があれば疑いを強める。胸膜性痛で最も頻度の高い重篤原因で、救急受診例の<strong>5〜21%</strong>に見られる。<strong>前確率評価（Wells/PERC）→年齢補正D-dimer→CTPA</strong>の段階的アプローチが重要。",
-    workup: "Wells/PERCで前確率評価、D-dimer（年齢補正）、CTPA、下肢エコー"
+    detail: "<strong>胸膜性痛＋呼吸困難＋頻脈</strong>の組み合わせが典型。片脚腫脹、喀血、VTEリスク因子があれば疑いを強める。胸膜性痛で最も頻度の高い重篤原因で、救急受診例の<strong>5〜21%</strong>に見られる。循環が安定している場合、検査前確率が低〜中等度であればD-dimerによる除外を検討します。高い場合は陰性でも除外せず、D-dimerを待たずにCT肺動脈造影などの画像検査を進めます。循環不安定なら蘇生と緊急評価を優先します。",
+    workup: "検査前確率と循環動態を確認。高確率ならD-dimerを経由せず画像評価。必要に応じて下肢静脈エコー"
   },
   aas: {
     name: "急性大動脈症候群（AAS）",
@@ -481,7 +481,7 @@ var STEPS = [
     title: "バイタルサイン",
     type: "multi",
     question: "バイタルサインの異常を選んでください（複数選択可）",
-    hint: "胸痛患者では来院10分以内のECGが必須。バイタル＋ECG＋胸部X線が初期評価の三本柱。",
+    hint: "ACSを疑えば初回医療接触から10分以内に12誘導心電図を記録・判読します。正常でもACSは否定できません。バイタル＋ECG＋胸部X線が初期評価の三本柱。",
     options: [
       { value: "hypotension", label: "低血圧（sBP < 90）" },
       { value: "hypertension", label: "高血圧（> 180/110）" },
@@ -850,6 +850,24 @@ function getSummary(step) {
   return labels.length ? labels.join("、") : choiceState(step);
 }
 
+function clinicalNotice(a) {
+  function has(key, values) {
+    return (a[key] || []).some(function(x){return values.indexOf(x) >= 0;});
+  }
+  if (a.stability === "unstable" || has("vitals",["hypotension"]) || has("associated",["syncope"])) return "ショック・失神などの緊急所見があります。先の安定性の回答にかかわらず、直ちに評価し、必要な安定化と原因検索を並行してください。";
+  if (a.stability === "moderate" || a.onset === "sudden_max" || has("pain_character",["tearing","pressure"]) || has("physical_exam",["neuro_deficit"])) return "緊急評価を優先します。急性冠症候群を疑う場合、初回医療接触から10分以内に12誘導心電図を記録・判読します。正常でも除外できません。";
+  return "";
+}
+function clinicalBox() {
+  return '<div id="clinical-notice" role="alert" style="font-weight:700;color:#922b21;line-height:1.65">' + clinicalNotice(answers) + '</div>';
+}
+function refreshNotice() {
+  var box = document.getElementById("clinical-notice");
+  var text = clinicalNotice(answers);
+  if (!box || text === box.textContent) return;
+  box.textContent = text;
+  if (text && box.getBoundingClientRect().top < 85) box.scrollIntoView({block:"center"});
+}
 function render(moveFocus) {
   var html = "";
   html += '<div class="algo-note">';
@@ -886,6 +904,7 @@ function render(moveFocus) {
     }
     if (active) {
       html += '<div class="step-body">';
+      html += clinicalBox();
       if (step.question) html += '<p class="question">' + step.question + '</p>';
       if (step.hint) html += '<div class="hint">' + step.hint + '</div>';
       var multi = step.type === "multi";
@@ -973,6 +992,7 @@ function toggleCheck(input) {
   }
   if (input.checked) selected.push(input.value);
   answers[step.id] = selected;
+  refreshNotice();
   var boxes = document.querySelectorAll(".current .check-item input");
   for (var k = 0; k < boxes.length; k++) {
     var box = boxes[k];
@@ -1016,9 +1036,11 @@ function renderResults() {
 
   var html = '<div class="result-panel">';
   html += '<h2>📋 鑑別診断の結果</h2>';
+  html += clinicalBox();
+  html += '<p>候補の相対点は入力した所見に基づく独自の点数です。診断確率や緊急度を表しません。</p>';
 
   // --- 不安定アラート ---
-  if (answers.stability === "unstable") {
+  if (answers.stability === "unstable" || (answers.vitals || []).includes("hypotension")) {
     html += '<div class="alert-box alert-red">';
     html += '<strong>🚨 不安定：安定化しながら並列除外を進める</strong><br>';
     html += '・<strong>ACS / 高リスクPE / AAS / 緊張性気胸 / 心タンポナーデ</strong>を同時進行で考える<br>';
@@ -1040,7 +1062,7 @@ function renderResults() {
   if (scores.pe >= 8) {
     html += '<div class="alert-box alert-yellow">';
     html += '<strong>⚠️ 肺塞栓の検査戦略</strong><br>';
-    html += '前確率評価を先に行う：<br>';
+    html += '循環不安定なら蘇生と緊急評価を優先します。以下は循環が安定した場合の検査の考え方です。<br>';
     html += '・<strong>PERC 8項目全陰性</strong>（低疑い＋他の診断も十分あり得る場合のみ）→ PE検査省略可<br>';
     html += '・<strong>Wells ≤4（PE unlikely）</strong> → 年齢補正D-dimer → 陰性ならPE後退<br>';
     html += '・<strong>Wells &gt;4（PE likely）</strong> → CTPAへ直接進む';
@@ -1088,7 +1110,7 @@ function renderResults() {
     html += '<div class="disease-header">';
     html += '<span class="disease-name">' + d.emoji + ' ' + d.name + '</span>';
     html += '<span class="badge ' + level + '">';
-    html += level === "high" ? "可能性 高" : (level === "medium" ? "可能性 中" : "可能性 低");
+    html += level === "high" ? "相対点 高" : (level === "medium" ? "相対点 中" : "相対点 低");
     html += '</span>';
     html += '</div>';
     html += '<span class="cat-tag ' + catClass + '">' + catLabel + '</span>';

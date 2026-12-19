@@ -350,7 +350,7 @@ var DISEASES = {
     emoji: "🕳️",
     category: "消化器",
     detail: "心窩部の灼熱痛・鈍痛が典型。胃潰瘍は食後に、十二指腸潰瘍は空腹時・夜間に増悪する傾向。NSAIDs常用、H. pylori感染が主因。穿孔すると突然発症の激痛と板状硬の腹膜刺激症状を呈し、腹部X線・CTでfree airを認める。穿孔は外科的緊急症。",
-    workup: "上部消化管内視鏡（H. pylori検査含む）、腹部X線（free air）、腹部CT（穿孔評価）、Hb（出血評価）",
+    workup: "穿孔を疑えば緊急の外科相談と腹部CTを優先。通常の潰瘍の内視鏡検査は穿孔の疑いがない場合に検討。出血時は循環動態とHbも確認",
   },
   bowel_obstruction: {
     name: "腸閉塞（イレウス）",
@@ -700,9 +700,9 @@ function rankDiseases(scores) {
 
 function getProbLevel(score, maxScore) {
   var ratio = score / Math.max(maxScore, 1);
-  if (ratio >= 0.7) return { level: "high", label: "可能性 高" };
-  if (ratio >= 0.35) return { level: "medium", label: "可能性 中" };
-  return { level: "low", label: "可能性 低" };
+  if (ratio >= 0.7) return { level: "high", label: "相対点 高" };
+  if (ratio >= 0.35) return { level: "medium", label: "相対点 中" };
+  return { level: "low", label: "相対点 低" };
 }
 
 // ===== UIレンダリング =====
@@ -730,6 +730,24 @@ function getSummary(step) {
   return labels.length ? labels.join("、") : choiceState(step);
 }
 
+function clinicalNotice(a) {
+  function has(key, values) {
+    return (a[key] || []).some(function(x){return values.indexOf(x) >= 0;});
+  }
+  if (has("exam", ["hypotension","peritonitis","pulsatile_mass"]) || has("labs",["free_air"])) return "入力を待たず、循環の評価と蘇生、外科への緊急相談を進めてください。穿孔や腹部大動脈瘤破裂などを念頭に置き、妊娠の可能性があれば異所性妊娠も評価します。";
+  if (has("labs",["positive_hcg"])) return "腹痛と妊娠反応陽性があるため、異所性妊娠を含めて速やかに産婦人科に相談してください。";
+  return "";
+}
+function clinicalBox() {
+  return '<div id="clinical-notice" role="alert" style="font-weight:700;color:#922b21;line-height:1.65">' + clinicalNotice(answers) + '</div>';
+}
+function refreshNotice() {
+  var box = document.getElementById("clinical-notice");
+  var text = clinicalNotice(answers);
+  if (!box || text === box.textContent) return;
+  box.textContent = text;
+  if (text && box.getBoundingClientRect().top < 85) box.scrollIntoView({block:"center"});
+}
 function render(moveFocus) {
   var html = "";
   html += '<div class="emergency-box">\n' +
@@ -770,6 +788,7 @@ function render(moveFocus) {
     }
     if (active) {
       html += '<div class="step-body">';
+      html += clinicalBox();
       if (step.question) html += '<p class="question">' + step.question + '</p>';
       if (step.hint) html += '<div class="hint">' + step.hint + '</div>';
       var multi = step.type === "multi";
@@ -849,6 +868,7 @@ function toggleCheck(input) {
   }
   if (input.checked) selected.push(input.value);
   answers[step.id] = selected;
+  refreshNotice();
   document.querySelector(".current .next-btn").disabled = !selected.length;
   var boxes = document.querySelectorAll(".current .check-item input");
   for (var k = 0; k < boxes.length; k++) {
@@ -890,6 +910,8 @@ function renderResults() {
     html += '<div class="result-panel show">';
     html += '<div class="result-header">📊 鑑別診断結果</div>';
     html += '<div class="result-body">';
+  html += clinicalBox();
+  html += '<p>候補の相対点は入力した所見に基づく独自の点数です。診断確率や緊急度を表しません。</p>';
     html += '<p style="margin-bottom:14px; color:#555; font-size:0.9em;">入力された臨床情報に基づく鑑別疾患の優先度です。確定診断には画像検査等の追加精査が必要です。</p>';
 
     ranked.forEach(function(d) {

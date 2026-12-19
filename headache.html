@@ -609,8 +609,8 @@ var DISEASES = {
     emoji: "🚨",
     category: "二次性頭痛",
     catClass: "cat-secondary",
-    detail: "<strong>雷鳴頭痛（1分以内に最大強度）</strong>の最優先鑑別。「人生最悪の頭痛」「突然殴られたような痛み」と表現されることが多い。意識障害、嘔吐、項部硬直を伴いうるが、軽症では頭痛のみのこともある。<strong>発症6時間以内の非造影CTの感度は約98%</strong>だが、時間経過で感度低下。CT陰性でも臨床的に疑えば腰椎穿刺（キサントクロミー）が必要（AHA/ASA 2023）。",
-    workup: "非造影頭部CT（最優先）→ CT陰性なら腰椎穿刺 → CTA（動脈瘤検索）"
+    detail: "突然の激しい頭痛ではくも膜下出血を優先して評価します。1分以内に最大となる典型的な雷鳴頭痛に限らず、数分で最強となる激痛も対象です。軽症では頭痛のみのこともあります。",
+    workup: "非造影頭部CTを急ぎます。NICE NG228では発症6時間以内のCTで放射線科医が陰性と読影・記録した場合、腰椎穿刺を一律には行わず専門医に相談します。6時間を超えたCTで陰性なら腰椎穿刺を検討し、キサントクロミーの評価は発症から12時間以上たってから行います。救急評価は待ちません。"
   },
   rcvs: {
     name: "可逆性脳血管攣縮症候群（RCVS）",
@@ -650,7 +650,7 @@ var DISEASES = {
     category: "二次性頭痛",
     catClass: "cat-secondary",
     detail: "<strong>発熱 + 頭痛 + 項部硬直</strong>の古典的3徴。意識変容、けいれん、精神症状を伴うことがある。細菌性髄膜炎では時間単位で進行し、<strong>治療開始の遅れが直接予後を悪化</strong>させる。ウイルス性は比較的緩徐で予後良好なことが多いが、単純ヘルペス脳炎は例外（SNNOOP10）。",
-    workup: "血液培養 → 頭部CT（禁忌確認）→ 腰椎穿刺（細胞数・蛋白・糖・培養・PCR）。抗菌薬は検査結果を待たず開始"
+    workup: "細菌性髄膜炎を疑えば採血・血液培養を行い、抗菌薬の開始を遅らせない。安全に実施でき治療が遅れない場合は投与前に腰椎穿刺を行う。新たな局在徴候などがあれば先に画像評価し、危険が解消するまで穿刺を見合わせる（NICE NG240）。"
   },
   gca: {
     name: "巨細胞性動脈炎（GCA/側頭動脈炎）",
@@ -708,10 +708,10 @@ var STEPS = [
     id: "onset",
     title: "発症様式",
     question: "頭痛の発症パターンはどれに最も近いですか？",
-    hint: "時間経過は頭痛鑑別の最重要ポイント。特に雷鳴頭痛（1分以内に最大強度）は緊急評価が必要",
+    hint: "突然の強い頭痛で1〜5分ほどで痛みがピークになる場合も救急評価の対象です（NICE NG228）。",
     type: "single",
     options: [
-      { label: "雷鳴頭痛（1分以内に最大強度に達した）", value: "thunderclap", icon: "⚡" },
+      { label: "突然の激しい頭痛（1分以内の雷鳴頭痛や、数分で最大となる激痛）", value: "thunderclap", icon: "⚡" },
       { label: "急性発症（数時間で立ち上がった）", value: "acute", icon: "🔺" },
       { label: "亜急性〜進行性（数日〜数週で悪くなっている）", value: "subacute", icon: "📈" },
       { label: "反復性の発作（同様の発作を繰り返す）", value: "recurrent", icon: "🔄" },
@@ -1186,6 +1186,24 @@ function getSummary(step) {
   return labels.length ? labels.join("、") : choiceState(step);
 }
 
+function clinicalNotice(a) {
+  function has(key, values) {
+    return (a[key] || []).some(function(x){return values.indexOf(x) >= 0;});
+  }
+  if (a.onset === "thunderclap") return "突然の激しい頭痛です。くも膜下出血などを念頭に、入力を待たず救急評価を進めてください。";
+  if (has("red_flags",["neuro_deficit","altered_consciousness"]) || has("associated",["meningism","seizure"]) || has("eye_findings",["vision_loss","papilledema"])) return "重篤な二次性頭痛の可能性があります。入力よりも緊急評価を優先してください。";
+  return "";
+}
+function clinicalBox() {
+  return '<div id="clinical-notice" role="alert" style="font-weight:700;color:#922b21;line-height:1.65">' + clinicalNotice(answers) + '</div>';
+}
+function refreshNotice() {
+  var box = document.getElementById("clinical-notice");
+  var text = clinicalNotice(answers);
+  if (!box || text === box.textContent) return;
+  box.textContent = text;
+  if (text && box.getBoundingClientRect().top < 85) box.scrollIntoView({block:"center"});
+}
 function render(moveFocus) {
   var html = "";
 
@@ -1223,6 +1241,7 @@ function render(moveFocus) {
     }
     if (active) {
       html += '<div class="step-body">';
+      html += clinicalBox();
       if (step.question) html += '<p class="question">' + step.question + '</p>';
       if (step.hint) html += '<div class="hint">' + step.hint + '</div>';
       var multi = step.type === "multi";
@@ -1312,6 +1331,7 @@ function toggleCheck(input) {
   }
   if (input.checked) selected.push(input.value);
   answers[step.id] = selected;
+  refreshNotice();
   var boxes = document.querySelectorAll(".current .check-item input");
   for (var k = 0; k < boxes.length; k++) {
     var box = boxes[k];
@@ -1353,13 +1373,15 @@ function renderResults() {
   var html = '<div class="result-panel show">';
   html += '<div class="result-header">📋 鑑別診断の結果</div>';
   html += '<div class="result-body">';
+  html += clinicalBox();
+  html += '<p>候補の相対点は入力した所見に基づく独自の点数です。診断確率や緊急度を表しません。</p>';
 
   // 雷鳴頭痛アラート
   if (answers.onset === "thunderclap") {
     html += '<div class="alert-box danger">';
-    html += '<div class="alert-title">🚨 雷鳴頭痛 — 緊急評価が必要</div>';
-    html += '<div>1分以内に最大強度に達する頭痛は、<strong>くも膜下出血を最優先に除外</strong>してください。<br>';
-    html += '初期評価：非造影頭部CT → CT陰性でも臨床的に疑えば腰椎穿刺（キサントクロミー）→ CTA<br>';
+    html += '<div class="alert-title">🚨 突然の激しい頭痛 — 緊急評価が必要</div>';
+    html += '<div>急速に最大強度に達する激しい頭痛は、<strong>くも膜下出血を最優先に除外</strong>してください。<br>';
+    html += '非造影頭部CTを急ぎます。NICE NG228では発症6時間以内のCTで放射線科医が陰性と読影・記録した場合、腰椎穿刺を一律には行わず専門医に相談します。6時間を超えたCTで陰性なら腰椎穿刺を検討し、キサントクロミーの評価は発症から12時間以上たってから行います。救急評価は待ちません。<br>';
     html += 'RCVS、CVT、動脈解離、下垂体卒中も重要な鑑別です。</div>';
     html += '</div>';
   }
@@ -1378,7 +1400,7 @@ function renderResults() {
     if (redFlags.indexOf("immunocompromised") >= 0) html += '・免疫不全 → 日和見感染症の評価<br>';
     if (redFlags.indexOf("pregnancy") >= 0) html += '・妊娠・産褥 → 子癇前症、CVT、RCVSの除外<br>';
     if (redFlags.indexOf("new_or_changed") >= 0) html += '・新規/パターン変化 → 二次性頭痛の評価<br>';
-    if (redFlags.indexOf("altered_consciousness") >= 0) html += '・意識障害 → 緊急画像・髄液検査<br>';
+    if (redFlags.indexOf("altered_consciousness") >= 0) html += '・意識障害 → 全身状態の安定化と緊急評価。腰椎穿刺は安全性を確認して判断<br>';
     if (redFlags.indexOf("trauma") >= 0) html += '・外傷後 → 硬膜下/硬膜外血腫の除外<br>';
     html += '</div></div>';
   }
@@ -1401,9 +1423,9 @@ function renderResults() {
       var score = entries[i][1];
       var d = DISEASES[key];
       var level, levelLabel;
-      if (score >= maxScore * 0.7 && score >= 4) { level = "high"; levelLabel = "可能性 高"; }
-      else if (score >= maxScore * 0.4 && score >= 2) { level = "medium"; levelLabel = "可能性 中"; }
-      else { level = "low"; levelLabel = "可能性 低"; }
+      if (score >= maxScore * 0.7 && score >= 4) { level = "high"; levelLabel = "相対点 高"; }
+      else if (score >= maxScore * 0.4 && score >= 2) { level = "medium"; levelLabel = "相対点 中"; }
+      else { level = "low"; levelLabel = "相対点 低"; }
 
       html += '<div class="dx-card ' + level + '">';
       html += '<div class="dx-name">';

@@ -537,13 +537,26 @@ var STEPS = [
     id: "severity",
     title: "症状・重症度",
     question: "高カルシウム血症の症状・重症度は？",
-    hint: "Ca値の重症度目安：軽度<12、中等度12-14、高度>14 mg/dL",
+    hint: "重い症状があればCa値を問わず緊急評価を優先します。血清Caの範囲は次の設問で確認します。",
     type: "single",
     options: [
       { label: "無症候（健診・偶然発見）", value: "asymptomatic", icon: "🔍" },
       { label: "軽度症状（便秘、口渇、多尿、倦怠感）", value: "mild", icon: "😐" },
       { label: "中等度（悪心・嘔吐、筋力低下、脱水）", value: "moderate", icon: "😣" },
       { label: "重度（意識障害、せん妄、腎障害、不整脈）", value: "severe", icon: "🚨" }
+    ]
+  },
+  {
+    id: "calciumBand",
+    title: "血清カルシウム濃度",
+    question: "成人の血清総Caはどの範囲ですか？",
+    hint: "アルブミンの影響を考慮し、必要に応じてイオン化Caを確認してください。数値は緊急度を考える目安です。鑑別の加点には使いません。",
+    type: "single",
+    options: [
+      {label:"12 mg/dL未満", value:"below12"},
+      {label:"12〜14 mg/dL（14を含む）", value:"12to14"},
+      {label:"14 mg/dL超", value:"above14"},
+      {label:"未測定・評価困難", value:"unknown"}
     ]
   },
   {
@@ -581,7 +594,7 @@ var STEPS = [
     options: [
       { label: "CCCR < 0.01（低カルシウム尿）", value: "very_low", icon: "⬇️" },
       { label: "CCCR 0.01〜0.02（境界域）", value: "borderline", icon: "↔️" },
-      { label: "CCCR > 0.02（高カルシウム尿）", value: "high", icon: "⬆️" },
+      { label: "CCCR > 0.02（尿中Caの絶対量とは別に評価）", value: "high", icon: "⬆️" },
       { label: "24時間尿Ca > 400 mg/日", value: "very_high", icon: "🔺" },
       { label: "未検査 / 不明", value: "unknown", icon: "🤔" }
     ]
@@ -865,9 +878,9 @@ function rankDiseases(scores) {
 
 function getProbLevel(score, maxScore) {
   var ratio = score / Math.max(maxScore, 1);
-  if (ratio >= 0.7) return { level: "high", label: "可能性 高" };
-  if (ratio >= 0.35) return { level: "medium", label: "可能性 中" };
-  return { level: "low", label: "可能性 低" };
+  if (ratio >= 0.7) return { level: "high", label: "相対点 高" };
+  if (ratio >= 0.35) return { level: "medium", label: "相対点 中" };
+  return { level: "low", label: "相対点 低" };
 }
 
 // ===== UIレンダリング =====
@@ -895,6 +908,21 @@ function getSummary(step) {
   return labels.length ? labels.join("、") : choiceState(step);
 }
 
+function clinicalNotice(a) {
+  if (a.severity === "severe" || a.calciumBand === "above14") return "重い症状または高度の高Ca血症があります。入力完了を待たずに緊急評価と治療を進めてください。";
+  if (a.severity === "moderate" || a.calciumBand === "12to14") return "上昇の速さ、脱水、腎機能と心電図を速やかに確認し、治療の必要性を判断してください。";
+  return "";
+}
+function clinicalBox() {
+  return '<div id="clinical-notice" role="alert" style="font-weight:700;color:#922b21;line-height:1.65">' + clinicalNotice(answers) + '</div>';
+}
+function refreshNotice() {
+  var box = document.getElementById("clinical-notice");
+  var text = clinicalNotice(answers);
+  if (!box || text === box.textContent) return;
+  box.textContent = text;
+  if (text && box.getBoundingClientRect().top < 85) box.scrollIntoView({block:"center"});
+}
 function render(moveFocus) {
   var html = "";
 
@@ -932,6 +960,7 @@ function render(moveFocus) {
     }
     if (active) {
       html += '<div class="step-body">';
+      html += clinicalBox();
       if (step.question) html += '<p class="question">' + step.question + '</p>';
       if (step.hint) html += '<div class="hint">' + step.hint + '</div>';
       var multi = step.type === "multi";
@@ -1013,6 +1042,7 @@ function toggleCheck(input) {
   }
   if (input.checked) selected.push(input.value);
   answers[step.id] = selected;
+  refreshNotice();
   document.querySelector(".current .next-btn").disabled = !selected.length;
   var boxes = document.querySelectorAll(".current .check-item input");
   for (var k = 0; k < boxes.length; k++) {
@@ -1054,6 +1084,8 @@ function renderResults() {
     html += '<div class="result-panel show">';
     html += '<div class="result-header">📊 鑑別診断結果</div>';
     html += '<div class="result-body">';
+  html += clinicalBox();
+  html += '<p>候補の相対点は入力した所見に基づく独自の点数です。診断確率や緊急度を表しません。</p>';
     html += '<p style="margin-bottom:14px; color:#555; font-size:0.9em;">入力された臨床情報に基づく鑑別疾患の優先度です。確定診断には追加検査が必要です。</p>';
 
     ranked.forEach(function(d) {

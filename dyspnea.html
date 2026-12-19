@@ -329,8 +329,8 @@ var DISEASES = {
     name: "肺塞栓症（PE）",
     category: "pulm",
     emoji: "🫁",
-    detail: "胸膜痛、失神、片脚腫脹の三徴が有名だが、<strong>非特異的な呼吸困難のみ</strong>で発症することが多い。突然発症〜急性の息切れではPEを常に鑑別に含める。<strong>前確率評価（Wells/PERC）→年齢補正D-dimer→CTPA</strong>の段階的アプローチが重要（AHA/ACC 2026 PE GL準拠）。",
-    workup: "前確率評価（Wells/PERC）、D-dimer（年齢補正）、CTPA、下肢エコー"
+    detail: "胸膜痛、失神、片脚腫脹の三徴が有名だが、<strong>非特異的な呼吸困難のみ</strong>で発症することが多い。突然発症〜急性の息切れではPEを常に鑑別に含める。循環が安定している場合、検査前確率が低〜中等度であればD-dimerによる除外を検討します。高い場合は陰性でも除外せず、D-dimerを待たずにCT肺動脈造影などの画像検査を進めます。循環不安定なら蘇生と緊急評価を優先します。",
+    workup: "検査前確率と循環動態を確認。高確率ならD-dimerを経由せず画像評価。必要に応じて下肢静脈エコー"
   },
   pneumothorax: {
     name: "気胸",
@@ -480,7 +480,7 @@ var STEPS = [
     question: "バイタルサインの異常を選んでください（複数選択可）",
     hint: "SpO2 + ECG + 胸部X線が急性呼吸困難の初期評価の三本柱。",
     options: [
-      { value: "hypoxia", label: "低酸素血症（SpO2 < 94%）" },
+      { value: "hypoxia", label: "低酸素血症（SpO2 88%以上94%未満）" },
       { value: "severe_hypoxia", label: "著明な低酸素（SpO2 < 88%）" },
       { value: "tachycardia", label: "頻脈（> 100/分）" },
       { value: "bradycardia", label: "徐脈（< 50/分）" },
@@ -628,7 +628,7 @@ function calcScores(ans) {
 
   // --- Step 3: バイタル ---
   var vit = ans.vitals || [];
-  if (vit.indexOf("hypoxia") >= 0) {
+  if (vit.indexOf("hypoxia") >= 0 && vit.indexOf("severe_hypoxia") < 0) {
     scores.pneumonia += 2; scores.pe += 2; scores.acute_hf += 2;
     scores.asthma_copd += 2; scores.pneumothorax += 2;
     scores.ild += 1; scores.pleural_effusion += 1;
@@ -860,6 +860,23 @@ function getSummary(step) {
   return labels.length ? labels.join("、") : choiceState(step);
 }
 
+function clinicalNotice(a) {
+  function has(key, values) {
+    return (a[key] || []).some(function(x){return values.indexOf(x) >= 0;});
+  }
+  if (a.severity === "critical" || has("vitals",["severe_hypoxia","hypotension"]) || has("resp_exam",["stridor","accessory_muscle"])) return "緊急所見があります。最初の重症度の回答にかかわらず、入力を待たず気道・呼吸・循環を評価し、安定化を優先してください。";
+  return "";
+}
+function clinicalBox() {
+  return '<div id="clinical-notice" role="alert" style="font-weight:700;color:#922b21;line-height:1.65">' + clinicalNotice(answers) + '</div>';
+}
+function refreshNotice() {
+  var box = document.getElementById("clinical-notice");
+  var text = clinicalNotice(answers);
+  if (!box || text === box.textContent) return;
+  box.textContent = text;
+  if (text && box.getBoundingClientRect().top < 85) box.scrollIntoView({block:"center"});
+}
 function render(moveFocus) {
   var html = "";
   html += '<div class="algo-note">';
@@ -896,6 +913,7 @@ function render(moveFocus) {
     }
     if (active) {
       html += '<div class="step-body">';
+      html += clinicalBox();
       if (step.question) html += '<p class="question">' + step.question + '</p>';
       if (step.hint) html += '<div class="hint">' + step.hint + '</div>';
       var multi = step.type === "multi";
@@ -963,7 +981,7 @@ function chooseOption(index) {
 function conflicts(stepId, a, b) {
   if (a === b) return false;
   if (/^none_/.test(a) || /^none_/.test(b)) return true;
-  var pairs = [["hypotension", "hypertension"], ["tachycardia", "bradycardia"]];
+  var pairs = [["hypoxia", "severe_hypoxia"], ["hypotension", "hypertension"], ["tachycardia", "bradycardia"]];
   for (var i = 0; i < pairs.length; i++) {
     if (pairs[i].indexOf(a) !== -1 && pairs[i].indexOf(b) !== -1) return true;
   }
@@ -983,6 +1001,7 @@ function toggleCheck(input) {
   }
   if (input.checked) selected.push(input.value);
   answers[step.id] = selected;
+  refreshNotice();
   var boxes = document.querySelectorAll(".current .check-item input");
   for (var k = 0; k < boxes.length; k++) {
     var box = boxes[k];
@@ -1026,9 +1045,11 @@ function renderResults() {
 
   var html = '<div class="result-panel">';
   html += '<h2>📋 鑑別診断の結果</h2>';
+  html += clinicalBox();
+  html += '<p>候補の相対点は入力した所見に基づく独自の点数です。診断確率や緊急度を表しません。</p>';
 
   // --- 重症アラート ---
-  if (answers.severity === "critical") {
+  if (clinicalNotice(answers)) {
     html += '<div class="alert-box alert-red">';
     html += '<strong>🚨 緊急：原因検索より先に安定化を優先</strong><br>';
     html += '・気道・換気・循環の安定化を最優先<br>';
@@ -1053,7 +1074,7 @@ function renderResults() {
   if (scores.pe >= 6) {
     html += '<div class="alert-box alert-yellow">';
     html += '<strong>⚠️ 肺塞栓の検査戦略</strong><br>';
-    html += '「息切れがあるからとりあえずD-dimer」ではなく、<strong>前確率を見積もったうえで</strong>検査を進める：<br>';
+    html += '循環不安定なら安定化と緊急評価を優先します。以下は循環が安定している場合です。<br>';
     html += '・低〜中等度前確率 → <strong>年齢補正D-dimer</strong>（50歳超：年齢 × 10 μg/L FEU）<br>';
     html += '・高前確率 → CTPAへ直接進む';
     html += '</div>';
@@ -1108,7 +1129,7 @@ function renderResults() {
     html += '<div class="disease-header">';
     html += '<span class="disease-name">' + d.emoji + ' ' + d.name + '</span>';
     html += '<span class="badge ' + level + '">';
-    html += level === "high" ? "可能性 高" : (level === "medium" ? "可能性 中" : "可能性 低");
+    html += level === "high" ? "相対点 高" : (level === "medium" ? "相対点 中" : "相対点 低");
     html += '</span>';
     html += '</div>';
     html += '<span class="cat-tag ' + catClass + '">' + catLabel + '</span>';
