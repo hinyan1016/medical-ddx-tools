@@ -170,14 +170,16 @@ var STEPS = [
     title: "時 ― 発症からの時間",
     subtitle: "Step 1/7",
     type: "single",
-    hint: "Last Known Well（最終健常確認時刻）から計算。起床時発症は就寝時刻をLKWとする。",
+    hint: "発症が明らかなら発症時刻から、そうでなければ最終健常確認から治療開始までを確認します。発症不明で最終健常確認から4.5時間を超えるか不明の場合は、発見時刻とMRI所見を下の選択肢で確認してください。",
     options: [
       { label: "4.5時間以内", value: "within_4_5h", icon: "\u2705" },
       { label: "4.5時間超〜6時間以内", value: "4_5h_to_6h", icon: "\u23F1" },
       { label: "6時間超〜24時間以内", value: "6h_to_24h", icon: "\u23F0" },
       { label: "24時間超", value: "over_24h", icon: "\u274C" },
-      { label: "発症時刻不明（DWI/FLAIRミスマッチあり）", value: "unknown_mismatch", icon: "\uD83E\uDDE0" },
-      { label: "発症時刻不明（ミスマッチなし／MRI未施行）", value: "unknown_no_mismatch", icon: "\u2753" }
+      { label: "発症不明・発見から4.5時間以内に開始可能、DWI/FLAIRミスマッチあり", value: "unknown_mismatch", icon: "MRI" },
+      { label: "発症不明・発見から4.5時間超", value: "unknown_late", icon: "×" },
+      { label: "発症不明・DWI/FLAIRミスマッチなし", value: "unknown_no_mismatch", icon: "×" },
+      { label: "発症不明・発見からの時間またはMRI所見が未確認", value: "unknown_pending", icon: "?" }
     ]
   },
   {
@@ -355,7 +357,7 @@ function evaluate() {
   if (time === "within_4_5h" || time === "unknown_mismatch") {
     /* 適応内 */
     if (time === "unknown_mismatch") {
-      result.rtpa.notes.push("DWI/FLAIRミスマッチにより4.5時間以内相当と判断");
+      result.rtpa.cautions.push("発見から4.5時間以内に開始可能でDWI/FLAIRミスマッチあり。発症時刻は確定できないため、画像と他の条件を確認し、専門医と適応を検討");
     }
   } else if (time === "4_5h_to_6h") {
     result.rtpa.eligible = false;
@@ -366,9 +368,20 @@ function evaluate() {
   } else if (time === "over_24h") {
     result.rtpa.eligible = false;
     result.rtpa.contras.push("発症24時間超（再灌流療法の時間枠外）");
+  } else if (time === "unknown_late") {
+    result.rtpa.eligible = false;
+    result.rtpa.contras.push("発症不明で発見から4.5時間超");
+  } else if (time === "unknown_pending") {
+    result.rtpa.eligible = false;
+    result.rtpa.warnings.push("発見から治療開始までの時間とDWI/FLAIRミスマッチを至急確認してください。");
   } else if (time === "unknown_no_mismatch") {
     result.rtpa.eligible = false;
     result.rtpa.contras.push("発症時刻不明かつDWI/FLAIRミスマッチなし");
+  }
+
+  if (severity === "nihss_unknown") {
+    result.rtpa.eligible = false;
+    result.rtpa.warnings.push("NIHSSを至急評価し、症状と治療適応を確認してください。");
   }
 
   /* 血 */
@@ -411,7 +424,7 @@ function evaluate() {
     result.rtpa.contras.push("広汎な早期虚血性変化");
   }
   if (imaging.indexOf("aspects_6") >= 0) {
-    result.rtpa.warnings.push("ASPECTS 7 未満: 適正治療指針は「広汎」の基準を定めておらず、ASPECTS 7 未満をそのまま広汎とみなす根拠は乏しいとしている。早期虚血変化が広がるほど症候性頭蓋内出血の危険が増すため、範囲を個別に判断");
+    result.rtpa.cautions.push("ASPECTS 7 未満: 適正治療指針は「広汎」の基準を定めておらず、ASPECTS 7 未満をそのまま広汎とみなす根拠は乏しいとしている。早期虚血変化が広がるほど症候性頭蓋内出血の危険が増すため、範囲を個別に判断");
   }
   if (imaging.indexOf("mass_effect") >= 0) {
     result.rtpa.eligible = false;
@@ -479,13 +492,14 @@ function evaluate() {
 
   /* 時間枠 */
   var evtTimeOk = (time === "within_4_5h" || time === "4_5h_to_6h" ||
-                   time === "6h_to_24h" || time === "unknown_mismatch");
+                   time === "6h_to_24h");
 
   if (time === "over_24h") {
     result.evt.contras.push("発症24時間超");
   }
-  if (time === "unknown_no_mismatch") {
-    result.evt.warnings.push("発症時刻不明: 灌流画像評価が必要");
+  var unknownOnset = time.indexOf("unknown_") === 0;
+  if (unknownOnset) {
+    result.evt.warnings.push("静注療法の時間条件とは別に、最終健常確認からの時間、閉塞部位と脳画像を確認してください。");
   }
 
   /* 画像で絶対禁忌 */
@@ -502,19 +516,23 @@ function evaluate() {
   var hasLVO = (severity === "lvo_anterior" || severity === "lvo_posterior");
   var possibleLVO = (severity === "lvo_uncertain");
 
+  if (!result.evt.contras.length && ((unknownOnset && (hasLVO || possibleLVO)) || severity === "nihss_unknown")) {
+    result.evt.consider = true;
+    result.evt.notes.push("NIHSS、血管画像と虚血範囲を至急評価し、血栓回収チームに相談してください。");
+  }
   if (hasLVO && evtTimeOk) {
     result.evt.eligible = true;
     if (severity === "lvo_anterior") {
-      result.evt.notes.push("前方循環大血管閉塞: 血栓回収療法の強い適応");
+      result.evt.notes.push("前方循環大血管閉塞。血栓回収の適応は閉塞部位、ASPECTS、発症前mRS、年齢、NIHSSなどを確認して判断");
       if (time === "within_4_5h" || time === "4_5h_to_6h") {
-        result.evt.notes.push("発症6時間以内: エビデンスレベル最高");
+        result.evt.notes.push("発症6時間以内。速やかに血栓回収チームと連携");
       } else if (time === "6h_to_24h") {
-        result.evt.notes.push("発症6-24時間: 灌流画像でペナンブラ評価を推奨（DAWN/DEFUSE 3基準）");
+        result.evt.notes.push("6時間超〜24時間以内。最終健常確認時刻と脳画像を含め、延長時間枠の適応基準を確認");
       }
     }
     if (severity === "lvo_posterior") {
       result.evt.notes.push("後方循環（脳底動脈）閉塞: 血栓回収療法を検討");
-      result.evt.warnings.push("後方循環のエビデンスは前方循環に比べ限定的");
+      result.evt.warnings.push("脳底動脈閉塞では、発症または最終健常確認から24時間以内に開始可能か、発症前mRS 0〜2、NIHSS 10以上、PC-ASPECTS 6以上かを確認（脳卒中治療ガイドライン2021〔改訂2025〕）。この入力だけでは判定できません。");
     }
   } else if (possibleLVO && evtTimeOk) {
     result.evt.consider = true;
@@ -533,28 +551,28 @@ function evaluate() {
   }
 
   /* 発症前mRS */
+  if (result.evt.eligible && (severity === "lvo_posterior" || time === "6h_to_24h" || prestroke === "significant_disability" || imaging.indexOf("mass_effect") >= 0 || imaging.indexOf("extensive_ischemia") >= 0 || imaging.indexOf("aspects_6") >= 0)) {
+    result.evt.eligible = false;
+    result.evt.consider = true;
+  }
   if (prestroke === "significant_disability") {
     result.evt.warnings.push("発症前mRS 3-5: 血栓回収の有益性が限定的な可能性あり");
   }
   if (prestroke === "good_elderly") {
-    result.evt.notes.push("80歳以上: 適応あり。年齢のみで除外しない（HERMES解析）");
+    result.evt.notes.push("80歳以上: 年齢のみで除外しない（HERMES解析）");
   }
 
   /* rt-PA + EVT の関係 */
   if (result.rtpa.eligible && !result.rtpa.cautions.length && result.evt.eligible) {
     if (time === "within_4_5h") {
-      result.evt.notes.push("rt-PA適応あり: ブリッジング療法（rt-PA先行 \u2192 血栓回収）を推奨");
+      result.evt.notes.push("両治療の適応があれば、静注療法と血栓回収の準備を並行して進めます。");
     }
   }
   if (!result.rtpa.eligible && result.evt.eligible) {
-    result.evt.notes.push("rt-PA禁忌だが血栓回収は施行可能: 直接血栓回収（direct EVT）へ");
+    result.evt.notes.push("静注療法の判定とは独立に、血栓回収の適応を至急評価してください。");
   }
 
-  /* 2h20m ルール */
   if (result.rtpa.eligible && !result.rtpa.cautions.length && result.evt.eligible && severity === "lvo_anterior") {
-    if (time === "4_5h_to_6h" || time === "unknown_mismatch") {
-      /* この場合rt-PAはeligibleでないはずだが念のため */
-    }
     if (time === "within_4_5h") {
       result.evt.notes.push("rt-PA適応のある例では、血栓回収を予定していてもrt-PAを省略しない。rt-PA省略（direct EVT）の併用療法に対する非劣性は、無作為化試験（SKIP、MR CLEAN-NO IV、SWIFT DIRECT、DIRECT-SAFE など）で一貫して示されていない。rt-PA投与で血栓回収の開始を遅らせないこと");
     }
@@ -576,16 +594,16 @@ function renderResults() {
     if (r.rtpa.cautions.length > 0) {
       html += '<div class="result-header caution">\u26A0 rt-PA 静注療法の適応を慎重に検討</div>';
     } else {
-      html += '<div class="result-header go">\u2705 rt-PA 静注療法: 適応あり</div>';
+      html += '<div class="result-header go">\u2705 rt-PA 静注療法: 適応候補</div>';
     }
     html += '<div class="result-body">';
-    if (!r.rtpa.cautions.length) html += '<p><strong>アルテプラーゼ 0.6 mg/kg 静注の適応あり</strong></p>';
+    if (!r.rtpa.cautions.length) html += '<p><strong>静注療法の適応を直ちに専門医と確認してください。</strong></p>';
     if (r.rtpa.cautions.length > 0) {
-      html += '<p style="color:#856404;font-weight:600;">慎重投与項目（適応の可否を慎重に検討し、実施する場合は本人・家族に説明して同意を得る）:</p><div style="margin:4px 0 8px">';
+      html += '<p style="color:#856404;font-weight:600;">慎重に確認する項目（適応の可否を慎重に検討し、実施する場合は本人・家族に説明して同意を得る）:</p><div style="margin:4px 0 8px">';
       r.rtpa.cautions.forEach(function(c){ html += '<span class="warn-tag">\u26A0 ' + c + '</span> '; });
       html += '</div>';
     }
-    if (!r.rtpa.cautions.length) html += '<p>来院後は可及的速やかに（目標: door-to-needle 60分以内）投与を開始してください。</p>';
+    if (!r.rtpa.cautions.length) html += '<p>適応を確認した場合、来院後は可及的速やかに（目標: door-to-needle 60分以内）投与を開始してください。</p>';
     if (r.rtpa.warnings.length > 0) {
       html += '<p style="color:#856404;font-weight:600;">\u26A0 注意事項:</p><ul>';
       r.rtpa.warnings.forEach(function(w){ html += '<li>' + w + '</li>'; });
@@ -599,9 +617,9 @@ function renderResults() {
     html += '</div></div>';
   } else {
     html += '<div class="result-panel">';
-    html += '<div class="result-header nogo">\u274C rt-PA 静注療法: 禁忌</div>';
+    html += r.rtpa.contras.length ? '<div class="result-header nogo">rt-PA 静注療法の禁忌・除外項目あり</div>' : '<div class="result-header caution">rt-PA 静注療法の判定保留</div>';
     html += '<div class="result-body">';
-    html += '<p><strong>以下の禁忌項目に該当:</strong></p>';
+    if (r.rtpa.contras.length) html += '<p><strong>次の禁忌・除外項目を確認してください。</strong></p>';
     html += '<div style="margin:8px 0">';
     r.rtpa.contras.forEach(function(c){
       html += '<span class="contra-tag">\u274C ' + c + '</span> ';
@@ -620,7 +638,7 @@ function renderResults() {
 
   if (r.evt.eligible) {
     html += '<div class="result-panel">';
-    html += '<div class="result-header go">\u2705 機械的血栓回収術: 適応あり</div>';
+    html += '<div class="result-header go">\u2705 機械的血栓回収術: 適応候補</div>';
     html += '<div class="result-body">';
     if (r.evt.notes.length > 0) {
       html += '<ul>';
@@ -680,27 +698,20 @@ function renderResults() {
   html += '<div class="result-header info">\uD83D\uDCCB 判定サマリー</div>';
   html += '<div class="result-body">';
   html += '<div class="summary-grid">';
-  html += '<div class="summary-item"><div class="val">' + (r.rtpa.eligible ? (r.rtpa.cautions.length > 0 ? '<span style="color:var(--orange)">\u26A0 慎重に検討</span>' : '<span style="color:var(--green)">\u2705 適応</span>') : '<span style="color:var(--red)">\u274C 禁忌</span>') + '</div><div class="lbl">rt-PA 静注</div></div>';
-  html += '<div class="summary-item"><div class="val">' + (r.evt.eligible ? '<span style="color:var(--green)">\u2705 適応</span>' : (r.evt.consider ? '<span style="color:var(--orange)">\u26A0 要検討</span>' : '<span style="color:var(--gray)">- 限定的</span>')) + '</div><div class="lbl">血栓回収術</div></div>';
+  html += '<div class="summary-item"><div class="val">' + (r.rtpa.eligible ? (r.rtpa.cautions.length > 0 ? '<span style="color:var(--orange)">\u26A0 慎重に検討</span>' : '<span style="color:var(--green)">\u2705 候補</span>') : (r.rtpa.contras.length ? '禁忌・除外' : '判定保留')) + '</div><div class="lbl">rt-PA 静注</div></div>';
+  html += '<div class="summary-item"><div class="val">' + (r.evt.eligible ? '<span style="color:var(--green)">\u2705 候補</span>' : (r.evt.consider ? '<span style="color:var(--orange)">\u26A0 要検討</span>' : '<span style="color:var(--gray)">- 限定的</span>')) + '</div><div class="lbl">血栓回収術</div></div>';
   html += '</div>';
 
   /* 推奨アクション */
   html += '<p style="font-weight:700;margin-top:12px;color:var(--navy);">\u25B6 推奨アクション:</p>';
   if (r.rtpa.eligible && r.rtpa.cautions.length) {
-    html += '<p><strong>慎重投与項目があります。</strong>脳卒中専門医と直ちに相談し、静注療法の利益と危険性を比較して適応を判断してください。</p>';
+    html += '<p><strong>慎重な判断が必要です。</strong>脳卒中専門医と直ちに相談し、静注療法の利益と危険性を比較して適応を判断してください。</p>';
     if (r.evt.eligible || r.evt.consider) html += '<p>血管評価と血栓回収チームへの連絡も並行して進めてください。</p>';
-  } else if (r.rtpa.eligible && r.evt.eligible) {
-    html += '<p>\u2705 <strong>ブリッジング療法:</strong> rt-PA投与を開始しつつ、血栓回収チーム/施設への連絡を並行して進める。</p>';
-  } else if (r.rtpa.eligible && !r.evt.eligible && !r.evt.consider) {
-    html += '<p>\u2705 <strong>rt-PA単独投与:</strong> アルテプラーゼ 0.6 mg/kg を速やかに開始。神経症状悪化時は血管評価を再検討。</p>';
-  } else if (!r.rtpa.eligible && r.evt.eligible) {
-    html += '<p>\u2705 <strong>直接血栓回収（Direct EVT）:</strong> rt-PAは禁忌のため、速やかに血栓回収術へ。</p>';
-  } else if (!r.rtpa.eligible && r.evt.consider) {
-    html += '<p>\u26A0 <strong>血管評価を優先:</strong> rt-PAは禁忌。CTA/MRAで閉塞部位を確認し、血栓回収の適応を再評価。</p>';
-  } else if (r.rtpa.eligible && r.evt.consider) {
-    html += '<p>\u2705 <strong>rt-PA投与 + 血管評価:</strong> まずrt-PAを開始。並行してCTA/MRAで閉塞評価を行い、血栓回収の適応を判断。</p>';
   } else {
-    html += '<p>現時点では再灌流療法（rt-PA・血栓回収）の適応は限定的です。神経内科/脳卒中科へのコンサルトを検討してください。</p>';
+    if (r.rtpa.eligible) html += '<p>専門医と静注療法の適応を直ちに確認し、適応があれば速やかに治療を開始してください。</p>';
+    if (!r.rtpa.eligible && !r.rtpa.contras.length) html += '<p>静注療法の判定は保留です。未確認項目を直ちに評価してください。</p>';
+    if (r.evt.eligible || r.evt.consider) html += '<p>並行して血管評価を行い、血栓回収チームと適応を至急確認してください。</p>';
+    if (!r.rtpa.eligible && !r.evt.eligible && !r.evt.consider) html += '<p>直ちに脳卒中専門医に相談してください。</p>';
   }
 
   html += '<p style="font-size:0.8rem;color:var(--gray);margin-top:10px;border-top:1px solid #eee;padding-top:8px;">';

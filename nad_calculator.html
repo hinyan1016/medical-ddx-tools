@@ -312,6 +312,7 @@
 
       <label class="field-label">患者属性・併用状況（該当をチェック）</label>
       <div class="checkbox-grid" id="riskGrid">
+          <label class="check-item"><input type="checkbox" value="catecholamine"><span>アドレナリン、イソプレナリンなど他のカテコールアミン製剤を投与中</span></label>
         <label class="check-item"><input type="checkbox" value="elderly"><span>高齢（75歳以上）</span></label>
         <label class="check-item"><input type="checkbox" value="afib"><span>心房細動・頻脈性不整脈</span></label>
         <label class="check-item"><input type="checkbox" value="cardiogenic"><span>心原性ショック合併</span></label>
@@ -551,6 +552,7 @@
 
   function buildWarnings(weight, route, risks){
     var warnings = [];
+    if (risks.catecholamine) warnings.push({level:'red',head:'併用禁忌です。併用薬を確認してください。',body:'指示案の作成を保留します。下の流量表は換算用です（ノルアドレナリン注1mg 電子添文 2・10.1）。'});
 
     // 末梢ラインの注意
     if (route === 'peripheral'){
@@ -611,6 +613,7 @@
     var lines = [];
     lines.push('【ノルアドレナリン持続静注指示案・成人】');
     lines.push('体重: ' + weight + ' kg');
+    lines.push('※他のカテコールアミン製剤との併用禁忌を確認。以下は電子添文の通常の希釈と異なる調製例。');
     lines.push('開始流量、MAP目標、増減幅は例。実際の濃度、患者ごとの目標と院内手順を確認。');
     lines.push('');
     lines.push('▼ 製剤・調製');
@@ -689,7 +692,16 @@
     var route = getRoute();
     var risks = getRisks();
     renderWarnings(buildWarnings(weight, route, risks));
-    renderTemplate(buildOrderTemplate(weight, route, risks));
+    if (risks.catecholamine){
+      pumpGrid.hidden = true;
+      pumpState.dataset.state = 'error';
+      pumpState.textContent = '開始例と指示案の表示を保留しています。';
+      formulaEl.textContent = '';
+      copyBtn.disabled = true;
+      renderTemplate('[STOP] 併用禁忌です。併用薬を確認してください。指示案は作成できません。');
+    } else {
+      renderTemplate(buildOrderTemplate(weight, route, risks));
+    }
     buildLookupTable(weight);
   }
 

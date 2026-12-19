@@ -312,7 +312,8 @@
         <label class="check-item"><input type="checkbox" value="sbp_low"><span>SBP ≦ 100 mmHg</span></label>
         <label class="check-item"><input type="checkbox" value="hr_low"><span>HR ≦ 60 bpm</span></label>
         <label class="check-item"><input type="checkbox" value="beta_blocker"><span>β遮断薬内服中</span></label>
-        <label class="check-item"><input type="checkbox" value="sepsis"><span>敗血症・血行動態不安定</span></label>
+          <label class="check-item"><input type="checkbox" value="unstable"><span>循環動態が不安定、または安定を確認できていない</span></label>
+        <label class="check-item"><input type="checkbox" value="sepsis"><span>敗血症</span></label>
         <label class="check-item"><input type="checkbox" value="ventilated"><span>人工呼吸管理中</span></label>
       </div>
     </div>
@@ -325,7 +326,7 @@
       <div id="pumpState" tabindex="-1" class="state-note" role="status"></div>
       <div class="pump-grid" hidden>
         <div class="pump-cell">
-          <div class="label">開始</div>
+          <div class="label">開始例</div>
           <div class="value"><span id="startMl"></span> mL/hr</div>
           <div class="unit">0.2 μg/kg/時（維持量の下限）</div>
         </div>
@@ -506,13 +507,14 @@
 
   function buildWarnings(risks){
     var warnings = [];
+    if (risks.unstable) warnings.push({level:'red',head:'開始前に循環動態の安定と継続監視の体制を確認してください。',body:'指示案の作成を保留します。下の流量表は換算用です（プレセデックス 電子添文 7.1）。'});
 
     // 循環動態リスク
     var circRisks = [];
     if (risks.sbp_low) circRisks.push('SBP ≦ 100');
     if (risks.hr_low) circRisks.push('HR ≦ 60');
     if (risks.beta_blocker) circRisks.push('β遮断薬内服中');
-    if (risks.sepsis) circRisks.push('敗血症・血行動態不安定');
+    if (risks.sepsis) circRisks.push('敗血症');
     if (circRisks.length >= 2){
       warnings.push({level:'red', head:'徐脈・低血圧に注意', body:'該当項目は' + circRisks.join(' / ') + 'です。血圧と心拍数を継続して監視し、投与の可否と増減幅を再評価してください。'});
     } else if (circRisks.length === 1){
@@ -554,13 +556,14 @@
     var lines = [];
     lines.push('【プレセデックス（デクスメデトミジン）持続静注指示案・成人】');
     lines.push('体重: ' + weight + ' kg');
+    lines.push('※開始前に循環動態の安定を確認。循環・呼吸を継続監視できる環境で使用。');
     lines.push('院内手順と個別の目標を確認。流量は計算値で、機器設定時に上限を超えないこと。');
     if(!risks.ventilated)lines.push('適応要確認。一般病棟でのせん妄治療は適応外。');
     lines.push('');
     lines.push('▼ 製剤・濃度');
     lines.push('  プレセデックス 200μg/50mL シリンジ（濃度 4 μg/mL）');
     lines.push('');
-    lines.push('▼ 開始（添付文書最低用量・初期負荷なし）');
+    lines.push('▼ 開始例（維持用量の下限・初期負荷なし）');
     lines.push('  ' + String(startMl) + ' mL/hr（0.2 μg/kg/時）で持続静注開始');
     lines.push('');
     lines.push('▼ 鎮静目標');
@@ -626,7 +629,16 @@
     formulaEl.textContent = '流量 ＝ 体重 × 投与速度 ÷ 4。表示は計算値です。ポンプの設定単位に合わせる際も上限を超えないよう確認してください。';
     var risks = getRisks();
     renderWarnings(buildWarnings(risks));
-    renderTemplate(buildOrderTemplate(weight, startMl, maxMl, risks));
+    if (risks.unstable){
+      pumpGrid.hidden = true;
+      pumpState.dataset.state = 'error';
+      pumpState.textContent = '開始例と指示案の表示を保留しています。';
+      formulaEl.textContent = '';
+      copyBtn.disabled = true;
+      renderTemplate('[STOP] 開始前に循環動態の安定と継続監視の体制を確認してください。指示案は作成できません。');
+    } else {
+      renderTemplate(buildOrderTemplate(weight, startMl, maxMl, risks));
+    }
     buildLookupTable(weight);
   }
 

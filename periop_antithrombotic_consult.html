@@ -414,6 +414,15 @@
   }
   function fmtJPDateShort(d) { return fmtJPDate(fmtDate(d)); }
 
+  // 判定には丸め前の値を使う。表示の丸めで閾値をまたがないようにする。
+  function formatCrCl(v) {
+    var rounded = Number(v.toFixed(1));
+    if ([15, 30, 50, 80].some(function(edge){ return v < edge && rounded >= edge; })) {
+      return '＜' + rounded;
+    }
+    return String(rounded);
+  }
+
   function cockcroftGault(age, weightKg, creatinine, sex) {
     var v = ((140 - age) * weightKg) / (72 * creatinine);
     return sex === 'F' ? v * 0.85 : v;
@@ -1147,7 +1156,7 @@
           it.lastDoseTime = ld.timeKnown ? ld.time : null;
           it.timeKnown = ld.timeKnown;
           it.ehraRisk = proc.ehra;
-          it.reason = '手術開始の' + hrs + '時間以上前を最終内服とします（CrCl ' + Math.round(norm.crcl)
+          it.reason = '手術開始の' + hrs + '時間以上前を最終内服とします（CrCl ' + formatCrCl(norm.crcl)
                     + ' mL/min、EHRA分類 ' + EHRA_LABEL[proc.ehra] + '）';
           it.note = !sd ? '手術日時と内服時刻が決まったら、必要な休薬時間を確保できるよう最終内服を調整してください。' : ld.timeKnown
             ? '内服時刻を' + ld.time + '、手術開始を' + ld.surgeryTimeAssumed + 'と仮定して算出しています。'
@@ -1301,7 +1310,7 @@
   return {
     evaluate: evaluate, makeKb: makeKb, checkKbLock: checkKbLock, normalize: normalize,
     assessThromboticRisk: assessThromboticRisk, computePlan: computePlan,
-    cockcroftGault: cockcroftGault, doacHours: doacHours,
+    formatCrCl: formatCrCl, cockcroftGault: cockcroftGault, doacHours: doacHours,
     lastDoseByDays: lastDoseByDays, lastDoseByHours: lastDoseByHours,
     parseDate: parseDate, fmtDate: fmtDate, addDays: addDays, diffDays: diffDays, fmtJPDate: fmtJPDate,
     DRUGS: DRUGS, PROCEDURES: PROCEDURES, RISK_LABEL: RISK_LABEL, EHRA_LABEL: EHRA_LABEL,
@@ -1411,8 +1420,7 @@
       lines.push('・予定処置: ' + r.procedure.jp + '（' + (r.surgeryDate ? L.fmtJPDate(r.surgeryDate) : '日程未定') + '）');
     }
     if (typeof r.crcl === 'number') {
-      var c = 'ク  ・腎機能: クレアチニンクリアランス 約' + Math.round(r.crcl) + ' mL/min';
-      c = '・腎機能: クレアチニンクリアランス 約' + Math.round(r.crcl) + ' mL/min';
+      var c = '・腎機能: クレアチニンクリアランス ' + L.formatCrCl(r.crcl) + ' mL/min';
       if (r.crclDetail) {
         c += '（Cockcroft-Gault式。血清Cr ' + r.crclDetail.creatinine + ' mg/dL'
            + (r.crclDetail.creatinineDate ? '・' + L.fmtJPDate(r.crclDetail.creatinineDate) + '測定' : '')
@@ -1720,7 +1728,7 @@
     out.push((STROKE_TYPE_JP[r.strokeType] || '病型不明') + '（' + onsetText(r.onsetMonthsAgo) + '）。');
     if (r.procedure) out.push('予定処置: ' + r.procedure.jp + '（' + (r.surgeryDate ? L.fmtJPDate(r.surgeryDate) : '日程未定') + '）。');
     r.drugs.forEach(function (d) { out.push(drugLine(d)); });
-    if (typeof r.crcl === 'number') out.push('CrCl 約' + Math.round(r.crcl) + ' mL/min（Cockcroft-Gault式）。');
+    if (typeof r.crcl === 'number') out.push('CrCl ' + L.formatCrCl(r.crcl) + ' mL/min（Cockcroft-Gault式）。');
     out.push('');
 
     if (r.letterType === 'B') {
@@ -2155,7 +2163,7 @@
     currentResult = r.letterGenerated ? r : null;
     var out = [];
 
-    out.push('<p class="src">CrCl 約' + Math.round(r.crcl) + ' mL/min（Cockcroft-Gault式）'
+    out.push('<p class="src">CrCl ' + L.formatCrCl(r.crcl) + ' mL/min（Cockcroft-Gault式）'
              + (r.procedure ? ' ／ ' + esc(r.procedure.jp) + '： ' + esc(r.procedure.riskLabel) : ' ／ 処置不明') + '</p>');
 
     if (r.escape) {
@@ -2439,7 +2447,7 @@
     var a = Number($('age').value), w = Number($('weightKg').value), c = Number($('creatinine').value);
     if (!a || !w || !c) { $('crclOut').textContent = ''; return; }
     var v = L.cockcroftGault(a, w, c, $('sex').value);
-    $('crclOut').textContent = 'CrCl 約' + Math.round(v) + ' mL/min'
+    $('crclOut').textContent = 'CrCl ' + L.formatCrCl(v) + ' mL/min'
       + (v < 30 ? '　← 30未満のため個別判断となります' : '');
   }
 

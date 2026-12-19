@@ -23,7 +23,7 @@
 <style>
   :root {
     --ink: #17282e;
-    --muted: #607078;
+    --muted: #52646c;
     --deep: #123d4a;
     --primary: #176f7c;
     --primary-2: #2395a1;
@@ -590,6 +590,9 @@
     var rounded = Math.round(value * 10) / 10;
     return rounded.toLocaleString('ja-JP', {maximumFractionDigits:1});
   }
+  function conversionText(value){
+    return value.toLocaleString('ja-JP', {maximumSignificantDigits:10, useGrouping:false});
+  }
   function escapeHtml(value){
     return String(value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   }
@@ -911,16 +914,16 @@
     var immediateOnly = to.id==='ropinirole_oral' && result>15+1e-9 && !overLimit;
     document.getElementById('convertFromNote').textContent='入力単位：'+from.unit+'｜'+from.formula;
     document.getElementById('convertToNote').textContent='出力単位：'+to.unit+'｜係数 ×'+to.factor+(to.id==='ropinirole_oral'?'｜上限は速放錠15 mg/日、徐放錠16 mg/日':limit!==null?'｜'+label.short+' '+limit+' mg/日'+(to.doseLimitNote?'（'+to.doseLimitNote+'）':''):'');
-    if (!(dose > 0)) {
+    if (!(dose > 0) || !Number.isFinite(led) || !Number.isFinite(result) || result <= 0) {
         rxEl('convertLed').textContent = rxEl('convertResult').textContent = '—';
         rxEl('convertResult').classList.remove('over-limit');
-        rxEl('convertFormula').textContent = '換算元の1日量を入力してください。';
+        rxEl('convertFormula').textContent = '換算元の1日量を正の数で入力してください。極端な値は換算できません。';
         rxEl('convertLimitAlert').textContent = rxEl('bandBox').textContent = '';
         return;
       }
-      document.getElementById('convertLed').textContent=formatNumber(led)+' mg/日';
+      document.getElementById('convertLed').textContent=conversionText(led)+' mg/日';
     var resultEl = document.getElementById('convertResult');
-    var displayResult=formatNumber(result);
+    var displayResult=conversionText(result);
     if(to.id==='ropinirole_oral' && (immediateOnly || overLimit)){
       var boundary=overLimit?16:15;
       if(Number(displayResult)===boundary)displayResult=String(boundary)+' '+to.unit+'超';
@@ -942,12 +945,12 @@
       var offStep = Math.abs(stepCount-Math.round(stepCount))>0.0001;
       if(result < to.minDose || offStep){
         notes += '<div class="inline-alert">国内のハルロピテープは1日総量8〜64mgを8mg刻みでのみ使用します（8・16・24・32・40mg製剤の組合せ）。'
-          +(result < to.minDose ? '逆算値は最小用量8mgを下回っています。' : '逆算値'+formatNumber(result)+'mgに対応する貼付組合せはありません。')
+          +(result < to.minDose ? '逆算値は最小用量8mgを下回っています。' : '逆算値'+conversionText(result)+'mgに対応する貼付組合せはありません。')
           +'帯の間を補間せず、患者状態に応じて個別に判断してください。</div>';
       }
     }
     document.getElementById('convertLimitAlert').innerHTML = notes;
-    document.getElementById('convertFormula').textContent=formatNumber(dose)+' × '+from.factor+' ÷ '+to.factor+(displayResult.indexOf('超')>=0?' → ':' ＝ ')+displayResult+(displayResult.indexOf('超')>=0?'':' '+to.unit);
+    document.getElementById('convertFormula').textContent=conversionText(dose)+' × '+from.factor+' ÷ '+to.factor+(displayResult.indexOf('超')>=0?' → ':' ≈ ')+displayResult+(displayResult.indexOf('超')>=0?'':' '+to.unit);
     var bandBox = document.getElementById('bandBox');
     if(from.band && to.band && dose>0){
       var band = nearestBand(from.id,dose);
