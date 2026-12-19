@@ -1,5 +1,17 @@
-const CACHE_NAME = 'ddx-tools-v744';
+const CACHE_NAME = 'ddx-tools-v745';
 const ASSETS = [
+  './infographics/neck-pain-nerve-17/index.html',
+  './infographics/neck-pain-nerve-17/overview.png',
+  './infographics/parkinsons-braak-hypothesis/index.html',
+  './infographics/parkinsons-braak-hypothesis/overview.png',
+  './infographics/self-esteem-habits/index.html',
+  './infographics/self-esteem-habits/overview.png',
+  './infographics/summer-food-poisoning/index.html',
+  './infographics/summer-food-poisoning/overview.png',
+  './infographics/summer-pediatric-infections/index.html',
+  './infographics/summer-pediatric-infections/overview.png',
+  './infographics/young-onset-dementia-vs-depression/index.html',
+  './infographics/young-onset-dementia-vs-depression/overview.png',
   './infographics/peg-gastrostomy/index.html',
   './infographics/peg-gastrostomy/overview.png',
   './infographics/seizure-first-aid-overview/index.html',

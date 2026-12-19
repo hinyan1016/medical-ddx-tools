@@ -187,18 +187,20 @@ var STEPS = [
     title: "血 ― バイタル・採血の禁忌",
     subtitle: "Step 2/7",
     type: "multi",
-    hint: "該当する項目をすべて選択。降圧後に185/110未満を維持できていれば「高血圧」は選択しない。【慎重投与】は適応外ではなく、適応を個別に慎重に検討する項目。",
+    hint: "降圧・血糖補正後の値を使います。血糖と血小板数は治療前に測定してください。肝硬変・血液疾患歴のない例では、学会指針上、血小板数の結果前に開始できる場合があります。10万以下と判明すれば速やかに中止します。",
     options: [
       { label: "収縮期BP \u2265 185 mmHg（降圧後も持続）", value: "sbp_high" },
       { label: "拡張期BP \u2265 110 mmHg（降圧後も持続）", value: "dbp_high" },
-      { label: "血糖 < 50 mg/dL", value: "glucose_low" },
-      { label: "血糖 > 400 mg/dL", value: "glucose_high" },
+      { label: "補正後も血糖 < 50 mg/dL", value: "glucose_low" },
+      { label: "補正後も血糖 > 400 mg/dL", value: "glucose_high" },
       { label: "血小板 \u2264 10万/mm\u00B3", value: "plt_low" },
       { label: "PT-INR > 1.7", value: "inr_high" },
-      { label: "aPTT 延長（前値の1.5倍［目安 約40秒］超。ヘパリン・ダビガトラン使用中など）", value: "aptt_high" },
+      { label: "抗凝固療法中などでaPTT延長（学会基準は前値の1.5倍超。電子添文では経口抗凝固薬・ヘパリン使用時の延長は禁忌）", value: "aptt_high" },
       { label: "DOAC 最終服用から4時間以内", value: "doac" },
-      { label: "【慎重投与】抗血栓薬投与中（DOAC 最終服用4時間超・ワルファリン等を含む）", value: "antithrombotic" },
+      { label: "【慎重投与】血栓溶解薬・抗血栓薬投与中（DOAC 最終服用4時間超・ワルファリン等を含む）", value: "antithrombotic" },
       { label: "活動性の出血（消化管・尿路・喀血など）", value: "active_bleeding" },
+      { label: "デフィブロチドナトリウム投与中（併用禁忌）", value: "defibrotide" },
+      { label: "【要確認】DOACの最終服用時刻や必要な検査値などが不明", value: "blood_pending" },
       { label: "該当なし", value: "none" }
     ]
   },
@@ -214,6 +216,7 @@ var STEPS = [
       { label: "広汎な早期虚血性変化（判読者が広汎と判断）", value: "extensive_ischemia" },
       { label: "ASPECTS 7 未満（広汎かどうか迷う）", value: "aspects_6" },
       { label: "圧排所見・正中線偏位あり", value: "mass_effect" },
+      { label: "【要確認】出血の除外や画像評価が未完了", value: "imaging_pending" },
       { label: "該当なし", value: "none" }
     ]
   },
@@ -222,20 +225,36 @@ var STEPS = [
     title: "出 ― 出血・手術歴と治療中の薬剤",
     subtitle: "Step 4/7",
     type: "multi",
-    hint: "1か月/3か月/21日/14日ルールを確認。該当するものをすべて選択。【慎重投与】は適応外ではなく、適応を個別に慎重に検討する項目。",
+    hint: "国内電子添文の禁忌も確認します。抗アミロイド抗体治療中または治療歴が不明の場合は、MRI（T2*、SWI、FLAIRなど）でARIAを評価してください。",
     options: [
-      { label: "1か月以内の脳梗塞（症状が短時間に消失したものを除く）", value: "recent_stroke" },
-      { label: "【慎重投与】1か月以上経過した脳梗塞（特に糖尿病合併例）", value: "old_stroke" },
-      { label: "3か月以内の重篤な頭部・脊髄の外傷または手術", value: "recent_cranial_surgery" },
+      { label: "1か月以内の脳梗塞（学会指針で短時間での症状消失例は例外。電子添文上は3か月以内は禁忌）", value: "recent_stroke" },
+      { label: "1か月超〜3か月以内の脳梗塞（電子添文で禁忌、学会指針で慎重投与）", value: "stroke_3m" },
+      { label: "【慎重投与】3か月を超えて経過した脳梗塞（特に糖尿病合併例）", value: "old_stroke" },
+      { label: "3か月以内の頭蓋内・脊髄の傷害、重篤な頭部外傷または手術", value: "recent_cranial_surgery" },
       { label: "21日以内の消化管出血・尿路出血", value: "recent_gi_bleeding" },
       { label: "14日以内の大手術・頭部以外の重篤な外傷", value: "recent_major_surgery" },
-      { label: "非外傷性頭蓋内出血の既往（時期問わず）", value: "ich_history" },
+      { label: "頭蓋内出血の既往（電子添文では外傷性も含めて確認）", value: "ich_history" },
       { label: "急性大動脈解離の合併（疑い含む）", value: "aortic_dissection" },
-      { label: "【慎重投与】脳動脈瘤・頭蓋内腫瘍・脳動静脈奇形・もやもや病", value: "avm_aneurysm" },
-      { label: "【慎重投与】アルツハイマー病に対する抗アミロイド抗体（レカネマブなど）で治療中", value: "anti_amyloid" },
+      { label: "頭蓋内腫瘍・動静脈奇形・動脈瘤などの出血性素因（電子添文で禁忌）", value: "avm_aneurysm" },
+      { label: "アルテプラーゼ製剤の成分への過敏症歴", value: "allergy" },
+      { label: "重篤な肝障害", value: "severe_liver" },
+      { label: "急性膵炎", value: "pancreatitis" },
+      { label: "感染性心内膜炎（診断確定）", value: "endocarditis" },
+      { label: "抗アミロイド抗体治療中でMRI上ARIAあり", value: "aria" },
+      { label: "【要確認】抗アミロイド抗体の投与中または投与歴不明で、ARIA未評価", value: "aria_pending" },
+      { label: "抗アミロイド抗体投与中または投与歴不明でMRI実施不能", value: "aria_no_mri" },
+      { label: "【慎重投与】抗アミロイド抗体治療中でMRI上ARIAなし", value: "anti_amyloid" },
+      { label: "【慎重投与】重篤な腎障害・コントロール不良の糖尿病", value: "renal" },
+      { label: "【慎重投与】もやもや病・胸部大動脈瘤・蛋白製剤アレルギー", value: "vascular" },
+      { label: "【慎重投与】消化管潰瘍・憩室炎・大腸炎・活動性結核・出血性眼症・月経中", value: "other_risk" },
+      { label: "【慎重投与】症状が急速に軽快", value: "improving" },
+      { label: "【要確認】重要な既往・併用薬などの確認が未完了", value: "history_pending" },
+      { label: "【慎重投与】75〜80歳（電子添文）", value: "age75" },
       { label: "【慎重投与】81歳以上", value: "age81" },
-      { label: "【慎重投与】NIHSS 26以上", value: "nihss26" },
-      { label: "【慎重投与】10日以内の生検・外傷、分娩・流早産", value: "recent_minor" },
+      { label: "【慎重投与】NIHSS 26以上（学会）またはNIHSS 23以上・JCS 100以上（電子添文）", value: "nihss26" },
+      { label: "【慎重投与】10日以内の生検・血管穿刺・外傷、分娩・流早産", value: "recent_minor" },
+      { label: "【慎重投与】妊娠中または妊娠の可能性・急性心膜炎", value: "special" },
+      { label: "【慎重投与】除外基準に達しない血圧・血糖高値や血小板低値", value: "borderline" },
       { label: "該当なし", value: "none" }
     ]
   },
@@ -247,7 +266,7 @@ var STEPS = [
     hint: "脳梗塞以外の原因が疑われる場合に選択。",
     options: [
       { label: "発症時の痙攣（てんかん発作後のTodd麻痺の可能性が高い）", value: "seizure" },
-      { label: "【慎重投与】発症時の痙攣（脳卒中による症候の可能性が高い）", value: "seizure_caution" },
+      { label: "【電子添文で禁忌・学会で慎重投与】発症時の痙攣（脳卒中による症候の可能性が高い）", value: "seizure_caution" },
       { label: "低血糖（< 50 mg/dL）による神経症候", value: "hypoglycemia" },
       { label: "くも膜下出血疑い（雷鳴頭痛）", value: "sah_suspicion" },
       { label: "その他mimic疑い（片頭痛・代謝性脳症など）", value: "other_mimic" },
@@ -259,7 +278,7 @@ var STEPS = [
     title: "重症度・閉塞部位（NIHSS・血管評価）",
     subtitle: "Step 6/7",
     type: "single",
-    hint: "NIHSSと血管閉塞の情報で血栓回収療法の適応を判断。",
+    hint: "NIHSSが低くても、失語など生活に支障のある症状や主幹動脈閉塞を見落とさないでください。",
     options: [
       { label: "NIHSS \u2265 6 + 前方循環大血管閉塞（ICA/M1）", value: "lvo_anterior" },
       { label: "NIHSS \u2265 6 + 後方循環大血管閉塞（BA）", value: "lvo_posterior" },
@@ -274,12 +293,13 @@ var STEPS = [
     title: "発症前の状態（mRS・年齢）",
     subtitle: "Step 7/7",
     type: "single",
-    hint: "血栓回収療法の適応判断に使用。mRS = modified Rankin Scale。",
+    hint: "成人の血栓回収療法の評価に使用。75歳以上では手順4も確認します。mRS = modified Rankin Scale。",
     options: [
       { label: "mRS 0-1（自立）、80歳未満", value: "good_young" },
       { label: "mRS 0-1（自立）、80歳以上", value: "good_elderly" },
       { label: "mRS 2（軽度障害あり）", value: "mild_disability" },
-      { label: "mRS 3-5（中等度〜重度障害）", value: "significant_disability" }
+      { label: "mRS 3-5（中等度〜重度障害）", value: "significant_disability" },
+      { label: "18歳未満または年齢・発症前の状態が未確認", value: "age_pending" }
     ]
   }
 ];
@@ -307,6 +327,11 @@ function toggleCheck(stepId, value, itemIndex) {
     answers[stepId] = ["none"];
   } else if (value !== "none") {
     answers[stepId] = arr.filter(function(v){ return v !== "none"; });
+  }
+  if (stepId === 'history' && arr.indexOf(value) >= 0) {
+    var ariaStates = ['aria','aria_pending','aria_no_mri','anti_amyloid'];
+    if (ariaStates.indexOf(value) >= 0)
+      answers.history = answers.history.filter(function(v){return v===value || ariaStates.indexOf(v)<0;});
   }
   render();
   var field = document.getElementById('check-' + currentStep + '-' + itemIndex);
@@ -351,13 +376,38 @@ function evaluate() {
   var severity = answers.severity;
   var prestroke = answers.prestroke;
 
+  function hold(reason) {
+    result.rtpa.eligible = false;
+    result.rtpa.warnings.push(reason);
+  }
+  var incomplete = STEPS.some(function(step){
+    var v = answers[step.id];
+    var values = step.type === 'single' ? [v] : v;
+    return !Array.isArray(values) || !values.length || (values.length > 1 && values.indexOf('none') >= 0)
+      || values.some(function(value){return !step.options.some(function(o){return o.value===value;});});
+  });
+  if (incomplete) {
+    hold("未入力または矛盾した回答があります。すべての項目を確認してください。");
+    result.evt.consider = true;
+    result.evt.warnings.push("回答不備のため判定保留。専門チームと至急評価してください。");
+    return result;
+  }
+  if (blood.includes("blood_pending")) hold("DOAC最終服用時刻・必要な検査値などを至急確認。血小板数の結果待ちは学会指針の例外も確認してください。");
+  if (imaging.includes("imaging_pending")) hold("頭蓋内出血の除外など画像評価を急いでください。");
+  if (history.includes("history_pending")) hold("既往歴と併用薬を至急確認してください。");
+  if (history.includes("aria_pending")) hold("抗アミロイド抗体の投与歴とMRIでのARIAの有無を至急確認してください。");
+  if (prestroke==="age_pending") hold("成人の評価用です。年齢・発症前状態を確認し、専門チームに直ちに相談してください。");
+  if (severity==="mild") result.rtpa.cautions.push("軽症。失語など生活に支障を来す症状の有無を評価してください。");
+  if (prestroke==="good_elderly" && !history.includes("age81") && !history.includes("age75")) result.rtpa.cautions.push("75歳以上は電子添文で慎重検討、81歳以上は学会でも慎重投与です。実年齢を確認してください。");
+  if (severity==="mild" || history.includes("improving")) result.rtpa.warnings.push("急速に改善中、またはごく軽度の症状のみの場合、電子添文5.2では投与しないことが望ましいとされています。生活への影響を専門医と確認してください。");
+  if (prestroke==="good_elderly" || history.includes("age75") || history.includes("age81")) result.rtpa.warnings.push("75歳以上は他の治療も含め慎重に検討し、NIHSS 23以上またはJCS 100以上を伴う高齢者は特に慎重に判断してください（電子添文9.8）。");
   /* === rt-PA 判定 === */
 
   /* 時 */
   if (time === "within_4_5h" || time === "unknown_mismatch") {
     /* 適応内 */
     if (time === "unknown_mismatch") {
-      result.rtpa.cautions.push("発見から4.5時間以内に開始可能でDWI/FLAIRミスマッチあり。発症時刻は確定できないため、画像と他の条件を確認し、専門医と適応を検討");
+      result.rtpa.cautions.push("発見から4.5時間以内に開始可能でDWI/FLAIRミスマッチあり。発症時刻は確定できないため、画像と他の条件を確認し、国内電子添文の発症後4.5時間以内という条件と区別し、学会指針に基づき専門医と検討");
     }
   } else if (time === "4_5h_to_6h") {
     result.rtpa.eligible = false;
@@ -392,7 +442,8 @@ function evaluate() {
     "glucose_high": "高血糖（> 400 mg/dL）",
     "plt_low": "血小板 \u2264 10万/mm\u00B3",
     "inr_high": "PT-INR > 1.7",
-    "aptt_high": "aPTT延長（前値の1.5倍［目安 約40秒］超）",
+    "aptt_high": "抗凝固療法中などでaPTT延長（国内電子添文と学会の基準を確認）",
+    "defibrotide": "デフィブロチドナトリウム投与中（併用禁忌）",
     "doac": "DOAC 最終服用から4時間以内",
     "active_bleeding": "活動性の出血"
   };
@@ -402,12 +453,12 @@ function evaluate() {
       result.rtpa.contras.push(bloodContras[v]);
     }
   });
-  if (blood.indexOf("doac") >= 0) {
-    result.rtpa.warnings.push("ダビガトラン内服中: イダルシズマブで中和した後に静注血栓溶解療法を考慮してもよい（適正治療指針 第三版）。大血管閉塞があれば血栓回収療法を優先する選択肢もある");
+  if (blood.some(function(v){return ["doac","aptt_high","inr_high"].includes(v);})) {
+    result.rtpa.warnings.push("ダビガトラン内服の場合に限り、 イダルシズマブで中和した後に静注血栓溶解療法を専門医と再検討する例外がある（適正治療指針 第三版）。大血管閉塞があれば血栓回収療法を優先する選択肢もある");
   }
   if (blood.indexOf("antithrombotic") >= 0) {
-    result.rtpa.cautions.push("抗血栓薬投与中（特に経口抗凝固薬）");
-    result.rtpa.warnings.push("DOAC最終服用4時間超でも、PT-INR > 1.7 または aPTT が前値の1.5倍（目安 約40秒）を超えれば適応外。INR・aPTTはDOACの効果を鋭敏に反映しないため、抗Xa活性など施設で認められた指標での判断も可");
+    result.rtpa.cautions.push("血栓溶解薬・抗血栓薬投与中（特に経口抗凝固薬）");
+    result.rtpa.warnings.push("DOAC最終服用から4時間を超えても抗凝固作用が残ることがあります。凝固検査、腎機能、薬剤と服用時刻を確認してください。");
   }
 
   /* 画 */
@@ -434,27 +485,41 @@ function evaluate() {
   /* 出 */
   var histContras = {
     "recent_stroke": "1か月以内の脳梗塞",
-    "recent_cranial_surgery": "3か月以内の重篤な頭部・脊髄の外傷または手術",
+    "stroke_3m": "脳梗塞から1か月超〜3か月以内（電子添文で禁忌）",
+    "avm_aneurysm": "頭蓋内腫瘍、動静脈奇形、動脈瘤等の出血性素因（電子添文で禁忌）",
+    "allergy": "製剤成分への過敏症歴",
+    "severe_liver": "重篤な肝障害",
+    "pancreatitis": "急性膵炎",
+    "endocarditis": "感染性心内膜炎（確定）",
+    "aria": "抗アミロイド抗体治療中にMRI上ARIAあり（学会指針）",
+    "aria_no_mri": "抗アミロイド抗体投与中または不明でMRI実施不能（ARIAを除外できません）",
+    "recent_cranial_surgery": "3か月以内の頭蓋内・脊髄の傷害、重篤な頭部外傷または手術",
     "recent_gi_bleeding": "21日以内の消化管/尿路出血",
     "recent_major_surgery": "14日以内の大手術・頭部以外の重篤な外傷",
-    "ich_history": "非外傷性頭蓋内出血の既往",
+    "ich_history": "頭蓋内出血の既往",
     "aortic_dissection": "急性大動脈解離"
   };
   var histCautions = {
-    "old_stroke": "1か月以上経過した脳梗塞",
-    "avm_aneurysm": "脳動脈瘤・頭蓋内腫瘍・脳動静脈奇形・もやもや病",
+    "old_stroke": "3か月を超えて経過した脳梗塞",
+    "renal": "重篤な腎障害またはコントロール不良の糖尿病",
+    "vascular": "もやもや病・胸部大動脈瘤・蛋白製剤アレルギーのいずれか",
+    "other_risk": "消化管疾患・活動性結核・出血性眼症・月経中など",
+    "improving": "症状の急速な軽快",
     "anti_amyloid": "抗アミロイド抗体で治療中",
     "age81": "81歳以上",
-    "nihss26": "NIHSS 26以上",
-    "recent_minor": "10日以内の生検・外傷、分娩・流早産"
+    "age75": "75〜80歳（電子添文9.8）",
+    "nihss26": "重度の神経障害または意識障害（NIHSS・JCSを確認）",
+    "recent_minor": "10日以内の生検・血管穿刺・外傷、分娩・流早産",
+    "special": "妊娠中・妊娠の可能性または急性心膜炎（電子添文9.1.4・9.5）",
+    "borderline": "高血圧・高血糖・血小板減少と出血リスクを再評価"
   };
   history.forEach(function(v){
     if (histCautions[v]) result.rtpa.cautions.push(histCautions[v]);
   });
   if (history.indexOf("anti_amyloid") >= 0) {
-    result.rtpa.warnings.push("抗アミロイド抗体による治療中に静注血栓溶解療法を行い、脳出血を来した報告があります。薬剤と投与歴を確認し、脳卒中専門医と適応を慎重に検討してください（日本脳卒中学会 2023年追補）。");
+    result.rtpa.warnings.push("ARIAなしでも、他の慎重投与項目がなく利益が危険を上回る場合に限り、十分な説明と理解を得て慎重に判断します（日本脳卒中学会の追補）。");
   }
-  if (history.indexOf("old_stroke") >= 0) {
+  if (history.indexOf("stroke_3m") >= 0) {
     result.rtpa.warnings.push("アルテプラーゼ添付文書では「3か月以内の脳梗塞」を禁忌としている。学会指針（1か月）との違いに留意し、施設の方針を確認");
   }
   if (history.indexOf("avm_aneurysm") >= 0) {
@@ -473,6 +538,7 @@ function evaluate() {
   /* 偽 */
   var mimicContras = {
     "seizure": "痙攣発作（Todd麻痺の可能性）",
+    "seizure_caution": "発症時痙攣（国内電子添文で禁忌）",
     "hypoglycemia": "低血糖による神経症候",
     "sah_suspicion": "くも膜下出血疑い",
     "other_mimic": "その他のstroke mimic疑い"
@@ -484,11 +550,17 @@ function evaluate() {
   mimic.forEach(function(v){
     if (v !== "none" && mimicContras[v]) {
       result.rtpa.eligible = false;
-      result.rtpa.contras.push("Stroke mimic: " + mimicContras[v]);
+      result.rtpa.contras.push(mimicContras[v]);
     }
   });
 
-  /* === 血栓回収療法 判定 === */
+  if (history.includes("anti_amyloid") && result.rtpa.cautions.length > 1) {
+    hold("抗アミロイド抗体治療に加え、他の慎重投与項目があります。静注の自動候補から外し、専門医と至急再評価してください。");
+  }
+  if (history.some(function(v){return ["aria","aria_pending","aria_no_mri","anti_amyloid"].includes(v);})) {
+    result.rtpa.warnings.push("血栓回収の適応があり直ちに実施できる場合は、回収を優先して検討します。MRIでARIAを評価できない場合も静注の自動候補にはしません。");
+  }
+  /* 血栓回収療法 */
 
   /* 時間枠 */
   var evtTimeOk = (time === "within_4_5h" || time === "4_5h_to_6h" ||
@@ -507,8 +579,8 @@ function evaluate() {
     result.evt.contras.push("頭蓋内出血あり");
     evtTimeOk = false;
   }
-  if (imaging.indexOf("sah") >= 0) {
-    result.evt.contras.push("くも膜下出血");
+  if (imaging.indexOf("sah") >= 0 || mimic.includes("sah_suspicion")) {
+    result.evt.contras.push("くも膜下出血またはその疑い");
     evtTimeOk = false;
   }
 
@@ -540,21 +612,28 @@ function evaluate() {
   } else if (severity === "high_nihss_no_lvo") {
     result.evt.notes.push("NIHSS高値だが大血管閉塞なし: 血栓回収の適応は限定的");
   } else if (severity === "mild") {
-    result.evt.notes.push("軽症（NIHSS < 6）: 原則として血栓回収の適応外だが、急速悪化例は再評価");
+    if (!result.evt.contras.length) result.evt.consider = true;
+    result.evt.notes.push("NIHSS 6未満でも閉塞部位と症状を至急確認。前方循環主幹動脈閉塞で発症6時間以内なら血栓回収を考慮できます。");
   }
 
   /* ASPECTS による EVT 判断 */
   if (imaging.indexOf("extensive_ischemia") >= 0 || imaging.indexOf("aspects_6") >= 0) {
-    if (result.evt.eligible) {
+    if (severity === "lvo_anterior" && !result.evt.contras.length) {
       result.evt.warnings.push("ASPECTS を確認: 内頸動脈・M1 部の急性閉塞で ASPECTS 6点以上（発症前 mRS 0〜1・NIHSS 6以上・18歳以上をすべて満たす場合）なら発症6時間以内の血栓回収が勧められる（推奨度A）。3〜5点で発症または最終健常確認から24時間以内なら妥当（推奨度B）、DWIで3点未満かつ発症6.5時間以内なら考慮しても良い（推奨度C）。適応となるASPECTSの下限は明らかでなく、症例ごとに慎重に判断");
     }
   }
 
   /* 発症前mRS */
-  if (result.evt.eligible && (severity === "lvo_posterior" || time === "6h_to_24h" || prestroke === "significant_disability" || imaging.indexOf("mass_effect") >= 0 || imaging.indexOf("extensive_ischemia") >= 0 || imaging.indexOf("aspects_6") >= 0)) {
+  if (result.evt.eligible && (severity === "lvo_posterior" || time === "6h_to_24h" || prestroke === "significant_disability" || prestroke === "mild_disability" || imaging.indexOf("mass_effect") >= 0 || imaging.indexOf("extensive_ischemia") >= 0 || imaging.indexOf("aspects_6") >= 0)) {
     result.evt.eligible = false;
     result.evt.consider = true;
   }
+  if (!result.evt.contras.length && (imaging.includes("imaging_pending") || prestroke === "age_pending" || history.includes("aortic_dissection") || mimic.some(function(v){return ["seizure","hypoglycemia","other_mimic"].includes(v);}) || blood.includes("glucose_low"))) {
+    result.evt.eligible = false;
+    result.evt.consider = true;
+    result.evt.warnings.push("自動判定を保留します。出血、解離、低血糖などの緊急病態や未確認項目を直ちに評価し、血管画像と併せて専門チームに相談してください。");
+  }
+  if (prestroke === "mild_disability") result.evt.notes.push("発症前mRS 2。発症6時間以内の前方循環主幹動脈閉塞では血栓回収を個別に検討します。");
   if (prestroke === "significant_disability") {
     result.evt.warnings.push("発症前mRS 3-5: 血栓回収の有益性が限定的な可能性あり");
   }
@@ -574,10 +653,14 @@ function evaluate() {
 
   if (result.rtpa.eligible && !result.rtpa.cautions.length && result.evt.eligible && severity === "lvo_anterior") {
     if (time === "within_4_5h") {
-      result.evt.notes.push("rt-PA適応のある例では、血栓回収を予定していてもrt-PAを省略しない。rt-PA省略（direct EVT）の併用療法に対する非劣性は、無作為化試験（SKIP、MR CLEAN-NO IV、SWIFT DIRECT、DIRECT-SAFE など）で一貫して示されていない。rt-PA投与で血栓回収の開始を遅らせないこと");
+      result.evt.notes.push("静注療法のために回収開始を遅らせないでください。国内指針では発症2時間20分以降のICA・M1急性閉塞で、迅速に回収できる施設では静注を行わずに血栓回収を開始することも考慮できます（改訂2025、推奨度C）。");
     }
   }
 
+  if (result.evt.contras.length) {
+    result.evt.notes = [];
+    result.evt.warnings = [];
+  }
   return result;
 }
 
@@ -625,6 +708,7 @@ function renderResults() {
       html += '<span class="contra-tag">\u274C ' + c + '</span> ';
     });
     html += '</div>';
+    if (r.rtpa.cautions.length) html += '<p>ほかに確認する項目　' + r.rtpa.cautions.join('、') + '</p>';
     if (r.rtpa.warnings.length > 0) {
       html += '<p style="color:#856404;font-weight:600;margin-top:8px;">\u26A0 注意事項:</p><ul>';
       r.rtpa.warnings.forEach(function(w){ html += '<li>' + w + '</li>'; });
@@ -669,7 +753,7 @@ function renderResults() {
   } else {
     html += '<div class="result-panel">';
     if (r.evt.contras.length > 0) {
-      html += '<div class="result-header nogo">\u274C 機械的血栓回収術: 適応なし</div>';
+      html += '<div class="result-header nogo">\u274C 機械的血栓回収術: 自動候補から除外・専門医に至急相談</div>';
       html += '<div class="result-body">';
       html += '<div style="margin:8px 0">';
       r.evt.contras.forEach(function(c){
@@ -699,11 +783,12 @@ function renderResults() {
   html += '<div class="result-body">';
   html += '<div class="summary-grid">';
   html += '<div class="summary-item"><div class="val">' + (r.rtpa.eligible ? (r.rtpa.cautions.length > 0 ? '<span style="color:var(--orange)">\u26A0 慎重に検討</span>' : '<span style="color:var(--green)">\u2705 候補</span>') : (r.rtpa.contras.length ? '禁忌・除外' : '判定保留')) + '</div><div class="lbl">rt-PA 静注</div></div>';
-  html += '<div class="summary-item"><div class="val">' + (r.evt.eligible ? '<span style="color:var(--green)">\u2705 候補</span>' : (r.evt.consider ? '<span style="color:var(--orange)">\u26A0 要検討</span>' : '<span style="color:var(--gray)">- 限定的</span>')) + '</div><div class="lbl">血栓回収術</div></div>';
+  html += '<div class="summary-item"><div class="val">' + (r.evt.eligible ? '<span style="color:var(--green)">\u2705 候補</span>' : (r.evt.consider ? '<span style="color:var(--orange)">\u26A0 要検討</span>' : (r.evt.contras.length ? '自動候補から除外' : '- 限定的'))) + '</div><div class="lbl">血栓回収術</div></div>';
   html += '</div>';
 
   /* 推奨アクション */
   html += '<p style="font-weight:700;margin-top:12px;color:var(--navy);">\u25B6 推奨アクション:</p>';
+  if (r.evt.contras.length || r.rtpa.contras.length) html += '除外理由を直ちに確認し、緊急病態への対応と脳卒中チームへの連絡を急いでください。';
   if (r.rtpa.eligible && r.rtpa.cautions.length) {
     html += '<p><strong>慎重な判断が必要です。</strong>脳卒中専門医と直ちに相談し、静注療法の利益と危険性を比較して適応を判断してください。</p>';
     if (r.evt.eligible || r.evt.consider) html += '<p>血管評価と血栓回収チームへの連絡も並行して進めてください。</p>';
@@ -716,8 +801,8 @@ function renderResults() {
 
   html += '<p style="font-size:0.8rem;color:var(--gray);margin-top:10px;border-top:1px solid #eee;padding-top:8px;">';
   html += '\u26A0 本ツールは判断支援であり、最終的な治療決定は臨床状況と上級医の判断に基づいてください。';
-  html += '<br>禁忌・慎重投与の区分は日本脳卒中学会の適正治療指針に従い、添付文書と異なる項目は注意事項に記載。';
-  html += '<br>準拠: 脳卒中治療ガイドライン2021〔改訂2025〕、<a href="https://www.jsts.gr.jp/img/rt-pa03_supple.pdf">静注血栓溶解（rt-PA）療法 適正治療指針 第三版（2023年9月追補）</a>、経皮経管的脳血栓回収用機器 適正使用指針 第5版、AHA/ASA Guidelines 2019、アルテプラーゼ添付文書</p>';
+  html += '<br>国内電子添文の禁忌と日本脳卒中学会の適応外項目に該当する場合、自動候補から外します。指針上の例外・未評価項目は専門医と直ちに確認してください。';
+  html += '<br><a href="https://www.jsts.gr.jp/img/guideline2021_kaitei2025_kaiteikoumoku.pdf">脳卒中治療ガイドライン〔改訂2025〕</a>・<a href="https://www.jsts.gr.jp/img/rt-pa03_supple.pdf">静注療法指針・追補</a>・<a href="https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/230124_3959402D1027_1_26">アクチバシン電子添文</a>・<a href="https://www.jsts.gr.jp/img/noukessen_5.pdf">血栓回収指針第5版</a></p>';
   html += '</div></div>';
 
   return html;
@@ -730,7 +815,7 @@ function render() {
   /* アルゴリズム説明 */
   html += '<div class="algo-note">';
   html += '<strong>\uD83E\uDDE0 「時\u30FB血\u30FB画\u30FB出\u30FB偽」\u306E\u9806\u756A\u3067\u5224\u5B9A</strong><br>';
-  html += '\u6642\u9593\u2192\u30D0\u30A4\u30BF\u30EB\u30FB\u63A1\u8840\u2192\u753B\u50CF\u2192\u65E2\u5F80\u6B74\u2192Stroke mimic\u306E\u9806\u306B\u78BA\u8A8D\u3057\u3001rt-PA\u9759\u6CE8\u7642\u6CD5\u3068\u6A5F\u68B0\u7684\u8840\u6813\u56DE\u53CE\u8853\u306E\u9069\u5FDC\u3092\u5224\u5B9A\u3057\u307E\u3059\u3002';
+  html += '成人向けです。脳卒中チームへの連絡と検査を急ぎ、入力のために治療を遅らせないでください。未確認項目を「該当なし」に含めないでください。';
   html += '</div>';
 
   /* ステップカード */
@@ -779,7 +864,7 @@ function render() {
         for (var j = 0; j < step.options.length; j++) {
           var opt = step.options[j];
           var checked = (currentAnswers.indexOf(opt.value) >= 0);
-          var isContra = (opt.value !== "none" && checked && opt.label.indexOf("【慎重投与】") !== 0);
+          var isContra = (opt.value !== "none" && checked && !/^【(慎重投与|要確認)】/.test(opt.label));
           html += '<label class="check-item' + (checked ? ' checked' : '') + (isContra ? ' contra' : '') + '">';
         html += '<input type="checkbox" id="check-' + i + '-' + j + '"' + (checked ? ' checked' : '') +
           ' onchange="toggleCheck(\'' + step.id + '\',\'' + opt.value + '\',' + j + ')"><span>' + opt.label + '</span></label>';

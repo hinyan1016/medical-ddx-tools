@@ -11,7 +11,7 @@ import json
 import re
 import shutil
 import subprocess
-import tempfile
+
 from pathlib import Path
 
 
@@ -59,11 +59,15 @@ out.tie15 = pick(t.rows[W.nearest(t.rows, 15)]);
 out.days = W.days14(W.regimen(5, 0.5));
 out.chg = [W.chgText(14, 17.5), W.chgText(19.25, 17.5), W.chgText(17.5, 17.5)];
 out.fmtAvg = [W.fmtAvg(0.875), W.fmtAvg(2.25), W.fmtAvg(15.75), W.fmtAvg(2)];
-/* 0.5 mg きざみ：1日平均 1.25-20 mg（0.25 刻み）の全点で、増量・減量とも幅内の候補がある */
+/* 0.5 mg きざみで、上限20 mgを超える増量案や範囲外の候補を除く。 */
 var bad = [], d, dir, c, i, g;
 for (d = 1.25; d <= 20.0001; d += 0.25) {
   for (dir = -1; dir <= 1; dir += 2) {
     c = W.candidates(d * 7, dir, 0.5);
+    if (dir > 0 && d*1.10 > 20) {
+      if (!c.out || c.rows.length) bad.push([d,dir,'over 20']);
+      continue;
+    }
     if (c.out || c.rows.length < 1 || c.rows.length > 3) { bad.push([d, dir, 'count', c.out, c.rows.length]); continue; }
     for (i = 0; i < c.rows.length; i++) {
       g = c.rows[i];
@@ -102,15 +106,9 @@ out.shoji = [W.shojiEst(1.5, 1.6, 2.6, 14), W.shojiEst(1.0, 1.6, 2.6, 14), W.sho
   W.shojiEst(1.5, 2.0, 3.0, 14), W.shojiEst(1.5, 1.6, 2.6, 21), W.shojiEst(2.2, 1.6, 2.6, 14)];
 console.log(JSON.stringify(out));
 """ % calc_js
-    with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as fh:
-        fh.write(driver)
-        path = Path(fh.name)
-    try:
-        result = subprocess.run(
-            [node, str(path)], capture_output=True, text=True, encoding="utf-8", check=False
-        )
-    finally:
-        path.unlink(missing_ok=True)
+    result = subprocess.run(
+        [node, "-"], input=driver, capture_output=True, text=True, encoding="utf-8", check=False
+    )
     assert result.returncode == 0, result.stderr
     return json.loads(result.stdout)
 
@@ -163,11 +161,9 @@ def main() -> None:
     cases = out["cases"]
     # 1日 0.5 mg・1 mg からの減量は、0.5 mg きざみでは幅に入らない
     assert cases["d05"]["out"] is True
-    assert texts(cases["d05"]) == ["0.5 mg を1日おき（間の日は飲まない）"]
-    assert cases["d05"]["rows"][0]["band"] == "above" and cases["d05"]["rows"][0]["rp"] == 50
+    assert texts(cases["d05"]) == []
     assert cases["d10"]["out"] is True
-    assert texts(cases["d10"]) == ["1 mg と 0.5 mg を1日おき"]
-    assert cases["d10"]["rows"][0]["rp"] == 25
+    assert texts(cases["d10"]) == []
     # 0.25 mg きざみなら 1 mg からの減量も幅に入る
     assert cases["d10q"]["out"] is False
     assert texts(cases["d10q"]) == ["1 mg と 0.75 mg を1日おき"]
@@ -183,9 +179,8 @@ def main() -> None:
     assert texts(cases["d50"]) == ["4.5 mg を毎日", "4.5 mg と 4 mg を1日おき", "4 mg を毎日"]
     assert [r["rp"] for r in cases["d50"]["rows"]] == [10, 15, 20]
 
-    # 曜日別入力（週 15.5 mg）：9.7% は丸めて 10% として幅に入れる
-    assert texts(cases["w155"]) == ["2 mg を毎日"]
-    assert cases["w155"]["rows"][0]["rp"] == 10
+    # 週15.5 mgから週14 mgは9.677…%減であり、丸めて採用しない。
+    assert cases["w155"]["out"] and texts(cases["w155"]) == []
 
     # 幅に入る候補が4つ以上のときは 10・15・20% に近い3つに絞る
     assert texts(cases["up10"]) == ["11 mg を毎日", "11.5 mg を毎日", "12 mg を毎日"]
@@ -199,35 +194,16 @@ def main() -> None:
     assert out["sweepBad"] == [], out["sweepBad"][:10]
 
     # --- 導入期 ---------------------------------------------------------------
-    NOT_VALIDATED = "導入期に検証された方式ではありません"
     it = out["init"]
-    assert it["inEarly"]["label"] == "継続" and it["inEarly"]["dir"] == 0
-    assert it["inEarly"]["notes"] == []  # 目標域内では当てはめの注記を出さない
-    assert "週1回" in it["inEarly"]["recheck"]
-    for key in ["lowEarly", "lowChg"]:
-        r = it[key]
-        assert r["label"] == "継続して再検" and r["dir"] == 0, key
-        assert "2-4日後" in r["recheck"], key
-        # 候補を出さない「継続して再検」では、候補の当てはめの注記を出さない
-        assert not any(NOT_VALIDATED in n for n in r["notes"]), key
-    assert any("4-5日" in s for s in it["lowChg"]["steps"])
-    assert any("5-7日" in s for s in it["lowEarly"]["steps"])
-    assert it["lowOk"]["label"] == "増量" and it["lowOk"]["dir"] == 1 and it["lowOk"]["pct"] == 15
-    assert it["low16"]["dir"] == 1 and it["low16"]["pct"] == 10
-    assert any("2回続けば増量" in s for s in it["lowOk2"]["steps"])
-    assert not any("2回続けば増量" in s for s in it["lowOk"]["steps"])
-    assert it["lowTrans"]["dir"] == 0 and it["lowTrans"]["label"] == "継続して再検"
-    assert any("ヘパリン等の併用を考慮" in n for n in it["lowThromb"]["notes"])
-    assert it["hiEarly"]["label"] == "減量" and it["hiEarly"]["dir"] == -1 and it["hiEarly"]["pct"] == 15
-    assert it["hiOkSmall"]["pct"] == 10 and it["hiOkBig"]["pct"] == 15
-    for key in ["hiEarly", "hiOkSmall", "lowOk"]:
-        assert any(NOT_VALIDATED in n for n in it[key]["notes"]), key
-        assert "Table 3 の増減幅を導入期に当てはめ" in it[key]["basis"], key
+    for name, r in it.items():
+        assert not r['dir'] and not r['pct'], name
+        if name != 'over5':
+            assert r['label'] == '個別評価' and '自動' not in r['recheck'], name
     assert it["over5"]["label"] == "休薬"  # 5.0 以上は従来どおり
 
     # --- Shoji 2020 の式（参考値） -----------------------------------------
     sh = out["shoji"]
-    assert sh[0]["ok"] is True and sh[0]["raw"] == 3.159 and sh[0]["mg"] == 3.5
+    assert sh[0]["ok"] is True and abs(sh[0]["raw"] - 3.1585) < 1e-9 and sh[0]["mg"] == 3.5
     assert sh[1]["ok"] is False  # 初回 PT-INR 1.1 未満は式の対象外
     assert sh[2]["ok"] is False  # 推定値が 0 以下
     assert sh[3]["ok"] is False  # 目標 1.6-2.6 以外

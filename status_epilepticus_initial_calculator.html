@@ -160,7 +160,7 @@ header h1 { text-wrap:balance; }
 <ol>
 <li><b>気道・呼吸・循環</b>酸素投与、心電図と血圧の監視</li>
 <li><b>静脈路と血糖</b>低血糖など治せる原因に対応する</li>
-<li><b>5分以上続く・繰り返す</b>意識が戻らなければ重積として治療を始める</li>
+<li><b>けいれんが5分以上続く、または意識が戻らず反復</b>重積として直ちに治療を開始し、入力のために救急対応を遅らせない</li>
 <li><b>止まっても意識が戻らない</b>非けいれん性重積を考え、脳波を検討する</li>
 </ol>
 <p class="muted">表示された薬を上から順にすべて使う、という意味ではありません。患者背景に合わせて選び、発作が続くときは再評価して専門医に相談してください。<a href="https://blog.ichisouzo-lab.com/entry/2025/11/12/074125" target="_blank" rel="noopener noreferrer">参考：救急外来でのてんかん発作対応</a></p>
@@ -292,7 +292,7 @@ header h1 { text-wrap:balance; }
 <option value="mono">単剤</option>
 <option value="adjunct">併用</option>
 </select></div>
-<div class="field" data-field="crcl"><label class="ft" for="crcl">クレアチニンクリアランス（mL/分）</label><input autocomplete="off" id="crcl" type="number" min="0" step="any" inputmode="decimal" placeholder="例：90"><span class="field-hint">初期値90は腎機能正常の想定です。実測値に変えてください。</span></div>
+<div class="field" data-field="crcl"><label class="ft" for="crcl">クレアチニンクリアランス（mL/分）</label><input autocomplete="off" id="crcl" type="number" min="0" step="any" inputmode="decimal" placeholder="例：90"><span class="field-hint">操作例の90は架空の値です。患者のCrClを確認してください。</span></div>
 <div class="field wide" data-field="renalStatus"><span class="ft">腎機能</span><select id="renalStatus" class="vh" aria-label="腎機能">
 <option value="unknown">不明</option>
 <option value="normal">CrCl 30超</option>
@@ -329,7 +329,8 @@ header h1 { text-wrap:balance; }
 </select></div>
 <div class="field" data-field="pedRate"><label class="ft" for="pedRate" id="pedRateLabel">選択用量（mg/kg）</label><input autocomplete="off" id="pedRate" type="number" min="0" step="any" inputmode="decimal" placeholder="必要時に入力"></div>
 <div class="field" data-field="pbDose"><label class="ft" for="pbDose">用量（15〜20 mg/kg）</label><input autocomplete="off" id="pbDose" type="number" min="15" max="20" step="any" inputmode="decimal" list="pbDoseList" placeholder="15〜20"><datalist id="pbDoseList"><option value="15"></option><option value="20"></option></datalist></div>
-<div class="field" data-field="dailyDose"><label class="ft" for="dailyDose">現在の経口薬の1日量（mg）</label><input autocomplete="off" id="dailyDose" type="number" min="0" step="any" inputmode="decimal" placeholder="例：1000"><span class="field-hint">初期値は成人の開始用量です。患者の処方量に合わせてください。1回量は自動で計算します。</span></div>
+<div class="field" data-field="pbElapsed"><label class="ft" for="pbElapsed">溶解から投与開始までの分数（空欄は直後の試算）</label><input autocomplete="off" id="pbElapsed" type="number" min="0" max="360" step="any" inputmode="decimal"></div>
+<div class="field" data-field="dailyDose"><label class="ft" for="dailyDose">現在の経口薬の1日量（mg）</label><input autocomplete="off" id="dailyDose" type="number" min="0" step="any" inputmode="decimal" placeholder="例：1000"><span class="field-hint">操作例の値は架空の処方です。患者の処方量に合わせてください。1回量は自動で計算します。</span></div>
 <div class="field" data-field="dose"><label class="ft" for="dose" id="doseLabel">1回量（mg）</label><input autocomplete="off" id="dose" type="number" min="0" step="any" inputmode="decimal" placeholder="必要時に入力"></div>
 <div class="field" data-field="rate"><label class="ft" for="rate" id="rateLabel">投与速度</label><input autocomplete="off" id="rate" type="number" min="0" step="any" inputmode="decimal" placeholder="必要時に入力"></div>
 <div class="field" data-field="minutes"><label class="ft" for="minutes" id="minutesLabel">投与時間（分）</label><input autocomplete="off" id="minutes" type="number" min="0" step="any" inputmode="decimal" placeholder="必要時に入力"></div>
@@ -345,7 +346,10 @@ header h1 { text-wrap:balance; }
 <label data-field="hepatic"><input type="checkbox" id="hepatic"> 肝機能障害あり、または不明</label>
 <label data-field="dialysis"><input type="checkbox" id="dialysis"> 透析中</label>
 <label data-field="bagVerified"><input type="checkbox" id="bagVerified"> 希釈後の最終総量を薬剤部の手順で確認した</label>
+<label data-field="repeatConfirmed"><input type="checkbox" id="repeatConfirmed"> 前回も同じ製剤・同じ経路で効果不十分。別経路・他剤の投与はなく、投与記録を照合した</label>
+<label data-field="slowFos"><input type="checkbox" id="slowFos"> 高齢・著しい衰弱・心疾患など、より緩徐な投与が必要、または未確認</label>
 <label data-field="extreme"><input type="checkbox" id="extreme"> 250 kgを超える体重の入力を確認した</label>
+<label data-field="contra"><input type="checkbox" id="contra"> 選んだ製剤の禁忌・併用禁忌に該当、または疑いあり</label>
 </fieldset>
 </div>
 
@@ -363,7 +367,7 @@ header h1 { text-wrap:balance; }
 <section class="card about">
 <h2>このツールの前提</h2>
 <ul>
-<li>電子添文・ガイドライン・原著で確かめられる範囲だけを計算します。条件から外れる用量や確立していない用量は計算しません。</li>
+<li>年齢18歳を計算上の成人区分としています。体重1〜500 kg、250 kg超での再確認などの入力制限は誤入力防止用で、臨床的な使用範囲を保証しません。</li>
 <li>投与済み量は同じ薬剤だけの値です。種類の違うベンゾジアゼピンをmgで合算しません。チェックを付けていない項目を「問題なし」とは扱いません。</li>
 <li>禁忌・併用禁忌・相互作用をすべて判定する機能はありません。製剤ごとの最新の電子添文で確認してください。</li>
 <li>前投薬は、薬剤・規格・経路・量・時刻・回数・反応を別に確認してください。</li>
@@ -372,11 +376,11 @@ header h1 { text-wrap:balance; }
 
 <section class="card about sources">
 <h2>参照資料</h2>
-<p class="muted">資料確認日：2026年10月31日</p>
+<p class="muted">資料確認日：2026年12月20日（電子添文と主要な用量条件）</p>
 <ul id="sources">
 <li><a href="https://www.pmda.go.jp/PmdaSearch/iyakuDetail/730119_1124402A2045_2_08" target="_blank" rel="noopener noreferrer">ホリゾン注射液10mg 電子添文（2023年8月改訂 第1版）</a></li>
 <li><a href="https://www.pmda.go.jp/PmdaSearch/iyakuDetail/672212_1139403A1020_2_04" target="_blank" rel="noopener noreferrer">ロラピタ静注2mg 電子添文（2022年12月改訂 第1版）</a></li>
-<li><a href="https://www.pmda.go.jp/PmdaSearch/iyakuDetail/530258_1139401A1020_1_10" target="_blank" rel="noopener noreferrer">ミダフレッサ静注0.1% 電子添文（2026年10月改訂 第2版）</a></li>
+<li><a href="https://www.pmda.go.jp/PmdaSearch/iyakuDetail/530258_1139401A1020_1_11" target="_blank" rel="noopener noreferrer">ミダフレッサ静注0.1% 電子添文（2026年12月改訂 第3版）</a></li>
 <li><a href="https://www.pmda.go.jp/PmdaSearch/iyakuDetail/850372_1139700Q1029_2_02" target="_blank" rel="noopener noreferrer">ブコラム口腔用液 電子添文（2026年5月改訂 第4版）</a></li>
 <li><a href="https://www.pmda.go.jp/PmdaSearch/iyakuDetail/671450_1139701R1029_2_01" target="_blank" rel="noopener noreferrer">スピジア点鼻液 電子添文（2026年6月改訂 第3版）</a></li>
 <li><a href="https://www.pmda.go.jp/PmdaSearch/iyakuDetail/820110_1139402A1025_1_15" target="_blank" rel="noopener noreferrer">イーケプラ点滴静注500mg 電子添文（2024年4月改訂 第6版）</a></li>
@@ -384,6 +388,7 @@ header h1 { text-wrap:balance; }
 <li><a href="https://www.pmda.go.jp/PmdaSearch/iyakuDetail/620095_1139400F1023_1_20" target="_blank" rel="noopener noreferrer">ノーベルバール静注用250mg 電子添文（2026年6月改訂 第6版）</a></li>
 <li><a href="https://www.pmda.go.jp/PmdaSearch/iyakuDetail/820110_1139404A1024_1_10" target="_blank" rel="noopener noreferrer">ビムパット点滴静注 電子添文（2026年8月改訂 第8版）</a>、<a href="https://www.pmda.go.jp/PmdaSearch/iyakuDetail/170033_1139405D1025_1_02" target="_blank" rel="noopener noreferrer">フィコンパ点滴静注用2mg 電子添文（2025年10月改訂 第3版）</a>、<a href="https://www.pmda.go.jp/PmdaSearch/iyakuDetail/820110_1139406A1023_1_02" target="_blank" rel="noopener noreferrer">ブリィビアクト静注25mg 電子添文（2025年9月改訂 第3版）</a>：経口代替の用法</li>
 <li>インタビューフォーム（調製・希釈の例と安定性）：<a href="https://www.info.pmda.go.jp/go/interview/1/820110_1139402A1025_1_012_1F.pdf" target="_blank" rel="noopener noreferrer">イーケプラ点滴静注（2024年4月改訂 第14版）</a>、<a href="https://www.info.pmda.go.jp/go/interview/1/620095_1132401A1020_1_E12_1F.pdf" target="_blank" rel="noopener noreferrer">ホストイン静注（2026年6月改訂 第13版）</a>、<a href="https://www.info.pmda.go.jp/go/interview/1/620095_1139400F1023_1_016_1F.pdf" target="_blank" rel="noopener noreferrer">ノーベルバール静注用（2026年6月改訂 第15版）</a></li>
+<li>経口代替の配合変化試験（インタビューフォーム）：<a href="https://hcp.ucbcares.jp/pdf/vimpat/iv/interview-form" target="_blank" rel="noopener noreferrer">ビムパット</a>、<a href="https://www.info.pmda.go.jp/go/interview/1/170033_1139405D1025_1_003_1F.pdf" target="_blank" rel="noopener noreferrer">フィコンパ</a>、<a href="https://hcp.ucbcares.jp/pdf/briviact/iv/interview-form" target="_blank" rel="noopener noreferrer">ブリィビアクト</a>。各試験の製剤、用量、液量を確認してください。</li>
 <li><a href="https://www.childneuro.jp/uploads/files/about/SE2023GL/03SE_vol01.pdf" target="_blank" rel="noopener noreferrer">日本小児神経学会 小児けいれん重積治療ガイドライン2023（総論）</a>、<a href="https://www.childneuro.jp/uploads/files/about/SE2023GL/4SE_vol02CQ.pdf" target="_blank" rel="noopener noreferrer">各論CQ</a></li>
 <li><a href="https://aesnet.org/docs/default-source/press-releases-assets/cse-treatment-chart-final_rerelease.pdf" target="_blank" rel="noopener noreferrer">AES 2016 けいれん性重積アルゴリズム</a>、<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7098487/" target="_blank" rel="noopener noreferrer">ESETT 2019 原著（Kapur et al. NEJM 2019）</a></li>
 </ul>
@@ -398,7 +403,7 @@ header h1 { text-wrap:balance; }
 var PMDA_URLS = {
   diazepam: 'https://www.pmda.go.jp/PmdaSearch/iyakuDetail/730119_1124402A2045_2_08',
   lorazepam: 'https://www.pmda.go.jp/PmdaSearch/iyakuDetail/672212_1139403A1020_2_04',
-  midazolamIV: 'https://www.pmda.go.jp/PmdaSearch/iyakuDetail/530258_1139401A1020_1_10',
+  midazolamIV: 'https://www.pmda.go.jp/PmdaSearch/iyakuDetail/530258_1139401A1020_1_11',
   buccal: 'https://www.pmda.go.jp/PmdaSearch/iyakuDetail/850372_1139700Q1029_2_02',
   nasal: 'https://www.pmda.go.jp/PmdaSearch/iyakuDetail/671450_1139701R1029_2_01',
   levetiracetam: 'https://www.pmda.go.jp/PmdaSearch/iyakuDetail/820110_1139402A1025_1_15',
@@ -412,7 +417,7 @@ var PMDA_URLS = {
 var PI_LABELS = {
   diazepam: 'ホリゾン注射液10mg 電子添文（2023年8月第1版）',
   lorazepam: 'ロラピタ静注2mg 電子添文（2022年12月第1版）',
-  midazolamIV: 'ミダフレッサ静注0.1% 電子添文（2026年10月第2版）',
+  midazolamIV: 'ミダフレッサ静注0.1% 電子添文（2026年12月第3版）',
   buccal: 'ブコラム口腔用液 電子添文（2026年5月第4版）',
   nasal: 'スピジア点鼻液 電子添文（2026年6月第3版）',
   levetiracetam: 'イーケプラ点滴静注500mg 電子添文（2024年4月第6版）',
@@ -494,7 +499,8 @@ function calculate(id, p){
   if (!v.ok) {
     return {status: 'invalid', reason: v.reason};
   }
-  if (p.unit === 'years' && Number(p.age) === 0) {
+    if (p.contra) return unavailable('製剤の禁忌・併用禁忌を直ちに確認し、該当時は投与せず代替治療を検討してください。救急対応を優先してください。');
+  if (p.unit === 'years' && Number(p.age) < 1) {
     return unavailable('1歳未満（0歳）は年齢の単位を「か月」に切り替えて月齢を入力してください（生後1か月・3か月・6か月等の境界判定に必要です）。');
   }
   var limits = {
@@ -560,11 +566,13 @@ function calculate(id, p){
   if (p.regimen === 'replacement' && p.hepatic && p.liver === 'none') {
     return unavailable('「肝機能障害あり／不明」のチェックと「肝機能障害なし」の選択が矛盾しています。');
   }
+    if (p.stage === 'repeat' && p.regimen === 'infusion') return unavailable('持続投与を追加静注として計算できません。');
   if (v.months < 12 && (id === 'midazolamIV' || id === 'buccal')) {
     var gw = num(p.gestWeeks), pd = num(p.postDays), hasCw = p.corrected != null && String(p.corrected).trim() !== '', cw = num(p.corrected);
     if (!(gw >= 20 && gw <= 44 && pd >= 0 && pd <= 366) || Math.abs(pd - v.months * 30.4375) > 31) {
       return unavailable('1歳未満では出生時在胎週数（20〜44週）と出生後日数（月齢と整合する日数）を入力し、修正在胎週数を確認してください。');
     }
+    if (id === 'buccal' && v.months >= 3 && pd < 89) return unavailable('満3か月と生後日数が整合しません。生年月日と投与日から満月齢を確認してください。');
     if (hasCw && (!isFinite(cw) || Math.abs(cw - (gw + pd / 7)) > 0.25)) {
       return unavailable('修正在胎週数が「出生時在胎週数＋出生後日数÷7」と整合しません。入力値を確認してください。');
     }
@@ -596,6 +604,9 @@ function calculate(id, p){
     if (p.rescue !== 'none' && p.rescue !== 'yes') {
       return unavailable('ベンゾジアゼピンの既投与歴が不明です。投与の有無・製剤・経路・量・回数・時刻を確認してください。');
     }
+    if (p.stage === 'repeat' && id === 'buccal') return unavailable('ブコラムは保護者等は1回のみ、追加投与しません。直ちに救急対応を行ってください。');
+    if (p.stage === 'repeat' && id === 'midazolamIM') return unavailable('筋注の反復は自動計算せず、救急対応と次の治療を検討してください。');
+    if (p.stage === 'repeat' && p.repeatConfirmed !== true) return unavailable('追加は前回と同じ製剤・同じ経路で効果不十分と確認できた場合に限り試算します。別経路・他剤併用・不明時は追加量を提示せず、直ちに救急対応と次の治療を検討してください。');
     if (p.stage === 'repeat' && (p.rescue !== 'yes' || !String(p.history || '').trim())) {
       return unavailable('追加検討には「ベンゾジアゼピン前投薬：あり」の確認と、前投薬の内容・時刻・反応の記録が必要です。');
     }
@@ -619,27 +630,20 @@ function calculate(id, p){
 
 /* 希釈の例（電子添文に明示がない項目は、電子添文と矛盾しない範囲の資料から引き、出典を各行に示す） */
 var LEV_FOOT = '希釈液は生理食塩液・乳酸リンゲル液・5%ブドウ糖注射液（電子添文14.1.1）。原液のまま投与せず（7.1）、希釈後は速やかに使用します（14.1.2）。';
-function LEV_ROWS(dose, stock, child){
-  if (child) {
-    /* 小児は成人の希釈濃度（500〜1500 mgを100 mLで希釈＝最終約5〜13 mg/mL）を目安に希釈液量を減らす（電子添文14.1.1「減量を考慮」）。
-       5 mL単位で切り上げ、成人と同じ100 mLを上限にする（体重が大きい小児で成人より多い液量にしない） */
-    var add = Math.min(100, Math.max(5, Math.ceil((dose / 13 - stock) / 5 - 1e-9) * 5));
-    return [{title: '生理食塩液 ' + add + ' mL で希釈（小児）', add: add, how: '生理食塩液 ' + add + ' mL に原液 ' + fmt(stock) + ' mL を加える',
-      note: '電子添文14.1.1「小児では成人での希釈濃度を目安に希釈液量の減量を考慮」に沿い、成人での最終濃度（1500 mg＋100 mLで約13 mg/mL）を目安に体重から計算し、成人と同じ100 mLを上限にした本ツールの目安です。'}];
-  }
+  function LEV_ROWS(dose, stock){
   var IENE = '国内臨床試験（IENE ECT with LIFE：イーケプラのインタビューフォーム）では、1000〜3000 mgを生理食塩液100 mLで希釈し、2〜5 mg/kg/分で投与しています。';
   var rows = [{title: '生理食塩液 100 mL で希釈', add: 100, how: '生理食塩液 100 mL に原液 ' + fmt(stock) + ' mL を加える',
     note: dose <= 1500 ? '電子添文14.1.1の希釈方法（1回量500〜1500 mgは100 mLで希釈）。' : '1500 mg超の希釈液量は電子添文に記載がありません。' + IENE}];
   /* 50 mL の例は出典・安定性データがないため出さない（2026-10-31 先生の判断：100 mL に統一） */
   return rows;
 }
-var FOS_FOOT = '電子添文は「使用直前に適宜希釈」（14.1.1）とし、投与速度を調節できる方法で投与します（14.2.1）。インタビューフォームでは生理食塩液・5%ブドウ糖注射液で希釈でき、2.5〜40 mg/mLで室温8時間・冷所24時間の安定性が示されています。';
+  var FOS_FOOT = '電子添文14.1.1では使用直前に適宜希釈します。インタビューフォームの安定性試験は生理食塩液・5%ブドウ糖注射液で2.5と40 mg/mLの2濃度です。中間の各濃度で確認されたわけではありません。';
 function FOS_ROWS(d, stock){
   var rows = [], base = [
     {add: 100, note: '国内臨床試験（IENE ECT with LIFE：イーケプラのインタビューフォーム）で用いた希釈方法（22.5 mg/kgを生理食塩液100 mLで希釈）。'},
-    {add: 50, note: '液量を減らす場合の例。インタビューフォームの安定性データ（2.5〜40 mg/mL）の範囲内です。'}
+    {add: 50, note: '液量を減らす場合の例。施設手順で実際の調製条件を確認してください。'}
   ];
-  /* 安定性データのある濃度（2.5〜40 mg/mL）に入る液量だけを示す */
+  /* 2試験濃度の間だけを算術例にする。中間での安定性の保証はない。 */
   base.forEach(function(o){
     var c = d / (stock + o.add);
     if (c >= 2.5 - 1e-9 && c <= 40 + 1e-9) {
@@ -661,19 +665,20 @@ function planBox(title, dose, stockConc, t, rows, maxMin, foot){
   var stock = dose / stockConc, html = '<div class="plan"><p class="plan-t">' + title + '</p>';
   rows.forEach(function(o){
     var vol = stock + o.add, speed = Math.floor(vol * 60 / t * 10 + 1e-9) / 10, real = vol * 60 / speed;
-    var bad = !(speed > 0) || (isFinite(maxMin) && real > maxMin * 1.005);
+      // 医学的な許容幅は設けず、浮動小数点の比較誤差だけを吸収する。
+      var bad = !(speed > 0) || !isFinite(real) || (isFinite(maxMin) && real > maxMin + 1e-9);
     html += '<div class="plan-row"><p class="plan-h">' + o.title + '</p>' +
-      '<p>' + o.how + '（計 ' + fmtDec(vol, 1) + ' mL、' + fmtDec(dose / vol, dose / vol < 1 ? 3 : 1) + ' mg/mL）</p>' +
+      '<p>' + o.how + '（計 ' + fmt(vol) + ' mL、' + fmt(dose / vol) + ' mg/mL）</p>' +
       '<p class="plan-pump">' + (bad
         ? '0.1 mL/時単位の設定では許容時間に収まりません。薬剤部・院内手順で設定してください。'
-        : fmt(speed) + ' mL/時 ・ 予定量 ' + fmtDec(vol, 1) + ' mL（約 ' + fmtDec(real, 1) + ' 分）') + '</p>' +
+        : fmt(speed) + ' mL/時 ・ 予定量 ' + fmt(vol) + ' mL（約 ' + fmt(ceil(real, 3)) + ' 分）') + '</p>' +
       (o.note ? '<p class="fine">' + o.note + '</p>' : '') + '</div>';
   });
   var bag = rows.some(function(o){ return o.add > 0; });
   if (!rows.length) {
-    html += '<p>この用量で安定性データの範囲に入る希釈例がありません。薬剤部・院内手順で調製してください。</p>';
+    html += '<p>この用量で試験した2濃度の間に入る希釈例がありません。薬剤部・院内手順で調製してください。</p>';
   }
-  return html + '<p class="fine">' + (foot ? foot + ' ' : '') + (bag ? 'バッグの実容量は表示より多いことがあります。実際の総量が違うときは、その量で速度を計算し直してください。' : '') + 'ポンプの設定上限も確認してください。</p></div>';
+  return html + '<p class="fine">' + (foot ? foot + ' ' : '') + (bag ? 'バッグの実容量は表示より多いことがあります。実際の総量が違うときは、その量で速度を計算し直してください。' : '') + '予定量は計算値です。実際の量を計量・設定できない場合は転記せず、薬剤部と院内手順で確認してください。</p></div>';
 }
 
 /* 投与時間の入力（分）。空欄なら null */
@@ -683,6 +688,7 @@ function minutesInput(p){
 
 function levetiracetamSE(v, p){
   var dose, time, prior = num(p.priorDaily), mode = p.regimen, stock;
+    if (p.renal || p.hepatic || p.dialysis) return unavailable('腎・肝機能障害または未確認、透析中の重積時投与は個別判断が必要です。電子添文7.2・7.3を至急確認し、専門医と用量・間隔を決めてください。');
   if (mode === 'esett') {
     if (p.rescue !== 'yes' || !String(p.history || '').trim() || p.convulsive !== 'yes' || p.refractory !== 'yes') {
       return unavailable('ESETT試験用量はベンゾジアゼピン抵抗性のけいれん性重積を対象とします。前投薬あり・前投薬の内容と反応・けいれん性重積・ベンゾジアゼピン抵抗性の確認を入力してください。');
@@ -696,10 +702,10 @@ function levetiracetamSE(v, p){
     return {
       status: 'ok',
       html: '<h3>イーケプラ：ESETT試験用量 <span class="tag">国内承認用法外</span></h3>' +
-        '<p>ベンゾジアゼピン抵抗性けいれん性重積に対する試験プロトコル用量です。国内承認の年齢・用量・投与速度とは異なります。</p>' +
+        '<p>2歳以上で、十分量のベンゾジアゼピン投与後5〜30分にけいれんが持続・再発した症例が対象です。既知の肝疾患、重度腎障害、妊娠などは除外されました。試験薬は50 mg/mLです。国内の100 mg/mL製剤をそのまま投与する指示ではありません。</p>' +
         '<p class="output-number">' + fmt(dose) + ' mg を10分</p>' +
-        '<p>原液 ' + fmt(stock) + ' mL（100 mg/mL）、開封 ' + Math.ceil(dose / 500) + ' 瓶（500 mg/5 mL瓶；過量充填のため表示量を計量採取）。投与速度 ' + fmt(dose / v.weight / time) + ' mg/kg/分。</p>' +
-        planBox('調製と投与の例（10分で全量）', dose, 100, time, LEV_ROWS(dose, stock, v.months < 216), Infinity, LEV_FOOT) +
+        '<p>試験の投与速度 ' + fmt(dose / v.weight / time) + ' mg/kg/分。</p>' +
+        '<p>国内製剤での試験用量の希釈・ポンプ設定は自動提示しません。実際の投与可否と調製は専門医・薬剤部と確認してください。</p>' +
         '<div class="alert">国内電子添文の重積用法は成人1回1000〜3000 mg（1日最大3000 mg）、速度2〜5 mg/kg/分です。小児への重積投与、3000 mg超、5 mg/kg/分超はいずれも国内承認用法外です。既投与量・腎肝機能を確認してください。</div>' +
         roundNote()
     };
@@ -736,7 +742,7 @@ function levetiracetamSE(v, p){
       '<p class="output-number">' + fmt(dose) + ' mg を ' + fmt(time) + ' 分で</p>' +
       '<p>原液 ' + fmt(stock) + ' mL（100 mg/mL）、開封 ' + Math.ceil(dose / 500) + ' 瓶（500 mg/5 mL瓶；過量充填のため表示量を計量採取）。速度 ' + fmtDec(dose / (v.weight * time), 2) + ' mg/kg/分。国内用法の2〜5 mg/kg/分に収まる時間は、この体重で約 ' + fmt(ceil(tMin, 1)) + '〜' + fmt(floor(tMax, 1)) + ' 分です。本日の合計 ' + fmt(dose + prior) + ' mg / 1日最大3000 mg。</p>' +
       planBox('調製と投与の例（' + fmt(time) + ' 分で全量）', dose, 100, time, LEV_ROWS(dose, stock), tMax, LEV_FOOT) +
-      '<p>腎機能・重度肝障害（CrCl過大評価のおそれ）を確認してください。維持療法の腎機能別用量表（7.2：てんかん重積状態を除く）を重積の1回量へ機械的に適用しないでください。</p>' +
+      '<p>腎機能・重度肝障害（CrCl過大評価のおそれ）を確認してください。電子添文7.2の表で注aが付く通常投与量・最高投与量（重積を除く）を重積の1回量へ機械的に適用しないでください。</p>' +
       roundNote()
   };
 }
@@ -821,7 +827,7 @@ drugs.midazolamIV = function(v, p){
     var mg = r * v.weight;
     return {
       status: 'ok',
-      html: '<h3>ミダゾラム持続静注 <span class="tag">持続投与・連続監視</span></h3>' +
+        html: '<h3>ミダゾラム持続静注 ' + (c === 5 ? '重積適応外製剤' : '') + ' <span class="tag">持続投与・連続監視</span></h3>' +
         '<p class="output-number">' + fmt(mg) + ' mg/時 = ' + fmt(mg / c) + ' mL/時</p>' +
         '<p>濃度 ' + c + ' mg/mLで計算。連続的な呼吸・循環監視および人工呼吸準備下で投与します。国内電子添文（ミダフレッサ）は0.1 mg/kg/時より開始し、必要時0.05〜0.1 mg/kg/時ずつ増量、最大0.4 mg/kg/時まで。終了時は発作再燃を防ぐため0.05〜0.1 mg/kg/時を目安に緩徐に減量します。</p>' +
         (c === 5 ? '<div class="alert">5 mg/mL（10 mg/2 mL製剤）はてんかん重積状態への国内承認製剤ではありません。ミダフレッサ電子添文のmg/kg/時を参照した算術換算のため、使用製剤・希釈濃度・配合変化（アルカリ性注射液との混合回避）と院内手順を必ず確認してください。</div>' : '<p>アルカリ性注射液との配合変化（白濁・沈殿）に注意し、動脈内投与は避けてください。</p>') +
@@ -840,7 +846,7 @@ drugs.midazolamIV = function(v, p){
   var d = 0.15 * v.weight;
   return {
     status: 'ok',
-    html: '<h3>ミダゾラム静注：国内承認 初回量</h3>' +
+      html: '<h3>ミダゾラム静注：' + (p.midProduct === 'dormicum' ? 'ドルミカムは重積適応外' : '国内承認') + ' 初回量</h3>' +
       '<p class="output-number">' + fmt(d) + ' mg = 1 mg/mL液 ' + fmt(d) + ' mL</p>' +
       '<p>' + midPrep(d, p) + '</p>' +
       '<p>1 mg/分を目安に約 ' + fmt(d) + ' 分かけて緩徐に静注（低出生体重児・新生児への急速静注は禁忌）。高齢者・衰弱患者・心不全患者では少量から慎重に開始。アルカリ性注射液との配合変化に注意し、動脈内投与はしない。</p>' +
@@ -902,7 +908,7 @@ drugs.buccal = function(v, p){
     html: '<h3>ブコラム口腔用液：国内承認用法</h3>' +
       '<p class="output-number">' + d + ' mg（' + fmt(d / 5) + ' mL）</p>' +
       '<p>該当規格のシリンジ1本全量を歯茎と頬の間（口腔粘膜）へゆっくり投与。注射器・針を接続しない。誤嚥・嚥下を避けるため必要に応じ左右の頬粘膜へ半量ずつ分けて投与。</p>' +
-      '<p>生後3か月以上6か月未満の乳児は、救急蘇生のための医療機器・薬剤を使える医師の監督下でのみ投与します（電子添文8.2）。保護者等は再発しても追加投与しません（電子添文8.4.4）。投与後10分しても発作が止まらない場合、全量投与できなかった場合、呼吸が浅い・意識回復が不十分な場合は緊急搬送・救急対応を行ってください。</p>' +
+      '<p>生後3〜6か月の乳児は、救急蘇生のための医療機器・薬剤を使える医師の監督下でのみ投与します（電子添文8.2）。保護者等は原則として投与後に救急搬送の手配を行い（8.4.3）、再発しても追加投与しません（電子添文8.4.4）。投与後10分しても発作が止まらない場合、全量投与できなかった場合、呼吸が浅い・意識回復が不十分な場合は緊急搬送・救急対応を行ってください。</p>' +
       initialWarning(p)
   };
 };
@@ -916,28 +922,25 @@ drugs.nasal = function(v, p){
     return unavailable('2歳未満に対する用法・用量はありません。');
   }
   if (m < 72) {
-    d = w < 6 ? 0 : w < 12 ? 5 : w < 23 ? 10 : w < 34 ? 15 : -1;
+    d = w < 6 ? 0 : w < 12 ? 5 : w < 23 ? 10 : 15;
   } else if (m < 144) {
-    d = w < 10 ? 0 : w < 19 ? 5 : w < 38 ? 10 : w < 56 ? 15 : w < 75 ? 20 : -1;
+    d = w < 10 ? 0 : w < 19 ? 5 : w < 38 ? 10 : w < 56 ? 15 : 20;
   } else {
     d = w < 14 ? 0 : w < 28 ? 5 : w < 51 ? 10 : w < 76 ? 15 : 20;
   }
   if (!d) {
     return unavailable('選択された年齢区分の体重表の下限未満のため、自動計算しません。');
   }
-  if (d < 0) {
-    return unavailable('選択された年齢区分の体重表の上限以上です（2歳以上6歳未満は34 kg未満、6歳以上12歳未満は75 kg未満まで）。電子添文の体重表に該当しないため自動計算しません。');
-  }
   var devices = d === 15 ? '7.5 mg製剤を2個（左右の鼻腔に1個ずつ）'
     : d === 20 ? '10 mg製剤を2個（左右の鼻腔に1個ずつ）'
     : d + ' mg製剤を1個（片側の鼻腔に全量）';
   return {
     status: 'ok',
-    html: '<h3>スピジア点鼻液：国内承認用法</h3>' +
+      html: '<h3>スピジア点鼻液：国内承認用法 ' + (p.stage === 'repeat' ? '2回目の検討' : '初回') + '</h3>' +
       '<p class="output-number">' + d + ' mg</p>' +
       '<p>' + devices + '。1容器0.1 mLの単回使用製剤です。空打ち（試し噴霧）や再使用・分割使用はしないでください（電子添文14.1.3）。</p>' +
-      '<p>2歳以上6歳未満の小児は、救急蘇生のための医療機器・薬剤を使える医師の監視下でのみ投与します（電子添文7.3）。効果不十分なときの2回目は、初回から4時間以上あけて1回だけです（電子添文6）。2回目の後に再発しても追加しません（電子添文8.1.4）。</p>' +
-      initialWarning(p)
+      '<p>2歳以上6歳未満の小児は、救急蘇生のための医療機器・薬剤を使える医師の監視下でのみ投与します（電子添文7.3）。効果不十分なときの2回目は、初回から4時間以上あけて1回だけです（電子添文6）。保護者等による投与後は原則として救急搬送を手配し、10分以内に止まらない場合、浅い呼吸や意識消失などがある場合は救急搬送してください。2回目の後に再発しても追加せず救急搬送します（電子添文8.1.3・8.1.4）。</p>' +
+        '<div class="alert">発作が続くときに4時間待たないでください。直ちに救急対応と次の治療を進めます。</div>' + (p.stage === 'repeat' ? '' : initialWarning(p))
   };
 };
 
@@ -949,6 +952,7 @@ drugs.fosphenytoin = function(v, p){
     return unavailable('2歳未満のてんかん重積状態に対する用量は国内電子添文に記載がありません。');
   }
   var d = 22.5 * v.weight, stock = d / 75, rate = Math.min(3 * v.weight, 150), tMin = d / rate, given = minutesInput(p), time;
+    if ((p.renal || p.hepatic || p.resp || p.dialysis || p.slowFos || v.months >= 65*12) && (given === null || given <= tMin + 1e-9)) return unavailable('高齢（このツールでは安全側に65歳以上を含む）・衰弱・心疾患・肝腎機能・全身状態等を確認してください。上限速度での自動提案を保留します。電子添文7.1と全身状態を確認し、専門医と決めたより長い投与時間を入力してください。');
   if (given === null) {
     time = Math.ceil(tMin - 1e-9);
   } else if (given < tMin - 1e-9) {
@@ -980,6 +984,8 @@ drugs.phenobarbital = function(v, p){
     return unavailable('国内電子添文のてんかん重積状態用法（15〜20 mg/kg）の範囲で用量を入力してください。');
   }
   var d = mgkg * v.weight, n = Math.ceil(d / 250), volume = d / 50, tMin = Math.max(10, d / 100), given = minutesInput(p), time;
+    var prepMin = String(p.pbElapsed == null ? '' : p.pbElapsed).trim() === '' ? 0 : num(p.pbElapsed);
+    if (!(prepMin >= 0 && prepMin < 360) || (given === null ? Math.ceil(tMin - 1e-9) : given) + prepMin > 360) return unavailable('溶解後6時間以内に使用します。溶解からの経過と投与時間を確認し、時間内に終了できる方法を薬剤部と至急確認してください。');
   if (given === null) {
     time = Math.ceil(tMin - 1e-9);
   } else if (given < tMin - 1e-9) {
@@ -987,13 +993,15 @@ drugs.phenobarbital = function(v, p){
   } else {
     time = given;
   }
+    var pbPump = Math.floor(volume * 60 / time * 10 + 1e-9) / 10;
+    if (!(pbPump > 0) || volume * 60 / pbPump + prepMin > 360 + 1e-9) return unavailable('0.1 mL/時単位の設定では、溶解から6時間以内に投与を終了できません。薬剤部と至急確認してください。');
   return {
     status: 'ok',
     html: '<h3>ノーベルバール静注用：国内承認 重積用法</h3>' +
-      '<p class="output-number">' + fmt(d) + ' mg を ' + fmt(time) + ' 分以上で</p>' +
-      '<p>フェノバルビタールとして。250 mg/瓶を ' + n + ' 瓶開封し、各瓶に注射用水または生理食塩液5 mLを加えて溶解（50 mg/mL）。溶解液合計 ' + (n * 5) + ' mLから <strong>' + fmt(volume) + ' mL</strong> を採取します（開封数に合わせて切り上げない）。溶解後は速やかに、6時間以内に使用（電子添文14.1.1）。</p>' +
+      '<p class="output-number">' + fmt(d) + ' mg を ' + fmt(time) + ' 分で（溶解後6時間以内に終了）</p>' +
+      '<p>フェノバルビタールとして1日1回。新生児けいれんの追加投与とは異なります。250 mg/瓶を ' + n + ' 瓶開封し、各瓶に注射用水または生理食塩液5 mLを加えて溶解（50 mg/mL）。溶解液合計 ' + (n * 5) + ' mLから <strong>' + fmt(volume) + ' mL</strong> を採取します（開封数に合わせて切り上げない）。溶解後は速やかに、6時間以内に使用（電子添文14.1.1）。</p>' +
       '<p>10分以上かけて、100 mg/分を超えない速度で緩徐に投与します（電子添文7.3）。この用量の最短は ' + fmt(ceil(tMin, 2)) + ' 分です。</p>' +
-      planBox('調製と投与の例（' + fmt(time) + ' 分で全量）', d, 50, time, PB_ROWS(d, volume), Infinity, PB_FOOT) +
+      planBox('調製と投与の例（' + fmt(time) + ' 分で全量）', d, 50, time, PB_ROWS(d, volume), 360 - prepMin, '溶解から開始まで ' + fmt(prepMin) + ' 分として試算。投与終了まで6時間以内に収まることを確認してください。' + PB_FOOT) +
       '<p>作用発現が遅いため、速効性の薬剤を先に使い、第二選択以降で検討します（電子添文5）。前投薬後の強い呼吸・循環抑制に注意してください。てんかん重積状態での追加用量は確立していません。</p>' +
       initialWarning(p, 'phenobarbital') + roundNote()
   };
@@ -1006,8 +1014,7 @@ function pumpText(final, t, maxTime){
     return '指定の設定精度では速度を自動提示できません。施設のポンプ設定と薬剤部手順を確認';
   }
   var actual = displayed * 60 / speed;
-  /* 0.01 mL/時の切下げだけで規定時間をわずかに超える場合（例：100 mL を90分）は許容する。許容幅は規定時間の0.5%かつ0.5分まで */
-  if (!isFinite(actual) || (isFinite(maxTime) && actual > maxTime + Math.min(maxTime * 0.005, 0.5) + 1e-9)) {
+    if (!isFinite(actual) || (isFinite(maxTime) && actual > maxTime + 1e-9)) {
     return '小数第2位までの安全側の速度では許容時間内に入らないため速度を自動提示しません。ポンプ設定精度・調製を確認';
   }
   return '計算速度 ' + fmt(speed) + ' mL/時（切下げ）、表示値からの実時間 ' + ceil(actual, 3) + ' 分';
@@ -1037,7 +1044,7 @@ function replacement(v, p, id){
     if (!(crcl > 0)) {
       return unavailable('クレアチニンクリアランス（mL/分）を入力してください。小児腎障害や透析患者では個別判断が必要です。');
     }
-    if (v.months < 216 && crcl < 80) {
+    if (v.months < 216 && (p.renal || crcl < 80)) {
       return unavailable('腎機能障害を有する小児の経口代替用量は個別判断が必要です（電子添文7.2）。');
     }
     if (p.liver === 'unknown' || p.liver === 'severe') {
@@ -1050,12 +1057,14 @@ function replacement(v, p, id){
     max = v.months >= 216 || v.weight >= 50 ? 3000 : (v.months < 6 ? 42 : 60) * v.weight;
     if (v.months >= 216) {
       max = Math.min(max, crcl >= 80 ? 3000 : crcl >= 50 ? 2000 : crcl >= 30 ? 1500 : 1000);
+        if (daily < (crcl >= 50 ? 1000 : 500)) return unavailable('腎機能別の成人1日用量表の下限を下回っています。処方・単位を確認し、経口代替は個別に判断してください。');
     }
     if (daily > max + 1e-8) {
       return unavailable('電子添文の対象区分（年齢・体重・CrCl）における1日最高投与量（' + fmt(max) + ' mg/日）を超えています。');
     }
     stock = dose / 100;
     var prep;
+    if (v.months >= 216 && dose < 500 && final === null) return unavailable('成人1回500 mg未満の希釈液量は電子添文に明記されていません。薬剤部で確認した希釈後の最終総量を入力してください。');
     if (final === null) {
       if (dose >= 500 && dose <= 1500) {
         rows = [{title: '生理食塩液 100 mL で希釈', add: 100, how: '生理食塩液 100 mL に原液 ' + fmt(stock) + ' mL を加える', note: '電子添文14.1.1の希釈方法（1回量500〜1500 mgは100 mLで希釈）。'}];
@@ -1071,7 +1080,7 @@ function replacement(v, p, id){
         return unavailable('イーケプラ点滴静注は希釈して投与します（7.1）。最終総量は原液採取量（' + fmt(stock) + ' mL）より大きい値を入力してください。');
       }
       if (!(dose >= 500 && dose <= 1500 && Math.abs(final - (stock + 100)) <= 1e-6) && !p.bagVerified) {
-        return unavailable('電子添文14.1.1の希釈方法（500〜1500 mgを100 mLで希釈）と異なる最終総量で計算する場合は、「希釈後の最終総量を薬剤部の手順で確認した」にチェックしてください。最終総量を空欄にすると調製例を自動で示します。');
+        return unavailable('電子添文14.1.1の希釈方法（500〜1500 mgを100 mLで希釈）と異なる最終総量で計算する場合は、「希釈後の最終総量を薬剤部の手順で確認した」にチェックしてください。');
       }
       prep = '<p>希釈後の最終総量 <strong>' + fmt(final) + ' mL</strong>（追加希釈液 ' + fmt(final - stock) + ' mL：生理食塩液・乳酸リンゲル液・5%ブドウ糖注射液）。15分で点滴静注。' + pumpText(final, 15, 15) + '。</p>';
     }
@@ -1131,7 +1140,7 @@ function replacement(v, p, id){
       rows = [{title: '原液のまま投与', add: 0, how: '原液（10 mg/mL）' + fmt(stock) + ' mL をシリンジに採り、シリンジポンプで', note: '電子添文14.1.1「本剤は希釈なしで投与できる」。'}];
       if (stock < 100) {
         rows.push({title: '生理食塩液 100 mL バッグで希釈', add: 100 - stock, how: '生理食塩液 100 mL バッグから ' + fmt(stock) + ' mL を抜き、原液 ' + fmt(stock) + ' mL を加える',
-          note: 'インタビューフォームの配合変化試験と同じ調製法（生理食塩液100 mLから20 mLを抜き、200 mg［20 mL］を加えて計100 mL）。'});
+          note: '配合変化試験は生理食塩液100 mLから20 mLを抜き、200 mg製剤1本（20 mL）を加えた条件です。異なる量は計算例です。実際の調製条件を薬剤部と確認してください。'});
       }
       h = planBox('調製と投与の例（' + fmt(t) + ' 分で全量）', dose, 10, t, rows, 60, '希釈する場合は生理食塩液・5%ブドウ糖注射液・乳酸リンゲル液を使い、希釈後は速やかに使用します（電子添文14.1.1）。');
     } else {
@@ -1186,7 +1195,7 @@ function replacement(v, p, id){
       final = 100;
       h = planBox('調製と投与の例（' + fmt(t) + ' 分で全量）', dose, 1 / 3, t, [{title: '生理食塩液 100 mL バッグで調製（計 100 mL）', add: 100 - n * 6,
         how: '生理食塩液 100 mL バッグから 6 mL ずつ抜いて各瓶（' + n + ' 瓶）を溶解し、全量をバッグに戻す',
-        note: '電子添文14.1の溶解（6 mL）と希釈後濃度（0.02〜0.12 mg/mL）の範囲内。インタビューフォームの配合変化試験と同じ調製法で、2 mgを100 mLにした液（0.02 mg/mL）は電子添文3.2にも記載があります。'}],
+          note: '電子添文14.1の溶解液量は1瓶あたり6 mL、希釈後は0.02〜0.12 mg/mLです。配合変化試験の生理食塩液100 mLの例は2 mg 1瓶です。複数瓶の場合は計算例です。実際の調製条件を薬剤部と確認してください。'}],
         v.months < 144 ? 90 : Infinity, '希釈液は生理食塩液または5%ブドウ糖注射液（電子添文14.1.2）。用時調製し、調製後は速やかに使用して残液は廃棄します（14.1.3）。');
       conc = dose / final;
     } else {
@@ -1232,7 +1241,7 @@ function replacement(v, p, id){
       rows = [{title: '原液のまま投与', add: 0, how: '原液（10 mg/mL）' + fmt(stock) + ' mL をシリンジに採り、シリンジポンプで', note: '電子添文7.3「希釈して投与することができる」（希釈は任意）。'}];
       if (stock < 100) {
         rows.push({title: '生理食塩液 100 mL バッグで希釈', add: 100 - stock, how: '生理食塩液 100 mL バッグから ' + fmt(stock) + ' mL を抜き、原液 ' + fmt(stock) + ' mL を加える',
-          note: 'インタビューフォームの配合変化試験と同じ調製法（生理食塩液100 mLから抜いた量の原液を加える）。ただし試験は50 mg/5 mL製剤（国内品は25 mg/2.5 mL）で行われています。'});
+          note: '配合変化試験では生理食塩液100 mLから5 mLを抜き、50 mg/5 mL製剤1本を加えています。国内の25 mg/2.5 mL製剤を使う場合の計算例です。実際の調製条件を薬剤部と確認してください。'});
       }
       h = planBox('調製と投与の例（' + fmt(t) + ' 分で全量）', dose, 10, t, rows, 15, '希釈する場合は生理食塩液・5%ブドウ糖注射液・乳酸リンゲル液を使い、希釈後は速やかに使用します（電子添文14.1）。');
     } else {
@@ -1309,7 +1318,7 @@ function repeat(id, v, p){
   }
   if (id === 'nasal') {
     if (!onlySE(p) || count !== 1 || !(elapsed >= 240)) {
-      return unavailable('スピジア点鼻液の追加は初回投与から4時間（240分）以上あけて2回目までです（電子添文6）。回数または経過時間が条件を満たしません。');
+      return unavailable('スピジア点鼻液の追加は初回投与から4時間（240分）以上あけて2回目までです（電子添文6）。発作持続時は4時間待たず、直ちに救急対応・次の治療を進めてください。');
     }
     var r = drugs.nasal(v, p);
     if (r.status !== 'ok') {
@@ -1495,7 +1504,7 @@ root.SEEngine = api;
 
 var ids = [
   'age', 'unit', 'weight', 'drug', 'prior', 'resp', 'renal', 'hepatic', 'dialysis',
-  'bagVerified', 'extreme', 'regimen', 'dose', 'priorDose', 'rate', 'category',
+  'contra', 'repeatConfirmed', 'slowFos', 'pbElapsed', 'bagVerified', 'extreme', 'regimen', 'dose', 'priorDose', 'rate', 'category',
   'corrected', 'pbDose', 'pedRate', 'stage', 'priorCount', 'elapsed', 'finalVolume',
   'minutes', 'liver', 'dailyDose', 'renalStatus', 'infusionConc', 'indication',
   'crcl', 'rescue', 'history', 'therapy', 'midProduct', 'sameDrug', 'priorDaily',
@@ -1711,6 +1720,9 @@ function configure(){
     history: !!drug && mode !== 'replacement' && mode !== 'infusion' && el('rescue').value === 'yes',
     sameDrug: !!drug && mode !== 'replacement' && mode !== 'infusion' && !(BZD_IDS.indexOf(drug) >= 0 && el('rescue').value === 'none'),
     resp: !!drug,
+      contra: !!drug,
+      dialysis: ['levetiracetam','lacosamide','fosphenytoin','perampanel'].indexOf(drug) >= 0,
+      slowFos: drug === 'fosphenytoin',
     renal: !!drug,
     hepatic: !!drug
   };
@@ -1749,6 +1761,7 @@ function configure(){
   }
   if (drug === 'phenobarbital' && mode === 'jp_se' && stage === 'initial') {
     show.pbDose = 1;
+      show.pbElapsed = 1;
   }
   if (drug === 'midazolamIV' && mode === 'infusion') {
     show.rate = 1;
@@ -1773,6 +1786,7 @@ function configure(){
     show.priorCount = 1;
   }
   if (stage === 'repeat' && mode !== 'infusion' && ['lorazepam', 'midazolamIV', 'nasal', 'diazepam'].indexOf(drug) >= 0) {
+      show.repeatConfirmed = 1;
     show.priorDose = 1;
     show.priorCount = 1;
     if (drug === 'nasal' || drug === 'diazepam') {
@@ -1868,7 +1882,7 @@ function updateJump(state){
   var h = out.querySelector('h3'), n = out.querySelector('.output-number');
   j.innerHTML = '';
   var b = document.createElement('b');
-  b.textContent = state === 'ok' && n ? n.textContent : '計算できません';
+  b.textContent = exampleMode ? '操作例・実患者に使用不可' : state === 'ok' && n ? n.textContent : '計算できません';
   j.appendChild(b);
   j.appendChild(document.createTextNode((state === 'ok' && h ? h.textContent : '理由を確認する') + ' ↓ 結果へ'));
   j.hidden = false;
@@ -1898,6 +1912,8 @@ function update(){
     unit: el('unit').value,
     weight: el('weight').value,
     prior: activeCheck('prior'),
+      contra: activeCheck('contra'),
+      repeatConfirmed: activeCheck('repeatConfirmed'), slowFos: activeCheck('slowFos'), pbElapsed: activeVal('pbElapsed', ''),
     resp: activeCheck('resp'),
     renal: activeCheck('renal'),
     hepatic: activeCheck('hepatic'),
@@ -1942,7 +1958,8 @@ function update(){
   if (!id) {
     out.textContent = '年齢・体重を入力し、薬剤を選んでください。';
   } else {
-    var r = SEEngine.calculate(id, p);
+      var malformed = ids.some(function(key){var field=el(key);return activeFields[key] && field.type==='number' && field.validity.badInput;});
+      var r = malformed ? {status:'blocked',html:'<p>入力途中または数値形式に誤りがあります。数値と単位を確認してください。</p>'} : SEEngine.calculate(id, p);
     state = r.status === 'ok' ? 'ok' : (r.status === 'invalid' && r.reason === 'range') ? 'empty' : 'blocked';
     if (r.status === 'invalid') {
       if (r.reason === 'under_1kg') {
@@ -1957,11 +1974,11 @@ function update(){
     } else if (r.status === 'unavailable') {
       out.innerHTML = '<h3>計算を提供できません</h3><p>この選択肢の重積時の用量・調製条件は確立していません。電子添文と院内手順を参照してください。</p>';
     } else {
-      out.innerHTML = r.html;
+        out.innerHTML = (exampleMode ? '<div class="alert">操作例です。実際の投与には使えません。</div>' : '') + r.html;
       var cautions = {
         diazepam: '急性閉塞隅角緑内障・重症筋無力症、ショック・昏睡、リトナビル・ニルマトレルビル／リトナビル投与中の禁忌、呼吸・循環抑制に注意。',
         lorazepam: '急性閉塞隅角緑内障・重症筋無力症等の禁忌、呼吸抑制・心停止リスク、腎肝機能障害による排泄遅延、添加剤ベンジルアルコールに注意。',
-        midazolamIV: '急性閉塞隅角緑内障・重症筋無力症、HIVプロテアーゼ阻害剤・コビシスタット・ニルマトレルビル／リトナビル・ロナファルニブ等の併用禁忌、無呼吸・血圧低下に注意。',
+        midazolamIV: '急性閉塞隅角緑内障・重症筋無力症、ショック・昏睡・バイタルサインの抑制がある急性アルコール中毒、HIVプロテアーゼ阻害剤・コビシスタット・ニルマトレルビル／リトナビル・ロナファルニブ等の併用禁忌、無呼吸・血圧低下に注意。',
         midazolamIM: 'ミダゾラム共通の禁忌（急性閉塞隅角緑内障・重症筋無力症、HIVプロテアーゼ阻害剤・ニルマトレルビル／リトナビル・コビシスタット等の併用禁忌、ショック・昏睡）と呼吸・循環抑制に注意（国内筋注は重積適応外）。',
         buccal: '重症筋無力症・急性閉塞隅角緑内障、HIVプロテアーゼ阻害剤・エファビレンツ・コビシスタット等の併用禁忌、呼吸抑制に注意（生後3〜6か月児および重度肝障害等では医師監視・蘇生可能環境の条件を確認）。',
         nasal: '急性閉塞隅角緑内障・重症筋無力症、リトナビル・ニルマトレルビル／リトナビル等の併用禁忌、呼吸抑制に注意（2歳以上6歳未満は医師監視・蘇生可能環境で投与）。',
@@ -2022,7 +2039,8 @@ function update(){
 ids.forEach(function(id){
   if (['drug', 'regimen', 'stage', 'indication', 'therapy'].indexOf(id) >= 0) {
     el(id).addEventListener('change', function(){
-      var clear = ['dose', 'dailyDose', 'finalVolume', 'minutes', 'rate', 'pedRate'];
+      var clear = ['pbElapsed', 'dose', 'dailyDose', 'finalVolume', 'minutes', 'rate', 'pedRate'];
+        el('repeatConfirmed').checked = false;
       if (id === 'drug') {
         clear = clear.concat(['priorDose', 'priorCount', 'elapsed', 'priorDaily']);
         el('stage').value = 'initial';
@@ -2053,6 +2071,10 @@ ids.forEach(function(id){
     });
   } else {
     var handler = function(){
+        if (id !== 'repeatConfirmed') el('repeatConfirmed').checked = false;
+        if (['weight','age','unit'].includes(id)) el('extreme').checked = false;
+        if (['weight','age','unit','dailyDose','finalVolume'].includes(id)) el('bagVerified').checked = false;
+        if (['weight','age','unit','dailyDose','perRenal','liver'].includes(id)) el('perBenefit').checked = false;
       if (id === 'age' || id === 'unit') {
         el('category').value = '';
       }
@@ -2172,6 +2194,7 @@ function resetPatient(){
   el('category').value = '';
   el('corrected').value = '';
   el('pbDose').value = '';
+    el('pbElapsed').value = '';
   el('pedRate').value = '';
   el('stage').value = 'initial';
   el('priorCount').value = '';
@@ -2195,7 +2218,7 @@ function resetPatient(){
   el('postDays').value = '';
   el('convulsive').value = 'unknown';
   el('refractory').value = 'unknown';
-  ['prior', 'resp', 'renal', 'hepatic', 'dialysis', 'bagVerified', 'extreme', 'perBenefit'].forEach(function(cid){
+  ['contra','repeatConfirmed','slowFos','prior', 'resp', 'renal', 'hepatic', 'dialysis', 'bagVerified', 'extreme', 'perBenefit'].forEach(function(cid){
     el(cid).checked = false;
   });
   exampleMode = false;

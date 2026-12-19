@@ -9,9 +9,9 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>デクスメデトミジン投与量計算機（RASS連動）</title>
-<meta name="description" content="成人の体重から 200μg/50mLシリンジの mL/hr を自動計算。徐脈・低血圧リスク警告、コピー可能な指示テンプレ、増減ロジック、中止基準まで一画面で確認できます。">
+<meta name="description" content="成人の体重から 200μg/50mLシリンジの mL/hr を自動計算。徐脈・低血圧リスク警告、コピー可能な指示テンプレ、鎮静目標と再評価項目まで一画面で確認できます。">
 <meta property="og:title" content="デクスメデトミジン投与量計算機（RASS連動）">
-<meta property="og:description" content="成人の体重から 200μg/50mLシリンジの mL/hr を自動計算。徐脈・低血圧リスク警告、コピー可能な指示テンプレ、増減ロジック、中止基準まで一画面で確認できます。">
+<meta property="og:description" content="成人の体重から 200μg/50mLシリンジの mL/hr を自動計算。徐脈・低血圧リスク警告、コピー可能な指示テンプレ、鎮静目標と再評価項目まで一画面で確認できます。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tools.ichisouzo-lab.com/dex_calculator.html">
 <meta property="og:image" content="https://tools.ichisouzo-lab.com/assets/og-tools.png">
@@ -302,19 +302,20 @@
       <div class="state-note" id="weightHint" role="status"></div>
 
       <div class="goal-note">
-        <strong>🎯 鎮静目標の例：RASS 0 から -1</strong>（強い興奮時のみ -2 まで許容）<br>
-        成人の維持量は0.2〜0.7 μg/kg/時です。下限からの開始と下記のRASS目標・増減幅は指示例です。患者の状態に合わせて決めてください。
+      <strong>鎮静目標の例　RASS 0〜−1</strong>（病態に応じて個別に設定）<br>
+      成人の維持量は0.2〜0.7 μg/kg/時です。電子添文7.3の維持開始速度の目安は0.4 μg/kg/時です。下限と区別してください。
       </div>
 
       <label class="field-label">患者属性（該当をチェック）</label>
       <div class="checkbox-grid" id="riskGrid">
-        <label class="check-item"><input type="checkbox" value="elderly"><span>高齢（75歳以上）</span></label>
-        <label class="check-item"><input type="checkbox" value="sbp_low"><span>SBP ≦ 100 mmHg</span></label>
-        <label class="check-item"><input type="checkbox" value="hr_low"><span>HR ≦ 60 bpm</span></label>
+        <label class="check-item"><input type="checkbox" value="elderly"><span>高齢者</span></label>
+        <label class="check-item"><input type="checkbox" value="sbp_low"><span>低血圧または血圧低下の懸念</span></label>
+        <label class="check-item"><input type="checkbox" value="hr_low"><span>徐脈・高度な心ブロックなど</span></label>
         <label class="check-item"><input type="checkbox" value="beta_blocker"><span>β遮断薬内服中</span></label>
           <label class="check-item"><input type="checkbox" value="unstable"><span>循環動態が不安定、または安定を確認できていない</span></label>
         <label class="check-item"><input type="checkbox" value="sepsis"><span>敗血症</span></label>
-        <label class="check-item"><input type="checkbox" value="ventilated"><span>人工呼吸管理中</span></label>
+      <label class="check-item"><input type="checkbox" value="organ"><span>腎機能障害または肝機能障害</span></label>
+      <label class="check-item"><input type="checkbox" value="allergy"><span>本剤の成分に対する過敏症の既往</span></label>
       </div>
     </div>
   </div>
@@ -326,7 +327,7 @@
       <div id="pumpState" tabindex="-1" class="state-note" role="status"></div>
       <div class="pump-grid" hidden>
         <div class="pump-cell">
-          <div class="label">開始例</div>
+          <div class="label">維持量の下限</div>
           <div class="value"><span id="startMl"></span> mL/hr</div>
           <div class="unit">0.2 μg/kg/時（維持量の下限）</div>
         </div>
@@ -354,6 +355,7 @@
     <div class="card-header">3　指示案を確認</div>
     <div class="card-body">
       <p class="state-note">転記前に実際の製剤濃度、ポンプの設定単位、患者ごとの目標と院内手順を確認してください。</p>
+      <label class="check-item"><input type="checkbox" id="safetyConfirm" autocomplete="off" disabled><span>集中治療での成人の人工呼吸中または離脱後の鎮静で、4 μg/mL製剤、循環の安定、継続監視体制、成分への過敏症歴なしを確認した</span></label>
       <div class="template-box" id="orderTemplate" tabindex="0" role="region" aria-label="指示案のプレビュー"></div>
       <div class="jump-row">
       <button class="copy-btn" id="copyBtn" disabled>指示案をコピー（要確認）</button>
@@ -364,7 +366,7 @@
   </div>
 
   <!-- 体重別早見表 -->
-  <div class="card">
+  <div class="card" id="referenceTable">
     <div class="card-header">📊 体重別の流量（mL/hr）｜列見出しは μg/kg/時、濃度は4 μg/mL</div>
     <div class="card-body">
       <div class="lookup-scroll" tabindex="0" role="region" aria-label="体重別早見表">
@@ -382,28 +384,25 @@
 
   <!-- RASS連動増減ロジック -->
   <div class="card">
-    <div class="card-header">🔄 RASS連動の増減ロジック（目標の例 0から-1）</div>
+    <div class="card-header">🔄 RASSと全身状態の再評価</div>
     <div class="card-body">
       <ul class="info-list">
         <li><span class="key">RASS ≧ +1（興奮残存）</span>：原因を再評価し、増量する場合は変更後の流量が体重別の上限を超えないことを確認します。</li>
-        <li><span class="key">RASS = -2 が30分以上持続</span>：<strong>減量を検討し、減量後の流量を確認</strong>。深い鎮静の遷延を避ける</li>
-        <li><span class="key">RASS ≦ -3</span>：<strong>直ちに中止</strong>。SBP・HR・SpO<sub>2</sub> 評価。再開の可否と用量を再評価</li>
-        <li><span class="key">強い興奮時のみ -2 まで許容</span>：抜管/転倒の差し迫った危険がある時の一時的目標</li>
+      <li>目標より鎮静が深いときは呼吸・循環と併用薬を直ちに確認し、減速・中止などの対応を検討します。</li>
+      <li>RASSの点数だけでは増減や中止を決められません。</li>
       </ul>
     </div>
   </div>
 
   <!-- 中止基準 -->
   <div class="card">
-    <div class="card-header" style="background:#fff5f5;border-bottom-color:var(--red);color:var(--red);">🛑 中止検討基準</div>
+    <div class="card-header" style="background:#fff5f5;border-bottom-color:var(--red);color:var(--red);">🛑 直ちに再評価する所見</div>
     <div class="card-body">
       <ul class="info-list">
-        <li><span class="key" style="color:var(--red);">SBP &lt; 90 mmHg または MAP &lt; 65 mmHg</span>：循環不全リスク</li>
-        <li><span class="key" style="color:var(--red);">HR &lt; 50 bpm</span>：徐脈の進行</li>
-        <li><span class="key" style="color:var(--red);">RASS ≦ -3</span>：過鎮静</li>
+      <li>低血圧・徐脈、呼吸抑制や過鎮静では直ちに医師へ連絡し、患者の状態に応じて減速・中止や救急処置を行います。</li>
         <li><span class="key" style="color:var(--red);">体重別の上限でも興奮が続く場合</span>：尿閉、痛み、低酸素、薬剤、離脱などを再評価します。</li>
       </ul>
-      <p style="font-size:0.85em;color:var(--gray);margin-top:8px;">減量時は段階的に（反跳性高血圧・興奮を回避）。長時間投与例では数時間〜数日かけて減量。</p>
+      <p>長期投与後は離脱症状にも注意します。</p>
     </div>
   </div>
 
@@ -417,7 +416,8 @@
         📊 スライド資料: <a href="https://tools.ichisouzo-lab.com/slides/dex-delirium-rass/" target="_blank" rel="noopener" style="color:var(--blue);">PDF/Web閲覧</a>
       </p>
       <ol class="ref-list">
-        <li><a href="https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/672212_1129400A1054_2_03">PMDA プレセデックス静注液200μg/50mLシリンジ 電子添文</a>（6. 用法及び用量）</li>
+        <li><a href="https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/672212_1129400A1054_2_03">PMDA プレセデックス静注液200μg/50mLシリンジ 電子添文</a>（1・2・6〜11）</li>
+      <li><a href="https://www.sccm.org/clinical-resources/guidelines/guidelines/focused-update-padis-guideline">SCCM PADIS 2025（成人ICUの鎮静）</a></li>
         <li>Devlin JW, et al. PADIS 2018. Crit Care Med. 2018;46:e825-e873. <a href="https://doi.org/10.1097/CCM.0000000000003299" target="_blank" rel="noopener">DOI</a></li>
         <li>Reade MC, et al. DahLIA. JAMA. 2016;315:1460-8. <a href="https://doi.org/10.1001/jama.2016.2707" target="_blank" rel="noopener">DOI</a></li>
         <li>Shehabi Y, et al. SPICE III. N Engl J Med. 2019;380:2506-17. <a href="https://doi.org/10.1056/NEJMoa1904710" target="_blank" rel="noopener">DOI</a></li>
@@ -461,6 +461,17 @@
   var orderEl = document.getElementById('orderTemplate');
   var copyBtn = document.getElementById('copyBtn');
   var lookupBody = document.getElementById('lookupBody');
+  var confirmEl = document.getElementById('safetyConfirm');
+  function resetConfirmation(){
+    confirmEl.checked = false;
+    confirmEl.parentElement.classList.remove('checked');
+  }
+  confirmEl.addEventListener('change',function(){
+    confirmEl.parentElement.classList.toggle('checked',this.checked);
+    update();
+  });
+  weightEl.addEventListener('input',resetConfirmation);
+  document.getElementById('riskGrid').addEventListener('change',resetConfirmation,true);
 
   var WEIGHTS = [40, 50, 60, 70, 80, 90];
   var DOSES = [0.2, 0.3, 0.4, 0.5, 0.6, 0.7];
@@ -507,29 +518,23 @@
 
   function buildWarnings(risks){
     var warnings = [];
-    if (risks.unstable) warnings.push({level:'red',head:'開始前に循環動態の安定と継続監視の体制を確認してください。',body:'指示案の作成を保留します。下の流量表は換算用です（プレセデックス 電子添文 7.1）。'});
+    if (risks.unstable) warnings.push({level:'red',head:'開始前に循環動態の安定と継続監視の体制を確認してください。',body:'指示案の作成を保留します。流量表も表示しません（プレセデックス 電子添文 7.1）。'});
+    if (risks.allergy) warnings.push({level:'red',head:'本剤成分への過敏症歴は禁忌です。',body:'投与しないでください（電子添文2）。'});
+    if (risks.organ) warnings.push({level:'caution',head:'腎・肝機能障害',body:'減速を考慮し、鎮静の増強に注意してください。特に重度の肝障害では消失が遅れます。'});
 
     // 循環動態リスク
     var circRisks = [];
-    if (risks.sbp_low) circRisks.push('SBP ≦ 100');
-    if (risks.hr_low) circRisks.push('HR ≦ 60');
+    if (risks.sbp_low) circRisks.push('低血圧リスク');
+    if (risks.hr_low) circRisks.push('徐脈リスク');
     if (risks.beta_blocker) circRisks.push('β遮断薬内服中');
     if (risks.sepsis) circRisks.push('敗血症');
-    if (circRisks.length >= 2){
-      warnings.push({level:'red', head:'徐脈・低血圧に注意', body:'該当項目は' + circRisks.join(' / ') + 'です。血圧と心拍数を継続して監視し、投与の可否と増減幅を再評価してください。'});
-    } else if (circRisks.length === 1){
-      warnings.push({level:'caution', head:'⚠ 循環動態への影響に注意', body:'該当: ' + circRisks.join(' / ') + '。漸増のたびに BP・HR を確認し、徐脈・低血圧の出現時は増量を控える。'});
-    }
+    if (circRisks.length) warnings.push({level:'caution',head:'循環動態を再評価',body:circRisks.join(' / ')+'。徐脈・低血圧に備え、開始の可否と投与速度を再評価してください。'});
 
     // 高齢
     if (risks.elderly){
       warnings.push({level:'caution', head:'高齢者では慎重に投与', body:'血圧や心拍数の変化を観察し、患者の状態に合わせて投与量を検討してください。'});
     }
 
-    // 適応外
-    if (!risks.ventilated){
-      warnings.push({level:'info', head:'適応の確認', body:'人工呼吸からの離脱後か、別の目的かを確認してください。一般病棟でのせん妄治療目的は適応外です。'});
-    }
 
     return warnings;
   }
@@ -549,36 +554,23 @@
   }
 
   function buildOrderTemplate(weight, startMl, maxMl, risks){
-    var circHigh = (risks.sbp_low ? 1 : 0) + (risks.hr_low ? 1 : 0) + (risks.beta_blocker ? 1 : 0) + (risks.sepsis ? 1 : 0) >= 2;
-    var observeInterval = (circHigh || risks.elderly) ? '15〜30分ごと' : '30〜60分ごと';
-    var titrateInterval = (circHigh || risks.elderly) ? '1時間以上の間隔' : '30〜60分の間隔';
 
     var lines = [];
     lines.push('【プレセデックス（デクスメデトミジン）持続静注指示案・成人】');
     lines.push('体重: ' + weight + ' kg');
     lines.push('※開始前に循環動態の安定を確認。循環・呼吸を継続監視できる環境で使用。');
     lines.push('院内手順と個別の目標を確認。流量は計算値で、機器設定時に上限を超えないこと。');
-    if(!risks.ventilated)lines.push('適応要確認。一般病棟でのせん妄治療は適応外。');
+    lines.push('適応は集中治療における人工呼吸中・離脱後の鎮静。本剤の成分への過敏症歴は禁忌。腎・肝機能障害では減速を考慮。');
+    if (risks.organ || risks.elderly || risks.sbp_low || risks.hr_low || risks.sepsis || risks.beta_blocker) lines.push('※注意項目あり。循環動態と鎮静深度を確認し、開始の可否と速度を個別に再評価。');
     lines.push('');
     lines.push('▼ 製剤・濃度');
     lines.push('  プレセデックス 200μg/50mL シリンジ（濃度 4 μg/mL）');
     lines.push('');
-    lines.push('▼ 開始例（維持用量の下限・初期負荷なし）');
-    lines.push('  ' + String(startMl) + ' mL/hr（0.2 μg/kg/時）で持続静注開始');
-    lines.push('');
-    lines.push('▼ 鎮静目標');
-    lines.push('  RASS 0 から -1（強い興奮時のみ -2 まで許容）');
-    lines.push('');
-    lines.push('▼ 観察・漸増（RASS連動）');
-    lines.push('  ' + observeInterval + 'に RASS / BP / HR / SpO2 評価');
-    lines.push('  RASS ≧ +1 → ' + titrateInterval + 'を空けて再評価。増量時も上限 ' + maxMl + ' mL/hr（0.7 μg/kg/時）を超えない');
-    lines.push('  RASS = -2 が30分以上持続 → 減量を検討し、減量後の流量を確認');
-    lines.push('');
-    lines.push('▼ [STOP] 中止基準（いずれか該当で中止＋当直医報告）');
-    lines.push('  ・SBP < 90 mmHg または MAP < 65 mmHg');
-    lines.push('  ・HR < 50 bpm');
-    lines.push('  ・RASS ≦ -3');
-    lines.push('  ・上限 ' + String(maxMl) + ' mL/hr でも興奮制御不能（誘因検索＋他剤検討）');
+    lines.push('▼ 成人の維持投与・初期負荷なしの換算例');
+    lines.push('  維持範囲 ' + startMl + '〜' + maxMl + ' mL/hr（0.2〜0.7 μg/kg/時）。上限を超えない。');
+    lines.push('  電子添文7.3の維持開始速度の目安は0.4 μg/kg/時（' + calc(weight,0.4) + ' mL/hr）。実際の指示量は個別に決定。');
+    lines.push('  個別のRASS目標を設定。血圧・心拍・呼吸を継続監視し、鎮静深度と全身状態を再評価。');
+    lines.push('  [STOP] 低血圧・徐脈・呼吸抑制・過鎮静時は直ちに医師へ連絡し、減速・中止や救急処置を検討。');
 
     return lines.join('\n');
   }
@@ -610,14 +602,19 @@
     revision++;
     copyStatus.textContent = '';
     var weight = showWeight();
+    var blocked = getRisks().unstable || getRisks().allergy;
+    confirmEl.disabled = weight === null || blocked;
+    if (confirmEl.disabled) resetConfirmation();
+    document.getElementById('referenceTable').hidden = blocked;
     pumpGrid.hidden = weight === null;
-    copyBtn.disabled = weight === null;
+    copyBtn.disabled = !confirmEl.checked;
     pumpState.dataset.state = weight === null ? 'empty' : 'ready';
-    pumpState.textContent = weight === null ? '体重を入力すると、換算結果と指示案が表示されます。'
+    pumpState.textContent = weight === null ? '体重を入力すると換算値が表示されます。指示案には下の確認が必要です。'
       : '体重 ' + weight + ' kg　／　' + '4 μg/mL';
     if (weight === null){
       startMlEl.textContent = maxMlEl.textContent = '';
-      formulaEl.textContent = warningArea.textContent = orderEl.textContent = '';
+      formulaEl.textContent = orderEl.textContent = '';
+      renderWarnings(buildWarnings(getRisks()).filter(function(w){return w.level==="red";}));
       buildLookupTable(null);
       return;
     }
@@ -629,17 +626,19 @@
     formulaEl.textContent = '流量 ＝ 体重 × 投与速度 ÷ 4。表示は計算値です。ポンプの設定単位に合わせる際も上限を超えないよう確認してください。';
     var risks = getRisks();
     renderWarnings(buildWarnings(risks));
-    if (risks.unstable){
+    if (blocked){
       pumpGrid.hidden = true;
       pumpState.dataset.state = 'error';
-      pumpState.textContent = '開始例と指示案の表示を保留しています。';
+      pumpState.textContent = '維持量の個別表示と指示案の表示を保留しています。';
       formulaEl.textContent = '';
       copyBtn.disabled = true;
-      renderTemplate('[STOP] 開始前に循環動態の安定と継続監視の体制を確認してください。指示案は作成できません。');
+      renderTemplate(risks.allergy ? '[STOP] 成分への過敏症歴は禁忌です。投与しないでください。' : '[STOP] 循環の安定と継続監視体制を確認できるまで指示案を保留します。');
+    } else if (!confirmEl.checked) {
+      renderTemplate('投与条件を確認するまで、指示案の表示とコピーを保留します。');
     } else {
       renderTemplate(buildOrderTemplate(weight, startMl, maxMl, risks));
     }
-    buildLookupTable(weight);
+    buildLookupTable(blocked ? null : weight);
   }
 
   // イベントハンドラ
@@ -656,7 +655,7 @@
     });
   }
 
-  window.addEventListener('pageshow', update);
+  window.addEventListener('pageshow',function(){ resetConfirmation(); update(); });
   copyBtn.addEventListener('click', function(){
     update();
     if (copyBtn.disabled) return;

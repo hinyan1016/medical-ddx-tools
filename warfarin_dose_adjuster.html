@@ -269,7 +269,7 @@
 <header>
   <div class="back-bar"><a href="index.html">← ツール一覧へ</a></div>
   <h1>ワーファリン用量調整の提案ツール</h1>
-  <p>PT-INR と現在の用量から、継続・増量・減量・休薬と、次の検査の目安を示します（維持期・導入期、成人）</p>
+  <p>PT-INR と現在の用量から、継続・増量・減量・休薬と、次の検査の目安を示します（成人の維持期。導入期は個別評価）</p>
 </header>
 
 <div class="container">
@@ -287,11 +287,11 @@
       <div class="field">
         <label for="preset">目標 PT-INR の範囲</label>
         <select id="preset" aria-describedby="targetText">
-          <option value="1.6,2.6">1.6-2.6　心房細動：一次予防の低リスク、または70歳以上（JCS/JHRS 2020）</option>
-          <option value="2.0,3.0">2.0-3.0　心房細動：70歳未満の二次予防・高リスク（JCS/JHRS 2020）</option>
+          <option value="1.6,2.6">1.6-2.6　非弁膜症性心房細動：一次予防の低リスク、または70歳以上（JCS/JHRS 2020）</option>
+          <option value="2.0,3.0">2.0-3.0　非弁膜症性心房細動：70歳未満の二次予防・高リスク（JCS/JHRS 2020）</option>
           <option value="1.5,2.5">1.5-2.5　静脈血栓塞栓症（JCS 2025）</option>
-          <option value="2.0,2.5">2.0-2.5　機械弁：大動脈弁位で塞栓リスクなし（JCS 2020）</option>
-          <option value="2.0,3.0">2.0-3.0　機械弁：僧帽弁位、または塞栓リスクのある大動脈弁位（JCS 2020）</option>
+          <option data-valve value="2.0,2.5">2.0-2.5　機械弁：大動脈弁位で塞栓リスクなし（JCS 2020）</option>
+          <option data-valve value="2.0,3.0">2.0-3.0　機械弁：僧帽弁位、または塞栓リスクのある大動脈弁位（JCS 2020）</option>
           <option value="custom">範囲を自分で入力する</option>
         </select>
         <div id="targetText" class="state-note"></div>
@@ -300,7 +300,7 @@
           <span>から</span>
           <input type="number" id="hi" step="0.1" min="1.5" max="4.5" value="3.0" inputmode="decimal" aria-label="目標上限">
         </div>
-        <p class="hint">目標域は適応・年齢・リスクで変わります。患者さんごとに決めた範囲を選んでください。</p>
+        <p class="hint">目標域は適応・年齢・リスクで変わります。患者さんごとに決めた範囲を選んでください。弁膜症性心房細動の目標は2.0〜3.0です。非弁膜症性心房細動で70歳以上の二次予防・高リスク例では、出血リスクを考慮しつつ1.6〜2.6の範囲でなるべく2.0以上を目指します（JCS/JHRS 2020）。</p>
       </div>
       <div class="field">
         <label for="inr">今回の PT-INR</label>
@@ -352,15 +352,18 @@
       <div class="field">
         <label for="bleed">出血</label>
         <select id="bleed" aria-describedby="bleedText">
+            <option value="">出血の有無を選択</option>
           <option value="none">出血はない</option>
           <option value="minor">軽い出血がある（鼻出血、歯肉出血、皮下出血など）</option>
           <option value="major">重大な出血がある、または疑う（頭蓋内、消化管、止まらない出血など）</option>
         </select>
         <div class="state-note choice-description" id="bleedText"></div>
+          <div id="urgent" role="alert" class="alert-disclaimer" hidden></div>
       </div>
       <div class="field">
         <label for="status">これまでの経過</label>
         <select id="status" aria-describedby="statusText">
+            <option value="">経過を選択</option>
           <option value="stable">維持期で、これまで用量を変えずに目標域で安定していた</option>
           <option value="repeat">維持期だが、前回も同じ向きに目標域を外れていた</option>
           <option value="recent">前回の用量変更から5日たっていない</option>
@@ -378,9 +381,9 @@
         <div class="state-note choice-description" id="initPhaseText"></div>
         <div class="checks" style="margin-top:8px;">
           <label><input type="checkbox" id="initPrevLow"><span>前回の検査でも目標域より低かった</span></label>
-          <label><input type="checkbox" id="shojiChk"><span>1日 2 mg で始めた場合の Shoji 2020 の推定値を参考に表示する（目標 1.6-2.6 のときだけ）</span></label>
+          <label><input type="checkbox" id="shojiChk"><span>心房細動の外来患者で、開始から毎日2 mgを変更せず、今回が開始2〜4週後の初回採血であることを確認した。目標1.6〜2.6で Shoji 2020 の参考値を表示する</span></label>
         </div>
-        <p class="hint">導入期の量の候補は、維持期の 10-20% の増減を導入期に当てはめたものです。導入期に検証された方式ではありません（当てはめはツールの判断）。</p>
+          <p class="hint">導入期は用量を個別に決めます。初回採血を2〜4週まで待つことを勧めるものではありません。</p>
         <details class="fold">
           <summary>開始量の目安<small>クリック／タップで開閉</small></summary>
           <div class="fold-body">
@@ -410,6 +413,8 @@
         <label><input type="checkbox" id="bleedRisk"><span>出血のリスクが高い（高齢、抗血小板薬や NSAIDs の併用、出血の既往など）</span></label>
         <label><input type="checkbox" id="thrombRisk"><span>血栓のリスクが高い（機械弁、最近の血栓塞栓症など）</span></label>
         <p class="hint">消化器の病気を併発したときや、食事が大きく変わったときは、BC 2023 は検査の回数を増やすことがあるとしています。用量を変えなくてよい理由には挙げられていないので、上の「一時的な原因」には含めていません。</p>
+        <label style="display:flex;gap:8px;align-items:baseline"><input type="checkbox" id="safety"><span>成人の適応・目標域と電子添文を確認し、禁忌（重篤な肝・腎障害、妊娠またはその可能性など）や併用禁忌（メナテトレノン、イグラチモド、ミコナゾールの該当製剤など）はない。相互作用や周術期の対応も確認した</span></label>
+        <p class="hint">カペシタビン併用では出血による死亡例が報告され、定期的な凝固能検査が必要です。出血時や著しい高値では、入力完了を待たず対応してください。</p>
       </div>
       <div id="calcState" role="status" class="state-note">今回のPT-INRと現在の用量を入力し、患者さんの状況を確認してください。</div>
       <div class="btns">
@@ -428,12 +433,12 @@
   <div class="card">
     <div class="card-header">このツールの決め方</div>
     <div class="card-body">
-      <p>PT-INR の区分と対応は、カナダ・ブリティッシュコロンビア州の診療指針（BC Guidelines 2023）の用量調整表に沿っています。この表は「目標域より上か下か」に加えて、1.5・5.0・9.0 という固定の値でも区分しています。固定の値は目標域によらず同じなので、国内の低めの目標域（1.6-2.6、1.5-2.5）にそのまま合うとは限りません。そこで、安定していた人が目標域から 0.5 以内で1回だけ外れた場合は、1.5 未満でも CHEST 2012 の推奨 3.2（用量を変えずに再検）を先に当てはめています。ただし、推奨 3.2 の根拠になった試験の対象は、目標域が 2.0-3.0 または 2.5-3.5 で、外れた値が 1.5-4.4 の患者でした。1.5 未満の値や国内の低めの目標域への当てはめは原典の範囲を超えており、ツールの判断として行っています。</p>
+        <p>以下は海外の指針の比較です。カナダBC州の表は日本の低めの目標域で検証された方式ではありません。下限未満かつ1.5以下、4.5以上、出血時、導入期、出血・血栓高リスク時は維持量の候補を出しません。1.5ちょうどを目標未満でどう扱うかは同表に明記されていません。これらの表示制限はツール独自の安全策です。安定例の単回の逸脱に関する CHEST 2012 推奨3.2の試験は目標2.0〜3.0または2.5〜3.5、測定値1.5〜4.4が対象で、国内の低い目標域への適用は外挿です。</p>
       <div class="tbl-wrap">
         <table class="t">
           <tr><th style="background:#1A5276;color:#fff;">今回の PT-INR</th><th style="background:#1A5276;color:#fff;">対応</th><th style="background:#1A5276;color:#fff;">出典</th></tr>
           <tr><td>1.5 未満</td><td>1回だけ週用量の 20% を上乗せし、あわせて週用量を 10-20% 増やす</td><td>BC 2023</td></tr>
-          <tr><td>1.5 以上で目標域より低い</td><td>用量は変えない。2回続けて低ければ週用量を 10-20% 増やす</td><td>BC 2023</td></tr>
+          <tr><td>1.5 を超え、目標域より低い</td><td>用量は変えない。2回続けて低ければ週用量を 10-20% 増やす</td><td>BC 2023</td></tr>
           <tr><td>目標域内</td><td>変更しない</td><td>BC 2023</td></tr>
           <tr><td>目標域より高く 5.0 未満</td><td>週用量を 10-20% 減らす、または1回休薬を考える。上限から 0.1-0.4 高いだけなら減量しなくてよいことがある</td><td>BC 2023</td></tr>
           <tr><td>5.0-9.0</td><td>1-2回休薬して再検する。目標域に戻ったら週用量を 10-20% 減らして再開する。出血リスクが高ければ経口ビタミンK 1-2 mg を考える</td><td>BC 2023</td></tr>
@@ -444,10 +449,10 @@
         </table>
       </div>
       <p style="margin-top:12px;">原典が示しているのは「10-20%」という幅です。このツールは、提案する飲み方を「毎日同じ量」と「きざみ1つ分だけ違う2つの量を1日おき」の2種類に絞っています。週に何日かだけ量を変える飲み方は、処方と服薬の管理が複雑になるので提案しません（ツール側の判断）。</p>
-      <p>この2種類で作れる量のうち、現在からの変化が四捨五入して 10-20% に入るものを最大3つ並べ、実際の変化の割合を添えます。目安の印は、ツールが選んだ割合にいちばん近い飲み方に付けます（同じ近さのときは、毎日同じ量のほうに付けます）。</p>
-      <p>現在の量が少ないとき（0.5 mg きざみでは 1日平均 1 mg 以下）や、曜日ごとに違う量から切り替えるときは、10-20% に入る飲み方を作れないことがあります。その場合は幅の外であることを明記して近い量を示し、0.25 mg きざみを案内します。1日おきを曜日で固定すると（週4日と週3日）週用量がずれるので、ずれの量を提案の下に示します。</p>
+      <p>この2種類で作れる量のうち、現在からの変化が丸める前に 10-20% に入るものを最大3つ並べ、実際の変化の割合を添えます。目安の印は、ツールが選んだ割合にいちばん近い飲み方に付けます（同じ近さのときは、毎日同じ量のほうに付けます）。</p>
+      <p>現在の量が少ないとき（0.5 mg きざみでは 1日平均 1 mg 以下）や、曜日ごとに違う量から切り替えるときは、10-20% に入る飲み方を作れないことがあります。その場合は選べる候補を出しません。1日おきを曜日で固定すると（週4日と週3日）週用量がずれるので、ずれの量を提案の下に示します。</p>
       <p>再検の時期は BC 2023 の図に沿って示します。図では、用量を調整したあとは 2-4日ごとの検査に戻り、目標域内が2回続けば週1回にします。この間隔で検査できない場合の「変更後 1-2週間以内」と、一時的な原因があるときなどの「1週間以内」は、ツール側の目安です。</p>
-      <p>飲み始めて間もない時期（導入期）は、BC 2023 の開始量と検査間隔の考え方に沿って示します。BC 2023 は、どの PT-INR でも開始から5日以内には治療効果が出ないこと、効果が出そろうまで 5-7日かかること、維持期には用量の変更が PT-INR に表れるまで 4-5日かかることがあることを挙げています。そこで、開始から5日未満や、前回の変更から5日未満のときは、量を変えずに 2-4日後に再検する提案を先に出します（ツールの判断）。5日以上たって目標域から外れている場合の量の候補は、維持期の 10-20% の増減を導入期に当てはめたもので、導入期に検証された方式ではありません（当てはめはツールの判断）。</p>
+        <p>導入期は効果が安定するまで日数を要します。適応、併用薬と採血結果の推移に基づいて再検時期と用量を決めます。</p>
       <details class="fold">
         <summary>この方式の限界<small>クリック／タップで開閉</small></summary>
         <div class="fold-body">
@@ -455,7 +460,7 @@
             <li>週用量を割合で増減する方式は、主に目標 2.0-3.0 の海外の患者で使われてきました。RE-LY 試験の解析では、目標域内は変更なし・域外は週用量を 10-15% 変える方式に沿った施設ほど、目標域内で過ごす時間の割合（TTR）が高い関連がありました。</li>
             <li>一方、カナダの診療所を対象にした無作為化試験では、簡単な用量調整アルゴリズムを使っても TTR は通常診療と変わりませんでした（72.1% と 71.4%）。</li>
             <li>国内の目標域（1.6-2.6、1.5-2.5 など）や日本人で、この表の成績を確かめた研究は確認できていません。</li>
-            <li>導入期の用量の増減は、維持期の表を当てはめたツールの判断で、導入期に検証された方式ではありません。小児、妊娠中、手術前後の休薬、重大な出血の治療は対象にしていません。</li>
+            <li>導入期には維持期の調整表を適用しません。小児、妊娠中、手術前後の休薬、重大な出血の治療は対象にしていません。</li>
             <li>ビタミンKの量は海外指針の記載です。国内で使う製剤・量・経路は、添付文書と施設の手順で確認してください。</li>
           </ul>
         </div>
@@ -543,7 +548,8 @@
     for (k = 0; k < 400 && m >= 1; k++, m += dir) {
       g = regimen(m, u);
       g.pct = Math.abs(g.avg - c) / c * 100; g.rp = rpct(g.pct);
-      g.band = g.rp < 10 ? 'below' : (g.rp > 20 ? 'above' : 'in');
+    if (g.hi > 20) break;
+    g.band = g.pct < 10 - 1e-9 ? 'below' : (g.pct > 20 + 1e-9 ? 'above' : 'in');
       g.weekly = g.avg * 7;
       if (g.band === 'in') inb.push(g);
       else if (g.band === 'below') below = g;
@@ -556,9 +562,7 @@
       return { rows: rows, out: false };
     }
     if (inb.length > 0) return { rows: inb, out: false };
-    if (below) rows.push(below);
-    if (above) rows.push(above);
-    return { rows: rows, out: true };
+  return { rows: [], out: true };
   }
 
   /* 1日おきの2週間（1日目は多いほうの量） */
@@ -593,7 +597,7 @@
       return r;
     }
 
-    var RC_CHANGED = '用量を変えたあとは 2-4日ごとに再検し、目標域内が2回続いたら週1回にします（BC 2023 の図）。この間隔が難しい場合も、変更後 1-2週間以内には再検します（ツールの目安）。';
+  var RC_CHANGED = 'BC 2023 の図では変更後2〜4日ごとに再検し、目標域内が2回続いたら週1回とします。併用薬や経過を踏まえ、必要時は早めに再評価します。';
 
     if (o.bleed === 'minor') {
       r.cls = 'v-em'; r.label = '出血の評価を優先';
@@ -607,111 +611,42 @@
       return r;
     }
 
-    if (o.status === 'init' && inr >= 5.0) {
-      r.notes.push('飲み始めて間もない時期です。休薬とビタミンKは、BC 2023 の維持期の表を導入期にも当てはめて示しています（当てはめはツールの判断）。維持量がまだ決まっていないので、再開する量は下の表の割合にこだわらず、検査値の推移をみて決めてください（ツールの目安）。');
-    }
-
-    if (o.status === 'init' && inr < 5.0) {
-      /* 導入期（PT-INR 5.0 未満）。維持期の 10-20% の増減を当てはめる（ツールの判断） */
-      var iHigh = Math.round((inr - U) * 100) / 100;
-      var settled = (o.initPhase === 'ok');
-      var RC_INIT = '2-4日ごとに検査し、目標域内が2回続いたら週1回にします。その後、目標域内が4回続けば2週ごと、さらに4回続けば4週ごとへ延ばします（BC 2023 の図）。';
-      var waitStep = o.initPhase === 'chg'
-        ? 'BC 2023 は、維持期には用量を変えてから PT-INR に反映されるまで 4-5日かかることがあり、週に2回を超える用量変更は勧めないとしています。この間隔を導入期にも当てはめています（ツールの判断）。'
-        : 'BC 2023 は、ワーファリンの効果が出そろうまで 5-7日かかるとしています。開始から5日たたないうちの値で量を変えると、効果が出そろう前に重ねて変えることになります（ツールの判断）。';
-      r.basis = 'BC 2023（Initial Dose、Figure 2。Table 3 の増減幅を導入期に当てはめ）、ワーファリン電子添文';
-      if (inr >= L && inr <= U) {
-        r.cls = 'v-keep'; r.label = '継続'; r.title = '現在の用量を続ける';
-        r.sub = '目標域に入っています。';
-        r.steps = [
-          'BC 2023 は、ワーファリンは開始から5日以内には PT-INR の値にかかわらず治療効果に達しないとしています。値が目標域に入っても、飲み始めの時期は効果が十分とは限りません。',
-          '急性の血栓症でヘパリンを併用している場合、BC 2023 はヘパリンを少なくとも5日続けるとしています。中止の時期は処方医が判断します。'
-        ];
-        r.recheck = RC_INIT;
-        return r;
-      }
-      var NOTE_INIT = '導入期の量の候補は、維持期の 10-20% の増減を導入期に当てはめたものです。導入期に検証された方式ではありません（当てはめはツールの判断）。';
-      if (inr < L) {
-        if (o.thrombRisk) {
-          r.notes.push('血栓リスクが高い患者さんです。飲み始めの低値の時期は、抗凝固が足りていない可能性があります。電子添文は、抗凝固効果の発現を急ぐ場合にヘパリン等の併用を考慮するとしています。併用と中止の時期は処方医が判断してください。');
-        }
-        if (o.transient) {
-          r.cls = 'v-keep'; r.label = '継続して再検'; r.title = '用量は変えず、原因を確かめて 2-4日後に再検する';
-          r.sub = '飲み忘れなどの一時的な原因がある場合です。';
-          r.steps = ['飲み忘れが原因なら、決めた量を確実に飲むことを確認します（BC 2023）。', '納豆・クロレラ食品・青汁の摂取、作用を弱める薬の開始がないかを確認します。'];
-          r.recheck = '2-4日後に再検（BC 2023 の図）。';
-          return r;
-        }
-        if (!settled) {
-          r.cls = 'v-keep'; r.label = '継続して再検'; r.title = '用量はまだ変えず、2-4日後に再検する';
-          r.sub = o.initPhase === 'chg' ? '前回の用量変更から5日たっていません。' : '開始から5日たっていません。';
-          r.steps = [waitStep, '急いで抗凝固が必要な場合（急性の血栓症など）は、ヘパリン等の併用を処方医が判断します（電子添文、BC 2023）。', '飲み忘れ、作用を弱める薬や食品（納豆・クロレラ食品・青汁）を確認します。'];
-          r.recheck = '2-4日後に再検（BC 2023 の図）。開始や前回の変更から5日以上たった値で、増量を考えます（ツールの目安）。';
-          return r;
-        }
-        r.notes.push(NOTE_INIT);
-        r.cls = 'v-up'; r.label = '増量'; r.title = '週用量を 10-20% 増やす';
-        r.sub = (o.initPrevLow ? '前回に続いて、' : '') + '開始と前回の変更から5日以上たっても目標域より低い値です。';
-        r.steps = [
-          '週用量を 10-20% 増やします（下の表。維持期の増量幅を導入期に当てはめたもので、ツールの判断）。',
-          o.initPrevLow ? '前回も低かったので、増量の理由はより強くなります。維持期でも、BC 2023 は目標域より低い値が2回続けば増量するとしています。' : '1回だけの低値で増量するかどうかは、開始量と値の推移をみて処方医が判断します。',
-          '飲み忘れ、作用を弱める薬や食品（納豆・クロレラ食品・青汁）を確認します。'
-        ];
-        r.dir = 1; r.pct = inr < 1.5 ? 15 : 10;
-        r.pctNote = inr < 1.5 ? '1.5 未満なので 15%（ツールの目安）' : '下限に近いので 10%（ツールの目安）';
-        r.recheck = RC_INIT;
-        return r;
-      }
-      /* 目標域より高い（5.0 未満） */
-      r.notes.push(NOTE_INIT);
-      r.cls = 'v-down'; r.label = '減量'; r.title = '週用量を 10-20% 減らすか、1回休薬する';
-      if (!settled) {
-        r.sub = o.initPhase === 'chg' ? '前回の用量変更から5日たたないうちに、目標域を超えました。' : '開始から5日たたないうちに、目標域を超えました。';
-        r.steps = [
-          '効果が出そろう前に目標域を超えたのは、量が多すぎる兆しの可能性があります（ツールの判断）。',
-          '週用量を 10-20% 減らすか、1回休薬します（BC 2023 の維持期の表が挙げる方法を導入期に当てはめたもの。ツールの判断）。',
-          'BC 2023 は、維持期には週に2回を超える用量変更を勧めていません。これを導入期にも当てはめています（ツールの判断）。今週すでに2回変えている場合は、量は変えずに1回の休薬で様子をみる方法もあります（ツールの目安）。',
-          '併用薬の開始、食事量の低下、肝機能・心不全の悪化などを確認します。'
-        ];
-        r.dir = -1; r.pct = 15; r.pctNote = '早い時期に超えたので 15%（ツールの目安）';
-      } else {
-        r.sub = iHigh > 1.0 ? '上限から 1.0 より大きく外れています。' : '目標域より高い値です。';
-        r.steps = [
-          '週用量を 10-20% 減らすか、1回休薬します（BC 2023 の維持期の表が挙げる方法を導入期に当てはめたもの。ツールの判断）。',
-          '併用薬の開始、食事量の低下、肝機能・心不全の悪化などを確認します。'
-        ];
-        r.dir = -1; r.pct = iHigh > 1.0 ? 15 : 10;
-        r.pctNote = iHigh > 1.0 ? '外れ幅が大きいので 15%（ツールの目安）' : '外れ幅が小さいので 10%（ツールの目安）';
-      }
-      r.recheck = RC_INIT;
-      return r;
-    }
-
+  if (inr < 5 && (inr >= 4.5 || o.status === 'init' || (inr < L && inr <= 1.5) || o.thrombRisk || o.bleedRisk ||
+      (inr > U + 0.5 && (o.status === 'recent' || o.transient)) || (inr < L - 0.5 && o.status !== 'repeat'))) {
+    r.cls = 'v-em'; r.label = '個別評価';
+    r.title = inr >= 4.5 ? '直ちに出血を確認し、休薬の要否を判断する' :
+      (inr < L ? '速やかに血栓リスクと抗凝固の必要性を評価する' : '投与を続ける前に個別に評価する');
+    r.sub = '維持量の自動提案は保留します。適応、出血・血栓症状、検査の推移、相互作用、服薬状況を確認してください。';
+    if (inr >= 4.5) r.steps.push('CHEST 2012 は4.5〜10で出血がない場合にビタミンKの一律投与を勧めていません。継続の可否は別に判断します。');
+    if (inr < L) r.steps.push('血栓症が疑われる場合は緊急評価。追加の抗凝固は適応と経過に応じて判断し、自己判断で上乗せしません。');
+    if (o.status === 'init') r.steps.push('導入期には維持期の増減率を使用しません。');
+    r.recheck = '早期に再検を計画し、症状があれば再検を待たずに対応します。';
+    r.basis = '自動提案の制限はツール独自の安全策。BC 2023、CHEST 2012 を参照';
+    return r;
+  }
     var devHigh = Math.round((inr - U) * 100) / 100;
     var devLow = Math.round((L - inr) * 100) / 100;
 
     if (inr > 9.0) {
-      r.cls = 'v-hold'; r.label = '休薬'; r.title = 'いったん中止し、経口ビタミンKを検討して翌日に再検する';
+    r.cls = 'v-hold'; r.label = '休薬'; r.title = 'いったん中止し、直ちに出血と拮抗の必要性を評価する';
       r.sub = '出血がなくても、この範囲は出血の危険が高い値です。';
       r.steps = [
         'ワーファリンをいったん中止します。',
         'BC 2023 は経口ビタミンK 2-5 mg を考え、24時間で十分に下がらなければ追加するとしています。CHEST 2012 は、10 を超えて出血がなければ経口ビタミンKの使用を提案しています。',
-        '目標域に戻ったら、週用量を 20% 減らして再開します（下の表）。',
+      '再開は再検してから判断します。国内での製剤と投与法は電子添文と院内手順に従います。',
         '原因（併用薬の開始、飲みすぎ、食事量の低下、肝機能・心不全の悪化など）を確認します。'
       ];
-      r.dir = -1; r.pct = 20; r.pctNote = 'BC 2023 の記載どおり';
       r.recheck = '24時間後（翌日）に再検。目標域に戻るまで頻回に確認します。';
       r.basis = 'BC 2023（Table 3）、CHEST 2012（推奨 9.1）';
     } else if (inr >= 5.0) {
-      r.cls = 'v-hold'; r.label = '休薬'; r.title = '1-2回休薬して再検し、目標域に戻ったら減量して再開する';
+    r.cls = 'v-hold'; r.label = '休薬'; r.title = '休薬して直ちに評価し、再検後に再開の可否を決める';
       r.sub = 'PT-INR が 5 を超えると出血の危険が急に高くなります。';
       r.steps = [
-        'ワーファリンを 1-2回分休みます。',
-        '目標域に戻ったら、週用量を 10-20% 減らして再開します（下の表）。' + (o.transient ? 'BC 2023 は、飲みすぎなどが原因の場合は用量調整が必ずしも要らないとしています。原因が一時的で、すでに取り除かれているなら、元の量で再開することも選べます（ツールの目安）。' : ''),
-        o.bleedRisk ? '出血リスクが高いので、BC 2023 に沿って経口ビタミンK 1-2 mg を検討します。' : 'CHEST 2012 は、4.5-10 で出血がなければビタミンKを一律には使わないとしています。BC 2023 は、出血リスクが高い場合に経口ビタミンK 1-2 mg を考えるとしています。',
+      '海外のBC 2023では1〜2回の休薬が目安です。導入期は維持期の表の対象外です。',
+      '血栓リスク、出血、再検値と原因を確認し、再開量は個別に判断します。',
+      'CHEST 2012 は出血がなければビタミンKを一律には使わず、BC 2023 は出血高リスク時に経口1〜2 mgを考慮としています。国内では電子添文と院内手順を確認します。',
         '原因（併用薬の開始、飲みすぎ、食事量の低下、肝機能・心不全の悪化など）を確認します。'
       ];
-      r.dir = -1; r.pct = 15; r.pctNote = '10-20% の中央（ツールの目安）';
       r.recheck = '1-2回休薬したあと（1-2日後）に再検。目標域に戻るまで検査の間隔を詰めます。';
       r.basis = 'BC 2023（Table 3）、CHEST 2012（推奨 9.1）';
     } else if (inr > U) {
@@ -731,10 +666,8 @@
         r.cls = 'v-keep'; r.label = '継続して再検'; r.title = '用量を変えず、1-2週以内に再検する';
         r.sub = '安定していた人が、上限から 0.5 以内で1回だけ外れた場合です。';
         r.steps = ['CHEST 2012 は、安定していた患者が目標域から 0.5 以内で1回だけ外れたときは、現在の量を続けて 1-2週以内に再検することを提案しています。', 'BC 2023 も、上限から 0.1-0.4 高いだけなら減量しなくてよいことがあるとしています。', '服薬、併用薬、食事、体調の変化を確認します。再検でも高ければ減量します。'];
-        if (o.bleedRisk) r.steps.push('出血リスクが高い場合は、待たずに 10% の減量を選ぶこともできます（下の表。ツールの目安）。');
         r.recheck = '1-2週以内に再検。';
         r.basis = 'CHEST 2012（推奨 3.2）、BC 2023（Table 3）';
-        if (o.bleedRisk) { r.dir = -1; r.pct = 0; r.pctNote = ''; }
       } else {
         r.cls = 'v-down'; r.label = '減量'; r.title = '週用量を 10-20% 減らす';
         r.sub = devHigh > 1.0 ? '上限から 1.0 より大きく外れています。' : '目標域より高い値です。';
@@ -748,13 +681,16 @@
       r.cls = 'v-keep'; r.label = '継続'; r.title = '現在の用量を続ける';
       r.sub = '目標域に入っています。';
       r.steps = ['目標域内での小さな上下では、用量を変える必要はありません（BC 2023）。'];
-      if (o.status === 'stable') {
+    if (o.transient || o.status === 'recent') {
+      r.title = '目標域内でも変動に注意し、早めに再検する';
+      r.recheck = '用量変更後は2〜4日ごとに再検し、相互作用薬の開始時は1週間以内の確認も検討します（BC 2023）。症状があれば検査を待たずに評価します。';
+    } else if (o.status === 'stable') {
         r.recheck = 'いまの検査間隔を続けます。北米では安定した患者は通常4週ごとで、CHEST 2012 は安定が続いていれば最長12週までの間隔を提案しています。';
       } else {
         r.recheck = 'いまの検査間隔を続けます。BC 2023 の図では、目標域内が2回続けば週1回、その後4回続けば2週ごと、さらに4回続けば4週ごとへ延ばします。';
       }
       if (L === 1.6 && U === 2.6 && inr < 2.0) {
-        r.notes.push('JCS/JHRS 2020 は、1.6-2.6 を目標にする場合も下限を狙わず、2.0 付近を目指すとしています。');
+        r.notes.push('非弁膜症性心房細動では下限を狙わず2.0付近を、70歳以上の二次予防・高リスク例では出血リスクを考慮しつつなるべく2.0以上を目指します（JCS/JHRS 2020）。');
       }
       r.basis = 'BC 2023（Table 3、Figure 2）、CHEST 2012（推奨 3.1）';
     } else {
@@ -771,13 +707,6 @@
         r.steps = ['飲み忘れが原因なら、いつもの量を確実に飲むことを確認します（BC 2023）。', '納豆・クロレラ食品・青汁の摂取、作用を弱める薬の開始がないかを確認します。原因が続く場合は増量を検討します。'];
         r.recheck = '1週間以内に再検（ツールの目安）。';
         r.basis = 'BC 2023、ワーファリン電子添文';
-      } else if (inr < 1.5 && !(o.status === 'stable' && devLow <= 0.5)) {
-        r.cls = 'v-up'; r.label = '増量'; r.title = '週用量を 10-20% 増やす';
-        r.sub = 'PT-INR が 1.5 未満です。';
-        r.steps = ['週用量を 10-20% 増やします（下の表）。', o.bleedRisk ? 'BC 2023 は、増量とあわせて1回だけ週用量の 20% を上乗せするとしています。出血リスクが高いので、このツールでは上乗せの量を表示しません（ツール側の判断）。' : 'BC 2023 は、増量とあわせて1回だけ週用量の 20% を上乗せするとしています（下に量を表示）。','飲み忘れ、作用を弱める薬や食品（納豆・クロレラ食品・青汁）を確認します。'];
-        r.dir = 1; r.pct = 15; r.pctNote = '10-20% の中央（ツールの目安）'; r.topUp = !o.bleedRisk;
-        r.recheck = RC_CHANGED;
-        r.basis = 'BC 2023（Table 3、Figure 2）';
       } else if (o.status === 'repeat') {
         r.cls = 'v-up'; r.label = '増量'; r.title = '週用量を 10-20% 増やす';
         r.sub = '2回続けて目標域より低い値です。';
@@ -787,13 +716,10 @@
         r.basis = 'BC 2023（Table 3、Figure 2）';
       } else {
         r.cls = 'v-keep'; r.label = '継続して再検'; r.title = '用量を変えず、1-2週以内に再検する';
-        r.sub = inr < 1.5 ? '安定していた人が、下限から 0.5 以内で1回だけ外れた場合です。' : '1.5 以上で、目標域より少し低い値が1回出た場合です。';
-        r.steps = [inr < 1.5 ? 'BC 2023 の表は 1.5 未満で増量としていますが、この区切りは目標域によらない固定の値です。目標域の下限が低いので、このツールでは CHEST 2012 の推奨を先に当てはめています。再検でも低ければ増量します。' : 'BC 2023 は、1.5 以上で目標域より低い値では用量を変えず、2回続けば増量するとしています。',devLow <= 0.5 ? 'CHEST 2012 も、安定していた患者が目標域から 0.5 以内で1回だけ外れたときは、現在の量を続けて 1-2週以内に再検することを提案しています。' : '外れ幅が 0.5 を超えているので、再検を早めにします。', '飲み忘れ、作用を弱める薬や食品を確認します。'];
+      r.sub = '目標域の下限より低い値が1回出ています。';
+      r.steps = ['海外のBC州の表では1.5を超えて目標域未満なら再検し、2回続く場合に増量を検討します。飲み忘れ、併用薬、食事を確認します。'];
         r.recheck = devLow <= 0.5 ? '1-2週以内に再検。' : '1週間以内に再検（ツールの目安）。';
         r.basis = 'BC 2023（Table 3）、CHEST 2012（推奨 3.2）';
-      }
-      if (o.thrombRisk) {
-        r.notes.push('血栓リスクが高い患者さんです。血栓を疑う症状があれば再検を待たずに評価してください。CHEST 2012 は、安定していた患者の1回だけの低値にヘパリンを一律に併用しないことを提案していますが（推奨 3.3）、機械弁などでの追加の抗凝固は循環器の担当医と個別に決めます。');
       }
     }
     return r;
@@ -810,7 +736,7 @@
     if (Math.abs(lo - 1.6) > 1e-9 || Math.abs(hi - 2.6) > 1e-9) { res.reason = 'この式は目標 1.6-2.6 の患者さんで作られています。'; return res; }
     if (Math.abs(weekly - 14) > 1e-9) { res.reason = 'この式は 1日 2 mg で始めた患者さんで作られています。入力した現在の量が 1日 2 mg（週 14 mg）のときだけ計算します。'; return res; }
     if (inr < 1.1) { res.reason = '初回 PT-INR が 1.1 未満の患者さんは、この式の解析から除かれています。'; return res; }
-    res.raw = Math.round((-2.009 * inr + 6.172) * 1000) / 1000;
+  res.raw = -2.009 * inr + 6.172;
     if (res.raw <= 0) { res.reason = 'この値では式の推定値が 0 以下になり、使えません。'; return res; }
     res.mg = Math.ceil(res.raw / 0.5 - 1e-9) * 0.5;
     res.ok = true;
@@ -844,8 +770,30 @@
     stateNote.textContent = '入力が変わりました。再計算するまで前の提案はコピーできません。';
     $('calcBtn').textContent = '再計算して提案を表示';
   }
-  $('conditions').addEventListener('input', invalidate);
-  $('conditions').addEventListener('change', invalidate);
+function urgentWarning(){
+  var b = $('bleed').value, x = $('inr').valueAsNumber;
+  if (b === 'major') return '重大な出血。PT-INRや用量の入力を待たず、直ちにワーファリンを中止し救急対応・止血と拮抗を検討してください。';
+  if (b === 'minor') return '直ちに出血を評価してください。持続・増悪や重大な出血が疑われるときは救急対応が必要です。' + (x >= 4.5 ? 'PT-INRも高値です。' : '');
+  if (x >= 4.5) return 'PT-INR高値。入力完了を待たず直ちに出血と休薬・拮抗の要否を評価してください。重大な出血は救急対応が必要です。';
+  return '';
+}
+function updateWarning(){
+  var msg = urgentWarning();
+  $('urgent').textContent = msg;
+  $('urgent').hidden = !msg;
+  $('startGuide').hidden = !!msg || $('bleed').value !== 'none' || !$('safety').checked;
+}
+function onInput(e){
+  invalidate();
+  if (!['safety','shojiChk'].includes(e.target.id)) {
+    $('safety').checked = false;
+    $('shojiChk').checked = false;
+  }
+  updateWarning();
+}
+$('conditions').addEventListener('input', onInput);
+$('conditions').addEventListener('change', onInput);
+updateWarning();
   function showTarget(){
     var ids = ['status','bleed','initPhase'];
     for (var i = 0; i < ids.length; i++){
@@ -860,6 +808,7 @@
   $('conditions').addEventListener('change', showTarget);
   window.addEventListener('pageshow', function(){
     showTarget();
+  updateWarning();
     if (lastInput && JSON.stringify(lastInput) !== JSON.stringify(readInput())) invalidate();
   });
   function bindSeg(id, fn){
@@ -868,7 +817,7 @@
       btns[i].setAttribute('aria-pressed', String(btns[i].classList.contains('active')));
       btns[i].addEventListener('click', function(){
         if (this.classList.contains('active')) return;
-        invalidate();
+      invalidate(); $('safety').checked = $('shojiChk').checked = false; updateWarning();
         var all = this.parentNode.querySelectorAll('button'), j;
         for (j = 0; j < all.length; j++){ all[j].classList.remove('active'); all[j].setAttribute('aria-pressed', 'false'); }
         this.setAttribute('aria-pressed', 'true');
@@ -898,7 +847,7 @@
     for (i = 0; i < boxes.length; i++) if (boxes[i].checked) n++;
     $('startGuide').innerHTML = n > 0
       ? '<b>あてはまる項目が ' + n + ' つあります。BC 2023 は、1日 1-2 mg のような少ない量から始めることを考えるとしています。</b>'
-      : '<b>あてはまる項目はありません。BC 2023 の開始量は通常 1日 5 mg です（電子添文の成人の初回量は通常 1日 1-5 mg）。</b>';
+    : '<b>項目は未選択です。該当の有無を確認してください。</b>';
   }
   (function(){
     var boxes = document.querySelectorAll('.lowStart'), i;
@@ -911,6 +860,11 @@
     if (p === 'custom') { lo = parseFloat($('lo').value); hi = parseFloat($('hi').value); }
     else { lo = parseFloat(p.split(',')[0]); hi = parseFloat(p.split(',')[1]); }
     var inr = parseFloat($('inr').value);
+  if (!$('bleed').value) return {error:'出血の有無を選択してください。'};
+  if ($('bleed').value === 'none' && (!$('status').value || !$('safety').checked)) return {error:'経過・適応・目標域・禁忌・併用薬を確認してください。'};
+  if (!$('inr').validity.valid || (p === 'custom' && (!$('lo').validity.valid || !$('hi').validity.valid))) return {error:'PT-INRは0.5〜20の範囲で小数第2位まで、目標は指定範囲内で小数第1位までです。'};
+  var doseIds = doseMode === 'daily' ? ['daily'] : doseMode === 'alt' ? ['altA','altB'] : [0,1,2,3,4,5,6].map(function(n){return 'wd'+n;});
+  if (doseIds.some(function(id){return !$(id).validity.valid;})) return {error:'このツールで扱える1日量は0〜20 mg、0.25 mg刻みです。'};
     if (isNaN(lo) || isNaN(hi) || lo >= hi) return { error: '目標 PT-INR の範囲を、下限が上限より小さくなるように入れてください。' };
     if (lo < 1.0 || hi > 4.5) return { error: '目標 PT-INR の範囲は 1.0 から 4.5 の間で入れてください。' };
     if (isNaN(inr) || inr < 0.5 || inr > 20) return { error: '今回の PT-INR を 0.5 から 20 の間で入れてください。' };
@@ -941,11 +895,12 @@
       curText = '週 ' + fmtAvg(weekly) + ' mg（1日平均 ' + fmt(weekly / 7) + ' mg）';
     }
     if (weekly > 140) return { error: '1日量が 20 mg を超えています。入力の単位（mg）を確かめてください。' };
+    var valve = $('preset').selectedOptions[0].hasAttribute('data-valve');
     return {
       lo: lo, hi: hi, inr: inr, weekly: Math.round(weekly * 1000) / 1000, cur: cur, curText: curText, unit: unit,
       bleed: $('bleed').value, status: $('status').value,
-      transient: $('transient').checked, bleedRisk: $('bleedRisk').checked, thrombRisk: $('thrombRisk').checked,
-      initPhase: $('initPhase').value, initPrevLow: $('initPrevLow').checked, shoji: $('shojiChk').checked
+      transient: $('transient').checked, bleedRisk: $('bleedRisk').checked, thrombRisk: valve || $('thrombRisk').checked,
+      initPhase: $('initPhase').value, initPrevLow: $('initPrevLow').checked, shoji: $('shojiChk').checked && doseMode === 'daily' && $('initPhase').value === 'ok' && !$('initPrevLow').checked && !$('bleedRisk').checked && !$('thrombRisk').checked && !$('transient').checked && inr < 4.5 && !valve && p === '1.6,2.6'
     };
   }
 
@@ -957,24 +912,7 @@
   }
 
   /* 幅に入る候補がないときの説明 */
-  function outNote(o, r, cd){
-    var t, c2, g;
-    if (!cd.rows.length) return fmt(o.unit) + ' mg きざみでは、現在より少ない飲み方を作れません。';
-    t = '「毎日同じ量」と「' + fmt(o.unit) + ' mg 差の1日おき」だけでは、現在の量から 10-20% の変更を作れません。下の表は、幅の外でいちばん近い量です。自動では選んでいないので、使う場合は行をタップしてください。';
-    if (o.unit > 0.25) {
-      c2 = candidates(o.weekly, r.dir, 0.25);
-      if (!c2.out && c2.rows.length) {
-        g = c2.rows[nearest(c2.rows, r.pct || 15)];
-        t += 'きざみを 0.25 mg にすると、「' + g.text + '」（' + chgText(g.weekly, o.weekly) + '）のように幅に入る飲み方を出せます（半錠や顆粒を使う場合）。上の「提案する量のきざみ」で切り替えてください。';
-      } else {
-        t += '0.25 mg きざみにしても幅に入る飲み方は作れません。量は、検査値の推移をみて処方医が決めてください。';
-      }
-    } else {
-      t += '量は、検査値の推移をみて処方医が決めてください。';
-    }
-    return t;
-  }
-
+function outNote(){ return '実際の増減率が10〜20%の範囲内になる候補がありません。表示の刻みや服用方法を個別に検討してください。'; }
   function summaryText(o, r, g){
     var t = '【ワーファリン用量調整の検討（参考）】\n';
     t += '目標 PT-INR ' + o.lo.toFixed(1) + '-' + o.hi.toFixed(1) + '／今回 ' + fmt(o.inr) + '\n';
@@ -1029,10 +967,6 @@
           h += '<p style="margin-top:10px;">選んだ飲み方：<strong>' + esc(g.text) + '</strong>（週あたり ' + fmtAvg(g.weekly) + ' mg、' + chgText(g.weekly, o.weekly) + '）。</p>';
         }
         if (g.avg > 5 || g.avg < 1) h += '<p class="hint">電子添文では、成人の維持量は 1日 1-5 mg 程度になることが多いとされています。この範囲を外れるときは、服薬状況と相互作用をあらためて確認してください。</p>';
-      }
-      if (r.topUp) {
-        var tu = Math.round(o.weekly * 0.2 / o.unit) * o.unit;
-        if (tu > 0) h += '<p style="margin-top:10px;">1回だけ上乗せする場合の量：<strong>' + fmt(tu) + ' mg</strong>（週用量の 20%、BC 2023）。</p>';
       }
     }
 
@@ -1092,7 +1026,7 @@
     stateNote.textContent = o.error ? o.error : '計算済み　PT-INR ' + fmt(o.inr) + ' ／ ' + o.curText;
     $('calcBtn').textContent = '提案を表示する';
     if (o.error) {
-      $('resultBody').innerHTML = '<p class="err">' + esc(o.error) + '</p>';
+      $('resultBody').innerHTML = '<p class="err">' + esc(urgentWarning() + ' ' + o.error) + '</p>';
       $('resultCard').className = 'card';
       lastInput = null; lastResult = null;
       return false;
@@ -1115,7 +1049,7 @@
     var i;
     $('inr').value = ''; $('daily').value = ''; $('altA').value = ''; $('altB').value = '';
     for (i = 0; i < 7; i++) $('wd' + i).value = '';
-    $('bleed').value = 'none'; $('status').value = 'stable';
+  $('bleed').value = $('status').value = ''; $('safety').checked = false; updateWarning();
     $('transient').checked = false; $('bleedRisk').checked = false; $('thrombRisk').checked = false;
     $('initPhase').value = 'early'; $('initPrevLow').checked = false; $('shojiChk').checked = false;
     var ls = document.querySelectorAll('.lowStart');
