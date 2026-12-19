@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v745';
+const CACHE_NAME = 'ddx-tools-v746';
 const ASSETS = [
   './infographics/neck-pain-nerve-17/index.html',
   './infographics/neck-pain-nerve-17/overview.png',
@@ -204,6 +204,8 @@ const ASSETS = [
   './infographics/ig02-adult-nf1-therapeutics/overview.png',
   './infographics/ig02-metabo-waist-85-90/index.html',
   './infographics/ig02-metabo-waist-85-90/overview.png',
+  './infographics/bppv-canal-localization/index.html',
+  './infographics/bppv-canal-localization/infographic.png',
   './infographics/postprandial-sleepiness/index.html',
   './infographics/postprandial-sleepiness/infographic.png',
   './infographics/ig01-arotinolol-essential-tremor/index.html',
