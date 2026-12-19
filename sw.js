@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v746';
+const CACHE_NAME = 'ddx-tools-v747';
 const ASSETS = [
   './infographics/neck-pain-nerve-17/index.html',
   './infographics/neck-pain-nerve-17/overview.png',
@@ -1290,6 +1290,7 @@ const ASSETS = [
   './mibs4_calculator.html',
   './midas_calculator.html',
   './vertigo.html',
+  './bppv_canal_simulator.html',
   './consciousness.html',
   './cceeg.html',
   './eeg_report_writer.html',
