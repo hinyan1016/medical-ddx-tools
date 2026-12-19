@@ -133,7 +133,7 @@ var STEPS = [
       {id:'gcse',  label:'けいれん性の難治性重積',           note:'全身けいれんが持続。第1・第2選択薬で止まらない'},
       {id:'subtle',label:'subtle SE',                        note:'昏睡＋発作性EEG所見。運動症状はごくわずか、または無い'},
       {id:'ncse_c',label:'NCSE with coma（昏睡を伴う）',      note:'非けいれん性で、意識は昏睡レベル'},
-      {id:'ncse_n',label:'NCSE without coma（意識が保たれる）',note:'焦点性で意識障害はあるが昏睡ではない／欠神重積など'},
+      {id:'ncse_n',label:'NCSE without coma（昏睡を伴わない）',note:'焦点性で意識障害はあるが昏睡ではない／欠神重積など'},
       {id:'epc',   label:'焦点運動発作性重積・EPC',           note:'持続性部分てんかんを含む。意識は保たれる'}
     ]
   },
@@ -169,20 +169,20 @@ var STEPS = [
   },
   {
     id: 'upstream',
-    title: '⑤ 上流は尽くしたか',
-    sub: '第1選択ベンゾジアゼピンの十分量投与は、良好転帰と最も強く関連した介入です。',
+    title: '⑤ 第1・第2選択薬への反応',
+    sub: '薬剤、投与量、投与時刻、発作の持続を確認してください。救急処置や専門医への相談を遅らせないでください。',
     options: [
-      {id:'bzd_ok',label:'十分量のベンゾジアゼピンを投与済み', note:'そのうえで第2選択薬も投与した'},
-      {id:'bzd_ng',label:'減量投与、または未投与・不明',       note:'ここが埋まっていない可能性がある'}
+      {id:'bzd_ok',label:'両方を十分量投与しても発作が持続', note:'ベンゾジアゼピンと第2選択の抗発作薬を投与した'},
+      {id:'bzd_ng',label:'上記を満たさない、または不明', note:'未投与、用量不足、投与歴や発作の持続が不明な場合など'}
     ]
   }
 ];
 
 var POS = {
-  gcse:   {lv:'yes', label:'正当化される',      txt:'けいれん性の難治性重積は、生命を脅かす救急病態です。ガイドラインが第3選択として持続静注麻酔薬を置く根拠は、主にこの病型から導かれています。'},
-  subtle: {lv:'yes', label:'正当化される',      txt:'subtle SE はけいれん性重積の遷延形（電気-運動解離）とみなされます。第1選択薬への反応は15%にとどまり、けいれん性重積の55%と対照的で、これがエスカレーションの根拠になります。'},
-  ncse_c: {lv:'mid', label:'個別化して判断',    txt:'昏睡を伴う非けいれん性重積は一貫して転帰不良と関連しますが、昏睡が発作活動によるのか背景病態によるのかを切り分けられないことが未解決の課題です。併存症・重症度・病因・回復の軌跡で個別に判断します。'},
-  ncse_n: {lv:'no',  label:'文献上、役割は乏しい',txt:'意識が保たれた非けいれん性重積では、持続静注麻酔薬の役割は乏しい（negligible）と結論されています。転帰を決めるのは発作の持続そのものより病因と併存症であり、循環不安定と長期人工呼吸のリスクが利益を上回りうるとされます。'},
+  gcse:   {lv:'yes', label:'専門チームで緊急に導入を検討',      txt:'けいれん性の難治性重積は、生命を脅かす救急病態です。ガイドラインが第3選択として持続静注麻酔薬を置く根拠は、主にこの病型から導かれています。'},
+  subtle: {lv:'yes', label:'専門チームで緊急に導入を検討', txt:'けいれんが目立たなくても重積が続くことがあります。直ちに脳波と臨床経過を確認し、集中治療チームと対応を協議します。'},
+  ncse_c: {lv:'mid', label:'個別化して判断',    txt:'緊急に専門医と治療を進めます。昏睡を伴う非けいれん性重積は一貫して転帰不良と関連しますが、昏睡が発作活動によるのか背景病態によるのかを切り分けられないことが未解決の課題です。併存症・重症度・病因・回復の軌跡で個別に判断します。'},
+  ncse_n: {lv:'mid', label:'意識障害と経過を踏まえて判断',txt:'昏睡がなくても意識障害を伴うことがあります。意識が低下している場合は直ちに専門医と治療を進め、脳波所見、病因、循環への影響を踏まえて麻酔薬の適否を検討します。'},
   epc:    {lv:'no',  label:'文献上、役割は乏しい',txt:'焦点運動発作性重積・EPC は第1選択薬に難治であることが多い一方、麻酔薬が使われること自体が稀です。転帰は病因と併存症で決まります。'}
 };
 
@@ -230,6 +230,18 @@ function gateBlock(flag, title, body){
 }
 
 function showResult(){
+  var mismatch = (['gcse','subtle','ncse_c'].includes(answers.semiology) && answers.loc === 'awake') ||
+    (answers.semiology === 'epc' && answers.loc === 'impair');
+  if (mismatch || answers.upstream !== 'bzd_ok') {
+    var panel = document.getElementById('result');
+    panel.innerHTML = '<div class="rcard mid" role="alert"><h3>麻酔薬の位置づけは判定保留です</h3>' +
+      (mismatch ? '<p>発作型と意識レベルの組み合わせを確認してください。</p>' : '') +
+      (answers.upstream !== 'bzd_ok' ? '<p>第1・第2選択薬の投与量と投与時刻、発作が続いているかを確認してください。</p>' : '') +
+      '<p>重積が疑われる場合は、入力の確認を待たず、救急処置と神経内科・集中治療チームへの相談を並行して進めてください。</p></div>';
+    panel.style.display = 'block';
+    panel.scrollIntoView({block:'start'});
+    return;
+  }
   var p = POS[answers.semiology];
   var h = '';
 
@@ -238,7 +250,7 @@ function showResult(){
   h += '<span class="rlabel l-' + p.lv + '">' + p.label + '</span>';
   h += '<h3>持続静注麻酔薬の位置づけ</h3>';
   h += '<p>' + p.txt + '</p>';
-  h += '<div class="src">Fisch U, et al. Anesthetics in status epilepticus: does one size fits it all? Front Neurol. 2026;17:1805775.（スコーピングレビュー）</div>';
+  h += '<div class="src">Fisch U, et al. Anesthetics in status epilepticus: does one size fits it all? Front Neurol. 2026;17:1805775.（スコーピングレビュー） ／ <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12062632/">成人てんかん重積の急性期管理指針（英国、2025年）</a></div>';
   h += '</div>';
 
   // 意識レベル
@@ -257,13 +269,13 @@ function showResult(){
 
   var g1flag = (answers.semiology === 'ncse_n' || answers.semiology === 'ncse_c');
   h += gateBlock(g1flag, '① 本当に非けいれん性重積か',
-    'Salzburg基準の<b>陽性的中率は34%</b>（感度94%／特異度77%）。基準を満たしても3例に2例は非けいれん性重積ではありません。偽陽性の多くは各種の脳症・発作後状態でした。'
+    '下記の研究集団では、Salzburg基準の<b>陽性的中率は34%</b>（感度94%／特異度77%）。基準を満たしても3例に2例は非けいれん性重積ではありません。偽陽性の多くは各種の脳症・発作後状態でした。'
     + (g1flag ? '<br><b>→ 本症例は非けいれん性重積として入力されています。鎮静で脳症や発作後状態を覆い隠していないか、まず確認してください。</b>' : '')
     + '<div class="src">Ulvin LB, et al. Ann Clin Transl Neurol. 2024;11(10):2685-2695.</div>');
 
   var etxt, eflag = false;
   if(answers.etiology === 'autoimm'){
-    etxt = '自己免疫性脳炎の死亡率は<b>14.3%</b>と病因の中で最も低く、改善率も最も高い群でした。<b>免疫治療を含む原因治療の徹底が、麻酔薬の議論より先に来ます。</b>';
+    etxt = '自己免疫性脳炎が疑われる場合は、重積への緊急対応と並行して、免疫治療の適否を専門医と検討します。';
   } else if(answers.etiology === 'tumor'){
     etxt = '脳腫瘍を病因とする非けいれん性重積の死亡率は<b>63.6%</b>と病因の中で最も高くなっています。'
          + '<b>原病の見通しを踏まえ、どこまで侵襲を加えるかを家族と共有する必要があります。</b>';
@@ -274,18 +286,18 @@ function showResult(){
     etxt = '急性の脳障害が病因であることは、良好転帰の<b>オッズ比0.5</b>（＝不利に働く）と関連し、1年後の転帰不良とも独立して関連していました（<b>オッズ比2.75</b>）。';
     eflag = true;
   } else {
-    etxt = '病因が特定できていない段階です。<b>病因の可逆性が、投じるコストの見合いを決めます。</b>まず原因検索を優先してください。適切な抗てんかん薬治療で<b>58.5%</b>が改善したという報告があります。';
+    etxt = '病因がまだ分からない段階です。発作の治療と並行して、治療できる原因を速やかに調べてください。';
     eflag = true;
   }
   h += gateBlock(eflag, '② 病因は治療しうるものか', etxt
     + '<div class="src">Uçan Tokuç FE, et al. Neurol Int. 2025;17(2):29.／Beuchat I, et al. Neurology. 2022;99(16):e1824-e1834.</div>');
 
-  var g3flag = (answers.upstream === 'bzd_ng');
-  h += gateBlock(g3flag, '③ 上流を尽くしたか',
-    '第1選択ベンゾジアゼピンが十分量であることは、良好転帰の<b>オッズ比2.5</b>（95%信頼区間 1.6-4.0）でした。ガイドラインからの治療逸脱は、難治性への進展と強く関連しています。'
-    + (g3flag ? '<br><b>→ ベンゾジアゼピンが十分量でない可能性が入力されています。麻酔薬より先に、ここを埋めることを検討してください。最大のレバーは上流にあります。</b>'
-              : '<br>→ 上流は確保されています。')
-    + '<div class="src">Beuchat I, et al. Neurology. 2022;99(16):e1824-e1834.（SENSEレジストリ）</div>');
+  h += gateBlock(false, '③ 先行治療と発作の持続',
+    '第1・第2選択薬を十分量投与した後も発作が続いているとの入力です。投与記録と反応をチームで共有してください。');
+
+
+
+
 
   // 年齢・ADLの扱い
   h += '<h2 class="sec">年齢・入院前ADLの扱い（誤用の多い論点）</h2>';
@@ -303,9 +315,9 @@ function showResult(){
   // 導入後4原則
   h += '<h2 class="sec">導入すると決めた場合の4原則</h2>';
   h += '<div class="four">'
-     + '<div class="f1"><div class="ft">① 遅らせない</div><div class="fb">難治性と確定した後の導入遅延は、一貫して転帰不良と関連します。</div></div>'
+     + '<div class="f1"><div class="ft">① 遅らせない</div><div class="fb">難治性重積では速やかに集中治療チームに相談します。</div></div>'
      + '<div class="f1"><div class="ft">② 目標は発作停止</div><div class="fb">低酸素性でない難治性重積では、burst suppression が優れるという証拠はありません。</div></div>'
-     + '<div class="f1"><div class="ft">③ 期間は最短に</div><div class="fb">24〜48時間は専門家合意にすぎず、延長は感染・離脱時発作・再発を増やします。</div></div>'
+     + '<div class="f1"><div class="ft">③ 期間は最短に</div><div class="fb">脳波と臨床経過を確認し、再発と合併症のリスクを考慮して減量時期を決めます。</div></div>'
      + '<div class="f1"><div class="ft">④ 持続脳波で離脱</div><div class="fb">維持期と離脱期を通じた脳波監視が必須とされています。</div></div>'
      + '</div>';
   h += '<div class="rcard yes" style="margin-top:12px;">';
@@ -327,11 +339,11 @@ function showResult(){
     h += '<p>「この状態では、眠らせる治療が役に立つ場合と、負担のほうが大きくなる場合の両方があります。'
        + '<b>原因の病気がどこまで治せるか</b>を見ながら、期間を区切って判断していきたいと考えています。」</p>';
   } else {
-    h += '<p>「この発作の型は、放置すると脳と全身に負担がかかるため、<b>人工呼吸器をつけて眠らせる治療</b>が必要になります。'
+    h += '<p>「この発作の型は、放置すると脳と全身に負担がかかるため、<b>人工呼吸器をつけて眠らせる治療</b>が必要になることがあります。'
        + 'ただし眠らせる期間は<b>できるだけ短く</b>します。長く眠らせるほど、筋力が落ちて起き上がれなくなるリスクが上がるからです。」</p>';
   }
   h += '<p style="margin-top:10px;">「なお、<b>ご高齢であることや、もともとの生活の自立度だけを理由に治療を控える</b>ことは、'
-     + 'そうした方でも1年後の状態が変わらなかったという研究があるため、私たちはしていません。」</p>';
+     + '私たちはしていません。ご本人の希望と病状を踏まえて一緒に考えます。」</p>';
   h += '<p style="margin-top:10px;font-size:.86rem;color:#5b6b60;">※ 神経集中治療で事前指示を持つ患者は中央値39%にとどまります（Sutter R, et al. Crit Care Med. 2020）。'
      + '重積が起きてからでは遅く、<b>平時の外来こそがこの話をする場</b>です。</p>';
   h += '</div>';

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v740';
+const CACHE_NAME = 'ddx-tools-v741';
 const ASSETS = [
   './infographics/peg-gastrostomy/index.html',
   './infographics/peg-gastrostomy/overview.png',

@@ -440,7 +440,7 @@ var DISEASES = {
     name: "体液量減少性（腎外性喪失）",
     emoji: "💧",
     category: "体液量減少",
-    detail: "嘔吐・下痢・発汗などにより体液とNaが喪失し、水のみ補充された場合に低Na血症となる。循環血液量低下により生理的にADHが分泌され水貯留が起こる。脱水徴候（口渇、ツルゴール低下、頻脈、起立性低血圧）を伴い、尿中Na<20 mmol/Lとなる。",
+    detail: "嘔吐・下痢・発汗などにより体液とNaが喪失し、水のみ補充された場合に低Na血症となる。循環血液量低下により生理的にADHが分泌され水貯留が起こる。脱水徴候（口渇、ツルゴール低下、頻脈、起立性低血圧）を伴い、尿中Naは低値となりやすい。",
     workup: "尿中Na、BUN/Cr比、生食負荷試験（生食投与でNa改善すれば確定的）",
   },
   diuretic: {
@@ -539,8 +539,8 @@ var STEPS = [
     type: "single",
     options: [
       { label: "低張性（< 275 mOsm/kg）", value: "low", icon: "⬇️" },
-      { label: "等張性（275〜295 mOsm/kg）", value: "normal", icon: "➡️" },
-      { label: "高張性（> 295 mOsm/kg）", value: "high", icon: "⬆️" },
+      { label: "基準範囲（275〜295 mOsm/kg）", value: "normal", icon: "➡️" },
+      { label: "高値（> 295 mOsm/kg）", value: "high", icon: "⬆️" },
       { label: "未測定 / 不明", value: "unknown", icon: "🤔" },
     ]
   },
@@ -573,11 +573,11 @@ var STEPS = [
     id: "urine_na",
     title: "尿中ナトリウム",
     question: "尿中Na濃度の結果は？",
-    hint: "<30 mmol/Lなら有効循環血漿量低下を示唆",
+    hint: "低張性で尿浸透圧が100 mOsm/kgを超える場合に、同時採取した血液と尿で評価します。尿中Naが30 mmol/L以下なら有効循環血漿量の低下を疑います。利尿薬使用中や腎機能低下時は解釈に注意します。",
     type: "single",
     options: [
-      { label: "< 30 mmol/L（Na保持傾向）", value: "low", icon: "⬇️" },
-      { label: "≧ 30 mmol/L（Na排泄傾向）", value: "high", icon: "⬆️" },
+      { label: "30 mmol/L以下", value: "low", icon: "⬇️" },
+      { label: "30 mmol/L超", value: "high", icon: "⬆️" },
       { label: "未測定 / 不明", value: "unknown", icon: "🤔" },
     ]
   },
@@ -728,7 +728,7 @@ function calcScores(answers) {
   }
 
   // Step 4: 尿中Na
-  var una = answers.urine_na;
+  var una = osm === "low" && uosm === "high" ? answers.urine_na : "unknown";
   if (una === "low") {
     scores.hypovolemic_extrarenal += 4;
     scores.heart_failure += 3;
@@ -809,9 +809,9 @@ function rankDiseases(scores) {
 
 function getProbLevel(score, maxScore) {
   var ratio = score / Math.max(maxScore, 1);
-  if (ratio >= 0.7) return { level: "high", label: "可能性 高" };
-  if (ratio >= 0.35) return { level: "medium", label: "可能性 中" };
-  return { level: "low", label: "可能性 低" };
+  if (ratio >= 0.7) return { level: "high", label: "相対点 高" };
+  if (ratio >= 0.35) return { level: "medium", label: "相対点 中" };
+  return { level: "low", label: "相対点 低" };
 }
 
 // ===== UIレンダリング =====
@@ -841,9 +841,10 @@ function getSummary(step) {
 
 function render(moveFocus) {
   var html = "";
+  html += '<p role="note" style="margin:12px 8px"><strong>けいれん、昏睡、強い傾眠、呼吸循環障害などがあれば、入力よりも緊急評価と治療を優先してください。</strong></p>';
   html += '<div class="algo-note">\n' +
 '    <strong>💡 診断アルゴリズム:</strong>\n' +
-'    血清浸透圧 → 体液量評価 → 尿浸透圧 → 尿中Na → 検査・病歴で系統的に鑑別します\n' +
+'    低張性を確認し、尿浸透圧に応じて尿中Naを評価します。体液量・検査・病歴も合わせて確認します。\n' +
 '  </div>';
 
   var done = currentStep === STEPS.length;
@@ -998,14 +999,18 @@ function resetAll() {
 
 function renderResults() {
   var html = "";
+    var warning = '<p><strong>重い症状があれば緊急評価・治療を優先してください。</strong></p>';
+    if (answers.osmolality !== "low") {
+      return '<div class="result-panel show"><div class="result-body">' + warning + '<h3>低張性が未確認のため、鑑別順位の表示を保留します</h3><p>実測血清浸透圧、血糖と有効浸透圧を確認します。高血糖などによる高張性低Na血症や、脂質・蛋白の増加による偽性低Na血症を検討し、必要に応じて直接法でNaを再測定します。尿素などで実測浸透圧が上がることもあります。</p></div></div>';
+    }
     var scores = calcScores(answers);
     var ranked = rankDiseases(scores);
     var maxScore = ranked.length > 0 ? ranked[0].score : 1;
 
     html += '<div class="result-panel show">';
     html += '<div class="result-header">📊 鑑別診断結果</div>';
-    html += '<div class="result-body">';
-    html += '<p style="margin-bottom:14px; color:#555; font-size:0.9em;">入力された臨床情報に基づく鑑別疾患の優先度です。確定診断には追加検査が必要です。</p>';
+    html += '<div class="result-body">' + warning;
+    html += '<p style="margin-bottom:14px; color:#555; font-size:0.9em;">表示は入力に対する独自の相対点で、診断確率ではありません。確定診断には追加検査が必要です。</p>';
 
     ranked.forEach(function(d) {
       var prob = getProbLevel(d.score, maxScore);
