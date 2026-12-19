@@ -284,7 +284,7 @@ header>a[style]{background:transparent!important;text-decoration:underline!impor
       <p class="hint">TSH値を選択してください。基準範囲は施設により異なります（一般的に0.4〜4.0 mIU/L程度）。</p>
       <div class="option-group" id="og-tsh">
         <button class="option-btn" onclick="selectTSH('low',this)">
-          <span class="icon">⬇️</span>低値（抑制）：甲状腺中毒症を示唆
+          <span class="icon">⬇️</span>低値（FT4・FT3とあわせて評価）
         </button>
         <button class="option-btn" onclick="selectTSH('high',this)">
           <span class="icon">⬆️</span>高値：原発性甲状腺機能低下症を示唆
@@ -319,7 +319,8 @@ header>a[style]{background:transparent!important;text-decoration:underline!impor
       <div><span class="step-title">症状パターン</span><div class="step-subtitle">緊急性の評価を含む</div></div>
     </div>
     <div class="step-body">
-      <p class="hint">該当する症状をすべて選択してください。</p>
+      <p class="hint">該当するものをすべて選択してください。症状を選ぶと「無症候」は解除されます。</p>
+      <div id="thyroid-urgent" role="alert"></div>
       <div class="checklist" id="cl-symptoms">
         <label class="check-item"><input type="checkbox" value="crisis"><span>🔥 甲状腺クリーゼの徴候（高熱・著明な頻脈・心不全・意識障害）</span></label>
         <label class="check-item"><input type="checkbox" value="coma"><span>🧊 粘液水腫性昏睡の徴候（低体温・意識低下・低換気・徐脈）</span></label>
@@ -672,6 +673,7 @@ function clearCard(card,clearValues) {
     b.setAttribute('aria-pressed','false');
   });
   if(clearValues) card.querySelectorAll('input').forEach(function(c){c.checked=false;});
+  if(clearValues && card.id==='step3') updateSymptoms();
 }
 function revise(card,clearValues) {
   var start=cards.indexOf(card);
@@ -703,6 +705,19 @@ function pick(button, val) {
   button.setAttribute('aria-pressed','true');
   return true;
 }
+function updateSymptoms() {
+  var values = getChecked('cl-symptoms');
+  var none = document.querySelector('#cl-symptoms input[value="asymptomatic"]');
+  none.disabled = values.some(function(v){return v !== 'asymptomatic' && v !== 'icu';});
+  if (none.disabled) none.checked = false;
+  var warnings = [];
+  if (values.indexOf('crisis') >= 0) warnings.push('甲状腺クリーゼ');
+  if (values.indexOf('coma') >= 0) warnings.push('粘液水腫性昏睡');
+  var notice = document.getElementById('thyroid-urgent');
+  notice.className = warnings.length ? 'emergency-box' : '';
+  notice.textContent = warnings.length ? warnings.join('・') + 'の疑いがあります。入力の完了を待たず、救急対応と専門医への連絡を優先してください。' : '';
+}
+
 function changedCheck(e) {
   var cb=e.target;
   if(cb.type!=='checkbox') return;
@@ -712,6 +727,7 @@ function changedCheck(e) {
   if(cb.checked) boxes.forEach(function(other){
     if(other!==cb && (exclusive.indexOf(cb.value)>=0 || exclusive.indexOf(other.value)>=0)) other.checked=false;
   });
+  if (card.id === 'step3') updateSymptoms();
   revise(card,false);
   var error=card.querySelector('.field-error');
   if(error)error.textContent='';
@@ -767,7 +783,8 @@ function buildPatternOptions(tsh) {
     opts = [
       { val: 'overt_hyper', icon: '🔥', label: 'TSH低値 ＋ FT4/FT3高値（顕性甲状腺中毒症）' },
       { val: 't3_dominant', icon: '🟥', label: 'TSH低値 ＋ FT3のみ高値（T3優位型）' },
-      { val: 'subclinical_hyper', icon: '🌿', label: 'TSH低値 ＋ FT4/FT3正常（潜在性亢進症）' }
+      { val: 'subclinical_hyper', icon: '🌿', label: 'TSH低値 ＋ FT4/FT3正常（潜在性亢進症）' },
+      { val: 'central_hypo', icon: '🧠', label: 'TSH低値 ＋ FT4低値（中枢性低下症・非甲状腺疾患などを検討）' }
     ];
   } else if (tsh === 'high') {
     opts = [
@@ -1061,15 +1078,15 @@ function showResults() {
   if (state.symptoms.indexOf('crisis') >= 0) {
     html += '<div class="emergency-box">' +
       '<strong>⚠️ 甲状腺クリーゼの可能性</strong><br>' +
-      '高熱・著明な頻脈・心不全・意識障害を認める場合、<strong>Burch-Wartofsky スコア</strong>で評価し、スコア≥45で甲状腺クリーゼと診断。' +
-      '直ちにICU管理・抗甲状腺薬・無機ヨウ素・β遮断薬・ステロイドを検討。' +
+      '直ちに救急・集中治療と専門医への相談を進めてください。日本甲状腺学会の診断基準に沿い、甲状腺機能と全身所見を総合して評価します。' +
+      'Burch-Wartofskyスコアは補助指標で、点数だけでは診断できません。' +
       '</div>';
   }
   if (state.symptoms.indexOf('coma') >= 0) {
     html += '<div class="emergency-box">' +
       '<strong>⚠️ 粘液水腫性昏睡の可能性</strong><br>' +
       '低体温・意識低下・低換気・徐脈を認める場合、粘液水腫性昏睡を疑う。' +
-      '副腎不全合併の除外後、T4静注（経口不可の場合）＋ヒドロコルチゾン併用。ICU管理。' +
+      '速やかに呼吸・循環管理と集中治療を開始し、専門医に緊急相談してください。副腎不全の合併を考慮し、検査結果を待たずにヒドロコルチゾンを先行投与し、甲状腺ホルモンを補充します。' +
       '</div>';
   }
   if (state.pe.indexOf('rapid_growth') >= 0) {
@@ -1104,12 +1121,12 @@ function showResults() {
   if (ranked.length === 0) {
     html += '<p style="text-align:center;color:#666;padding:20px;">選択された条件に合致する鑑別疾患はありません。入力内容を再確認してください。</p>';
   } else {
-    html += '<div class="section-label">鑑別疾患（可能性順）</div>';
+    html += '<div class="section-label">鑑別疾患（相対点順）</div><p>独自の相対点は診断確率や緊急度を表しません。</p>';
     var showCount = Math.min(ranked.length, 10);
     for (var i = 0; i < showCount; i++) {
       var d = ranked[i];
       var level = getProbLevel(d.score, maxScore);
-      var levelLabel = { high: '可能性 高', medium: '可能性 中', low: '可能性 低' };
+      var levelLabel = { high: '相対点 高', medium: '相対点 中', low: '相対点 低' };
       html += '<div class="dx-card ' + level + '">' +
         '<div class="dx-name">' + d.data.name + ' <span class="prob-badge">' + levelLabel[level] + '</span></div>' +
         '<div class="dx-detail">' + d.data.desc + '</div>';

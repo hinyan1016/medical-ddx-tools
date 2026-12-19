@@ -6,12 +6,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#1A5276">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="description" content="WHO-DDD（Defined Daily Dose）とILAE基準に基づき、抗てんかん薬（ASM）の1日総負荷量（AED Load）、カルバマゼピン換算比、複数薬剤から単剤への一括換算、薬剤間ダイレクト換算、有効血中濃度（TDM）を計算・評価する医療従事者向けツール。">
+<meta name="description" content="WHOの医薬品使用統計の単位DDDを用いて、抗てんかん薬の処方日量とDDDの比、複数薬の合計負荷量（AED Load）を計算します。効果や処方切替量は判定できません。">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<title>抗てんかん薬 AED Load・等価換算ツール（WHO-DDD / 有効血中濃度）</title>
-<meta property="og:title" content="抗てんかん薬 AED Load・等価換算ツール（WHO-DDD / 有効血中濃度）">
-<meta property="og:description" content="WHO-DDD（Defined Daily Dose）とILAE基準に基づき、抗てんかん薬（ASM）の1日総負荷量（AED Load）、カルバマゼピン換算比、複数薬剤から単剤への一括換算、薬剤間ダイレクト換算、有効血中濃度（TDM）を計算・評価する医療従事者向けツール。">
+<title>抗てんかん薬 AED Load・DDD比較ツール（WHO-DDD / 有効血中濃度）</title>
+<meta property="og:title" content="抗てんかん薬 AED Load・DDD比較ツール（WHO-DDD / 有効血中濃度）">
+<meta property="og:description" content="WHOの医薬品使用統計の単位DDDを用いて、抗てんかん薬の処方日量とDDDの比、複数薬の合計負荷量（AED Load）を計算します。効果や処方切替量は判定できません。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tools.ichisouzo-lab.com/antiepileptic_load_calculator.html">
 <meta property="og:image" content="https://tools.ichisouzo-lab.com/assets/og-tools.png">
@@ -50,7 +50,7 @@
     min-height: 100vh;
   }
   button, input, select { font: inherit; }
-  a { color: var(--primary-2); }
+  a { color: #135984; }
   a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible {
     outline: 3px solid rgba(46,134,193,.4); outline-offset: 2px;
   }
@@ -133,7 +133,7 @@
   .output-cell .sub { font-size: .75rem; color: var(--primary); margin-top: 2px; }
   .formula-box { background: #fdfefe; border: 1px dashed #aed6f1; border-radius: 8px; padding: 10px 14px; margin-top: 14px; font-size: .82rem; color: #444; }
   
-  footer { margin-top: 36px; padding-top: 18px; border-top: 1px solid #d5dbdb; text-align: center; color: var(--muted); font-size: .8rem; }
+  footer { margin-top: 36px; padding-top: 18px; border-top: 1px solid #d5dbdb; text-align: center; color: #45586a; font-size: .8rem; }
   @media (max-width: 780px) {
     .layout { grid-template-columns: 1fr; }
     .regimen-head, .drug-row { grid-template-columns: minmax(130px,1.4fr) minmax(85px,.7fr) minmax(75px,.6fr) 34px; gap: 5px; }
@@ -325,19 +325,19 @@
 <header class="hero">
   <div class="hero__inner">
     <a class="back" href="index.html">← ツール一覧へ</a>
-    <h1><span>抗てんかん薬</span> <span>AED Load・等価換算ツール</span></h1>
-    <p>処方中の薬剤と1日量から、総薬剤負荷量とカルバマゼピン等価量を確認します。</p>
+    <h1><span>抗てんかん薬</span> <span>AED Load・DDD比較ツール</span></h1>
+    <p>処方中の薬剤と1日量から、各薬剤のDDD比とその合計を計算します。</p>
     </div>
 </header>
 
 <main>
   <div class="notice">
-    <strong>⚠️ 臨床使用上の注意：</strong>本ツールは多剤併用時の薬剤負荷（過鎮静・認知機能低下リスク）の客観的評価や処方監査を支援するものです。抗てんかん薬は作用機序や発作型適合性が薬剤ごとに異なるため、<strong>単純な等価換算に基づく即日置換は原則として行いません</strong>。切替時は<strong>Transitional Polytherapy（移行期併用療法）</strong>の手順に従ってください（同一標的のLEV→BRV切替など、即日置換が許容される例外はあります）。
+    <strong>使い方：</strong>DDDは薬の使用量を比較するための統計単位です。<strong>薬の効き目や副作用の強さは比較できません。表示量を処方の切替や増減に使わないでください。</strong>
   </div>
 
   <div class="tabs" role="tablist">
     <button class="tab-btn" role="tab" id="tab1" aria-selected="true" aria-controls="panel1" onclick="switchTab('panel1')">総AED Load</button>
-    <button class="tab-btn" role="tab" id="tab2" aria-selected="false" aria-controls="panel2" onclick="switchTab('panel2')">薬剤間換算</button>
+    <button class="tab-btn" role="tab" id="tab2" aria-selected="false" aria-controls="panel2" onclick="switchTab('panel2')">薬剤間のDDD比較</button>
     <button class="tab-btn" role="tab" id="tab3" aria-selected="false" aria-controls="panel3" onclick="switchTab('panel3')">用量・TDM早見表</button>
     <button class="tab-btn" role="tab" id="tab4" aria-selected="false" aria-controls="panel4" onclick="switchTab('panel4')">解説・切替の原則</button>
   </div>
@@ -388,11 +388,11 @@
           <h3>合計 AED Load（総薬剤負荷量）</h3>
           <div class="stat-val" id="totalLoadVal">0.00</div>
           <div class="stat-sub" id="riskBadgeWrap">
-            <span class="risk-badge risk-low" id="riskBadge">負荷なし</span>
+              <span class="risk-badge" id="riskBadge">未計算</span>
           </div>
           <hr style="border:0;border-top:1px solid rgba(255,255,255,.2);margin:14px 0 10px;">
           <div style="font-size:.82rem;display:flex;justify-content:space-between;margin-bottom:4px;">
-            <span>CBZ 1000mg 等価換算量:</span>
+            <span>同じDDD比のCBZ量（参考）</span>
             <strong id="cbzEqVal" style="font-variant-numeric:tabular-nums;">0 mg/日</strong>
           </div>
           <div style="font-size:.82rem;display:flex;justify-content:space-between;">
@@ -405,16 +405,16 @@
         <div class="card" style="margin-top:16px;">
           <div class="card__head">
             <div>
-              <h2>多剤併用 &rarr; 単剤一括換算</h2>
-              <p>現在の総負荷量を特定の1剤に集約した場合の参考量</p>
+            <h2>合計と同じDDD比になる量</h2>
+            <p>計算上の比較です。単剤への切替量には使えません。</p>
             </div>
           </div>
           <div class="card__body" style="font-size:.84rem;">
-            <label for="targetDrugSelect" style="font-weight:800;color:var(--deep);display:block;margin-bottom:4px;">換算先の目標薬剤:</label>
+            <label for="targetDrugSelect" style="font-weight:800;color:var(--deep);display:block;margin-bottom:4px;">比較する薬剤</label>
             <select id="targetDrugSelect" onchange="updateTargetDrugConversion()" style="width:100%;border:1px solid #aed6f1;border-radius:8px;padding:8px 9px;font-size:.86rem;background:#fff;"></select>
             
             <div style="background:var(--wash);border:1px solid #d4e6f1;border-radius:10px;padding:12px;margin-top:10px;text-align:center;">
-              <div style="font-size:.76rem;color:var(--muted);">数学的参考等価用量</div>
+              <div style="font-size:.85rem;color:var(--muted);">DDD比からの計算値</div>
               <div style="font-size:1.4rem;font-weight:900;color:var(--deep);margin:2px 0;" id="targetEquivVal">0 mg/日</div>
               <div style="font-size:.74rem;color:var(--primary);font-weight:700;" id="targetTdmVal">基準治療域: -</div>
             </div>
@@ -433,13 +433,12 @@
       </div></div>
       <div class="card" style="margin-top:16px;">
           <div class="card__head">
-            <h2>負荷量の判定基準</h2>
+            <h2>合計の読み方</h2>
           </div>
           <div class="card__body" style="font-size:.8rem;color:#444;line-height:1.6;">
-            <p style="margin:0 0 6px;"><strong style="color:var(--green);">● Load &le; 1.0（標準負荷）:</strong> 単剤維持量の範囲内。副作用リスクは最小限。</p>
-            <p style="margin:0 0 6px;"><strong style="color:var(--amber);">● 1.0 &lt; Load &le; 2.0（中等度負荷）:</strong> 標準的な2剤併用または高用量単剤。眠気やふらつきに注意。</p>
-            <p style="margin:0;"><strong style="color:var(--red);">● Load &gt; 2.0（高負荷）:</strong> 3剤以上の併用または多剤高用量。認知機能低下・転倒・中枢神経毒性リスクが有意に上昇。</p>
-            <p style="margin:10px 0 0;font-size:.78rem;color:var(--muted);line-height:1.6;">※ WHO-DDDは実際の維持量より低く設定されている薬剤があり、国内承認用量内の<strong>単剤</strong>でも高負荷と判定されることがあります（例: ゾニサミド600mg/日＝3.00 DDD、トピラマート600mg/日＝2.00 DDD）。本指標は多剤併用時の相対比較に用い、単剤処方の評価には承認用量と臨床症状を優先してください。</p>
+            <p>1日量を各薬剤のDDDで割り、合計します。例えば1剤で2 DDDの場合と、2剤を各1 DDD使う場合は、どちらも合計2です。</p>
+            <p>この合計では過量や安全性を判定できません。<a href="https://pubmed.ncbi.nlm.nih.gov/20545754/">Caneviniらの難治性てんかんの研究</a>では、合計負荷量と有害事象の質問票（AEP）の得点に有意な相関はありませんでした。</p>
+            <p>数値が小さくても副作用は起こり得ます。眠気やふらつき、併用薬、腎・肝機能を個別に確認してください。</p>
 
           </div>
         </div>
@@ -452,13 +451,13 @@
     <div class="card">
       <div class="card__head">
         <div>
-          <h2>抗てんかん薬 薬剤間ダイレクト換算（1対1 数学的参考等価量）</h2>
-          <p>WHO-DDDの標準維持用量比に基づき、同じ薬剤負荷量（AED Load）となる投与量を相互逆算します。</p>
+        <h2>2剤のDDD比の比較</h2>
+        <p>換算元と同じDDD比になる量を計算します。</p>
         </div>
       </div>
       <div class="card__body">
         <div class="alert-box alert-warn" style="margin-top:0;">
-          <strong>⚠️ 処方切替量ではありません：</strong>本換算はWHO-DDDに基づく数学的等価量です。抗てんかん薬は標的受容体や発作型適合性が異なり、直接即日置換すると発作重積や薬疹などの危険があります。実際の切替は漸増・漸減（Transitional Polytherapy）とTDMを行い、患者状態に応じて個別に調整してください。
+        <strong>処方切替には使えません。</strong>同じDDD比でも、効果や副作用は異なります。切替方法は発作型や薬剤、患者の状態に応じて個別に判断してください。
         </div>
 
         <div class="convert-grid">
@@ -483,12 +482,12 @@
 
         <div class="convert-output">
           <div class="output-cell">
-            <div class="label">換算元の負荷量 &amp; CBZ等価量</div>
+            <div class="label">元の薬のDDD比と同じ比率のCBZ量</div>
             <div class="value" id="convertFromLoadVal">0.67 DDD</div>
             <div class="sub" id="convertFromCbzVal">CBZ 667 mg相当</div>
           </div>
           <div class="output-cell" style="background:#eafaf1;border-color:#a9dfbf;">
-            <div class="label" style="color:#145a32;">換算先の数学的参考投与量</div>
+            <div class="label">同じDDD比になる量（参考）</div>
             <div class="value" id="convertToResultVal" style="color:#145a32;">67 mg/日</div>
             <div class="sub" id="convertToTdmVal" style="color:#196f3d;">基準治療域: 0.2 〜 2.0 μg/mL</div>
           </div>
@@ -534,11 +533,11 @@
   <div id="panel4" class="tab-panel" role="tabpanel" aria-labelledby="tab4" hidden>
     <div class="card">
       <div class="card__head">
-        <h2>抗てんかん薬の等価換算・AED Loadの臨床解説</h2>
+        <h2>抗てんかん薬のDDD比とAED Load</h2>
       </div>
       <div class="card__body" style="font-size:.9rem;line-height:1.75;color:#2c3e50;">
         <h3 style="font-size:1rem;color:var(--primary);margin-top:0;">1. AED Load（抗てんかん薬負荷量）とは？</h3>
-        <p>多剤併用療法（Polytherapy）を受けるてんかん患者において、服用している薬剤の「総投与量負荷」を客観的に数値化する指標です。各薬剤の処方日用量（PDD: Prescribed Daily Dose）をWHOが定義した標準維持量（DDD: Defined Daily Dose）で除算し、その総和を求めます（$\text{AED Load} = \sum \frac{\text{PDD}}{\text{DDD}}$）。Caneviniらの研究をはじめ、AED Loadの上昇は眠気・運動失調などの有害事象スコア（AEP）悪化や認知機能低下と密接に相関することが確立されています。</p>
+          <p>DDDは成人の主な適応で想定した1日維持量をもとに決めた<a href="https://www.who.int/tools/atc-ddd-toolkit/about-ddd">統計上の単位</a>です。AED Loadは各薬の処方日量を各薬のDDDで割った値の合計です。</p>
 
         <h3 style="font-size:1rem;color:var(--primary);margin-top:1.2rem;">2. なぜクロルプロマジン換算のような単一換算表がないのか？</h3>
         <ul>
@@ -548,7 +547,7 @@
         </ul>
 
         <h3 style="font-size:1rem;color:var(--primary);margin-top:1.2rem;">3. 薬剤切替（Transitional Polytherapy）の手順</h3>
-        <p>発作重積を予防するため、抗てんかん薬の切替は以下の3段階（移行期併用療法）で行うのが原則です（※同系統のLEV&rarr;BRV切替等を除く）：</p>
+          <p>移行期併用療法の一例です。変更の順序や速度は副作用や発作リスクを考慮して調整します。</p>
         <ol>
           <li><strong>先行追加（Add-on）</strong>: 既存薬を維持したまま、新薬を初期量から目標維持量まで漸増する。</li>
           <li><strong>併用維持・安定確認</strong>: 両剤が目標用量に達した状態で一定期間、発作抑制と忍容性を確認する。</li>
@@ -652,7 +651,7 @@ var DRUGS = [
     mechanism: "シナプス小胞蛋白SV2A結合",
     therapeuticRange: "12 〜 46",
     rangeUnit: "μg/mL",
-    notes: "腎排泄型・薬物相互作用が少ない。BRVとの力価比は約15:1。易刺激性などの精神症状に注意。"
+    notes: "腎排泄型・薬物相互作用が少ない。易刺激性などの精神症状に注意。"
   },
   {
     id: "brv",
@@ -668,7 +667,7 @@ var DRUGS = [
     mechanism: "SV2A高親和性結合（LEVの15〜30倍）",
     therapeuticRange: "0.2 〜 2.0",
     rangeUnit: "μg/mL",
-    notes: "LEVより速やかに脳内移行。LEV 1500mg ≒ BRV 100mg（力価比15:1）。"
+    notes: "LEVからの切替量はDDD比では決められません。"
   },
   {
     id: "lcm",
@@ -990,19 +989,8 @@ function updateCalculations() {
   document.getElementById('drugCountVal').textContent = activeCount + ' 剤';
 
   var badgeEl = document.getElementById('riskBadge');
-  if (activeCount === 0 || totalLoad === 0) {
-    badgeEl.className = 'risk-badge risk-low';
-    badgeEl.textContent = '処方なし';
-  } else if (totalLoad <= 1.0) {
-    badgeEl.className = 'risk-badge risk-low';
-    badgeEl.textContent = '標準負荷（Load ≤ 1.0）';
-  } else if (totalLoad <= 2.0) {
-    badgeEl.className = 'risk-badge risk-mid';
-    badgeEl.textContent = '中等度負荷（1.0 < Load ≤ 2.0）';
-  } else {
-    badgeEl.className = 'risk-badge risk-high';
-    badgeEl.textContent = '高負荷・過量リスク（Load > 2.0）';
-  }
+  badgeEl.className = 'risk-badge';
+  badgeEl.textContent = '使用量の比較用・安全性は判定できません';
 
   renderAlerts(activeDrugs, totalLoad);
   updateTargetDrugConversion();
@@ -1040,9 +1028,9 @@ function updateTargetDrugConversion() {
   if (cachedTotalLoad === 0) {
     warnEl.innerHTML = '';
   } else if (equivDose > drug.maxDose) {
-    warnEl.innerHTML = '<div class="alert-box alert-danger" style="margin-top:6px;font-size:.76rem;padding:8px 10px;"><strong>⚠️ 承認最大用量超過：</strong>' + drug.shortName + 'の承認最大用量（' + drug.maxDose + ' ' + drug.unit + '/日）を超過しています。多剤処方を単一薬剤に完全集約するのは過量毒性リスクがあるため、作用機序の異なる2剤併用等をご検討ください。</div>';
+    warnEl.innerHTML = '<div class="alert-box alert-danger" style="margin-top:6px;font-size:.76rem;padding:8px 10px;"><strong>⚠️ 登録上限量超過：</strong>' + drug.shortName + 'の登録上限量（' + drug.maxDose + ' ' + drug.unit + '/日）を超過しています。この値を処方に使わないでください。</div>';
   } else {
-    warnEl.innerHTML = '<div style="font-size:.74rem;color:var(--muted);margin-top:4px;">※ 最大承認用量: ' + drug.maxDose + ' ' + drug.unit + '/日（範囲内）</div>';
+    warnEl.innerHTML = '<div>登録上限以下でも、適正用量とは限りません。適応や用法・用量を電子添文で確認してください。</div>';
   }
   updatePreview();
 }
@@ -1078,13 +1066,9 @@ function renderAlerts(activeDrugs, totalLoad) {
 
   // LEV + BRV 併用（同系統重複）
   if (activeDrugs['lev'] && activeDrugs['brv']) {
-    alerts.push('<div class="alert-box alert-warn"><strong>⚠️ 同系統重複（LEV ＋ BRV）：</strong>両剤とも同じシナプス小胞蛋白SV2Aを標的とします。切替時の一時的重複を除き、原則併用は推奨されません（力価比: LEV 1500mg ≒ BRV 100mg）。</div>');
+    alerts.push('<div class="alert-box alert-warn"><strong>LEVとBRVはともにSV2Aを標的とします。</strong>併用の目的と期間を確認してください。</div>');
   }
 
-  // 高負荷警告
-  if (totalLoad > 2.0) {
-    alerts.push('<div class="alert-box alert-warn"><strong>⚠️ 総薬剤負荷量（AED Load &gt; 2.0）：</strong>合計負荷量が2.0を超えています。Caneviniらの研究において、AED Loadの上昇は眠気・運動失調・認知機能低下と有意に相関します。単剤化や減量の可否を検討してください。</div>');
-  }
 
   // 処方薬剤ごとのTDMガイド一覧
   var tdmHtml = '<div style="margin-top:12px;"><strong style="font-size:.85rem;color:var(--deep);">📊 処方中薬剤の基準治療域（TDM目標値）:</strong><ul style="margin:6px 0 0;padding-left:20px;font-size:.82rem;line-height:1.7;">';
@@ -1113,9 +1097,9 @@ function updatePreview() {
 
   var text = '【抗てんかん薬 処方負荷（AED Load）評価】\n';
   text += '■ 合計 AED Load: ' + totalLoad + ' DDD\n';
-  text += '■ カルバマゼピン等価換算: ' + cbzEq + '\n';
+  text += '■ カルバマゼピンのDDD比による比較: ' + cbzEq + '\n';
   if (targetDrug && targetDrug.id !== 'cbz') {
-    text += '■ ' + targetDrug.shortName + '等価換算: ' + targetEquiv + '\n';
+    text += '■ ' + targetDrug.shortName + 'のDDD比による比較: ' + targetEquiv + '\n';
   }
   text += '■ 処方薬剤数: ' + drugCount + '\n';
   text += '■ 処方内訳:\n';
@@ -1130,11 +1114,11 @@ function updatePreview() {
       }
     }
   }
-  text += ICSCopy.full('※ 医知創造ラボ 抗てんかん薬AED Loadツールにて計算 (WHO-DDD / ILAE基準)\n' +
+  text += ICSCopy.full('※ 医知創造ラボ 抗てんかん薬AED Loadツールにて計算 (WHO-DDD / DDD比)\n' +
     '※【重要】WHO-DDDは医薬品使用統計のための単位であり、推奨用量や処方指示ではありません。\n' +
-    '　上記の等価換算量は薬剤負荷を比較するための数学的参考値であって、そのまま投与する用量ではありません。\n' +
-    '　薬剤切替はTransitional Polytherapy（漸増・漸減）とTDMにより、発作型・患者状態に応じて個別に判断してください。') + '\n';
-  text += ICSCopy.brief('※ 等価換算量は比較用の参考値で、処方指示ではありません。');
+    '　DDD比による比較値から薬効や安全性は判断できません。処方の増減や切替には使えません。\n' +
+    '　薬剤切替は発作型や患者の状態に応じて個別に判断してください。') + '\n';
+  text += ICSCopy.brief('※ DDD比は使用量の比較用です。安全性の判定や処方変更には使えません。');
 
   ICSCopy.set(rxEl('rxPreview'), (exampleMode ? '【操作例】\n' : '') + text.replace(/[～〜]/g, '-'));
 }
@@ -1219,12 +1203,12 @@ function calcInterDrugConversion() {
 
   // 最大用量超過チェック
   if (toDose > drugTo.maxDose) {
-    guidance.push('<div class="alert-box alert-danger"><strong>⚠️ 換算先の承認最大用量超過：</strong>換算量（' + toDose + ' ' + drugTo.unit + '）が' + drugTo.shortName + 'の承認最大用量（' + drugTo.maxDose + ' ' + drugTo.unit + '/日）を超過しています。</div>');
+    guidance.push('<div class="alert-box alert-danger"><strong>⚠️ 換算先の登録上限量超過：</strong>換算量（' + toDose + ' ' + drugTo.unit + '）が' + drugTo.shortName + 'の登録上限量（' + drugTo.maxDose + ' ' + drugTo.unit + '/日）を超過しています。</div>');
   }
 
   // LEV ↔ BRV
   if ((fromId === 'lev' && toId === 'brv') || (fromId === 'brv' && toId === 'lev')) {
-    guidance.push('<div class="alert-box alert-info"><strong>💡 SV2Aリガンド間の切替（LEV ↔ BRV）：</strong>両剤は同じSV2A標的で、DDD比および臨床力価比は <strong>約 15 : 1</strong>（LEV 1,500mg ≒ BRV 100mg）です。LEV誘発性の易刺激性・精神症状に対するBRVへの切替では、翌日からの即日一括置換（Overnight Switch）も臨床試験等で行われています。</div>');
+    guidance.push('<div class="alert-box alert-info"><strong>LEVとBRVの比較</strong>　<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8640256/">切替の観察研究</a>でも用量比は一定ではありません。DDD比を両剤の力価比として使わないでください。</div>');
   }
 
   // 同一Naチャネル遮断薬同士 (CBZ, PHT, LCM, LTG)

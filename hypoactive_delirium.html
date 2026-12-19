@@ -350,10 +350,10 @@ var STEPS = [
     hint: "せん妄の最大の特徴は<strong>急性発症</strong>と<strong>日内変動</strong>です。認知症やうつ病との鑑別の鍵になります。",
     type: "single",
     options: [
-      { id: "acute_fluctuate", label: "急性発症（数時間〜数日）で日内変動がある", icon: "&#9888;", score: 3 },
-      { id: "acute_stable", label: "急性発症だが日内変動は不明確", icon: "&#9679;", score: 2 },
-      { id: "subacute", label: "亜急性（数週間かけて出現）", icon: "&#9675;", score: 1 },
-      { id: "chronic", label: "緩徐進行（数ヵ月以上）", icon: "&#8722;", score: 0 }
+      { id: "acute_fluctuate", label: "急性発症（数時間〜数日）で日内変動がある", icon: "&#9888;" },
+      { id: "acute_stable", label: "急性発症だが日内変動は不明確", icon: "&#9679;" },
+      { id: "subacute", label: "亜急性（数週間かけて出現）", icon: "&#9675;" },
+      { id: "chronic", label: "緩徐進行（数ヵ月以上）", icon: "&#8722;" }
     ]
   },
   {
@@ -363,10 +363,10 @@ var STEPS = [
     hint: "CAM陽性 = 項目1 + 項目2 + (項目3 or 項目4)。<strong>注意障害（項目2）はDSM-5の中核症状</strong>です。",
     type: "multi",
     options: [
-      { id: "cam1", label: "【1】急性発症 and/or 症状の日内変動がある", icon: "1" },
+      { id: "cam1", label: "【1】急性発症または症状の日内変動がある", icon: "1" },
       { id: "cam2", label: "【2】注意力障害がある（曜日の逆唱、20からの逆数えなどが困難）", icon: "2" },
       { id: "cam3", label: "【3】思考の障害がある（まとまりのない会話、論理の飛躍）", icon: "3" },
-      { id: "cam4", label: "【4】意識レベルの変容がある（過覚醒でも傾眠でもない正常以外）", icon: "4" }
+      { id: "cam4", label: "【4】意識レベルの変容がある（過覚醒、傾眠など、通常の覚醒状態と異なる）", icon: "4" }
     ]
   },
   {
@@ -544,7 +544,7 @@ function chooseOption(index) {
   nextStep();
 }
 
-// Keep an explicit negative separate from findings used in the score.
+// Keep an explicit negative separate from unassessed findings.
 var confirmedNone = {};
 function toggleCheck(input) {
   var step = STEPS[currentStep];
@@ -582,7 +582,7 @@ function camSection(cam, camPositive) {
   html += '<div class="rs-body">';
   if (camPositive) {
     html += 'CAMの判定基準（項目1 + 項目2 + 項目3 or 4）を満たしています。<br>';
-    html += '<strong>せん妄の臨床診断</strong>が可能です。';
+    html += 'せん妄を疑い、担当医による速やかな評価と原因検索につなげてください。CAMだけでは病型を判定できません。';
   } else {
     html += '該当項目: ' + cam.length + '/4。CAM陰性でもせん妄を完全に否定はできません。<br>';
     html += '時間帯を変えた再評価や、Nu-DESCなど別のツールでの評価を検討してください。';
@@ -640,35 +640,11 @@ function buildResult() {
   // CAM判定: 1 + 2 + (3 or 4)
   var camPositive = isCamPositive(cam);
 
-  // 総合スコア
-  var score = 0;
-  score += hypod.length * 2;
-  if (onset === "acute_fluctuate") score += 6;
-  else if (onset === "acute_stable") score += 4;
-  else if (onset === "subacute") score += 1;
-  if (camPositive) score += 8;
-  else score += cam.length * 1;
-  if (ddx === "ddx_delirium" || ddx === "ddx_overlap") score += 4;
-  score += causes.length * 1;
-  score += risks.length * 0.5;
-
-  var level, levelClass, levelBadge, levelText;
-  if (camPositive && (onset === "acute_fluctuate" || onset === "acute_stable")) {
-    level = "high";
-    levelClass = "high";
-    levelBadge = "badge-red";
-    levelText = "せん妄の可能性が高い";
-  } else if (score >= 10 || (hypod.length >= 3 && (onset === "acute_fluctuate" || onset === "acute_stable"))) {
-    level = "moderate";
-    levelClass = "moderate";
-    levelBadge = "badge-orange";
-    levelText = "せん妄の可能性あり ― 追加評価を推奨";
-  } else {
-    level = "low";
-    levelClass = "low";
-    levelBadge = "badge-green";
-    levelText = "現時点でせん妄の可能性は低い";
-  }
+  var sudden = onset === "acute_fluctuate" || onset === "acute_stable" || cam.indexOf("cam1") >= 0;
+  var levelClass = camPositive ? "high" : "moderate";
+  var levelBadge = camPositive ? "badge-red" : "badge-orange";
+  var levelText = camPositive ? "CAM陽性・速やかな評価が必要" :
+    sudden ? "急な変化や変動を評価" : "CAMの陽性条件を満たしません";
 
   var html = '<div class="result-panel show">';
   html += '<div class="result-header">&#128202; 評価結果</div>';
@@ -679,27 +655,15 @@ function buildResult() {
   html += '<div class="rs-title"><span class="badge ' + levelBadge + '">' + levelText + '</span></div>';
   html += '<div class="rs-body">';
 
-  if (level === "high") {
-    html += '<strong>CAM陽性</strong>であり、<strong>低活動性せん妄</strong>の臨床診断が強く示唆されます。';
-    html += '<ul>';
-    html += '<li>直ちに原因検索と治療介入を開始してください</li>';
-    html += '<li>非薬物療法（不快刺激の除去、見当識維持、早期離床）が治療の柱です</li>';
-    html += '<li>原因薬剤の見直しを最優先で行ってください</li>';
-    html += '</ul>';
-  } else if (level === "moderate") {
-    html += 'せん妄の可能性を考慮して<strong>追加のスクリーニング</strong>を行ってください。';
-    html += '<ul>';
-    html += '<li>CAMの再評価（時間帯を変えて）を推奨します</li>';
-    html += '<li>看護記録・家族からの情報も確認してください</li>';
-    html += '<li>精神科コンサルテーションも選択肢です</li>';
-    html += '</ul>';
+  if (camPositive || sudden) {
+    html += '急な変化や変動があれば、速やかに全身状態と原因を評価してください。';
+    if (onset === "chronic") html += '緩徐進行に重なった急な変化や日内変動がないか、普段との違いを確認してください。';
   } else {
-    html += '現時点でせん妄を積極的に疑う所見は乏しいですが、<strong>リスク因子がある場合は定期的な再評価</strong>が重要です。';
-    if (ddx === "ddx_depression") {
-      html += '<br><strong>うつ病の可能性</strong>が示唆されています。精神科への相談を検討してください。';
-    } else if (ddx === "ddx_dementia") {
-      html += '<br><strong>認知症の進行</strong>が疑われます。認知機能評価を検討してください。';
-    }
+    html += 'せん妄は除外できません。普段との違いを家族や看護記録で確認し、変化があれば速やかに再評価してください。';
+  }
+  html += '低活動型かどうかは、活動性の変化や反応の遅さなどを診察して判断します。';
+  if (ddx === "ddx_depression" || ddx === "ddx_dementia" || ddx === "ddx_overlap") {
+    html += 'うつ病や認知症があっても、せん妄を合併することがあります。';
   }
   html += '</div></div>';
 
@@ -724,9 +688,9 @@ function buildResult() {
     html += '<div class="rs-title" style="color:var(--orange);">&#128269; 推定される原因（DELIRIUM）</div>';
     html += '<div class="rs-body">';
     var causeData = {
-      drug: { letter: "D", name: "薬剤", detail: "抗コリン薬・ベンゾジアゼピンの中止/変更を最優先で検討", color: "#B52639", workup: "処方薬の一覧確認、抗コリンリスクスケール評価" },
+      drug: { letter: "D", name: "薬剤", detail: "抗コリン薬・ベンゾジアゼピンなどの使用状況と最近の変更を確認", color: "#B52639", workup: "処方薬の一覧確認、抗コリンリスクスケール評価" },
       electrolyte: { letter: "E", name: "電解質異常", detail: "Na, K, Ca, 血糖を確認し補正", color: "#914600", workup: "血液検査（Na, K, Ca, 血糖, BUN, Cr）" },
-      lack_sleep: { letter: "L", name: "睡眠障害", detail: "睡眠衛生の改善、トラゾドン25mg眠前を検討", color: "#7B2D8E", workup: "睡眠パターンの看護記録確認" },
+      lack_sleep: { letter: "L", name: "睡眠障害", detail: "夜間の騒音や処置による睡眠の中断を減らす", color: "#7B2D8E", workup: "睡眠パターンの看護記録確認" },
       infection: { letter: "I", name: "感染症", detail: "尿路感染・肺炎が最も多い", color: "#1F6B45", workup: "尿検査、胸部X線、血液培養、CRP/PCT" },
       retention: { letter: "R", name: "排泄障害", detail: "尿閉・便秘の確認と対処", color: "#396637", workup: "膀胱エコー（残尿）、腹部X線（便秘）" },
       intracranial: { letter: "I", name: "頭蓋内疾患", detail: "局所神経徴候がある場合は画像検査を", color: "#2C5AA0", workup: "頭部CT/MRI、神経学的診察" },
@@ -784,23 +748,8 @@ function buildResult() {
   html += '<li>睡眠衛生（夜間処置の最小化、日中覚醒促進）</li>';
   html += '</ul>';
 
-  if (level === "high" || level === "moderate") {
-    html += '<div class="divider"></div>';
-    html += '<strong>薬物療法（補助的）:</strong>';
-    html += '<ul>';
-    html += '<li><strong>トラゾドン 25mg</strong>（眠前または夕食後）― 低活動型の第一候補</li>';
-    html += '<li>ラメルテオン ― 予防的使用のエビデンスあり</li>';
-    html += '<li>スボレキサント ― 不眠対策として</li>';
-    html += '</ul>';
-    html += '<div class="algo-note danger" style="margin-top:10px;">';
-    html += '<strong>注意:</strong> 低活動型に抗精神病薬は原則使用しない。2024年APAガイドラインでは効果は「限定的〜なし」。高齢者では死亡率上昇リスクあり。';
-    html += '</div>';
-  }
-
-  if (level !== "high") {
-    html += '<div class="divider"></div>';
-    html += '<strong>経過観察:</strong> リスク因子がある場合は、<strong>毎日のCAMスクリーニング</strong>を推奨します。';
-  }
+  html += '<div class="divider"></div>';
+  html += '<strong>経過観察</strong>　入院・施設入所中は、少なくとも毎日、急な変化や変動がないか観察し、変化があれば再評価してください。';
 
   html += '</div></div>';
 
