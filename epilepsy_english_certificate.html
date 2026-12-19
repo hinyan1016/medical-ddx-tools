@@ -755,6 +755,24 @@ function review(){
       (/no (regular )?antiseizure medication is currently prescribed/i.test(text) && val('medState') === 'yes') ||
       (/no antiseizure medication is currently prescribed/i.test(text) && val('rescue'))))
     problem = '処方状況と英文が一致しません。薬の記載を確認してください。';
+  var issue = val('issueDate') || today();
+  var birth = val('ptDob');
+  var lastKey = radio('szStatus') === 'free' ? 'free' : radio('szStatus') === 'ongoing' ? 'last' : '';
+  if (!problem && birth && birth > issue) problem = '生年月日が発行日より後です。日付を確認してください。';
+  ['care',lastKey].forEach(function(key){
+    if (!key || problem) return;
+    var yr = $(key + '_y'), mo = val(key + '_m');
+    var name = key === 'care' ? '診療開始' : '最終発作';
+    if (!yr.validity.valid || (!yr.value && mo)) {
+      problem = name + 'の年を確認してください。';
+      return;
+    }
+    if (!yr.value) return;
+    var at = yr.value + (mo ? '-' + ('0'+mo).slice(-2) : '');
+    if (at > issue.slice(0,at.length) || (birth && at < birth.slice(0,at.length))) {
+      problem = name + 'が出生から発行日までの範囲外です。日付を確認してください。';
+    }
+  });
   var note = $('docState');
   note.dataset.state = problem ? 'dirty' : 'ready';
   note.textContent = problem ? '下書き　' + problem : (edited ? '直接編集中' : '自動作成') + '　' +

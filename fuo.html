@@ -302,6 +302,10 @@
   @media (max-width:700px) { .progress-line span { display:none; } }
   @media (max-width:360px) { .progress-line { gap:5px; padding-inline:5px; } .progress-line button { padding-inline:6px; } }
 </style>
+<style>
+#clinical-notice:not(:empty){white-space:pre-line;line-height:1.7;padding:12px 14px;margin:0 0 12px;border-left:4px solid #994309;background:#fff4df;color:#682a06;font-weight:700}
+.score-note{font-size:1rem;line-height:1.7;margin:0 0 14px;color:#334155}
+</style>
 </head>
 <body>
 <nav id="ics-globalnav" style="background:#15324E;font-family:'Yu Gothic','游ゴシック','Segoe UI',sans-serif;font-size:14px;line-height:1.4;">
@@ -906,10 +910,24 @@ function getSummary(step) {
   return labels.length ? labels.join("、") : choiceState(step);
 }
 
+function clinicalMessages(a) {
+  var notes = [];
+  function has(key,value) { return (a[key] || []).indexOf(value) !== -1; }
+  if (a.fuo_type==='neutropenic') notes.push("好中球減少時の発熱では、敗血症を疑えば直ちに救急評価と経験的抗菌薬治療を開始します。鑑別の完了を待たないでください。");
+  if (a.fuo_type==='classic' && a.fever_pattern==='low_grade') notes.push("微熱だけでは古典的不明熱の条件を満たしません。38.3℃以上の発熱を複数回確認したか、これまでの精査で原因が判明していないかを確認してください。");
+  return notes;
+}
+function updateClinicalNotice() {
+  var node = document.getElementById('clinical-notice');
+  if (!node) return;
+  var content = clinicalMessages(answers).join('\n');
+  if (node.textContent !== content) node.textContent = content;
+}
+
 function render(moveFocus) {
   var html = "";
   html += '<div class="algo-note">';
-  html += '<strong>使い方：</strong>各ステップの質問に順番に回答してください。すべてのステップ完了後に鑑別診断の候補が優先順位付きで表示されます。<br>';
+  html += '<strong>使い方：</strong>各ステップの質問に順番に回答してください。すべてのステップ完了後に鑑別診断の候補が相対点順に表示されます。<br>';
   html += '<strong>3段階の原則：</strong>①病型を決める → ②病因群で整理 → ③<strong>PDC（potential diagnostic clues）が次の検査を決める</strong>';
   html += '<br><small>（Wright & Auwaerter Open Forum Infect Dis 2020; JAMA Netw Open 2022; Naito et al BMJ Open 2019 準拠）</small>';
   html += '</div>';
@@ -941,7 +959,7 @@ function render(moveFocus) {
       html += '<div class="step-body summary' + (pending ? ' pending' : '') + '">' + getSummary(step) + '</div>';
     }
     if (active) {
-      html += '<div class="step-body">';
+      html += '<div class="step-body"><div id="clinical-notice" role="alert"></div>';
       if (step.question) html += '<p class="question">' + step.question + '</p>';
       if (step.hint) html += '<div class="hint">' + step.hint + '</div>';
       var multi = step.type === "multi";
@@ -986,6 +1004,7 @@ function render(moveFocus) {
     html += '<button type="button" class="reset-btn" onclick="resetAll()">最初からやり直す</button>';
   }
   document.getElementById("app").innerHTML = html;
+  updateClinicalNotice();
   if (moveFocus) {
     jumpTo(done ? ".result-panel" : ".current");
   }
@@ -1031,6 +1050,7 @@ function toggleCheck(input) {
   }
   if (input.checked) selected.push(input.value);
   answers[step.id] = selected;
+  updateClinicalNotice();
   var boxes = document.querySelectorAll(".current .check-item input");
   for (var k = 0; k < boxes.length; k++) {
     var box = boxes[k];
@@ -1073,7 +1093,7 @@ function renderResults() {
   if (maxScore < 1) maxScore = 1;
 
   var html = '<div class="result-panel">';
-  html += '<h2>📋 鑑別診断の結果</h2>';
+  html += '<h2>📋 鑑別診断の結果</h2><div id="clinical-notice" role="alert"></div><p class="score-note">独自の加点で候補を並べています。順位や相対点は診断確率や緊急度を表しません。</p>';
 
   // --- 病型別アラート ---
   if (answers.fuo_type === "nosocomial") {
@@ -1150,7 +1170,7 @@ function renderResults() {
     html += '<div class="disease-header">';
     html += '<span class="disease-name">' + d.emoji + ' ' + d.name + '</span>';
     html += '<span class="badge ' + level + '">';
-    html += level === "high" ? "可能性 高" : (level === "medium" ? "可能性 中" : "可能性 低");
+    html += level === "high" ? "相対点 高" : (level === "medium" ? "相対点 中" : "相対点 低");
     html += '</span>';
     html += '</div>';
     html += '<span class="cat-tag ' + catClass + '">' + catLabel + '</span>';

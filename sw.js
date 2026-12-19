@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v743';
+const CACHE_NAME = 'ddx-tools-v744';
 const ASSETS = [
   './infographics/peg-gastrostomy/index.html',
   './infographics/peg-gastrostomy/overview.png',
@@ -1779,6 +1779,20 @@ const ASSETS = [
   './infographics/ig21-electronic-prescription-hospital-guide/overview.png',
   './infographics/ig21-epilepsy-stigma-japan/index.html',
   './infographics/ig21-epilepsy-stigma-japan/overview.png',
+  './infographics/autonomic-dysfunction-guide/index.html',
+  './infographics/autonomic-dysfunction-guide/overview.png',
+  './infographics/caffeine-guide-sleep-headache/index.html',
+  './infographics/caffeine-guide-sleep-headache/overview.png',
+  './infographics/disability-car-tax-visit-frequency/index.html',
+  './infographics/disability-car-tax-visit-frequency/overview.png',
+  './infographics/fibromyalgia-overview/index.html',
+  './infographics/fibromyalgia-overview/overview.png',
+  './infographics/flu-202602-type-b/index.html',
+  './infographics/flu-202602-type-b/overview.png',
+  './infographics/hand-tremor-parkinsons/index.html',
+  './infographics/hand-tremor-parkinsons/overview.png',
+  './infographics/slurred-speech-emergency/index.html',
+  './infographics/slurred-speech-emergency/overview.png',
 ];
 
 // Install: cache all assets, skip waiting to activate immediately

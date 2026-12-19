@@ -256,6 +256,7 @@ body .ref-box{color:#475569}body .ref-box a{color:#174c73}body .btn-primary:hove
 
     <div class="input-group">
       <label>発症様式</label>
+      <p id="onset-warning" role="alert" style="color:#852d18;font-weight:700"></p>
       <div class="radio-group">
         <label><input type="radio" name="onset" value="sudden"><span>突然発症（秒〜分）</span></label>
         <label><input type="radio" name="onset" value="acute"><span>急性（時間〜日）</span></label>
@@ -589,6 +590,12 @@ function evaluateStep1() {
   setTimeout(nextStep, 100);
 }
 
+var suddenMessage = '突然出現した不随意運動、特に片側だけにみられる場合は脳梗塞・脳出血も考えます。検査結果の入力を待たず、直ちに救急で脳卒中の評価を進めてください。';
+document.querySelectorAll('input[name="onset"]').forEach(function(node){
+  node.addEventListener('change',function(){
+    document.getElementById('onset-warning').textContent = getRadio('onset') === 'sudden' ? suddenMessage : '';
+  });
+});
 function evaluateStep2() {
   var onset = getRadio('onset');
   var age = getRadio('age');
@@ -764,6 +771,7 @@ function showSummary() {
 
   // 入力サマリー
   html += '<div class="summary-section"><h3>入力情報</h3>';
+  if (data.onset === 'sudden') html += '<p class="result-box result-warning">' + suddenMessage + '</p>';
   var onsetLabels = { sudden: '突然', acute: '急性', subacute: '亜急性', chronic: '慢性' };
   var patternLabels = { chorea: '舞踏運動', ballism: 'バリスム', dystonia: 'ジストニア様', myoclonus: 'ミオクローヌス様', seizure: 'てんかん性', other: 'その他' };
   html += '<div class="summary-item"><span class="label">不随意運動</span><span>' + (patternLabels[data.pattern] || '-') + ' / ' + (data.laterality === 'unilateral' ? '片側性' : '両側性') + '</span></div>';
@@ -805,6 +813,7 @@ function showSummary() {
 }
 
 function resetAll() {
+  document.getElementById('onset-warning').textContent = '';
   data = {};
   var inputs = document.querySelectorAll('input[type="radio"], input[type="checkbox"]');
   for (var i = 0; i < inputs.length; i++) inputs[i].checked = false;

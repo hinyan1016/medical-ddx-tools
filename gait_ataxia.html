@@ -360,6 +360,10 @@
     .review-nav button { padding-inline:5px; }
   }
 </style>
+<style>
+#clinical-notice:not(:empty){white-space:pre-line;line-height:1.7;padding:12px 14px;margin:0 0 12px;border-left:4px solid #994309;background:#fff4df;color:#682a06;font-weight:700}
+.score-note{font-size:1rem;line-height:1.7;margin:0 0 14px;color:#334155}
+</style>
 </head>
 <body>
 <nav id="ics-globalnav" style="background:#15324E;font-family:'Yu Gothic','游ゴシック','Segoe UI',sans-serif;font-size:14px;line-height:1.4;">
@@ -811,8 +815,8 @@ function getProbLevel(score, maxScore) {
 }
 
 function getProbLabel(level) {
-  if (level === "high") return "可能性高";
-  if (level === "medium") return "可能性中";
+  if (level === "high") return "相対点 高";
+  if (level === "medium") return "相対点 中";
   return "参考";
 }
 
@@ -839,6 +843,19 @@ function getSummary(step) {
     }
   }
   return labels.length ? labels.join("、") : choiceState(step);
+}
+
+function clinicalMessages(a) {
+  var notes = [];
+  function has(key,value) { return (a[key] || []).indexOf(value) !== -1; }
+  if (a.onset==='acute') notes.push("突然の歩行障害や失調は脳卒中の可能性があります。入力の完了を待たず、直ちに救急での脳卒中評価を優先してください。");
+  return notes;
+}
+function updateClinicalNotice() {
+  var node = document.getElementById('clinical-notice');
+  if (!node) return;
+  var content = clinicalMessages(answers).join('\n');
+  if (node.textContent !== content) node.textContent = content;
 }
 
 function render(moveFocus) {
@@ -875,7 +892,7 @@ function render(moveFocus) {
       html += '<div class="step-body summary' + (pending ? ' pending' : '') + '">' + getSummary(step) + '</div>';
     }
     if (active) {
-      html += '<div class="step-body">';
+      html += '<div class="step-body"><div id="clinical-notice" role="alert"></div>';
       if (step.question) html += '<p class="question">' + step.question + '</p>';
       if (step.hint) html += '<div class="hint">' + step.hint + '</div>';
       var multi = step.type === "multi";
@@ -919,6 +936,7 @@ function render(moveFocus) {
     html += '<button type="button" class="reset-btn" onclick="resetAll()">最初からやり直す</button>';
   }
   document.getElementById("app").innerHTML = html;
+  updateClinicalNotice();
   if (moveFocus) {
     jumpTo(done ? ".result-panel" : ".current");
   }
@@ -955,6 +973,7 @@ function toggleCheck(input) {
   }
   if (input.checked) selected.push(input.value);
   answers[step.id] = selected;
+  updateClinicalNotice();
   document.querySelector(".current .next-btn").disabled = !selected.length;
   var boxes = document.querySelectorAll(".current .check-item input");
   for (var k = 0; k < boxes.length; k++) {
@@ -995,7 +1014,7 @@ function renderResults() {
 
     html += '<div class="result-panel show">';
     html += '<div class="result-header">&#128202; 鑑別診断リスト</div>';
-    html += '<div class="result-body">';
+    html += '<div class="result-body"><div id="clinical-notice" role="alert"></div><p class="score-note">独自の加点で候補を並べています。順位や相対点は診断確率や緊急度を表しません。</p>';
 
     // サマリー
     var onsetLabel = "";
@@ -1021,7 +1040,7 @@ function renderResults() {
       html += '<div class="alert-box danger">';
       html += '<div class="alert-title">&#9888;&#65039; 急性発症：緊急対応が必要</div>';
       html += '急性失調・歩行障害では<strong>小脳・脳幹血管障害を最優先で除外</strong>してください。<br>';
-      html += '「座位保持困難・立位保持不能レベルの体幹失調」はほぼ中枢性です。<strong>頭部MRI（DWI含む）を緊急施行</strong>してください。頭部CTは小脳病変の除外に不十分です。';
+      html += '座位や立位を保てないほどの体幹失調では中枢性病変を強く疑います。<strong>頭部MRI（DWI含む）を緊急施行</strong>してください。頭部CTは小脳病変の除外に不十分です。';
       html += '</div>';
     }
 

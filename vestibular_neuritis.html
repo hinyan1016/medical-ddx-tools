@@ -407,6 +407,10 @@
     .review-nav button { padding-inline:5px; }
   }
 </style>
+<style>
+#clinical-notice:not(:empty){white-space:pre-line;line-height:1.7;padding:12px 14px;margin:0 0 12px;border-left:4px solid #994309;background:#fff4df;color:#682a06;font-weight:700}
+.score-note{font-size:1rem;line-height:1.7;margin:0 0 14px;color:#334155}
+</style>
 </head>
 <body>
 <nav id="ics-globalnav" style="background:#15324E;font-family:'Yu Gothic','游ゴシック','Segoe UI',sans-serif;font-size:14px;line-height:1.4;">
@@ -724,9 +728,9 @@ function rankDiseases(scores) {
 
 function getProbLevel(score, maxScore) {
   var ratio = score / Math.max(maxScore, 1);
-  if (ratio >= 0.7) return { level: "high", label: "可能性 高" };
-  if (ratio >= 0.35) return { level: "medium", label: "可能性 中" };
-  return { level: "low", label: "可能性 低" };
+  if (ratio >= 0.7) return { level: "high", label: "相対点 高" };
+  if (ratio >= 0.35) return { level: "medium", label: "相対点 中" };
+  return { level: "low", label: "相対点 低" };
 }
 
 // ===== UIレンダリング =====
@@ -752,6 +756,25 @@ function getSummary(step) {
     }
   }
   return labels.length ? labels.join("、") : choiceState(step);
+}
+
+function needsEmergencyAssessment(a) {
+  return a.hearing === 'hearing_loss' || a.skew_test === 'present' ||
+    ['vertical','gaze_evoked','pure_torsional'].indexOf(a.nystagmus) !== -1 ||
+    (a.onset_duration === 'acute_persistent' && a.nystagmus === 'peripheral_pattern' && a.hit === 'negative') ||
+    (a.neuro_signs || []).some(function(v){return v !== 'none';});
+}
+function clinicalMessages(a) {
+  var notes = [];
+  if (needsEmergencyAssessment(a)) notes.push("急な難聴や中枢性を疑う所見がある場合は、前庭神経炎と決めず、脳卒中を含めて直ちに救急評価を優先してください。頭部衝動検査で異常があっても脳卒中は除外できません。");
+  if (a.onset_duration==='positional_brief' || a.onset_duration==='episodic_hours' || a.onset_duration==='episodic_variable') notes.push("発作性のめまいではHINTSを用いて脳卒中を除外できません。HINTSは訓練を受けた診察者が、眼振を伴う急性前庭症候群で行います。");
+  return notes;
+}
+function updateClinicalNotice() {
+  var node = document.getElementById('clinical-notice');
+  if (!node) return;
+  var content = clinicalMessages(answers).join('\n');
+  if (node.textContent !== content) node.textContent = content;
 }
 
 function render(moveFocus) {
@@ -790,7 +813,7 @@ function render(moveFocus) {
       html += '<div class="step-body summary' + (pending ? ' pending' : '') + '">' + getSummary(step) + '</div>';
     }
     if (active) {
-      html += '<div class="step-body">';
+      html += '<div class="step-body"><div id="clinical-notice" role="alert"></div>';
       if (step.question) html += '<p class="question">' + step.question + '</p>';
       if (step.hint) html += '<div class="hint">' + step.hint + '</div>';
       var multi = step.type === "multi";
@@ -834,6 +857,7 @@ function render(moveFocus) {
     html += '<button type="button" class="reset-btn" onclick="resetAll()">最初からやり直す</button>';
   }
   document.getElementById("app").innerHTML = html;
+  updateClinicalNotice();
   if (moveFocus) {
     jumpTo(done ? ".result-panel" : ".current");
   }
@@ -872,6 +896,7 @@ function toggleCheck(input) {
   }
   if (input.checked) selected.push(input.value);
   answers[step.id] = selected;
+  updateClinicalNotice();
   document.querySelector(".current .next-btn").disabled = !selected.length;
   var boxes = document.querySelectorAll(".current .check-item input");
   for (var k = 0; k < boxes.length; k++) {
@@ -908,12 +933,20 @@ function renderResults() {
   var html = "";
     var scores = calcScores(answers);
     var ranked = rankDiseases(scores);
+    if (answers.hearing !== 'none' || ['positional_brief','episodic_hours','episodic_variable'].indexOf(answers.onset_duration) !== -1) {
+      ranked = ranked.filter(function(item){return item.key !== 'vestibular_neuritis';});
+    }
     var maxScore = ranked.length > 0 ? ranked[0].score : 1;
 
     html += '<div class="result-panel show">';
     html += '<div class="result-header">📊 鑑別診断結果</div>';
-    html += '<div class="result-body">';
-    html += '<p style="margin-bottom:14px; color:#555; font-size:0.9em;">入力された臨床情報に基づく鑑別疾患の優先度です。確定診断には追加検査が必要です。</p>';
+    if (needsEmergencyAssessment(answers)) {
+      html += '<div class="result-body"><div id="clinical-notice" role="alert"></div>';
+      html += '<p>緊急評価が必要な所見があるため、候補の順位表示を保留します。症状の発症時刻と神経所見を救急担当者に伝えてください。</p></div></div>';
+      return html;
+    }
+    html += '<div class="result-body"><div id="clinical-notice" role="alert"></div><p class="score-note">独自の加点で候補を並べています。順位や相対点は診断確率や緊急度を表しません。</p>';
+    html += '<p style="margin-bottom:14px; color:#555; font-size:0.9em;">入力された臨床情報に基づく鑑別候補の相対点です。確定診断には追加検査が必要です。</p>';
 
     for (var k = 0; k < ranked.length; k++) {
       var d = ranked[k];
@@ -931,7 +964,7 @@ function renderResults() {
     html += '<div class="divider"></div>';
     html += '<p style="font-size:0.82em; color:#888; line-height:1.6;">';
     html += '⚠️ 本ツールは臨床判断の補助を目的としており、確定診断を行うものではありません。<br>';
-    html += '前庭神経炎の診断の最優先事項は脳卒中の除外です。HINTSは訓練された診察者が持続性AVSの患者に使用する前提で有用です。<br>';
+    html += '前庭神経炎の診断の最優先事項は脳卒中の除外です。HINTSは訓練された診察者が眼振を伴う持続性の急性前庭症候群で使用します。<br>';
     html += 'CT陰性ではstroke除外にならず、早期MRI陰性でも安心しすぎないでください。';
     html += '</p>';
     html += '</div></div>';
