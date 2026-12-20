@@ -317,7 +317,7 @@
 </header>
 
 <main>
-  <div class="notice"><strong>重要：</strong>LEDDは薬剤負荷を比較する目安であり、同じ数値でも同じ効果・安全性を保証しません。表示値を処方切替量、開始量、漸減量として使用せず、患者ごとに調整してください。</div>
+  <div class="notice"><strong>重要：</strong>LEDDは薬剤負荷を比較する目安であり、同じ数値でも同じ効果・安全性を保証しません。表示値を処方切替量、開始量、漸減量として使用せず、患者ごとに調整してください。急な減量や中止で悪性症候群や離脱症状が起こることがあります。</div>
   <details class="source-details"><summary>換算根拠と補足値の扱いを確認</summary><div class="source-strip" aria-label="根拠の優先順位">
     <div class="source-chip"><strong>1｜日本神経学会 2018</strong><span>換算係数の正本・既定ON</span></div>
     <div class="source-chip"><strong>2｜厚労省・PMDA 2026</strong><span>国内現行薬と剤形の確認</span></div>
@@ -336,12 +336,13 @@
     <div class="layout">
       <div>
         <div class="card">
-          <div class="card__head"><div><h2>現在の1日処方を入力</h2><p>薬剤の1日総量を入力してください。配合剤はL-dopa含有量で入力します。</p></div></div>
+          <div class="card__head"><div><h2>現在の1日処方を入力</h2><p>薬剤の1日総量を入力してください。配合剤はL-dopa含有量で入力します。ペルゴリド250 μgは0.25 mgです。薬剤ごとに1行にまとめ、単位を確認してください。</p></div></div>
           <div class="card__body">
             <div class="mode-box">
               <input type="checkbox" id="supplementToggle">
               <label for="supplementToggle"><strong>学会表外の補足値を含める</strong><span>MDS 2023補足に加え、ハルロピテープのPMDA橋渡し推定を含めます。いずれも日本神経学会の直接係数ではありません。</span></label>
             </div>
+            <label><input type="checkbox" id="ropiER"> 経口ロピニロールが15 mg/日を超える場合は、徐放錠であることを確認済み</label>
             <div class="case-tools">
           <button class="btn btn-primary" type="button" id="addDrugBtn">＋ 薬剤を追加</button>
           <button type="button" id="loadExample">操作例を読み込む</button>
@@ -387,15 +388,16 @@
 
   <section class="tab-panel" role="tabpanel" id="panel-convert" aria-labelledby="tab-convert" hidden>
     <div class="card">
-      <div class="card__head"><div><h2>薬剤間の数学的参考換算</h2><p>日本神経学会2018の単純係数だけを用い、同じ推定LEDDとなる量を逆算します。</p></div></div>
+      <div class="card__head"><div><h2>薬剤間の数学的参考換算</h2><p>日本神経学会2018の係数または明示した補足係数を用い、同じ推定LEDDとなる量を逆算します。</p></div></div>
       <div class="card__body">
-        <div class="inline-alert error"><strong>処方切替量ではありません。</strong> 製剤特性、作用時間、忍容性、離脱・増悪リスクは換算されません。実際の変更は添付文書と患者状態に基づき個別に行ってください。</div>
+        <div class="inline-alert error"><strong>処方切替量ではありません。</strong> 製剤特性、作用時間、忍容性、離脱・増悪リスクは換算されません。急な減量・中止による悪性症候群や離脱症状に注意し、実際の変更は添付文書と患者状態に基づき個別に行ってください。</div>
         <div class="inline-alert">逆算値が国内用法の上限を超える場合は警告を表示します。<strong>エンタカポン・オピカポン・イストラデフィリン</strong>は自身の用量ではなく併用L-dopa量に対する加算のため、<strong>サフィナミド・ゾニサミド</strong>は用量によらず固定LEDDのため、いずれも逆算できず選択肢に含めていません。</div>
         <div class="convert-grid">
           <div class="field">
             <label for="convertFrom">換算元</label>
             <select id="convertFrom"></select>
             <input id="convertDose" type="number" min="0" step="any" inputmode="decimal" placeholder="1日量を入力" aria-label="換算元の1日量">
+                <label id="convertERLabel" hidden><input type="checkbox" id="convertER"> 徐放錠と確認済み（15 mg/日超）</label>
             <div class="field-note" id="convertFromNote"></div>
           </div>
           <button class="swap-btn" type="button" id="swapBtn" aria-label="換算元と換算先を入れ替える">⇄</button>
@@ -455,7 +457,7 @@
             <tbody id="drugTableBody"></tbody>
           </table>
         </div>
-        <p class="table-caption">24成分・150品目（現行147、経過措置3）を確認し、剤形差を26行に整理。薬価収載は実流通・在庫を保証しません。商品名は代表例です。</p>
+        <p class="table-caption">24成分・150品目（集計時147、経過措置3）を確認し、剤形差を26行に整理。薬価収載は実流通・在庫を保証しません。商品名は代表例です。</p>
         <details>
           <summary>経過措置・対象外として扱った製品</summary>
           <p>メネシット配合錠100/250とブロモクリプチン錠2.5mg「フソー」は2027-03-31までの経過措置品で、現行の代表製品欄から除外しました。ドパストンカプセル250mg、トリモール、ドパゾール200mgなど現行薬価リストにない製品も主一覧に含めていません。</p>
@@ -474,13 +476,13 @@
           <article class="evidence-card"><h3>ロチゴチンの単位に注意</h3><p>日本のニュープロパッチに表示される<strong>総含量mg</strong>へ×13.3を適用します。海外の放出量mg/24hに対する×30.3とは単位が異なるため、置き換えません。</p></article>
           <article class="evidence-card"><h3>ハルロピは直接係数ではない</h3><p>日本神経学会2018は2019年承認のハルロピを収載していません。PMDA試験表の「貼付総量4mg＝経口徐放1mg」と学会の経口ロピニロール×20を橋渡しし、<strong>貼付総量×5</strong>を補足推定します。貼付総量へ経口係数×20を直接適用しません。</p></article>
           <article class="evidence-card"><h3>実装しない自動換算</h3><p>経口L-dopaと静注L-dopaの正確な換算式は確立していないため自動変換しません。ドロキシドパ、ビペリデンにも採用可能な標準係数を設定していません。</p></article>
-          <article class="evidence-card"><h3>換算タブは用量を超えたら警告する</h3><p>逆算値が電子添文の規定を超える場合は赤字で警告します。カベルゴリン3mg、プラミペキソール4.5mg、ロピニロール（<a href="https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/450064_1169013F1035_1_06">速放錠15mg</a>、<a href="https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/300166_1169013G1065_1_03">徐放錠16mg</a>。15mg超から16mgまでは速放錠に限って警告します）、ロチゴチン36mg、セレギリン10mg、アマンタジン300mgは「これを超えないこと」と定められた上限です。ペルゴリド1.25mgとブロモクリプチン22.5mgは上限規定ではなく標準維持量の上限で、警告文言を分けています。またLEDDは置換可能量ではないため、MAO-B阻害薬、アポモルヒネ、アマンタジンは換算先の選択肢に含めていません（総LEDDの加算対象からは外していません）。ハルロピテープとホスレボドパは学会係数を持たないため「学会表外の補足」グループに分けていますが、換算タブでは総LEDDタブのトグルとは独立に常時選べます。合算ではなく1剤ずつ選ぶ画面のため、選択中は橋渡し推定である旨を必ず表示し、ハルロピには8〜64mgの8mg刻みという国内用法も併記します。</p></article>
+          <article class="evidence-card"><h3>換算タブは用量の目安を超えたら警告する</h3><p>逆算値が確認対象の製品の基準を超える場合は警告します。患者別の上限・処方可否は判定しません。カベルゴリン3mg、プラミペキソール4.5mg、ロピニロール（<a href="https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/450064_1169013F1035_1_06">速放錠15mg</a>、<a href="https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/300166_1169013G1065_1_03">徐放錠16mg</a>。15mg超から16mgまでは速放錠に限って警告します）、ロチゴチン36mg、セレギリン10mg、アマンタジン300mgは「これを超えないこと」と定められた上限です。ペルゴリド1.25mgとブロモクリプチン22.5mgは上限規定ではなく標準維持量の上限で、警告文言を分けています。またLEDDは置換可能量ではないため、MAO-B阻害薬、アポモルヒネ、アマンタジンは換算先の選択肢に含めていません（総LEDDの加算対象からは外していません）。ハルロピテープとホスレボドパは学会係数を持たないため「学会表外の補足」グループに分けていますが、換算タブでは総LEDDタブのトグルとは独立に常時選べます。合算ではなく1剤ずつ選ぶ画面のため、選択中は橋渡し推定である旨を必ず表示し、ハルロピには8〜64mgの8mg刻みという国内用法も併記します。</p></article>
         </div>
         <div class="card" style="margin-top:16px;box-shadow:none">
           <div class="card__head"><h2>主な換算ルール</h2></div>
           <div class="card__body">
             <details open><summary>エンタカポン／スタレボ</summary><p>単剤エンタカポンは錠剤のmgを入力せず、併用対象となるL-dopa量×0.33を加算します。スタレボは含有L-dopa量×1.33で、別のエンタカポン行を重ねると二重計上になります。</p></details>
-            <details><summary>オピカポン／イストラデフィリン（MDS補足）</summary><p>いずれもMDS補足ON時のみ、L-dopa系基礎（実投与レボドパ相当量）に対して加算します。オピカポンは50%、イストラデフィリンは20%です。MDS 2023はオピカポンの×0.5を海外50mg製剤に対して提案しており、国内承認用量25mgへの適用は外挿である点に注意してください。</p></details>
+            <details><summary>オピカポン／イストラデフィリン（MDS補足）</summary><p>補足ON時、オピカポンはレボドパ製剤の換算後LEDの50％を加算します。海外50 mgの提案を国内25 mgに外挿した参考値です。イストラデフィリンはレボドパ製剤の換算後LEDとCOMT阻害薬の寄与分を合わせた小計の20％です（Jostら 表1 脚注a・d）。併用対象や服用時間は個別に照合します。</p></details>
             <details><summary>サフィナミド／ゾニサミド（MDS補足）</summary><p>サフィナミド50または100mg/日は固定150mg LEDD、ゾニサミド25または50mg/日は固定100mg LEDDです。用量比例計算はしません。</p></details>
             <details><summary>ハルロピテープ（PMDA橋渡し補足）</summary><p>1日貼付総量8〜64mgを8mg刻みで入力した場合だけ、総量×5を学会表外の補足として加算します。8→40、16→80、24→120、32→160、40→200、48→240、56→280、64→320mg LEDDです。これは日本神経学会の直接係数でも、処方切替量でもありません。</p></details>
             <details><summary>抗コリン薬</summary><p>MDS 2023は個人内の単回投与でUPDRS-IIIが5点以上改善した場合に限る条件付き提案です。通常のmg/日換算に適用できないため、本ツールでは自動計算しません。</p></details>
@@ -490,7 +492,8 @@
           <div class="card__head"><h2>参照資料</h2></div>
           <div class="card__body">
             <ol class="reference-list">
-              <li><a href="https://www.neurology-jp.org/guidelinem/parkinson_2018.html" target="_blank" rel="noopener">日本神経学会 パーキンソン病診療ガイドライン2018</a> — <a href="https://www.neurology-jp.org/guidelinem/pdgl/parkinson_2018_08.pdf" target="_blank" rel="noopener">第I編 資料2（PDF p4／冊子p24）</a></li>
+              <li><a href="https://www.neurology-jp.org/guidelinem/parkinson_2018.html" target="_blank" rel="noopener">日本神経学会 パーキンソン病診療ガイドライン2018</a> — <a href="https://www.neurology-jp.org/guidelinem/pdgl/parkinson_2018_08.pdf" target="_blank" rel="noopener">第I編 資料2（PDF p5／冊子p24）</a></li>
+              <li>PMDA電子添文（禁忌・用量・剤形等）　<a href="https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/180095_1169008F1026_3_01" target="_blank" rel="noopener">ペルマックス</a>、<a href="https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/180078_1169700S1025_1_17" target="_blank" rel="noopener">ニュープロ</a>、<a href="https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/400256_1169017F1025_1_09" target="_blank" rel="noopener">アジレクト</a>、<a href="https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/170033_1169018F1020_2_03" target="_blank" rel="noopener">エクフィナ</a>、<a href="https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/650168_1169012G1028_1_10" target="_blank" rel="noopener">プラミペキソール徐放錠</a>、<a href="https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/181764_1169102F1027_2_02" target="_blank" rel="noopener">スタレボ</a>、<a href="https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/400073_1169101F1170_1_14" target="_blank" rel="noopener">L-dopa／カルビドパ</a>、<a href="https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/431010_1169100F2024_1_02" target="_blank" rel="noopener">マドパー</a>、<a href="https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/112130_1169101S1020_1_09" target="_blank" rel="noopener">デュオドーパ</a>、<a href="https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/112130_1169500A1023_1_02" target="_blank" rel="noopener">ヴィアレブ</a>、<a href="https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/230124_1169016F1020_1_07" target="_blank" rel="noopener">ノウリアスト</a>、<a href="https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/180188_1169019F1024_1_04" target="_blank" rel="noopener">オンジェンティス</a>、<a href="https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/650034_1169701S1020_1_05" target="_blank" rel="noopener">ハルロピ</a></li>
               <li><a href="https://www.neurology-jp.org/guidelinem/pdgl/parkinson_2018_25.pdf" target="_blank" rel="noopener">同ガイドライン Q&amp;A 2-6</a> — 経口投与困難時のL-dopa投与</li>
               <li><a href="https://www.mhlw.go.jp/topics/2026/04/tp20260401-01.html" target="_blank" rel="noopener">厚生労働省 薬価基準収載品目リスト（2026-08-13適用）</a></li>
               <li><a href="https://www.info.pmda.go.jp/psearch/PackinsSearch?count=1000&amp;effect=116" target="_blank" rel="noopener">PMDA 医療用医薬品情報：薬効分類116</a></li>
@@ -516,13 +519,13 @@
 [
   {"id":"levodopa_dci","name":"L-dopa/DCI配合剤（経口）","category":"L-dopa","source":"jns","calc":"linear","factor":1,"unit":"mg/日","inputLabel":"含有L-dopa量","formula":"L-dopa ×1","convertible":true,"base":true,"note":"錠数ではなく1日L-dopa含有量"},
   {"id":"stalevo","name":"スタレボ配合錠","category":"L-dopa","source":"jns","calc":"stalevo","factor":1.33,"unit":"mg/日","inputLabel":"含有L-dopa量","formula":"L-dopa ×1.33","convertible":true,"base":true,"note":"L-dopa本体とエンタカポン寄与を含む"},
-  {"id":"duodopa","name":"デュオドーパ（LCIG）","category":"L-dopa","source":"jns","calc":"linear","factor":1.11,"unit":"mg/日","inputLabel":"投与L-dopa量","formula":"L-dopa ×1.11","convertible":true,"base":true,"baseFactor":1,"note":"実投与L-dopa量"},
+  {"id":"duodopa","name":"デュオドーパ（LCIG）","category":"L-dopa","source":"jns","calc":"linear","factor":1.11,"unit":"mg/日","inputLabel":"投与L-dopa量","formula":"L-dopa ×1.11","convertible":true,"base":true,"note":"実投与L-dopa量"},
   {"id":"entacapone","name":"エンタカポン（寄与分）","category":"COMT阻害薬","source":"jns","calc":"entacapone","factor":0.33,"unit":"mg/日","inputLabel":"併用対象L-dopa量","formula":"対象L-dopa ×0.33","convertible":false,"note":"エンタカポン錠のmgは入力しない"},
   {"id":"selegiline","name":"セレギリン","category":"MAO-B阻害薬","source":"jns","calc":"linear","factor":10,"unit":"mg/日","inputLabel":"1日量","formula":"用量 ×10","convertible":true,"doseLimit":10,"doseLimitType":"max"},
   {"id":"rasagiline","name":"ラサギリン","category":"MAO-B阻害薬","source":"jns","calc":"linear","factor":100,"unit":"mg/日","inputLabel":"1日量","formula":"用量 ×100","convertible":true,"doseLimit":1,"doseLimitType":"fixed"},
   {"id":"bromocriptine","name":"ブロモクリプチン","category":"ドパミンアゴニスト","source":"jns","calc":"linear","factor":10,"unit":"mg/日","inputLabel":"1日量","formula":"用量 ×10","convertible":true,"band":true,"doseLimit":22.5,"doseLimitType":"maintenance"},
   {"id":"cabergoline","name":"カベルゴリン","category":"ドパミンアゴニスト","source":"jns","calc":"linear","factor":66.7,"unit":"mg/日","inputLabel":"1日量","formula":"用量 ×66.7","convertible":true,"band":true,"doseLimit":3,"doseLimitType":"max"},
-  {"id":"pergolide","name":"ペルゴリド","category":"ドパミンアゴニスト","source":"jns","calc":"linear","factor":100,"unit":"mg/日","inputLabel":"1日量","formula":"用量 ×100","convertible":true,"band":true,"doseLimit":1.25,"doseLimitType":"maintenance"},
+  {"id":"pergolide","name":"ペルゴリド","category":"ドパミンアゴニスト","source":"jns","calc":"linear","factor":100,"unit":"mg/日","inputLabel":"mg換算した1日量（250 μg＝0.25 mg）","formula":"用量 ×100","convertible":true,"band":true,"doseLimit":1.25,"doseLimitType":"maintenance"},
   {"id":"pramipexole","name":"プラミペキソール","category":"ドパミンアゴニスト","source":"jns","calc":"linear","factor":100,"unit":"mg/日","inputLabel":"1日量","formula":"用量 ×100","convertible":true,"band":true,"doseLimit":4.5,"doseLimitType":"max"},
   {"id":"ropinirole_oral","name":"ロピニロール（経口）","category":"ドパミンアゴニスト","source":"jns","calc":"linear","factor":20,"unit":"mg/日","inputLabel":"1日量","formula":"用量 ×20","convertible":true,"band":true,"doseLimit":16,"doseLimitType":"max","doseLimitNote":"速放錠（レキップ）は15mg/日、徐放錠（レキップCR）は16mg/日"},
   {"id":"rotigotine","name":"ロチゴチン（国内パッチ総含量）","category":"ドパミンアゴニスト","source":"jns","calc":"linear","factor":13.3,"unit":"mg/日","inputLabel":"国内表示の貼付量","formula":"国内表示mg ×13.3","convertible":true,"band":true,"note":"mg/24h放出量ではなく国内パッチ総含量","doseLimit":36,"doseLimitType":"max"},
@@ -533,7 +536,7 @@
   {"id":"opicapone","name":"オピカポン","category":"MDS 2023補足","source":"mds","calc":"opicapone","factor":0.5,"unit":"mg/日","inputLabel":"オピカポン1日量","formula":"L-dopa系基礎LEDD ×0.5","validDoses":[25],"convertible":false,"note":"MDS 2023の×0.5は海外50mg製剤への提案値。国内承認は25mg 1日1回で、25mgへの適用は外挿"},
   {"id":"safinamide","name":"サフィナミド","category":"MDS 2023補足","source":"mds","calc":"fixed","factor":150,"unit":"mg/日","inputLabel":"1日量","formula":"50/100mgとも固定150","validDoses":[50,100],"convertible":false},
   {"id":"zonisamide","name":"ゾニサミド（PD適応）","category":"MDS 2023補足","source":"mds","calc":"fixed","factor":100,"unit":"mg/日","inputLabel":"1日量","formula":"25/50mgとも固定100","validDoses":[25,50],"convertible":false},
-  {"id":"istradefylline","name":"イストラデフィリン","category":"MDS 2023補足","source":"mds","calc":"istradefylline","factor":0.2,"unit":"mg/日","inputLabel":"1日量","formula":"L-dopa系基礎 ×0.2","validDoses":[20,40],"convertible":false}
+  {"id":"istradefylline","name":"イストラデフィリン","category":"MDS 2023補足","source":"mds","calc":"istradefylline","factor":0.2,"unit":"mg/日","inputLabel":"1日量","formula":"（L-dopa換算後＋COMT寄与）×0.2","validDoses":[20,40],"convertible":false}
 ]
 </script>
 <script type="application/json" id="japanDrugData">
@@ -559,7 +562,7 @@
   {"ingredient":"アポモルヒネ","products":"アポカイン皮下注30mg","route":"間欠皮下注","basis":"jns","conversion":"1日実投与量 ×10"},
   {"ingredient":"アマンタジン","products":"シンメトレル50・100mg、後発品","route":"経口","basis":"jns","conversion":"1日量 ×1"},
   {"ingredient":"ゾニサミド","products":"トレリーフOD25・50mg、TRE後発品","route":"経口","basis":"mds","conversion":"25/50mgとも固定100mg（補足）"},
-  {"ingredient":"イストラデフィリン","products":"ノウリアスト20mg","route":"経口","basis":"mds","conversion":"L-dopa系基礎の20％（補足）"},
+  {"ingredient":"イストラデフィリン","products":"ノウリアスト20mg","route":"経口","basis":"mds","conversion":"（L-dopa換算後＋COMT寄与）の20％（補足）"},
   {"ingredient":"ドロキシドパ","products":"ドプスOD100・200mg、後発品","route":"経口","basis":"none","conversion":"採用可能な標準LEDD係数なし"},
   {"ingredient":"トリヘキシフェニジル","products":"アーテン散1％、後発錠・散","route":"経口","basis":"none","conversion":"MDSの個人内反応条件付き提案のみ。自動換算なし"},
   {"ingredient":"ビペリデン（内用）","products":"アキネトン錠1mg・細粒1％、後発品","route":"経口","basis":"none","conversion":"採用可能な標準LEDD係数なし"},
@@ -587,10 +590,12 @@
 
   function formatNumber(value){
     if(!isFinite(value)){ return '—'; }
+    if(value>0 && value<0.05) return '<0.1';
     var rounded = Math.round(value * 10) / 10;
     return rounded.toLocaleString('ja-JP', {maximumFractionDigits:1});
   }
   function conversionText(value){
+    if(value>0 && value<0.000001) return String(value);
     return value.toLocaleString('ja-JP', {maximumSignificantDigits:10, useGrouping:false});
   }
   function escapeHtml(value){
@@ -659,15 +664,40 @@
       var remove = el.querySelector('.remove-btn');
       select.addEventListener('change',function(){
         rows.forEach(function(row){ if(row.key===key){ row.drugId=select.value; row.dose=0; } });
+        rxEl('ropiER').checked=false;
         renderRows();
         document.querySelector('[data-key="' + key + '"] ' + (select.value ? 'input' : 'select')).focus();
       });
       input.addEventListener('input',function(){
-        rows.forEach(function(row){ if(row.key===key){ row.dose=Math.max(0,Number(input.value)||0); } });
+        rows.forEach(function(row){ if(row.key===key){ if(row.drugId==='ropinirole_oral')rxEl('ropiER').checked=false;row.dose=Number(input.value)||0; } });
         calculate();
       });
       remove.addEventListener('click',function(){ removeRow(key); rxEl('addDrugBtn').focus(); });
     });
+  }
+  // LEDDは研究用。ここでは入力取り違えと資料の適用範囲だけを点検する。
+  function inputIssue(drug,dose,er){
+    if(!Number.isFinite(dose) || dose<=0) return '正の有限な値で入力してください。';
+    if(drug.id==='rotigotine' && !Number.isInteger(dose/2.25)) return '国内パッチの総含量を入力します（2.25 mgの整数倍で36 mg/日まで）。海外の放出量は使用できません。';
+    if(drug.id==='pergolide' && dose>1.25) return 'ペルゴリドは標準維持量の範囲を超えています。250 μg＝0.25 mgです。';
+    if(drug.id==='ropinirole_oral' && dose>15 && dose<=16 && !er) return '速放錠は15 mg/日が上限です。徐放錠であることを確認してください。';
+    if(drug.id==='ropinirole_patch' && (dose<8 || dose%8!==0)) return 'ハルロピは総量8～64 mg/日、8 mg刻みで確認します。';
+    if(drug.validDoses && !drug.validDoses.includes(dose))return drug.name+'の補足対象は'+drug.validDoses.join(' または ')+' mg/日です。';
+    var ref={levodopa_dci:1500,stalevo:1500,duodopa:2000,foslevodopa:4000.8}[drug.id] || drug.doseLimit;
+    if(ref && dose>ref) return drug.name+'は'+(drug.doseLimitType==='maintenance'?'標準維持量の範囲':'本ツールの確認範囲')+'（'+ref+' mg/日まで）を超えています。製品・適応・単位を照合してください。';
+    return '';
+  }
+  function caution(id){
+    return ({
+      levodopa_dci:'経口L-dopa/DCIの1500 mgはカルビドパ配合剤を参考にした入力確認値です。ベンセラジド配合剤の維持量とは異なります。',
+      pramipexole:'プラミペキソールの上限は腎機能と剤形に依存します。国内の塩酸塩水和物量で入力し、CrClと投与間隔を確認してください。',
+      amantadine:'アマンタジンは腎機能・透析の有無で用量と禁忌を確認してください。',
+      foslevodopa:'研究係数×0.75を使用。国内添文の1日上限16.67 mL（ホスレボドパ240 mg/mL、レボドパ換算2840 mg）と区別してください。',
+      istradefylline:'イストラデフィリンは中等度肝障害または強いCYP3A阻害薬併用時は20 mg/日が上限。重度肝障害は禁忌です。',
+      opicapone:'オピカポンは海外50 mgの提案を国内25 mgへ外挿する推定です。',
+      pergolide:'ペルゴリドはmgで入力（250 μg＝0.25 mg）。標準維持量と上限規定を区別します。',
+      apomorphine:'間欠皮下注の実投与量で比較します。1回量・投与間隔・回数は別途確認してください。'
+    })[id]||'';
   }
   function calculate(){
     var supplementOn = document.getElementById('supplementToggle').checked;
@@ -725,7 +755,7 @@
       if(specialRows.length>1){ alerts.push(getDrug(id).name+'が複数行に分かれています。合計用量で1回だけ計算しました。'); }
     }
     function validDose(drug,dose){
-      for(i=0;i<drug.validDoses.length;i+=1){ if(Math.abs(drug.validDoses[i]-dose)<0.0001){ return true; } }
+      for(i=0;i<drug.validDoses.length;i+=1){ if(drug.validDoses[i]===dose){ return true; } }
       return false;
     }
 
@@ -762,7 +792,7 @@
       if(haruropiDose>0){
         var haruropi = getDrug('ropinirole_patch');
         var stepCount = haruropiDose / haruropi.validStep;
-        var validHaruropi = haruropiDose>=haruropi.minDose && haruropiDose<=haruropi.maxDose && Math.abs(stepCount-Math.round(stepCount))<0.0001;
+        var validHaruropi = haruropiDose>=haruropi.minDose && haruropiDose<=haruropi.maxDose && Number.isInteger(stepCount);
         if(validHaruropi){
           var haruropiContribution = haruropiDose * haruropi.factor;
           assignSpecial('ropinirole_patch',haruropiContribution);
@@ -776,7 +806,7 @@
       var istradefyllineDose = summedDose('istradefylline');
       if(istradefyllineDose>0){
         if(validDose(getDrug('istradefylline'),istradefyllineDose)){
-          var istradefyllineContribution = levodopaBase * 0.2;
+          var istradefyllineContribution = (levodopaBase + comtContribution) * 0.2;
           assignSpecial('istradefylline',istradefyllineContribution);
           supplementTotal += istradefyllineContribution;
           if(levodopaBase===0){ alerts.push('イストラデフィリンの基礎となるL-dopa系薬剤が入力されていません。'); }
@@ -800,6 +830,24 @@
     if(comtKinds>1){ alerts.push('複数のCOMT阻害薬関連行があります。実処方と重複入力を確認してください。'); }
 
     var total = jnsTotal + supplementTotal;
+    var blocking=[];
+    Object.keys(positiveById).forEach(function(id){
+      var drug=getDrug(id),dose=summedDose(id);
+      var issue=inputIssue(drug,dose,rxEl('ropiER').checked);
+      if(issue) blocking.push(issue);
+      if(positiveById[id].length>1)blocking.push(drug.name+'が重複しています。1日総量を1行で入力してください。');
+      if(caution(id))alerts.push(caution(id));
+    });
+    if(!Number.isFinite(total) || Object.values(rowValues).some(function(v){return !Number.isFinite(v);})) blocking.push('計算範囲を超えました。単位を確認してください。');
+    if(['selegiline','rasagiline','safinamide'].filter(function(id){return positiveById[id];}).length>1)
+      blocking.push('MAO-B阻害薬同士は併用禁忌です。切替間隔を製品ごとに確認してください。');
+    if(summedDose('entacapone')>summedDose('levodopa_dci'))blocking.push('単剤エンタカポンには別行の経口L-dopa/DCI配合剤が必要です。対象量はその内数で、スタレボは含めません。');
+    if(positiveById.stalevo && summedDose('stalevo')+summedDose('levodopa_dci')+summedDose('duodopa')>1500)
+      blocking.push('スタレボを含む総レボドパ量が1500 mg/日を超えています。');
+    if(positiveById.opicapone && (positiveById.stalevo||positiveById.entacapone))blocking.push('COMT阻害薬が重なるため加算を保留します。');
+    if(positiveById.ropinirole_oral && positiveById.ropinirole_patch)blocking.push('ロピニロールの経口・貼付が重なっています。');
+    if(supplementOn && !(levodopaBase>0) && ['opicapone','istradefylline','safinamide','zonisamide'].some(function(id){return positiveById[id];}))
+      blocking.push('対象となるレボドパ製剤がありません。国内の併用条件を確認してください。');
     var count = Object.keys(unique).filter(function(id){
       return getDrug(id).source === 'jns' || supplementOn;
     }).length;
@@ -811,7 +859,8 @@
       rows.forEach(function(candidate){ if(candidate.key===key){ row=candidate; } });
       var drug = row ? getDrug(row.drugId) : DRUGS[0];
       var result = el.querySelector('.row-result strong');
-      if(!row || !row.drugId || !(row.dose > 0)){ result.textContent='未入力'; }
+      if(blocking.length){result.textContent='要確認';}
+      else if(!row || !row.drugId || !(row.dose > 0)){ result.textContent='未入力'; }
       else if(row && row.dose>0 && drug.source!=='jns' && !supplementOn){ result.textContent='除外'; }
       else if(uncalculated[row.drugId]){ result.textContent='要確認'; }
         else { result.textContent=formatNumber(rowValues[key]||0)+' mg'; }
@@ -820,13 +869,14 @@
       incomplete ? 'すべての行で薬剤と0より大きい1日量を入力するか、不要な行を削除してください。' :
       !count ? '計算に含まれる薬剤がありません。補足値の設定を確認してください。' :
         Object.keys(uncalculated).length || !(total > 0) ? '計算できない薬剤があります。注意事項と入力内容を確認してください。' : '';
+    if(blocking.length){missing='薬剤・用量の確認が必要です。合計と転記を保留します。';alerts=blocking.concat(alerts);}
     rxStatus(missing, Object.keys(unique).length);
     rxEl('printBtn').disabled = rxEl('copyBtn').disabled;
     if (missing){
       lastCalculation = null;
       rxEl('totalValue').textContent = rxEl('jnsValue').textContent = rxEl('suppValue').textContent = '—';
       rxEl('countValue').textContent = !count && rows.length && !incomplete ? '0剤' : '—';
-      rxEl('regimenAlerts').textContent = incomplete ? '' : alerts.join(' ');
+      rxEl('regimenAlerts').textContent = incomplete && !blocking.length ? '' : alerts.join(' ');
       rxEl('rxPreview').textContent = '';
       return;
     }
@@ -865,21 +915,26 @@
     if(supplementHtml){ html += '<optgroup label="学会表外の補足（学会係数ではありません）">'+supplementHtml+'</optgroup>'; }
     from.innerHTML = html;
     to.innerHTML = html;
+    Array.from(to.options).forEach(function(o){if(!destination(o.value))o.remove();});
     from.value = valid[previousFrom] ? previousFrom : 'pramipexole';
-    to.value = valid[previousTo] ? previousTo : 'levodopa_dci';
+    to.value = valid[previousTo] && destination(previousTo) ? previousTo : 'levodopa_dci';
   }
+  function destination(id){return !['selegiline','rasagiline','apomorphine','amantadine'].includes(id);}
   function setupConverter(){
     var from = document.getElementById('convertFrom');
     var to = document.getElementById('convertTo');
     renderConverterOptions('pramipexole','levodopa_dci');
-    from.addEventListener('change',updateConversion);
+    function resetSource(){rxEl('convertDose').value='';rxEl('convertER').checked=false;updateConversion();}
+    from.addEventListener('change',resetSource);
+    rxEl('convertER').addEventListener('change',updateConversion);
     to.addEventListener('change',updateConversion);
-    document.getElementById('convertDose').addEventListener('input',updateConversion);
+    document.getElementById('convertDose').addEventListener('input',function(){rxEl("convertER").checked=false;updateConversion();});
     document.getElementById('swapBtn').addEventListener('click',function(){
       var oldFrom = from.value;
+      if(!destination(oldFrom)){resetSource();rxEl('convertFormula').textContent='この薬は換算先に指定できません。';return;}
       from.value = to.value;
       to.value = oldFrom;
-      updateConversion();
+      resetSource();
     });
     updateConversion();
   }
@@ -910,27 +965,35 @@
     var result = to.factor>0 ? led/to.factor : 0;
     var limit = typeof to.doseLimit==='number' ? to.doseLimit : null;
     var label = LIMIT_LABEL[to.doseLimitType] || LIMIT_LABEL.max;
-    var overLimit = limit!==null && result > limit + 1e-9;
-    var immediateOnly = to.id==='ropinirole_oral' && result>15+1e-9 && !overLimit;
-    document.getElementById('convertFromNote').textContent='入力単位：'+from.unit+'｜'+from.formula;
+    var overLimit = limit!==null && result > limit;
+    var immediateOnly = to.id==='ropinirole_oral' && result>15 && !overLimit;
+    document.getElementById('convertFromNote').textContent='入力単位：'+from.unit+'｜'+from.formula+' '+caution(from.id);
+    rxEl('convertERLabel').hidden=from.id!=='ropinirole_oral';
+    rxEl('swapBtn').disabled=!destination(from.id);
+    var issue=inputIssue(from,dose,rxEl('convertER').checked);
     document.getElementById('convertToNote').textContent='出力単位：'+to.unit+'｜係数 ×'+to.factor+(to.id==='ropinirole_oral'?'｜上限は速放錠15 mg/日、徐放錠16 mg/日':limit!==null?'｜'+label.short+' '+limit+' mg/日'+(to.doseLimitNote?'（'+to.doseLimitNote+'）':''):'');
-    if (!(dose > 0) || !Number.isFinite(led) || !Number.isFinite(result) || result <= 0) {
+    if (issue || !rxEl("convertFrom").value || !rxEl("convertTo").value || !(dose > 0) || !Number.isFinite(led) || !Number.isFinite(result) || result <= 0) {
         rxEl('convertLed').textContent = rxEl('convertResult').textContent = '—';
         rxEl('convertResult').classList.remove('over-limit');
-        rxEl('convertFormula').textContent = '換算元の1日量を正の数で入力してください。極端な値は換算できません。';
+        rxEl('convertFormula').textContent = issue || '換算元の1日量を正の数で入力してください。極端な値は換算できません。';
         rxEl('convertLimitAlert').textContent = rxEl('bandBox').textContent = '';
         return;
       }
       document.getElementById('convertLed').textContent=conversionText(led)+' mg/日';
     var resultEl = document.getElementById('convertResult');
     var displayResult=conversionText(result);
+    if(overLimit && Number(displayResult)===limit) displayResult=String(limit)+' '+to.unit+'超';
     if(to.id==='ropinirole_oral' && (immediateOnly || overLimit)){
       var boundary=overLimit?16:15;
       if(Number(displayResult)===boundary)displayResult=String(boundary)+' '+to.unit+'超';
     }
-    resultEl.textContent=displayResult+(displayResult.indexOf('超')>=0?'':' '+to.unit)+(overLimit?'（上限超）':immediateOnly?'（速放錠の上限超）':'');
+    resultEl.textContent=displayResult+(displayResult.indexOf('超')>=0?'':' '+to.unit)+(overLimit?(to.doseLimitType==='maintenance'?'（標準維持量の範囲超）':'（上限超）'):immediateOnly?'（速放錠の上限超）':'');
     resultEl.classList.toggle('over-limit',overLimit || immediateOnly);
     var notes = '';
+    var patchUnits=result/2.25;
+    if(to.id==='rotigotine' && (Math.round(patchUnits)<1 || Math.abs(patchUnits-Math.round(patchUnits))>Number.EPSILON*Math.max(1,patchUnits)*4))notes+='<div class="inline-alert error">国内パッチの総含量で表せない逆算値です。放出量と取り違えないでください。</div>';
+    if(caution(to.id)) notes+='<div class="inline-alert">'+escapeHtml(caution(to.id))+'</div>';
+    if(!limit && inputIssue(to,result,true))notes+='<div class="inline-alert error">'+escapeHtml(inputIssue(to,result,true))+' 処方量には使えません。</div>';
     if(immediateOnly){
       notes += '<div class="inline-alert error"><strong>速放錠の上限15 mg/日を超えます。</strong> 徐放錠の上限は16 mg/日です。剤形を確認してください。逆算値は投与量や切替量には使えません。</div>';
     }
@@ -956,7 +1019,7 @@
       var band = nearestBand(from.id,dose);
       bandBox.innerHTML='<h3>日本神経学会 表2：最も近い掲載用量帯</h3><p>用量帯'+band.band+'では、'+escapeHtml(from.name)+' '+band[from.id].text+'mg/日 ↔ '+escapeHtml(to.name)+' '+band[to.id].text+'mg/日。これは表の原値で、上の線形逆算値とは別表示です。用量帯間を補間しません。</p>';
     } else {
-      bandBox.innerHTML='<h3>ドパミンアゴニスト用量帯</h3><p>選択した組合せには学会「表2」の直接対応を表示できません。上段は資料2の係数による数学的逆算です。</p>';
+      bandBox.innerHTML='<h3>ドパミンアゴニスト用量帯</h3><p>選択した組合せには学会「表2」の直接対応を表示できません。上段は各薬剤に表示した係数による数学的逆算です。</p>';
     }
   }
 
@@ -1025,7 +1088,7 @@ function copySummary(){
 
   function updatePreview(){
     var lines = [
-      '抗パーキンソン病薬 推定LEDD',
+      '抗パーキンソン病薬 推定LEDD（研究用の比較。投与量・切替指示には使用不可）',
       '総LEDD: '+formatNumber(lastCalculation.total)+' mg/日',
       '日本神経学会2018: '+formatNumber(lastCalculation.jns)+' mg/日',
       '学会表外補足: '+(lastCalculation.supplementOn?formatNumber(lastCalculation.supplement)+' mg/日':'含めない'),
@@ -1036,7 +1099,7 @@ function copySummary(){
     rows.forEach(function(row){
       var drug = getDrug(row.drugId);
       var included = drug.source === 'jns' || lastCalculation.supplementOn;
-      lines.push('・' + drug.name + '（' + drug.inputLabel + '）' + row.dose + ' ' + drug.unit +
+      lines.push('・' + drug.name + (drug.id==='ropinirole_oral'&&row.dose>15?'［徐放錠確認済み］':'') + '（' + drug.inputLabel + '）' + row.dose + ' ' + drug.unit +
         (included ? '' : '（補足OFFのため除外）'));
     });
     lastCalculation.alerts.forEach(function(msg){ lines.push('注意: ' + msg); });
@@ -1064,6 +1127,7 @@ function copySummary(){
   }
   function clearRegimen(){
     rows = [];
+    rxEl('convertDose').value='';rxEl('convertER').checked=false;rxEl('ropiER').checked=false;updateConversion();
     rowSequence = 0;
     exampleMode = false;
     rxEl('supplementToggle').checked = false;
@@ -1084,6 +1148,7 @@ function copySummary(){
   });
   document.getElementById('printBtn').addEventListener('click',function(){ window.print(); });
   document.getElementById('supplementToggle').addEventListener('change',function(){ calculate(); });
+  rxEl('ropiER').addEventListener('change',calculate);
   document.getElementById('copyBtn').addEventListener('click',copySummary);
   setupTabs();
   setupConverter();

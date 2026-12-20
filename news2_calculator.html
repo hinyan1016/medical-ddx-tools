@@ -264,7 +264,7 @@ body footer:not(#ics-footer),body footer:not(#ics-footer) p,.container .license-
 <div class="container">
 
   <div class="alert-disclaimer">
-    <strong>対象は16歳以上です。妊娠中の方には使用しません。</strong><br>
+    <strong>対象は16歳以上です。妊娠中の方には使用しません。高位脊髄損傷などではスコアの信頼性に注意します。</strong><br>
     急変が疑われるときは、入力の完了を待たずに院内の手順に従って対応してください。NEWS2の点数だけでRRSの起動を判断せず、スタッフの懸念も重視します。
   </div>
 
@@ -424,6 +424,7 @@ body footer:not(#ics-footer),body footer:not(#ics-footer) p,.container .license-
         <li>Royal College of Physicians. National Early Warning Score (NEWS) 2. London: RCP, 2017. <a href="https://www.rcp.ac.uk/improving-care/resources/national-early-warning-score-news-2/" target="_blank" rel="noopener">RCP</a> ・ <a href="https://www.rcp.ac.uk/media/a4ibkkbf/news2-final-report_0_0.pdf" target="_blank" rel="noopener">報告書（推奨1・2・25〜27、対応基準）</a> ・ <a href="https://www.rcp.ac.uk/media/alxev00t/news2-chart-1_the-news-scoring-system_0_0.pdf" target="_blank" rel="noopener">配点表</a></li>
         <li>Smith GB, et al. The ability of the National Early Warning Score (NEWS) to discriminate patients at risk of early cardiac arrest, unanticipated intensive care unit admission, and death. Resuscitation. 2013;84(4):465-470. <a href="https://doi.org/10.1016/j.resuscitation.2012.12.016" target="_blank" rel="noopener">DOI</a></li>
         <li>日本集中治療医学会RRS運用指針作成ワーキンググループ. Rapid Response System運用指針. 2025. <a href="https://www.jsicm.org/publication/pdf/JSICM_RRS_20250315.pdf" target="_blank" rel="noopener">PDF</a></li>
+      <li><a href="https://www.rcp.ac.uk/media/umzn4ntq/news2_additional-guidance-002-_0.pdf#page=9" target="_blank" rel="noopener">RCP NEWS2 追加指針（欠測時の評価）</a> ／ <a href="https://cpr.heart.org/-/media/CPR-Files/CPR-Guidelines-Files/2025-Algorithms/Algorithm-BLS-Adult-Healthcare-250701.pdf?sc_lang=en" target="_blank" rel="noopener">AHA 2025 医療者向け成人BLS</a></li>
       </ol>
     </div>
   </div>
@@ -545,12 +546,12 @@ body footer:not(#ics-footer),body footer:not(#ics-footer) p,.container .license-
     var w = [];
     if (!complete){
       w.push({ level:'caution', head:'入力が完了していません',
-        body:'要確認　' + missing.join('・') + '。急変時は採点の完了を待たずに対応してください。' });
+        body:'要確認　' + missing.join('・') + '。採点済みの小計は' + total + '点です（未完了）。機器を使っても測れない場合や急変時は、採点を待たず直ちに対応してください。' });
     }
     if (single3){
       w.push({ level:'red', head:'🚩 単一項目で3点：' + single3names.join(' / '),
         body:total >= 5 ? '合計点に応じた緊急対応を優先してください。' :
-          '担当の医療チームに報告して評価を依頼し、少なくとも1時間ごとに観察します。' });
+          '直ちに担当の医療チームに報告して評価を依頼し、少なくとも1時間ごとに観察します。' });
     }
     if (total >= 7){
       w.push({ level:'red', head: (complete ? 'NEWS2が7点以上です' : '入力済みの項目だけで7点以上です'),
@@ -560,7 +561,7 @@ body footer:not(#ics-footer),body footer:not(#ics-footer) p,.container .license-
         body:'担当の医療チームに直ちに連絡し、急性期診療に対応できる医師またはチームに緊急評価を依頼します。モニタリング可能な環境で少なくとも1時間ごとに観察します。' });
     }
     w.push({ level:'info', head:'臨床所見と施設の基準を優先してください',
-      body:'点数が低くても、患者さんの変化が気になる場合は院内の手順に従って相談してください。' });
+      body:'急な変化や懸念があれば低得点でも直ちに評価を依頼します。施設のRRS起動基準を優先してください。' });
     return w;
   }
 
@@ -609,6 +610,8 @@ body footer:not(#ics-footer),body footer:not(#ics-footer) p,.container .license-
     L.push('────────────');
     L.push('NEWS2 合計：' + total + ' / 20 点');
     L.push('リスク判定：' + riskLabel);
+      if (acvpu==='U') L.push('無反応。直ちに患者を評価し、院内緊急対応を要請してください。');
+      L.push('急変・懸念時は点数にかかわらず直ちに評価し、施設のRRS起動基準を優先。');
     return L.join('\n');
   }
 
@@ -643,7 +646,40 @@ body footer:not(#ics-footer),body footer:not(#ics-footer) p,.container .license-
     btn.appendChild(document.createTextNode(value));
     parent.appendChild(btn);
   }
-  function update(){
+    // 入力範囲や未測定と、実測された危険所見を区別する。
+    function urgentFindings(scores){
+      var events = [];
+      var zero = [];
+      function signal(field, head, body, block){
+        events.push({field:field,level:'red',head:head,body:body,block:block});
+      }
+      if (respEl.value!=='' && Number(respEl.value)===0) zero.push('呼吸数');
+      if (hrEl.value!=='' && Number(hrEl.value)===0) zero.push('脈拍');
+      if (zero.length || acvpu==='U'){
+        signal(zero.length ? (zero[0]==='呼吸数'?respEl:hrEl) : document.getElementById('segAcvpu'),
+          zero.length?zero.join('・')+'が0：採点保留':'無反応：緊急評価',
+          '直ちに反応・呼吸・脈拍を確認し、応援と院内緊急対応を要請してください。心停止が疑われる場合は蘇生手順を優先してください。',!!zero.length);
+      }
+      [respEl,spo2El,sbpEl,hrEl,tempEl].forEach(function(x,i){
+        if (x.value!=='' && (x.validity.rangeUnderflow || x.validity.rangeOverflow)) {
+          signal(x,['呼吸数','SpO₂','収縮期血圧','脈拍','体温'][i]+'が入力範囲外',
+            '入力と測定値を直ちに確認します。実測された異常値や測定不能の場合はスコアを待たず緊急評価を依頼してください。',true);
+        }
+      });
+      if (scores.spo2===null && spo2El.value!=='' && spo2El.validity.valid && Number(spo2El.value)<=91){
+        signal(spo2El,'SpO₂の採点が未確定',
+          '酸素投与とScale 2の指示を確認してください。特に83%以下は両尺度で3点に相当します。低酸素が疑われる場合は入力完了を待たず直ちに評価してください。',false);
+      }
+      document.querySelectorAll('.immediate-note').forEach(function(x){x.remove();});
+      events.forEach(function(e){
+        var note=document.createElement('div');
+        note.className='warning-box red immediate-note';note.setAttribute('role','alert');
+        note.textContent=e.head+'。'+e.body;
+        e.field.closest('.param').appendChild(note);
+      });
+      return events;
+    }
+    function update(){
     var vals = { resp:num(respEl), spo2:num(spo2El), sbp:num(sbpEl), hr:num(hrEl), temp:num(tempEl) };
     var scores = {
       resp: scoreResp(vals.resp),
@@ -654,7 +690,12 @@ body footer:not(#ics-footer),body footer:not(#ics-footer) p,.container .license-
       acvpu: scoreACVPU(),
       temp: scoreTemp(vals.temp)
     };
-
+      var urgent=urgentFindings(scores);
+      var hold=urgent.some(function(e){return e.block;});
+      if (hold) {
+        if (vals.resp===0) scores.resp=null;
+        if (vals.hr===0) scores.hr=null;
+      }
     setBadge('b_resp', scores.resp);
     setBadge('b_spo2', scores.spo2);
     setBadge('b_o2', scores.o2);
@@ -680,7 +721,7 @@ body footer:not(#ics-footer),body footer:not(#ics-footer) p,.container .license-
     }
     document.getElementById('confirmScale').hidden = scale !== 2;
     if (scale === 2 && !scaleConfirmed.checked) missing.push('Scale 2の使用条件');
-    var complete = missing.length === 0 && list.indexOf(null) === -1;
+    var complete = !hold && missing.length === 0 && list.indexOf(null) === -1;
     var scalePending=scale===2 && !scaleConfirmed.checked;
     var scaleView=document.getElementById('news-scale');
     scaleView.textContent=scale===1?'SpO2　Scale 1（標準）':'SpO2　Scale 2（使用条件'+(scalePending?'を要確認':'を確認済み')+'）';
@@ -694,21 +735,24 @@ body footer:not(#ics-footer),body footer:not(#ics-footer) p,.container .license-
       var empty=values[k]===null;
       if(!empty)checked++;
       if(empty && !first)first=targets[k];
-      var status=invalid?'要修正':empty?'未入力':list[k]===null?'採点保留':list[k]+'点';
+      var status=hold && values[k]===0 && (k===0 || k===4)?'緊急確認':invalid?'要修正':empty?'未入力':list[k]===null?'採点保留':list[k]+'点';
       reviewItem(review,targets[k],nameMap[k],status,invalid?'check':empty?'empty':list[k]===null?'check':'done');
     }
     reviewItem(review,scalePending?'scaleConfirmed':'segScale','SpO2スケール','Scale '+scale+(scalePending?'・要確認':''),scalePending?'check':'done');
     document.getElementById('progress').textContent = checked+' / 7 項目入力済み'+(missing.length?'　要確認　'+missing.join('・'):'');
-    scoreNav(complete?'NEWS2　'+total+'点':scalePending?'Scale 2 要確認':checked+' / 7 項目入力済み',
-      scalePending?'scaleConfirmed':first||'resp',complete?'入力へ':'要確認へ');
+    scoreNav(hold?'直ちに評価・採点保留':acvpu==='U'?'無反応・緊急評価':complete?'NEWS2　'+total+'点':scalePending?'Scale 2 要確認':checked+' / 7 項目入力済み',
+      hold?urgent[0].field.id:scalePending?'scaleConfirmed':first||'resp',complete?'入力へ':'要確認へ');
     document.getElementById('totalScore').textContent = complete ? total : '—';
 
     var risk = getRisk(total, single3, complete);
     var pill = document.getElementById('riskPill');
-    pill.textContent = risk.label;
-    highlightEsc(complete ? risk.key : '');
+    pill.textContent = hold?'緊急確認・採点保留':acvpu==='U'?'無反応・緊急評価':risk.label;
+    highlightEsc(complete && acvpu!=='U' ? risk.key : '');
 
-    renderWarnings(buildWarnings(total, single3, single3names, complete, missing));
+      var messages=buildWarnings(total,single3,single3names,complete,missing);
+      if (vals.resp===0 || vals.hr===0) messages=[];
+      if (acvpu==='U') messages=messages.filter(function(x){return !x.head.includes('単一項目');});
+      renderWarnings(urgent.concat(messages));
 
     buildBreakdown([
       { name:'呼吸数', val: fmt(vals.resp, ' 回/分'), score: scores.resp },
@@ -724,7 +768,7 @@ body footer:not(#ics-footer),body footer:not(#ics-footer) p,.container .license-
     revision++;
     copyStatus.textContent = '';
     copyBtn.disabled = !complete;
-    box.textContent = complete ? buildSummary(vals, scores, total, risk.label) :
+    box.textContent = hold ? urgent[0].body : complete ? buildSummary(vals, scores, total, pill.textContent) :
       'すべての項目を入力し、必要な確認を終えると、記録用の要約が表示されます。';
   }
 
