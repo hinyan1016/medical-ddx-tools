@@ -44,7 +44,7 @@
     padding: 0 0 40px;
   }
   header {
-    background: linear-gradient(135deg, var(--navy), var(--blue));
+    background: var(--navy);
     color: var(--white);
     padding: 28px 20px 22px;
     text-align: center;
@@ -161,7 +161,7 @@
 
   .result-header {
     padding: 16px 20px;
-    background: linear-gradient(135deg, var(--navy), var(--blue));
+    background: var(--navy);
     color: var(--white);
     font-weight: 700;
     font-size: 1.15em;
@@ -440,7 +440,6 @@
   }
   header .back-bar { position:static; transform:none; display:inline-block; margin-bottom:6px; }
   header .back-bar a { display:inline-flex; min-height:44px; align-items:center; padding:4px 12px; }
-  .check-item.none-row { margin-top:6px; }
   #app > .algo-note { border:1px solid #d7e2ef; background:#f2f6fb; color:#1e293b; }
   header {
     display:grid; grid-template-columns:1fr minmax(0, 620px) 1fr;
@@ -481,8 +480,6 @@
   .current .check-item, .current .option-btn { scroll-margin-block:max(80px, 5rem) 12px; }
   .check-item > span, .option-btn > span { min-width:0; }
   .step-card .edit-answer { flex-shrink:0; }
-  .result-panel .dx-name { flex-wrap:wrap; gap:6px; min-width:0; }
-  .result-panel .dx-card .prob-badge, .result-panel .dx-cat { font-size:.875rem; }
   .review-nav strong, .review-nav b { flex:none; white-space:nowrap; }
   .review-nav button { flex:none; max-width:100%; line-height:1.4; }
   #app .result-panel { scroll-margin-top:max(68px, 5rem); }
@@ -492,23 +489,42 @@
     .review-nav button { padding-inline:5px; }
   }
 
-  .step-title:focus { outline:3px solid #1f6fd1; outline-offset:2px; }
-  .current .check-item input[type=checkbox] { flex:none; }
-  .result-panel .dx-card .prob-badge { color:white; }
-  .result-panel .dx-card.low .prob-badge, .result-panel .dx-card.very_low .prob-badge { background:#475569; }
-  .result-panel .dx-card.medium .prob-badge, .result-panel .dx-card.moderate .prob-badge { background:#914600; }
-  .result-panel .dx-card.high .prob-badge { background:#b52639; }
+  #app { --gray:#475569; }
+  #app .algo-note { border-radius:8px; margin-bottom:12px; }
+  header a:hover { text-decoration:underline !important; }
+  header a:focus-visible { outline:3px solid white; outline-offset:2px; }
+  .step-card .step-header { gap:10px; }
+  .step-card .step-number { font-size:1rem; }
+  .current .check-item input, .current .option-btn .icon { flex:none; }
+  .current .option-btn { text-align:left; }
+  .result-panel .dx-card .dx-name { flex-wrap:wrap; min-width:0; gap:6px; }
+  .result-panel .dx-card .prob-badge, .result-panel .category-label { font-size:.875rem; max-width:100%; }
+  .result-panel .dx-card.high .prob-badge { background:#9a2c2c; }
+  .result-panel .dx-card.moderate .prob-badge { background:#884600; }
+  .result-panel .dx-card.very_low .prob-badge { background:#556476; }
+  .result-panel .rf-title, .result-panel .alert-title { color:#94252a; }
+  .result-panel .dx-workup { color:var(--navy); }
+  .result-panel .category-label { color:#263951; }
+  #app .result-panel:focus-visible, #app .step-title:focus-visible { outline:3px solid #1f6fd1; outline-offset:2px; }
+  @media (max-width:400px) {
+    .step-card .edit-answer { padding-inline:10px; }
+    .step-body.summary { padding-inline:12px; }
+  }
+
+  .current .check-item > span[aria-hidden] { flex:none; }
+  .result-panel .dx-name span:last-child { flex:1 1 8em; min-width:0; }
+  .result-panel .dx-toggle {
+    display:block; min-height:44px; padding:8px 12px; margin:8px 0 0; font:inherit;
+    font-weight:600; text-decoration:none; border:1px solid #64748b;
+    border-radius:8px; color:var(--navy); background:white;
+  }
+  .result-panel .dx-toggle[aria-expanded=true] { background:var(--light-blue); }
+  @media print { .dx-card .dx-detail, .dx-card .dx-workup { display:block; } }
   .review-nav.wrapped { position:static; }
-  .alert-box.danger .alert-title, .red-flag-box .rf-title { color:#9a2c2c; }
   .step-card .step-number { min-width:1.9em; min-height:1.9em; }
   .step-title, .edit-answer, .next-btn, .reset-btn { overflow-wrap:anywhere; }
-  .step-card .edit-answer { padding-inline:12px; }
-  .result-panel { box-shadow:none; }
   @media (max-width:480px) { .completed .step-header { flex-wrap:wrap; } .completed .step-title { flex-basis:5em; } .edit-answer { margin-left:auto; } }
-
   .dx-top { flex-wrap:wrap; gap:6px; }
-  .dx-toggle { background:transparent; color:var(--navy); font:inherit; min-height:44px; border:0; }
-  .dx-card .category-label { font-size:.875rem; }
 </style>
 </head>
 <body>
@@ -1058,7 +1074,7 @@ function render(moveFocus) {
 
   var done = currentStep === STEPS.length;
   var editing = currentStep < resumeStep;
-  var progress = done ? "" : STEPS[currentStep].title.split("（")[0];
+  var progress = done ? "" : STEPS[currentStep].title;
   html += '<div class="review-nav" role="navigation" aria-label="回答と入力の移動"><strong>' + (done ? "入力終了" : editing ? "回答を変更" : "入力中") +
     '</strong><b>' + (done ? currentStep : currentStep + 1) + ' / ' + STEPS.length + '</b><span>' + progress + '</span>';
   if (resumeStep) {
@@ -1085,11 +1101,11 @@ function render(moveFocus) {
     if (active) {
       html += '<div class="step-body">';
       html += '<div id="early-urgency" role="alert"></div>';
-      if (step.subtitle) html += '<p class="question">' + step.subtitle + '</p>';
+      if (step.subtitle) html += '<div class="hint">' + step.subtitle + '</div>';
       var multi = step.type === "multi";
       var selected = answers[step.id] || [];
       if (multi) {
-        html += '<div class="selection-info"><span>複数選択可。該当がなければ選択せずに進んでください。</span>' +
+        html += '<div class="selection-info"><span>複数選択可。該当がなければ選択せずに進めます。</span>' +
           '<strong id="selection-state" role="status">' + choiceState(step) + '</strong></div>';
       } else {
         html += '<p class="single-hint">1つ選ぶと' + (editing ? '変更を反映します。' : (i === STEPS.length - 1 ? '結果を表示します。' : '次に進みます。')) + '</p>';
@@ -1102,7 +1118,7 @@ function render(moveFocus) {
           var checked = selected.indexOf(value) !== -1;
           html += '<label class="check-item' + (checked ? ' checked' : '') + '">';
           html += '<input type="checkbox" value="' + value + '" onchange="toggleCheck(this)"' + (checked ? ' checked' : '') + '>';
-          html += '<span><span aria-hidden="true">' + (opt.icon || '') + '</span> ' + opt.label + '</span></label>';
+          html += '<span aria-hidden="true">' + (opt.icon || '') + '</span><span>' + opt.label + '</span></label>';
         } else {
           html += '<button type="button" class="option-btn' + (selected === value ? ' selected' : '') +
             '" aria-pressed="' + (selected === value) + '" onclick="chooseOption(' + j + ')">';
@@ -1184,6 +1200,7 @@ function resetAll() {
   answers = {};
   currentStep = resumeStep = 0;
   render(true);
+  window.scrollTo(0, 0);
 }
 
 function toggleDetail(cardId) {
