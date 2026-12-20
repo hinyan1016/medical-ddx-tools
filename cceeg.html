@@ -299,7 +299,7 @@ body .step-label{font-size:.9375rem;line-height:1.5;color:#164665;background:#e6
 
 <div class="container">
   <div class="disclaimer">
-    &#x26A0;&#xFE0F; 本ツールは臨床判断の補助を目的としています。最終的な治療判断は臨床所見・患者背景を総合的に考慮し、可能な限り専門医にご相談ください。
+    &#x26A0;&#xFE0F; <strong>けいれんや全身状態の悪化があれば、入力を待たず救急対応を開始してください。</strong> 両側強直間代発作が5分以上続く場合は重積として緊急対応します。ACNSの波形分類だけでは薬剤の増減は決まりません。
   </div>
   <div id="mainContent"></div>
   <div id="navRow" class="nav-row"></div>
@@ -321,7 +321,7 @@ body .step-label{font-size:.9375rem;line-height:1.5;color:#164665;background:#e6
 // ACNS 2021 IIC. PD・SWに共通の10秒間の平均周波数で判定する。
 function pdSwOptions(iic, other) {
   return [
-    {label:"波形に明らかに同期する臨床症状がある", next:"result_ecsz", risk:"high"},
+    {label:"波形に明らかに同期する臨床症状がある", next:"clinical_status", risk:"high"},
     {label:"明確な進展（evolution）が10秒以上続く", next:"esz_confirmed", risk:"high"},
     {label:"上記なし。てんかん性放電が平均2.5 Hz超で10秒以上続く", next:"esz_confirmed", risk:"high"},
     {label:"発作基準に該当せず、平均1.0 Hz超〜2.5 Hz以下", next:iic, risk:"mid"},
@@ -335,14 +335,31 @@ var STEPS = {
   start: {
     id: "start",
     title: "脳波パターンの確認",
-    question: "持続脳波モニタリング（CCEEG）で観察されている主なパターンはどれですか？",
+    question: "臨床症状や投与済みの薬への反応を確認し、上から最初に当てはまる項目を選んでください。",
+    info: "症状は短くても対象です。眼球偏倚や顔面のぴくつきも含め、映像と照合します。",
     icon: "\uD83E\uDDE0",
     options: [
+      { label: "既知のてんかん性脳症がある", next: "result_baseline", risk: "high" },
+      { label: "波形に同期する臨床症状が明らかにある（持続時間は問わない）", next: "clinical_status", risk: "high" },
+      { label: "非経口の抗発作薬で脳波と臨床症状がともに改善した", next: "clinical_status", risk: "high" },
+      { label: "発作基準を満たさないIICで、非経口の抗発作薬により脳波だけ改善した", next: "result_iic_response", risk: "high" },
       { label: "明らかな律動性の発作パターン（evolution あり）", next: "esz_evolution", risk: "high" },
       { label: "周期性放電（PDs）が繰り返し出現", next: "pd_type", risk: "mid" },
       { label: "律動性デルタ活動（RDA）", next: "rda_type", risk: "mid" },
       { label: "棘徐波・鋭徐波（SW）の反復", next: "sw_freq", risk: "mid" },
       { label: "背景活動の徐波化のみ（周期性・律動性パターンなし）", next: "bg_only", risk: "low" }
+    ]
+  },
+  clinical_status: {
+    id: "clinical_status",
+    title: "電気臨床的発作（ECSz）と持続時間",
+    question: "緊急対応と並行して、連続時間と累積時間を確認します。最初に該当する条件を選んでください。",
+    icon: "⚡",
+    options: [
+      {label:"両側強直間代発作が連続5分以上", next:"result_ecse", risk:"high"},
+      {label:"連続10分以上、またはいずれかの60分間で合計12分以上", next:"result_ecse", risk:"high"},
+      {label:"上記の時間条件には該当しない", next:"result_ecsz", risk:"high"},
+      {label:"時間が未確認、または累積時間を判断できない", next:"result_ecsz_pending", risk:"high"}
     ]
   },
   esz_evolution: {
@@ -352,7 +369,8 @@ var STEPS = {
     icon: "\uD83D\uDCC8",
     info: "Evolution = 周波数\u2191\u2191 or \u2193\u2193、形態の段階的変化、出現部位の移動 が2段階以上",
     options: [
-      { label: "はい \u2014 明確なevolutionあり、10秒以上持続", next: "esz_confirmed", risk: "high" },
+      { label: "はい。明確な進展が10秒以上持続", next: "esz_confirmed", risk: "high" },
+      { label: "10秒未満の進展、持続時間不明、または未評価", next: "result_recheck", risk: "high" },
       { label: "変化はあるが1段階のみ、またはfluctuation程度", next: "fluctuation_check", risk: "mid" },
       { label: "よくわからない", next: "freq_check_general", risk: "mid" }
     ]
@@ -395,7 +413,7 @@ var STEPS = {
     icon: "\uD83D\uDC41\uFE0F",
     info: "微妙な症状（顔面のピクつき、眼振、眼球偏倚など）も含めて確認",
     options: [
-      { label: "はい \u2014 波形と同期する臨床症状あり", next: "result_ecsz", risk: "high" },
+      { label: "はい \u2014 波形と同期する臨床症状あり", next: "clinical_status", risk: "high" },
       { label: "いいえ \u2014 明らかな臨床症状なし", next: "result_lpd_monitor", risk: "mid" }
     ]
   },
@@ -435,7 +453,8 @@ var STEPS = {
     info: "RDA = 同一形態の波形が間隔なく6回以上連続",
     options: [
       { label: "片側性 \u2014 LRDA", next: "lrda_assess", risk: "mid" },
-      { label: "全般性 \u2014 GRDA", next: "grda_assess", risk: "low" }
+      { label: "全般性（GRDA）", next: "grda_assess", risk: "mid" },
+      { label: "分布が不明、または分類が難しい", next: "result_recheck", risk: "mid" }
     ]
   },
   lrda_assess: {
@@ -445,7 +464,7 @@ var STEPS = {
     icon: "\uD83D\uDFE0",
     info: "波形と同期する症状や明確な進展をまず確認します。発作基準に該当しない場合は、以下のLRDAの条件で評価します。",
     options: [
-      { label: "波形に明らかに同期する臨床症状がある", next: "result_ecsz", risk: "high" },
+      { label: "波形に明らかに同期する臨床症状がある", next: "clinical_status", risk: "high" },
       { label: "明確な進展が10秒以上続く", next: "esz_confirmed", risk: "high" },
       { label: "平均1.0 Hz超で10秒以上続き、plus所見または変動（fluctuation）がある", next: "result_iic_moderate", risk: "mid" },
       { label: "平均1.0 Hz以下、またはplus所見も変動もない", next: "result_lrda_low", risk: "mid" },
@@ -455,12 +474,15 @@ var STEPS = {
   grda_assess: {
     id: "grda_assess",
     title: "GRDA の評価",
-    question: "GRDAは発作との関連が低いパターンです。",
+    question: "GRDAに同期する症状や明確な進展はありますか？ 最初に該当する条件を選んでください。",
+    info: "GRDA単独はIICの定義に含まれません。同期する症状や、進展する波形は別に評価します。",
     icon: "\uD83D\uDFE2",
-    info: "GRDA は4つのRPPsの中で最も発作リスクが低い",
     options: [
-      { label: "臨床的に意識障害の原因が他にない", next: "result_grda_investigate", risk: "low" },
-      { label: "代謝性・中毒性など他の原因あり", next: "result_grda_treat_cause", risk: "low" }
+      { label: "明らかに同期する症状がある", next: "clinical_status", risk: "high" },
+      { label: "明確な進展が10秒以上続く", next: "esz_confirmed", risk: "high" },
+      { label: "同期や進展が未評価、判断困難、または進展が10秒未満", next: "result_recheck", risk: "mid" },
+      { label: "同期・進展なし。意識障害の原因が不明", next: "result_grda_investigate", risk: "low" },
+      { label: "同期・進展なし。代謝性・中毒性など他の原因あり", next: "result_grda_treat_cause", risk: "low" }
     ]
   },
   sw_freq: {
@@ -512,23 +534,22 @@ var RESULTS = {
   result_ese: {
     title: "電気的てんかん重積状態（ESE）",
     severity: "critical",
-    action: "薬剤増量・変更を強く推奨",
-    detail: "ESzが10分以上連続、または60分中20%以上出現 \u2192 ESEと判定。直ちに抗てんかん発作薬の増量・追加を行い、発作抑制を図ってください。",
+    action: "直ちに全身管理と重積への治療を進めます",
+    detail: "電気的発作が連続10分以上、またはいずれかの60分間の20%以上を占めます。専門チームに直ちに連絡します。",
     points: [
-      "第一選択：ベンゾジアゼピン系（ミダゾラム、ジアゼパム）の静注",
-      "効果不十分なら第二選択薬（ホスフェニトイン、レベチラセタム等）を追加",
-      "発作抑制後も最低24時間はCCEEGを継続",
-      "専門医（てんかん専門医・神経内科医）へのコンサルトを推奨"
+      "気道・呼吸・循環を評価し、既投与の薬剤・投与量と反応を確認します。",
+      "病因と全身状態を踏まえ、施設の重積対応手順に従って治療します。",
+      "発作が抑えられた後も持続脳波で再発を監視します。"
     ]
   },
   result_esz: {
     title: "電気的発作（ESz）",
     severity: "high",
-    action: "薬剤投与・増量を推奨",
-    detail: "ESzの基準を満たす脳波発作が確認されました。抗てんかん発作薬による治療介入が必要です。",
+    action: "頻度・持続時間と臨床状態を直ちに評価",
+    detail: "ESzの基準を満たす脳波発作が確認されました。病因や既投与薬を踏まえて専門医と治療を判断します。",
     points: [
       "発作の頻度・持続時間を評価",
-      "抗てんかん発作薬の投与を開始または増量",
+      "抗発作薬の開始・追加の必要性を検討",
       "ESE（10分以上 or 60分中20%以上）への進展に注意",
       "24時間以上のCCEEG継続を推奨"
     ]
@@ -545,16 +566,44 @@ var RESULTS = {
       "専門医へのコンサルトを推奨"
     ]
   },
+  result_baseline: {
+    title: "既知のてんかん性脳症がある場合",
+    severity: "critical",
+    action: "救急対応を優先し、専門医と速やかに個別評価",
+    detail: "この経路では電気臨床的重積（ECSE）を自動判定しません。時間条件に加え、通常時の脳波と臨床状態を比較します。",
+    points: ["通常よりてんかん性放電が目立つか頻度が増し、かつ臨床状態が悪化したかを確認します。","または、非経口の抗発作薬で脳波と臨床状態がともに改善したかを確認します。","両側強直間代発作が5分以上続く場合は直ちに重積として対応します。"]
+  },
+  result_iic_response: {
+    title: "発作と発作間欠期の境界（IIC）で脳波のみ改善",
+    severity: "high",
+    action: "臨床状態と持続時間を専門医と直ちに再評価",
+    detail: "該当するIICが連続10分以上、またはいずれかの60分間で合計12分以上あれば、電気臨床的重積の可能性（possible ECSE）があります。",
+    points: ["鎮静や背景病態による影響を検討します。","脳波だけの改善から発作の確定や一律の増薬はできません。"]
+  },
+  result_ecse: {
+    title: "電気臨床的てんかん重積状態（ECSE）",
+    severity: "critical",
+    action: "直ちに救急対応と重積の治療を進めます",
+    detail: "両側強直間代発作は連続5分以上、それ以外の電気臨床的発作は連続10分以上またはいずれかの60分間の20%以上が基準です。",
+    points: ["気道・呼吸・循環を評価し、専門チームに直ちに連絡します。","既投与薬と反応を確認して施設の重積対応手順に従い、脳波と臨床症状を監視します。"]
+  },
+  result_ecsz_pending: {
+    title: "電気臨床的発作（ECSz）で重積の可能性があります",
+    severity: "critical",
+    action: "直ちに対応し、持続時間を確認",
+    detail: "重積を除外できません。全身管理と専門チームへの連絡を優先し、経過と映像を確認します。",
+    points: ["両側強直間代発作が5分以上続く場合は、10分を待たず重積として緊急対応します。","その他の発作は連続10分以上またはいずれかの60分間で合計12分以上かを確認します。"]
+  },
   result_ecsz: {
     title: "電気臨床的発作（ECSz）",
     severity: "critical",
-    action: "薬剤投与・増量を強く推奨",
-    detail: "脳波パターンに同期した臨床症状があり、ECSzと判定されます。抗てんかん発作薬による即座の治療介入が必要です。",
+    action: "直ちに発作を評価し、病状と既投与薬に応じて治療を判断",
+    detail: "症状の明確な同期、または非経口の抗発作薬による脳波と臨床症状の両方の改善がECSzの条件です。発作の持続、反復、意識・呼吸・循環と既投与薬を直ちに確認します。",
     points: [
       "ビデオ記録による臨床症状の客観的記録を推奨",
-      "抗てんかん発作薬の静注投与を検討",
+      "投与歴と呼吸・循環を確認し、追加治療の要否を専門医と判断",
       "脳波と臨床症状の両方の改善を確認",
-      "改善が確認されれば診断確定、継続治療へ"
+      "症状の同期が明確であれば、薬剤への反応は診断の必須条件ではありません。"
     ]
   },
   result_iic_high: {
@@ -578,7 +627,7 @@ var RESULTS = {
       "臨床症状（意識レベルの変動等）と脳波変化の時間的相関を確認",
       "相関がある場合 \u2192 抗てんかん発作薬の試験的投与を検討",
       "原因疾患（代謝異常、感染等）の治療も並行して行う",
-      "CCEEGの継続と6\u301C24時間ごとの判読を推奨"
+      "CCEEGの継続と病状に応じた頻度での判読を推奨"
     ]
   },
   result_lpd_monitor: {
@@ -613,7 +662,7 @@ var RESULTS = {
     points: [
       "抗てんかん発作薬の増量よりも原因疾患の治療を優先",
       "ただしNCSEとの鑑別が困難な場合 \u2192 試験的投与も考慮",
-      "試験的投与で臨床症状が改善しなければ薬剤増量は不要",
+      "臨床的な改善がなくても発作は否定できません。鎮静の影響と脳波の変化を再評価します。",
       "代謝異常の補正とともに脳波の改善を経時的に確認"
     ]
   },
@@ -656,7 +705,7 @@ var RESULTS = {
   result_grda_investigate: {
     title: "GRDA \u2014 原因検索を優先",
     severity: "low",
-    action: "薬剤増量は推奨しない、原因検索を優先",
+    action: "原因を調べ、発作の併存や変化を評価",
     detail: "GRDAは4つの主要RPPsの中で最も発作との関連が低いパターンです。意識障害の原因として他の病態を検索してください。",
     points: [
       "抗てんかん発作薬の増量は通常不要",
@@ -668,10 +717,10 @@ var RESULTS = {
   result_grda_treat_cause: {
     title: "GRDA \u2014 原因疾患の治療を継続",
     severity: "low",
-    action: "原因疾患の治療を継続、薬剤増量は不要",
+    action: "原因疾患を治療し、発作の併存や変化を評価",
     detail: "GRDAは発作リスクが低く、原因疾患（代謝性・中毒性等）の治療が最優先です。",
     points: [
-      "抗てんかん発作薬の増量は不要",
+      "この所見だけでは抗発作薬の増量を決められません",
       "原因疾患の治療を継続",
       "治療効果に伴う脳波の改善を確認",
       "新たなパターン出現時は再評価"
@@ -697,7 +746,7 @@ var RESULTS = {
     action: "原因疾患の治療を優先",
     detail: "周期性・律動性パターンを伴わない背景活動の徐波化は、脳機能低下を示しますが、発作治療の対象ではありません。",
     points: [
-      "抗てんかん発作薬の増量は不要",
+      "この所見だけでは抗発作薬の増量を決められません",
       "意識障害の原因疾患の検索と治療を優先",
       "脳波の経時的変化をフォロー",
       "新たな周期性/律動性パターン出現時は再評価"
@@ -732,10 +781,10 @@ var RESULTS = {
   result_bg_favorable: {
     title: "比較的良好な脳波所見",
     severity: "favorable",
-    action: "薬剤増量は不要",
+    action: "他の発作所見や意識の経過を評価",
     detail: "刺激に対する反応性があり、睡眠パターンが保たれている脳波は、予後良好因子です。",
     points: [
-      "抗てんかん発作薬の増量は不要",
+      "この所見だけでは抗発作薬の増量を決められません",
       "連続性背景脳波、自発性変化、刺激反応性、正常睡眠パターンは良好な予後指標",
       "意識障害の他の原因（代謝異常、薬剤性等）を検索",
       "臨床的改善を期待しつつ経過観察"

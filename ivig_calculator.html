@@ -462,6 +462,33 @@
       </div>
 
       <label class="field-label">リスク評価（該当をチェック・表示用）</label>
+      <div id="safetySelect" style="margin-bottom:12px">
+        <label for="igContra" id="igContraLabel">選択製剤の禁忌</label>
+        <select id="igContra" style="width:100%;font:inherit;padding:8px">
+          <option value="">未確認（指示文の作成は保留）</option>
+          <option value="yes">該当する</option>
+          <option value="no">該当しないことを確認</option>
+        </select>
+        <div id="hqStageWrap" hidden>
+          <label for="hqStage">ハイキュービアの投与段階</label>
+          <select id="hqStage" style="width:100%;font:inherit;padding:8px">
+            <option value="">初回・漸増中・切替時・未確認</option>
+            <option value="stable">漸増後に3週ごとの表示用量で維持すると確認</option>
+          </select>
+          <p>初回や漸増中、切り替え時、4週間隔の場合は電子添文6・7項と投与歴で個別に確認してください。</p>
+        </div>
+        <div id="scStageWrap" hidden>
+          <label for="scStage">皮下注射の投与段階</label>
+          <select id="scStage" style="width:100%;font:inherit;padding:8px">
+            <option value="">初回・切替時・変更時・未確認</option>
+            <option value="stable">維持期で週1回200 mg/kgを1日で投与すると確認</option>
+          </select>
+        </div>
+        <div id="criteriaWrap" hidden>
+          <p id="criteriaText"></p>
+          <label><input type="checkbox" id="criteriaMet"> 上の適応条件を確認済み</label>
+        </div>
+      </div>
       <div class="checkbox-grid" id="riskGrid">
         <label class="check-item"><input type="checkbox" value="iga_def"><span>IgA欠損の疑い</span></label>
         <label class="check-item"><input type="checkbox" value="renal"><span>腎機能低下</span></label>
@@ -524,7 +551,7 @@
 (function(){
   "use strict";
 
-  // ===== 製剤マスタ（2026-10-27 PMDA電子添文照合済）=====
+  // ===== 製剤マスタ（2026-12-20 製剤別のPMDA参照先・適応条件等を部分照合）=====
   var PRODUCTS = {
     veno: {
       name: "献血ヴェノグロブリンIH10%静注", maker: "日本血液製剤機構", type: "IVIG",
@@ -537,7 +564,7 @@
       adverse: "ショック・アナフィラキシー（2.0%）、肝機能障害（1.1%）・黄疸、無菌性髄膜炎（0.2%）、急性腎障害（0.9%）、血小板減少（0.2%）、肺水腫（0.2%）、血栓塞栓症（0.6%）、心不全",
       warn: "禁忌＝本剤成分に対しショック既往（※10%製剤はグリシン安定化のため遺伝性果糖不耐症禁忌なし。なお5%製剤［5g/100mL］は添加剤D-ソルビトール含有のため遺伝性果糖不耐症が禁忌であり、臓器移植における抗体関連型拒絶反応の治療の適応を持たない点に注意）。",
       igaPolicy: "抗IgA抗体保有者では過敏反応のおそれ（9.1.2 特定の背景を有する患者に関する注意）",
-      pmda: "https://www.pmda.go.jp/PmdaSearch/iyakuDetail/GeneralList/6343428A1050_2"
+      pmda: "https://www.pmda.go.jp/PmdaSearch/rdDetail/iyaku/6343428A6028_1?user=1"
     },
     globenin_ken10: {
       name: "献血グロベニン-I 10%静注", maker: "武田薬品工業", type: "IVIG",
@@ -550,7 +577,7 @@
       adverse: "ショック（0.1〜5%未満）・アナフィラキシー（0.1〜5%未満）、肝機能障害・黄疸、無菌性髄膜炎（特に自己免疫性脳炎では原疾患増悪との鑑別に注意）、急性腎障害、血小板減少、肺水腫、血栓塞栓症、心不全",
       warn: "禁忌＝①本剤成分に対しショック既往、②遺伝性果糖不耐症の患者（添加剤D-ソルビトールが代謝され生成した果糖により低血糖・肝不全・腎不全が誘発されるおそれ）。2026年6月に「自己免疫性脳炎」が適応追加。",
       igaPolicy: "抗IgA抗体保有者では過敏反応のおそれ（9.1.2）",
-      pmda: "https://www.pmda.go.jp/PmdaSearch/iyakuDetail/GeneralList/6343428A1050_2"
+      pmda: "https://www.pmda.go.jp/PmdaSearch/rdDetail/iyaku/6343428H2020_1?user=1"
     },
     globenin_10: {
       name: "グロベニン-I 10%静注", maker: "武田薬品工業", type: "IVIG",
@@ -563,7 +590,7 @@
       adverse: "ショック（0.1〜5%未満）・アナフィラキシー（0.1〜5%未満）、肝機能障害・黄疸、無菌性髄膜炎（特に自己免疫性脳炎では原疾患増悪との鑑別に注意）、急性腎障害、血小板減少、肺水腫、血栓塞栓症、心不全",
       warn: "禁忌＝本剤成分に対しショック既往（※グリシン安定化でありD-ソルビトールを含まないため遺伝性果糖不耐症の禁忌なし）。希釈が必要な場合は5%ブドウ糖注射液を用い、他剤との混合注射を避けること。2026年6月に「自己免疫性脳炎」が適応追加。",
       igaPolicy: "抗IgA抗体保有者では過敏反応のおそれ（9.1.2）",
-      pmda: "https://www.pmda.go.jp/PmdaSearch/iyakuDetail/GeneralList/6343427A7038"
+      pmda: "https://www.pmda.go.jp/PmdaSearch/rdDetail/iyaku/6343427H2026_1?user=1"
     },
     globenin: {
       name: "献血グロベニン-I静注用（5%凍結乾燥）", maker: "武田薬品工業", type: "IVIG",
@@ -576,7 +603,7 @@
       adverse: "ショック・アナフィラキシー、肝機能障害・黄疸、無菌性髄膜炎、急性腎障害、血小板減少、肺水腫、血栓塞栓症、心不全",
       warn: "禁忌＝本剤成分に対しショック既往。※2500mg・5000mg規格は2025年10月出荷分をもって出荷停止となり、10%液状製剤への移行が進められています。なお「自己免疫性脳炎」の適応は10%液状製剤2品目のみで、本5%凍結乾燥製剤には適応がありません。",
       igaPolicy: "抗IgA抗体保有者では過敏反応のおそれ（9.1.2）",
-      pmda: "https://www.pmda.go.jp/PmdaSearch/iyakuDetail/GeneralList/6343402X1075_3"
+      pmda: "https://www.pmda.go.jp/PmdaSearch/rdDetail/iyaku/6343402X1075_3?user=1"
     },
     benilon: {
       name: "献血ベニロン-I静注用", maker: "KMバイオロジクス（Meiji Seika ファルマ販売）", type: "IVIG",
@@ -589,7 +616,7 @@
       adverse: "ショック・アナフィラキシー（0.1%未満）、肝機能障害・黄疸、無菌性髄膜炎、急性腎障害、血小板減少、肺水腫、血栓塞栓症、心不全",
       warn: "禁忌＝本剤成分に対しショック既往。添加剤としてヒト血液由来成分（人血清アルブミン）を含有。視神経炎急性期では原則として抗AQP4抗体陽性患者へ投与。",
       igaPolicy: "抗IgA抗体保有者では過敏反応のおそれ（9.1.2）",
-      pmda: "https://www.pmda.go.jp/PmdaSearch/iyakuDetail/GeneralList/6343400X1041_3"
+      pmda: "https://www.pmda.go.jp/PmdaSearch/rdDetail/iyaku/6343400X1041_3?user=1"
     },
     privigen: {
       name: "ピリヴィジェン10%静注", maker: "CSLベーリング", type: "IVIG",
@@ -602,7 +629,7 @@
       adverse: "アナフィラキシー反応、溶血性貧血（0.3%）、無菌性髄膜炎症候群、血栓塞栓症（0.3%）、急性腎障害（0.3%）、肺水腫、血小板減少、肝機能障害・黄疸",
       warn: "禁忌＝本剤成分にショック既往。9.1.8 高プロリン血症1型又は2型の患者はL-プロリン含有のため症状悪化のおそれ。希釈が必要な場合は5%ブドウ糖注射液を使用。CIDP適応にMMNは含まれない。",
       igaPolicy: "抗IgA抗体保有者で過敏反応のおそれ（9.1.2）",
-      pmda: "https://www.pmda.go.jp/PmdaSearch/iyakuDetail/GeneralList/6343427A7038"
+      pmda: "https://www.pmda.go.jp/PmdaSearch/rdDetail/iyaku/6343427H1020_1?user=1"
     },
     hizentra: {
       name: "ハイゼントラ20%皮下注", maker: "CSLベーリング", type: "SCIG",
@@ -614,7 +641,7 @@
       adverse: "アナフィラキシー反応、無菌性髄膜炎症候群、血栓塞栓症、肝機能障害・黄疸、急性腎障害、血小板減少、肺水腫",
       warn: "禁忌＝①本剤成分に対しショック既往、②高プロリン血症1型又は2型の患者。皮下注射にのみ使用（静注禁止）。CIDPの適応は「運動機能低下の進行抑制（筋力低下の改善が認められた場合）」。",
       igaPolicy: "抗IgA抗体保有者で過敏反応のおそれ（9.1.2）",
-      pmda: "https://www.pmda.go.jp/PmdaSearch/iyakuDetail/GeneralList/6343439A1024_1"
+      pmda: "https://www.pmda.go.jp/PmdaSearch/rdDetail/iyaku/6343439A1024_1?user=1"
     },
     cuvitru: {
       name: "キュービトル20%皮下注", maker: "武田薬品工業", type: "SCIG",
@@ -626,7 +653,7 @@
       adverse: "アナフィラキシー反応、無菌性髄膜炎症候群、急性腎障害、血栓塞栓症、肝機能障害・黄疸、血小板減少、肺水腫、溶血性貧血",
       warn: "禁忌＝本剤成分に対しショック既往。皮下注射にのみ使用（静注禁止・希釈禁止）。",
       igaPolicy: "抗IgA抗体保有者で過敏反応のおそれ（9.1.2）",
-      pmda: "https://www.pmda.go.jp/PmdaSearch/iyakuDetail/GeneralList/6343439A1024_1"
+      pmda: "https://www.pmda.go.jp/PmdaSearch/rdDetail/iyaku/6343439A4023_1?user=1"
     },
     hyqvia: {
       name: "ハイキュービア10%皮下注セット", maker: "武田薬品工業", type: "fSCIG",
@@ -636,9 +663,9 @@
       iga: "平均 37μg/mL", osmo: "約1（生理食塩液対比・両液とも）", ph: "IgG液 4.6〜5.1 ／ ヒアルロニダーゼ液 6.5〜8.0",
       rate: "必ずボルヒアルロニダーゼ アルファ（IgG 1gあたり80単位＝0.5mL）を先に部位あたり 1〜2mL/分 で皮下投与し、終了後約10分以内に同じ部位へIgGを皮下投与する（混合禁止）。IgG速度（最初の2回・体重40kg以上）: 5〜15分ごとに 10 → 30 → 60 → 120 → 残り 240mL/時（その後の2〜3回は最大 300mL/時。体重40kg未満は初回・2回目最大 80mL/時、その後最大 160mL/時）。",
       adverse: "アナフィラキシー反応、無菌性髄膜炎症候群、急性腎障害、血栓塞栓症（0.3%）、肝機能障害・黄疸（1.0%）、血小板減少、肺水腫、溶血性貧血",
-      warn: "禁忌＝本剤成分に対しショック既往。皮下注射にのみ使用（静注禁止・両液混合禁止・希釈禁止）。開始時は目標量の1/3又は1/4から投与間隔を延長しながら漸増。",
+      warn: "禁忌＝本剤成分に対しショック既往。皮下注射にのみ使用（静注禁止・両液混合禁止・希釈禁止）。開始や切り替えの用量・漸増手順は適応と前治療で異なります。電子添文7項を参照してください。",
       igaPolicy: "抗IgA抗体保有者で過敏反応のおそれ（9.1.2）",
-      pmda: "https://www.pmda.go.jp/PmdaSearch/iyakuDetail/GeneralList/6343501A1025"
+      pmda: "https://www.pmda.go.jp/PmdaSearch/rdDetail/iyaku/6343501A1025_1?user=1"
     }
   };
 
@@ -688,7 +715,7 @@
         privigen:       { mgkg: 600, days: 1, interval: "3〜4週間隔", note: "200〜600mg(2〜6mL)/kg を3〜4週間隔（計算は上限600mg/kgで表示）" },
         hizentra:       { mgkg: 200, days: 1, interval: "週1回（皮下）", note: "50〜200mg(0.25〜1mL)/kg を週1回、又は100〜400mg(0.5〜2mL)/kg を2週に1回（計算は週1回上限200mg/kgで表示）" },
         cuvitru:        { mgkg: 200, days: 1, interval: "週1回（皮下）", note: "50〜200mg(0.25〜1mL)/kg を週1回、又は100〜400mg(0.5〜2mL)/kg を2週に1回（計算は週1回上限200mg/kgで表示）" },
-        hyqvia:         { mgkg: 600, days: 1, interval: "3週に1回（皮下）", note: "150〜600mg(1.5〜6mL)/kg を3週に1回、又は200〜800mg(2〜8mL)/kg を4週に1回（1/3又は1/4量から漸増。計算は3週1回上限600mg/kgで表示）" }
+        hyqvia:         { mgkg: 600, days: 1, interval: "3週に1回（皮下）", note: "150〜600mg(1.5〜6mL)/kg を3週に1回、又は200〜800mg(2〜8mL)/kg を4週に1回（計算は漸増終了後の3週1回600mg/kgに限る）" }
       }
     },
     igg2: {
@@ -727,7 +754,7 @@
         globenin:       { mgkg: 1000, days: 1, interval: "3週間隔", note: "1000mg(20mL)/kg×1日 又は 500mg(10mL)/kg×2日間連日を3週間隔（MMNを含む。計算は1000mg/kg×1日で表示）" },
         privigen:       { adultExample: true, mgkg: 1000, days: 1, interval: "3週間隔", note: "成人 1000mg(10mL)/kg×1日 又は 500mg(5mL)/kg×2日間連日を3週間隔（※MMNは含まない。計算は1000mg/kg×1日で表示）" },
         hizentra:       { adultExample: true, mgkg: 200, days: 1, interval: "週1回（皮下）", note: "成人 1週あたり 200mg(1mL)/kg を1日又は連続2日で分割皮下投与。最大400mg(2mL)/kgから開始可、維持200〜400mg/kg（計算は200mg/kgで表示）" },
-        hyqvia:         { adultExample: true, mgkg: 1000, days: 1, interval: "3週に1回（皮下）", note: "成人 IgGとして 1.0g(10mL)/kg を3週に1回（0.3〜1.6g/kgを3週に1回、又は0.4〜2.2g/kgを4週に1回で適宜増減。1/3又は1/4量から漸増）" }
+        hyqvia:         { adultExample: true, mgkg: 1000, days: 1, interval: "3週に1回（皮下）", note: "成人 IgGとして 1.0g(10mL)/kg を3週に1回（0.3〜1.6g/kgを3週に1回、又は0.4〜2.2g/kgを4週に1回で適宜増減。初回・切替時は電子添文7項の確認が必要）" }
       }
     },
     mmn: {
@@ -954,7 +981,10 @@
     var els = prodContainer.querySelectorAll('.prod-item');
     for (var k = 0; k < els.length; k++){
       els[k].addEventListener('click', function(){
-        state.prod = this.getAttribute('data-prod');
+        var selected = this.getAttribute('data-prod');
+        var same = state.prod === selected;
+        state.prod = selected;
+        resetIgSafety(same);
         state.stockSel = null;
         renderProducts();
         unlockDownstream();
@@ -1036,6 +1066,79 @@
       suppliedG: day.suppliedG * days, wasteG: day.wasteG * days
     };
   }
+  var igContra = document.getElementById('igContra');
+  var hqStage = document.getElementById('hqStage');
+  var scStage = document.getElementById('scStage');
+  var criteriaMet = document.getElementById('criteriaMet');
+  function igCriteria(){
+    if (state.ind === 'cidp_prog' || (state.ind === 'mmn' && state.prod === 'hyqvia'))
+      return '進行抑制は、静注用免疫グロブリンで筋力低下が改善したものの再発・再燃を繰り返す場合に限ります。';
+    if (state.ind === 'igg2')
+      return '予防接種や適切な治療でも効果が不十分で、過去6か月に急性中耳炎4回以上、または急性気管支炎もしくは肺炎2回以上。起炎菌が肺炎球菌またはインフルエンザ菌と判明し、血清IgG2が80 mg/dL未満で持続していることを確認します。';
+    if (state.ind === 'itp')
+      return '他剤が無効で、著明な出血傾向があり、手術・出産などで一時的な止血管理が必要な場合に限ります。';
+    if (state.ind === 'kawasaki')
+      return '急性期の重症例で、冠動脈障害の発生リスクがあることを確認します。';
+    if (state.ind === 'infection')
+      return '適切な抗菌薬治療でも効果が不十分な重症感染症での併用です。敗血症に対する一律の投与は推奨されません（J-SSCG 2024 CQ6-1）。';
+    return '';
+  }
+  function resetIgSafety(preserveContra){
+    if (!preserveContra || igContra.value !== 'yes') igContra.value = '';
+    scStage.value = '';
+    criteriaMet.checked = false;
+    document.getElementById('scStageWrap').hidden = !state.prod || PRODUCTS[state.prod].type !== 'SCIG';
+    document.getElementById('criteriaWrap').hidden = !igCriteria();
+    document.getElementById('criteriaText').textContent = igCriteria();
+    hqStage.value = '';
+    document.getElementById('hqStageWrap').hidden = state.prod !== 'hyqvia';
+    var extra = state.prod === 'hizentra' ? '、高プロリン血症1型・2型' :
+                state.prod === 'globenin_ken10' ? '、遺伝性果糖不耐症' : '';
+    document.getElementById('igContraLabel').textContent = '選択製剤の禁忌（本剤成分によるショックの既往' + extra + '）';
+  }
+  function holdIg(){
+    if (igContra.value === 'yes') return '禁忌に該当します。この製剤は投与せず、処方医に確認してください。用量計算と指示文は保留します。';
+    if (igContra.value !== 'no') return '製剤の禁忌を確認するまで用量計算と指示文を保留します。';
+    if (igCriteria() && !criteriaMet.checked) return '製剤と適応条件を確認するまで用量計算と指示文を保留します。';
+    if (state.prod && PRODUCTS[state.prod].type === 'SCIG' && (getRisks().first_dose || scStage.value !== 'stable'))
+      return '皮下注射の初回・切替時には自動計算と指示文を保留します。前の製剤の投与量と投与間隔を確認し、選択した製剤の電子添文6・7項に従ってください。';
+    if (state.prod === 'hyqvia' && (getRisks().first_dose || hqStage.value !== 'stable'))
+      return '初回・漸増中・切替時や投与段階が不明な場合は、維持量での計算と指示文を保留します。切替元の製剤、投与量、間隔と電子添文6・7項を確認してください。CIDP・MMNで既存の皮下注維持療法から切り替える初回は従来量と同量です。';
+    var wt = currentWeight();
+    if (state.prod === 'hyqvia' && wt !== null && hqVolume(wt) > (wt < 40 ? 600 : 1200))
+      return '1日合計の上限を超えるため単日投与案を保留します。CIDP・MMNでは48〜72時間隔に分割し、毎回IgGの前にボルヒアルロニダーゼ アルファを投与します。担当医と各回の量・部位を確認してください。';
+    return '';
+  }
+  function hqVolume(wt){
+    return wt * REGIMENS[state.ind].products.hyqvia.mgkg / 100;
+  }
+  function hqSiteText(wt){
+    var single = wt < 40 ? 300 : 600;
+    var ml = hqVolume(wt);
+    return '漸増終了後の3週間隔の維持量の例です。IgGは1日合計' + (2*single) + ' mLまで。' +
+      (ml > single ? '複数部位への均等配分が必要です。' : '複数部位なら均等に配分してください。') +
+      '1日1部位あたりの上限は1〜2部位なら' + single + ' mL、3部位なら' + (single*2/3) +
+      ' mLです。最大3部位とし、両液とも均等に配分します。' +
+      (state.ind === 'agamma' ? '忍容性に応じて投与計画を見直します。' : '忍容性が低い場合も単日案は使用せず、48〜72時間隔で分割し、毎回IgGの前にボルヒアルロニダーゼ アルファを投与します。') +
+      'ボルヒアルロニダーゼ アルファは計' + doseText(ml*8) + '単位（' + doseText(ml/20) + ' mL）をIgGの前に投与します。';
+  }
+  function igOrderHold(){
+    return holdIg() || (state.ind === 'infection' ? '投与量の範囲内で処方量が確定していないため、指示文の作成・保存を保留します。' : '');
+  }
+  function selectedRates(prod){
+    if (state.prod !== 'privigen') return prod.rateCalc || [];
+    return prod.rateCalc.filter(function(item){ return item.label.indexOf(state.ind === 'agamma' ? '無低γ' : 'CIDP') === 0; });
+  }
+  function selectedRateText(prod){
+    if (state.prod === 'privigen') {
+      var ag = state.ind === 'agamma';
+      return (ag ? '無又は低ガンマグロブリン血症' : 'CIDP') + 'では初回の約30分は' +
+        (ag ? '0.6' : '0.3') + ' mL/kg/時。異常がなければ徐々に増速し、上限は' +
+        (ag ? '7.2' : '4.8') + ' mL/kg/時です。以降は耐容した速度での開始が可能です。';
+    }
+    if (state.prod === 'hyqvia') return '皮下投与専用。両液を混合せず、先にボルヒアルロニダーゼ アルファを1部位あたり1〜2 mL/分または忍容性に応じた速度で投与し、終了後約10分以内に同じ翼状針からIgGを投与します。初回から4回目または5回目までの部位別の速度は、40 kg未満と40 kg以上で異なります。電子添文14.2の表で投与回数と体重を確認し、その後は患者の状態に応じて調整してください。';
+    return prod.rate;
+  }
   function needsAgeReview(){
     return state.age === 'child' && state.ind && state.prod && REGIMENS[state.ind].products[state.prod].adultExample;
   }
@@ -1044,6 +1147,7 @@
   // ===== Step4 用量計算 =====
   function renderCalc(){
     if (!state.prod || !state.ind){ calcContainer.innerHTML = ''; return; }
+    if (holdIg()){ calcContainer.textContent = holdIg(); return; }
     if (needsAgeReview()){ calcContainer.textContent = ageReviewText; return; }
     var prod = PRODUCTS[state.prod];
     var reg = REGIMENS[state.ind];
@@ -1056,11 +1160,12 @@
 
     var html = '<div class="state-note" data-state="ready">' + esc(reg.label) + ' ／ ' + esc(prod.name) + ' ／ ' + weight + ' kg</div>';
 
+    if (state.prod === 'hyqvia') html += '<p class="state-note">' + esc(hqSiteText(weight)) + '</p>';
     if (state.ind === 'igg2') html += '<p class="state-note">初回分のみ計算します。2回目以降には使えません。</p>';
     if (r.mgkg === null){
-      // 体重比でない（重症感染症など）
-      html += '<div class="warning-box info"><div class="head">&#8505; 体重比でない用量</div>';
-      html += '本レジメンは体重あたり用量での自動計算に適しません。<br><strong>' + esc(r.note) + '</strong></div>';
+      // 年齢別に範囲を示し、処方量は確定しない。
+      html += '<div class="warning-box info"><div class="head">&#8505; 重症感染症での用量範囲</div>';
+      html += esc(igCriteria()) + '<br><strong>' + esc(r.note.split('、')[state.age === 'child' ? 1 : 0]) + '</strong>。個別の処方量を確認してください。</div>';
       calcContainer.innerHTML = html;
       return;
     }
@@ -1155,21 +1260,23 @@
   // ===== Step5 投与速度＋モニタリング =====
   function renderProto(){
     if (!state.prod){ protoContainer.innerHTML = ''; return; }
+    if (holdIg()){ protoContainer.textContent = holdIg(); return; }
     if (needsAgeReview()){ protoContainer.innerHTML = ''; return; }
     var prod = PRODUCTS[state.prod];
     var risks = getRisks();
 
     var html = '';
     // 投与速度
-    html += '<div class="warning-box info"><div class="head">&#128640; 投与速度プロトコル（' + typeLabel(prod.type) + '）</div>' + esc(prod.rate);
+    html += '<div class="warning-box info"><div class="head">&#128640; 投与速度プロトコル（' + typeLabel(prod.type) + '）</div>' + esc(selectedRateText(prod));
     // 体重から実際の mL/時 を計算（体重依存の mL/kg/分・mL/kg/時 を持つ製剤のみ）
-    if (prod.rateCalc && prod.rateCalc.length){
+    var rates = selectedRates(prod);
+    if (rates.length){
       var wt = currentWeight();
       if (wt && wt > 0){
         html += '<table class="rate-table"><tr><th>ステップ</th><th>mL/kg</th><th>mL/時（体重 ' + wt + 'kg）</th></tr>';
         var k;
-        for (k = 0; k < prod.rateCalc.length; k++){
-          var st = prod.rateCalc[k];
+        for (k = 0; k < rates.length; k++){
+          var st = rates[k];
           var mult = (st.unit === 'min') ? 60 : 1;
           var perKg = st.hi ? (st.lo + '〜' + st.hi) : ('' + st.lo);
           var unitTxt = (st.unit === 'min') ? 'mL/kg/分' : 'mL/kg/時';
@@ -1192,7 +1299,7 @@
     // 副作用モニタリング
     html += '<div class="card-header" style="background:transparent;border:none;padding:8px 0 4px;">&#128300; 副作用モニタリング項目</div>';
     html += '<ul class="info-list">';
-    html += '<li><span class="key">infusion reaction（輸注反応）</span>：投与開始直後〜数時間。発熱・悪寒・頭痛・血圧変動。速度減速 or 一時中断で対応。</li>';
+    html += '<li><span class="key">infusion reaction（輸注反応）</span>：投与開始直後〜数時間。ショック・アナフィラキシーを疑う場合は直ちに投与を中止し、救急対応を開始。その他の症状も医師に報告して対応を判断。</li>';
     html += '<li><span class="key">血栓塞栓症</span>：脳梗塞・心筋梗塞・肺塞栓・DVT。高粘度・脱水・高齢・血栓既往でリスク増。</li>';
     html += '<li><span class="key">無菌性髄膜炎</span>：投与後数時間〜2日。頭痛・項部硬直・発熱。大量投与・急速投与で多い。</li>';
     html += '<li><span class="key">急性腎障害</span>：尿量・血清Cr モニタ。腎障害例は特に注意。</li>';
@@ -1203,9 +1310,9 @@
     // リスク別の強調（Step3 チェックに連動）
     var alerts = [];
     if (risks.iga_def){ alerts.push('<strong>IgA欠損の疑い</strong>あり → ' + esc(prod.igaPolicy) + '。投与前に抗IgA抗体の有無・既往反応を確認。'); }
-    if (risks.renal){ alerts.push('<strong>腎機能低下</strong>あり → 急性腎障害リスク。投与速度を遅く、十分な補液、尿量・Cr を頻回モニタ。'); }
+    if (risks.renal){ alerts.push('<strong>腎機能低下</strong>あり → 急性腎障害リスク。投与速度を遅く、体液量に応じた脱水補正、尿量・Cr を頻回モニタ。'); }
     if (risks.thrombo){ alerts.push('<strong>血栓塞栓症リスク</strong>あり → 脱水補正、投与速度を遅く、症状（胸痛・片麻痺・呼吸苦・下肢腫脹）を監視。'); }
-    if (risks.first_dose){ alerts.push('<strong>初回投与</strong> → 開始時は最低速度から、15〜30分ごとにバイタル測定。アナフィラキシー対応の準備。'); }
+    if (risks.first_dose){ alerts.push('<strong>初回投与</strong> → 開始時は最低速度から、状態と施設手順に応じてバイタル測定。アナフィラキシー対応の準備。'); }
     if (alerts.length > 0){
       html += '<div class="warning-box"><div class="head">&#9888; 患者リスクに基づく強調事項</div><ul>';
       for (var a = 0; a < alerts.length; a++){ html += '<li>' + alerts[a] + '</li>'; }
@@ -1217,8 +1324,8 @@
     html += '<ul class="info-list">';
     html += '<li>抗ヒスタミン薬・アセトアミノフェン（infusion reaction の既往例で考慮）</li>';
     html += '<li>ステロイド前投薬（反応既往例・高リスク例で考慮）</li>';
-    html += '<li>十分な補液（脱水補正・血栓/腎障害予防）</li>';
-    html += '<li>バイタル測定間隔の設定（初回・増速時は15〜30分ごと）</li>';
+    html += '<li>心・腎機能と体液量に応じて脱水補正の要否を確認</li>';
+    html += '<li>バイタル測定間隔の設定（患者の状態・施設手順に従う）</li>';
     html += '<li>救急対応物品（アナフィラキシー: アドレナリン等）の準備</li>';
     html += '</ul>';
 
@@ -1278,6 +1385,7 @@
   function buildOrderText(){
     if (!state.prod || !state.ind) return '';
     if (needsAgeReview()) return ageReviewText;
+    if (igOrderHold()) return igOrderHold();
     var prod = PRODUCTS[state.prod];
     var reg = REGIMENS[state.ind];
     var r = reg.products[state.prod];
@@ -1296,8 +1404,11 @@
     lines.push('');
 
     lines.push('【1. 投与量・スケジュール・バイアル内訳】');
+    if (igCriteria()) lines.push(igCriteria());
+    if (state.prod === 'hyqvia') lines.push(hqSiteText(wt));
+    if (prod.type === 'SCIG') lines.push('維持期に週1回200 mg/kgを1日で投与する場合です。初回・切替時には使えません。');
     if (state.ind === 'igg2') lines.push('※初回分のみ。2回目以降には使えません。');
-    lines.push('・標準レジメン：' + r.note);
+    lines.push('・選択条件：' + (prod.type === 'fSCIG' ? '漸増終了後、3週に1回。初回・切替時には使えません。' : r.note));
     if (r.mgkg !== null && hasWt){
       var dailyG = wt * r.mgkg / 1000;
       var totalG = dailyG * r.days;
@@ -1329,9 +1440,10 @@
     lines.push('');
 
     lines.push('【2. 投与速度指示' + (hasWt ? ('（体重 ' + wt + ' kg 換算）') : '') + '】');
-    if (prod.rateCalc && prod.rateCalc.length && hasWt){
-      for (var k = 0; k < prod.rateCalc.length; k++){
-        var st = prod.rateCalc[k];
+    var rates = selectedRates(prod);
+    if (rates.length && hasWt){
+      for (var k = 0; k < rates.length; k++){
+        var st = rates[k];
         var mult = (st.unit === 'min') ? 60 : 1;
         var perKg = st.hi ? (st.lo + '〜' + st.hi) : ('' + st.lo);
         var unitTxt = (st.unit === 'min') ? 'mL/kg/分' : 'mL/kg/時';
@@ -1340,7 +1452,7 @@
         lines.push('・' + st.label + '：' + perKg + ' ' + unitTxt + ' ➔ 【 ' + mlhr + ' mL/時 】');
       }
     }
-    lines.push(ICSCopy.full('・添付文書上の速度規定：' + prod.rate));
+    lines.push('・電子添文の投与速度：' + selectedRateText(prod));
     if (prod.type === 'fSCIG'){
       lines.push('・facilitated SCIG 手順：遺伝子組換えヒトヒアルロニダーゼを先に皮下注入し、10分以内に同一部位へ10% IgG製剤を注入すること（両剤を混合しない。ヒアルロニダーゼ用量はIgG 1gあたり80単位＝0.5mL）。');
     }
@@ -1354,21 +1466,21 @@
     lines.push('');
 
     lines.push('【4. 観察・モニタリング指示（病棟・看護師指示）】');
-    lines.push('・バイタルサイン測定：投与開始時、速度変更時、開始後1時間は15〜30分ごと、以降も適宜測定。');
-    lines.push(ICSCopy.full('・輸注反応（Infusion reaction）の観察：投与開始直後〜数時間の発熱・悪寒・戦慄・頭痛・嘔気・血圧変動・頻脈・呼吸苦に注意。出現時は直ちに減速または一時中断し医師へ報告。'));
+    lines.push('・投与開始時、速度変更時は特に注意し、状態と施設の手順に合わせてバイタルサインを確認。');
+    lines.push(ICSCopy.full('・輸注反応（Infusion reaction）の観察：投与開始直後〜数時間の発熱・悪寒・戦慄・頭痛・嘔気・血圧変動・頻脈・呼吸苦に注意。異常時は投与を中止して医師に連絡し、ショック・アナフィラキシーが疑われれば直ちに救急対応。'));
     lines.push(ICSCopy.full('・重大な副作用の重点観察：'));
     lines.push(ICSCopy.full('  1) ショック・アナフィラキシー：呼吸困難・喘鳴・血圧低下・全身紅潮・蕁麻疹が出現した際は直ちに投与中止し医師コール（救急対応物品・アドレナリン準備）。'));
-    lines.push(ICSCopy.full('  2) 血栓塞栓症（脳梗塞・心筋梗塞・肺塞栓・深部静脈血栓症）：神経脱落症状（片麻痺・構音障害）、胸痛、呼吸苦、下肢腫脹・疼痛を観察。脱水予防のため十分な水分摂取・補液を維持。'));
+    lines.push(ICSCopy.full('  2) 血栓塞栓症（脳梗塞・心筋梗塞・肺塞栓・深部静脈血栓症）：神経脱落症状（片麻痺・構音障害）、胸痛、呼吸苦、下肢腫脹・疼痛を観察。脱水や体液過剰に注意し補液は個別判断。'));
     lines.push(ICSCopy.full('  3) 無菌性髄膜炎：強い頭痛・項部硬直・発熱・嘔気（大量投与・急速投与時に注意）。'));
     lines.push(ICSCopy.full('  4) 急性腎障害：尿量低下・体重増加・浮腫を観察し、血清Cr・BUN推移を確認。'));
     lines.push(ICSCopy.full('  5) 溶血性貧血・血小板減少・肝機能障害・肺水腫（呼吸苦・SpO2低下）に注意。'));
-    lines.push(ICSCopy.brief('・輸注反応・重大な副作用（ショック・アナフィラキシー、血栓塞栓症、無菌性髄膜炎、急性腎障害、溶血等）を観察し、出現時は減速・中止して医師コール。'));
+    lines.push(ICSCopy.brief('・輸注反応・重大な副作用（ショック・アナフィラキシー、血栓塞栓症、無菌性髄膜炎、急性腎障害、溶血等）を観察し、異常時は投与を中止し医師に連絡。ショック・アナフィラキシーが疑われれば直ちに救急対応。'));
 
     var rLines = [];
     if (risks.iga_def){ rLines.push('・[IgA欠損の疑い] 抗IgA抗体保有者で重篤なアナフィラキシーのおそれあり。投与前に抗IgA抗体の有無・既往反応を確認し、開始直後から厳重観察。'); }
-    if (risks.renal){ rLines.push('・[腎機能低下] 急性腎障害リスク高値。投与速度を緩徐にし、十分な補液と尿量・血清Crの頻回モニタリングを実施。'); }
+    if (risks.renal){ rLines.push('・[腎機能低下] 急性腎障害リスク高値。投与速度を緩徐にし、体液量を評価したうえでの脱水補正と尿量・血清Crの頻回モニタリングを実施。'); }
     if (risks.thrombo){ rLines.push('・[血栓塞栓症リスク] 血液粘度上昇による血栓リスク高値。投与前後の十分な脱水補正、緩徐な投与速度維持、神経症状・胸痛・呼吸苦・下肢症状の重点観察を実施。'); }
-    if (risks.first_dose){ rLines.push('・[初回投与] 初回投与のため最低速度から開始し、開始後1時間は15〜30分ごとにバイタル測定。ベッドサイドに救急対応物品を準備。'); }
+    if (risks.first_dose){ rLines.push('・[初回投与] 初回投与のため最低速度から開始し、開始後1時間は状態と施設手順に応じてバイタル測定。ベッドサイドに救急対応物品を準備。'); }
     if (rLines.length > 0){
       lines.push('');
       lines.push('【5. 患者リスクに応じた追加指示】');
@@ -1377,7 +1489,7 @@
 
     lines.push('');
     lines.push('【投与前準備チェック】');
-    lines.push('・[ ] 十分な補液・脱水補正（血栓塞栓症・腎障害予防）');
+    lines.push('・[ ] 心・腎機能と体液量に応じた脱水補正の要否確認');
     lines.push('・[ ] 前投薬の要否確認（輸注反応既往例等では抗ヒスタミン薬・アセトアミノフェン・ステロイド等を医師指示により考慮）');
     lines.push('・[ ] 室温戻し・外観確認（不溶物・混濁がないこと、他剤との混合禁止の確認）');
 
@@ -1390,6 +1502,7 @@
     var orderWeight = currentWeight();
     renderedWeight = orderWeight;
     if (needsAgeReview()){ orderContainer.textContent = ageReviewText; return; }
+    if (igOrderHold()){ orderContainer.textContent = igOrderHold(); return; }
     if (orderWeight === null){
       orderContainer.innerHTML = '<a class="jump" href="#weight">指示文を作成するには体重を確認してください</a>';
       return;
@@ -1413,7 +1526,7 @@
     var statusEl = document.getElementById('copyStatus');
 
     copyBtn.addEventListener('click', function(){
-      if (orderWeight !== currentWeight() || !document.body.contains(ta)) { renderAll(); return; }
+      if (igOrderHold() || orderWeight !== currentWeight() || !document.body.contains(ta)) { renderAll(); return; }
       var val = ta.value.replace(/[～〜]/g, '-');
       if (!val.trim()){ statusEl.textContent = '指示文が空です。'; return; }
       function onCopied(){
@@ -1439,7 +1552,7 @@
     });
 
     dlBtn.addEventListener('click', function(){
-      if (orderWeight !== currentWeight() || !document.body.contains(ta)) { renderAll(); return; }
+      if (igOrderHold() || orderWeight !== currentWeight() || !document.body.contains(ta)) { renderAll(); return; }
       var val = ta.value.replace(/[～〜]/g, '-');
       if (!val.trim()){ statusEl.textContent = '指示文が空です。'; return; }
       var prod = PRODUCTS[state.prod];
@@ -1472,10 +1585,11 @@
   }
 
   // ===== イベント =====
-  weightEl.addEventListener('input', function(){ showWeight(); if (state.prod){ renderCalc(); renderProto(); renderOrder(); } });
+  [igContra,hqStage,scStage,criteriaMet].forEach(function(el){ el.addEventListener('change',function(){ if(state.prod) renderAll(); }); });
+  weightEl.addEventListener('input', function(){ resetIgSafety(true); showWeight(); if (state.prod){ renderCalc(); renderProto(); renderOrder(); } });
 
   weightEl.addEventListener('change', function(){
-    if (state.prod && renderedWeight !== currentWeight()) renderAll();
+    if (state.prod && renderedWeight !== currentWeight()) { resetIgSafety(true); renderAll(); }
   });
 
   var ageBtns = ageGroup.querySelectorAll('button');
@@ -1486,6 +1600,7 @@
       this.classList.add('active');
       this.setAttribute('aria-pressed','true');
       state.age = this.getAttribute('data-age');
+      resetIgSafety(true);
       if (state.prod) renderAll();
     });
   }
@@ -1495,7 +1610,8 @@
       var label = this.parentElement;
       if (this.checked){ label.classList.add('checked'); }
       else { label.classList.remove('checked'); }
-      if (state.prod){ renderProto(); renderOrder(); }
+      if (this.value === 'first_dose') { hqStage.value = ''; scStage.value = ''; }
+      if (state.prod) renderAll();
     });
   }
 
@@ -1514,6 +1630,7 @@
       riskInputs[k].parentElement.classList.remove('checked');
     }
     state.ind = null; state.prod = null; state.stockSel = null;
+    resetIgSafety();
     renderIndications();
     renderProducts();
     clearDownstream();
@@ -1521,7 +1638,7 @@
   });
 
   window.addEventListener('pageshow', function(){
-    if (state.prod && renderedWeight !== currentWeight()) renderAll();
+    if (state.prod){ resetIgSafety(true); renderAll(); }
   });
   // 初期描画
   renderIndications();

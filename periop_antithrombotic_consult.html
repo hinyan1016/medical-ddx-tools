@@ -243,7 +243,7 @@
         <div class="row">
           <div><label for="age" class="hint">年齢</label><input type="number" id="age" min="0" max="120"></div>
           <div><label for="weightKg" class="hint">体重(kg)</label><input type="number" id="weightKg" min="10" max="250" step="0.1"></div>
-          <div><label for="sex" class="hint">性別</label><select id="sex"><option value="M">男性</option><option value="F">女性</option></select></div>
+          <div><label for="sex" class="hint">性別</label><select id="sex"><option value="">選択してください</option><option value="M">男性</option><option value="F">女性</option></select></div>
           <div><label for="creatinine" class="hint">血清Cr(mg/dL)</label><input type="number" id="creatinine" min="0.1" max="20" step="0.01"></div>
           <div><label for="creatinineDate" class="hint">Cr測定日</label><input type="date" id="creatinineDate"></div>
         </div>
@@ -288,7 +288,7 @@
           </div>
           <div><label for="regionalAnesthesia">区域麻酔（脊麻・硬膜外・深部ブロック）</label>
             <select id="regionalAnesthesia">
-              <option value="no">予定なし</option><option value="yes">予定あり</option><option value="unknown">不明</option>
+              <option value="unknown">不明</option><option value="no">予定なし</option><option value="yes">予定あり</option>
             </select>
           </div>
         </div>
@@ -603,7 +603,12 @@
     procedure_unknown: '予定処置が特定できない',
     drug_not_in_kb: '知識ベース収載外の薬剤',
     pediatric: '小児',
-    insufficient_lead_time: '手術までの日数が休薬期間に足りない',
+    nonstandard_dose: '脳梗塞予防で想定する1回量と異なるか、用量が未確認です。適応と用法用量を確認してください。',
+    regional_timing: '区域麻酔の穿刺までに必要な休薬期間を確保できるか、麻酔科と至急確認してください。',
+    multiple_anticoagulants: '抗凝固薬が複数あります。重複や切り替えの状況を処方医に確認してください。',
+    regional_dose: '区域麻酔の休薬区分を決められません。1回量・1日回数・適応を麻酔科と確認してください。',
+    duplicate_drug: '同じ薬が複数行にあります。用量と内服回数を確認してください。',
+    insufficient_lead_time: '必要な休薬期間を確保できないか、期限が本日で内服状況の確認が必要です',
     inr_above_therapeutic: 'PT-INRが治療域を超えている（3.0超）'
   };
 
@@ -640,7 +645,12 @@
     procedure_unknown: '出血リスク分類を確定できないため',
     drug_not_in_kb: '知識ベースに収載がなく近似薬への読み替えを行わないため',
     pediatric: '小児は本ツールの対象外',
-    insufficient_lead_time: '手術予定日までに、休薬に必要な期間を確保できないため',
+    nonstandard_dose: '各製剤の国内電子添文6・7項。用量の妥当性は腎機能・年齢・体重・併用薬などと併せて確認します。',
+    regional_timing: '区域麻酔ガイドライン改訂第2版 表9。穿刺時刻は手術開始より前になることがあります。',
+    regional_dose: '区域麻酔ガイドライン改訂第2版 表9・11。区分を確定できない場合に保留するのは本ツールの安全対策です。',
+    multiple_anticoagulants: '本ツールの対象外。複数の抗凝固薬の調整は個別の判断が必要です。',
+    duplicate_drug: '本ツールの入力重複の確認です。',
+    insufficient_lead_time: '日程と実際の服薬時刻による安全確認（本ツールの保留条件）',
     inr_above_therapeutic: 'JGES 追補2017／抜歯GL2025'
   };
 
@@ -693,6 +703,7 @@
 
     /* 腎機能 */
     if (typeof input.crclOverride === 'number') {
+      if (!Number.isFinite(input.crclOverride) || input.crclOverride < 0) errors.push({code:'invalid_crcl',field:'creatinine',message:'CrClの値を確認してください。'});
       out.crcl = input.crclOverride; out.crclSource = 'override';
     } else {
       var missing = [];
@@ -707,7 +718,9 @@
         if (input.weightKg < INPUT_LIMITS.weightKg[0] || input.weightKg > INPUT_LIMITS.weightKg[1]) {
           errors.push({ code: 'weight_out_of_range', field: 'weightKg', message: '体重の値が想定範囲外です。' });
         }
-        if (input.age > INPUT_LIMITS.ageMax) {
+        if (input.sex !== 'M' && input.sex !== 'F') errors.push({ code:'sex_missing', field:'sex', message:'CrClの計算に使う性別を選択してください。' });
+        if (!Number.isFinite(input.weightKg) || !Number.isFinite(input.creatinine)) errors.push({ code:'renal_nonfinite', field:'creatinine', message:'体重と血清クレアチニンの値を確認してください。' });
+        if (!Number.isInteger(input.age) || input.age < 0 || input.age > INPUT_LIMITS.ageMax) {
           errors.push({ code: 'age_out_of_range', field: 'age', message: '年齢の値が想定範囲外です。' });
         }
         if (!errors.length) {
@@ -745,9 +758,10 @@
     if (input.urgency === 'emergency') flags.push('emergency_surgery');
     /* 区域麻酔は個別協議にせず、各薬剤に区域麻酔GL表9の値を併記する */
     out.regionalAnesthesia = (input.regionalAnesthesia === 'yes' || input.regionalAnesthesia === 'unknown') ? input.regionalAnesthesia : 'no';
-    if (out.regionalAnesthesia === 'unknown') {
+    if (out.procedure && out.procedure.domain !== 'surgery' && out.regionalAnesthesia === 'yes') flags.push('regional_anesthesia');
+    if (out.regionalAnesthesia === 'unknown' && out.procedure && out.procedure.domain === 'surgery') {
       advisories.push({ code: 'regional_unknown',
-        message: '区域麻酔（脊髄幹麻酔・深部神経ブロック）の予定が未確定のため、行う場合の休薬期間を各薬剤に併記しました。' });
+        message: '区域麻酔の有無を麻酔科と確認してから、休薬と再開の日程を決めてください。' });
     }
 
     /* 薬剤 */
@@ -759,6 +773,18 @@
         out.drugs.push({ name: d.name, jp: d.name, unknown: true });
         return;
       }
+      if (d.doseMg != null && (!Number.isFinite(d.doseMg) || d.doseMg <= 0)) {
+        errors.push({ code:'dose_invalid', field:'drugs', message:spec.jp + 'の1回量を正の値で入力してください。' });
+      }
+      if (out.drugs.some(function(x) {return x.name === d.name;})) flags.push('duplicate_drug');
+      var freq = d.freq || spec.freqDefault;
+      if (spec.doac && ((freq === 'bid') !== (spec.freqDefault === 'bid') || !['bid','od_morning','od_evening'].includes(freq))) {
+        errors.push({ code:'frequency_check',field:'drugs',message:spec.jp + 'の用法を確認してください。脳梗塞予防の通常の回数と異なる処方は個別に相談してください。'});
+      }
+      var strokeDoses = {dabigatran:[110,150],rivaroxaban:[10,15],apixaban:[2.5,5],edoxaban:[15,30,60]};
+      if (spec.doac && !strokeDoses[d.name].includes(d.doseMg)) flags.push('nonstandard_dose');
+      if (out.procedure && out.procedure.domain === 'surgery' && out.regionalAnesthesia !== 'no' &&
+          d.name === 'aspirin' && (typeof d.doseMg !== 'number' || freq === 'bid')) flags.push('regional_dose');
       out.drugs.push({
         name: d.name, jp: spec.jp, cls: spec.cls, doac: !!spec.doac, xa: !!spec.xa, vka: !!spec.vka,
         p2y12: !!spec.p2y12, thieno: !!spec.thieno,
@@ -773,6 +799,7 @@
     var nAC = 0, nAP = 0;
     out.drugs.forEach(function (d) { if (d.cls === 'anticoagulant') nAC++; else if (d.cls === 'antiplatelet') nAP++; });
     out.counts = { anticoagulant: nAC, antiplatelet: nAP, total: nAC + nAP };
+    if (nAC > 1) flags.push('multiple_anticoagulants');
     if (nAC + nAP >= 3) flags.push('triple_therapy');
     out.isCombo = (nAC >= 1 && nAP >= 1 && nAC + nAP === 2);
     if (out.isCombo && out.procedure) {
@@ -955,7 +982,7 @@
 
   function computePlan(norm, kbApi, thrombo) {
     var proc = norm.procedure, domain = proc.domain, risk = proc.risk, sd = norm.surgeryDate;
-    var items = [], usesSecondary = false, deferRecommended = null;
+    var items = [], usesSecondary = false, deferRecommended = null, regionalLate = false;
 
     var apRisky = (risk === 'moderate' || risk === 'high'); // 抗血小板薬・ワルファリン用（表7）
     var ehraHigh = (proc.ehra === 'high');                   // DOAC用（EHRA Table 12）
@@ -982,15 +1009,19 @@
         t = '最終内服から穿刺まで' + rs.hours + '時間以上あける';
         if (sd) {
           var ldh = lastDoseByHours(sd, norm.surgeryTime, d, rs.hours);
-          t += '（最終内服: ' + fmtJPDateShort(ldh.date) + (ldh.timeKnown ? ' ' + ldh.time + ' まで' : '')
-             + (diffDays(ldh.date, norm.today) < 0 ? '。手術予定日までに確保できません' : '') + '）';
+          if (diffDays(ldh.date,norm.today) <= 0) regionalLate = true;
+          t += '。手術開始より早い実際の穿刺時刻から逆算し、麻酔科と確認してください';
         }
-        t += '。' + rs.resume;
+        if (d.name === 'dabigatran' && norm.crcl < 50) {
+          t += '。腎機能低下による薬剤の残存に注意し、この最短時間で穿刺できるとは判断せず、麻酔科と個別に相談してください';
+        }
+        t += '。止血を確認し、手術側の条件も満たす場合の最短の目安は、' + rs.resume;
         if (rs.assumed) t += '（' + rs.assumed + '）';
       } else {
         t = (rs.daysMax ? rs.days + '〜' + rs.daysMax : rs.days) + '日間の無投薬期間を確保';
         if (sd) {
           var ldr = lastDoseByDays(sd, rs.daysMax || rs.days, 'drug_free_days');
+          if (diffDays(ldr,norm.today) < 0) regionalLate = true;
           t += '（最終内服: ' + fmtJPDateShort(ldr) + (diffDays(ldr, norm.today) < 0 ? '。手術予定日までに確保できません' : '') + '）';
         }
         t += '。' + rs.resume;
@@ -1035,7 +1066,7 @@
         if (!isEndoHigh) {
           it.reason = RISK_LABEL[risk] + 'では休薬は不要です';
           if (d.vka) {
-            it.reason += '（PT-INR ' + d.inr + ' は治療域内）';
+            it.reason += '（PT-INR ' + d.inr + '。個別の治療域内かを確認してください）';
             it.sources.push(srcOf(kbApi, 'jges2017.statement1.warfarin_routine_biopsy_low_risk'));
           } else if (d.doac) {
             if (risk !== 'routine') {
@@ -1124,8 +1155,8 @@
           } else {
             it.action = 'adjust_timing';
             if (d.freq === 'bid') {
-              it.timingAdvice = '当日朝の服用をスキップします。朝の服用後できるだけ時間を空けて抜歯し、夕方の服用の4時間前までに確実な止血を得てください';
-              it.resumeAdvice = '止血から4時間以上経過していれば、夜の服用を通常の時刻に行えます';
+              it.timingAdvice = '当日朝の服用を見合わせるかは処方医と相談します。すでに朝に服用した場合は、服用後できるだけ時間をあけ、夕方の服用の4時間前までに止血を確保できるか抜歯前に確認します';
+              it.resumeAdvice = '朝の服用を見合わせた場合、止血から4時間以上あけば夜は通常の時刻に服用します。確保できなければ処方医と相談してください';
               it.sources.push(srcOf(kbApi, 'jsdh2025.doac.high_risk.bid_apixaban_dabigatran.skip_morning'));
               it.sources.push(srcOf(kbApi, 'jsdh2025.doac.resumption.bid_after_morning_skip'));
             } else if (d.freq === 'od_morning') {
@@ -1211,15 +1242,20 @@
 
     var insufficient = null;
     items.forEach(function (it) {
+      if (it.optionalInterruption && it.optionalInterruption.lastDoseDate &&
+          diffDays(parseDate(it.optionalInterruption.lastDoseDate), norm.today) < 0) {
+        it.optionalInterruption = null;
+        it.note = '任意の休薬案の日程はすでに過ぎています。休薬を要する場合は術者・処方医と至急相談してください。';
+      }
       if (!it.lastDoseDate) return;
       var ldd = parseDate(it.lastDoseDate);
-      if (ldd && diffDays(ldd, norm.today) < 0) {
+      if (ldd && (diffDays(ldd, norm.today) < 0 || (it.interruptionHours && diffDays(ldd, norm.today) === 0))) {
         if (!insufficient) insufficient = [];
         insufficient.push(it.jp);
       }
     });
 
-    return { items: items, usesSecondarySource: usesSecondary,
+    return { items: items, regionalLate: regionalLate, usesSecondarySource: usesSecondary,
              insufficientLeadTime: insufficient, deferRecommended: deferRecommended };
   }
 
@@ -1278,7 +1314,7 @@
       base.thromboticRisk = assessThromboticRisk(norm);
       base.hasInterruptionDays = false;
       base.hasComputedDates = false;
-      base.deferSurgery = deferFlag;
+      base.deferSurgery = deferFlag && !codes.includes('emergency_surgery') && !codes.includes('active_bleeding');
       return base;
     }
 
@@ -1293,7 +1329,8 @@
     var plan = computePlan(norm, kbApi, thrombo);
 
     /* Stage 4b: 事後エスケープ */
-    if (plan.insufficientLeadTime) return toLetterB(['insufficient_lead_time'], true);
+    if (plan.regionalLate) return toLetterB(['regional_timing'], false);
+    if (plan.insufficientLeadTime) return toLetterB(['insufficient_lead_time'], false);
 
     base.escape = false;
     base.letterType = 'A';
@@ -1369,7 +1406,7 @@
 
   function drugLine(d) {
     var s = '・' + d.jp;
-    if (typeof d.doseMg === 'number') s += ' ' + d.doseMg + 'mg';
+    if (typeof d.doseMg === 'number') s += ' 1回' + d.doseMg + 'mg';
     var f = { od_morning: '1日1回 朝', od_evening: '1日1回 夕', bid: '1日2回' }[d.freq];
     if (f) s += '（' + f + '）';
     if (typeof d.inr === 'number') s += '  PT-INR ' + d.inr + (d.inrDate ? '（' + L.fmtJPDate(d.inrDate) + '測定）' : '');
@@ -1475,7 +1512,7 @@
     pregnancy_lactation: '妊娠・授乳期の抗血栓療法は、産科と共同で方針を決めさせてください。',
     strong_interaction: '併用薬の相互作用で抗凝固薬の血中濃度が変動している可能性があり、休薬期間は個別に設定します。',
     triple_therapy: '抗血栓薬3剤併用は出血リスクが高いため、併用の必要性を処方医と確認し、可能であれば2剤以下に整理してから施行することをお勧めします。',
-    emergency_surgery: '緊急手術のため休薬期間は確保できません。抗凝固薬の効果が残っている場合は中和薬（ワルファリン：プロトロンビン複合体製剤、ダビガトラン：イダルシズマブ、Xa阻害薬：アンデキサネット アルファ）の使用をご検討ください。抗血小板薬に特異的な中和薬はなく、必要時は血小板輸血を考慮します。',
+    emergency_surgery: '手術や止血の緊急対応を優先し、直近の投与状況と出血の有無を専門チームで評価してください。',
     ultra_high_bleeding_risk_site: '出血の許容度が極めて低い手術のため、アスピリンを含めて抗血栓薬の休薬はやむを得ないと考えます。休薬期間は必要最短としてください。',
     out_of_scope_procedure: '本ツールでは定型案の対象外の術式です。術者のお考えの出血リスクをお知らせいただければ、具体的な案をお返しします。',
     procedure_unknown: '予定処置の内容（術式）をお知らせいただければ、具体的な休薬案をお返しします。',
@@ -1489,6 +1526,13 @@
   function stanceLines(r) {
     var codes = r.escapeCodes || [];
     var has = function (c) { return codes.indexOf(c) >= 0; };
+    if (r.regionalAnesthesia !== 'no' || ['emergency_surgery','active_bleeding','severe_renal_impairment','severe_hepatic_impairment','inr_above_therapeutic','duplicate_drug','multiple_anticoagulants','nonstandard_dose','insufficient_lead_time','thrombocytopenia'].some(has)) {
+      var hold = ['自己判断で中止・再開せず、処方医と術者に投与歴・止血状況・血栓リスクを速やかに共有してください。'];
+      if (r.regionalAnesthesia !== 'no') hold.push('麻酔科と穿刺時刻、カテーテルの有無と抜去時刻を確認し、処置と麻酔の両方の安全条件を満たす日程を決めてください。');
+      if (has('severe_renal_impairment') && r.drugs.some(function(d){return d.name === 'dabigatran';})) hold.unshift('CrCl 30 mL/min未満ではダビガトランは国内電子添文上の禁忌です。直ちに処方医に連絡し、次回投与前に対応を確認してください。');
+      if (has('emergency_surgery') || has('active_bleeding')) hold.unshift('救急対応と止血の評価を優先し、返書を待たずに担当チームに連絡してください。中和薬は出血の有無と各製剤の適応を確認して個別に判断します。');
+      return hold;
+    }
     var high = (r.thromboticRisk && r.thromboticRisk.high) || codes.some(function (c) { return HIGH_THROMBO_CODES.indexOf(c) >= 0; });
     var lines = [];
     lines.push(high
@@ -1520,9 +1564,13 @@
   }
 
   /* 方針・日付・条件を共通化し、簡潔版では出典の行だけ省く。 */
+  function regionalCaution(it) {
+    return it.regional ? '【手術単独の目安】区域麻酔を行う場合は、この日程だけで休薬・再開を決めないでください。穿刺・抜去時刻と止血を確認し、両方の条件を満たす日程を麻酔科と決めます。' : '';
+  }
   function planText(r, compact) {
     var p = ['【抗血栓薬の取り扱い（案）】'];
     r.plan.forEach(function (it) {
+      if (it.regional) p.push(regionalCaution(it));
       var head = '・' + it.jp + ': ';
       if (it.action === 'continue') head += '継続';
       else if (it.action === 'continue_or_consult') head += '継続（術者の先生のご判断による）';
@@ -1536,7 +1584,7 @@
           p.push('　　' + relativeLastDose(it));
         } else if (it.interruptionHours && it.lastDoseTime) {
           p.push('　　最終内服: ' + L.fmtJPDate(it.lastDoseDate) + ' ' + it.lastDoseTime + ' まで'
-                 + '（手術開始の' + it.interruptionHours + '時間前）');
+                 + '（手術開始の' + it.interruptionHours + '時間以上前）');
         } else if (it.interruptionHours) {
           p.push('　　最終内服: ' + L.fmtJPDate(it.lastDoseDate) + '（手術開始の' + it.interruptionHours + '時間以上前を確保）');
         } else if (it.lastDoseDate) {
@@ -1905,7 +1953,7 @@
     DRUG_ORDER.forEach(function (k) { opts += '<option value="' + k + '">' + L.DRUGS[k].jp + '</option>'; });
     div.innerHTML =
       '<div><label class="hint">薬剤</label><select class="d-name" aria-label="薬剤">' + opts + '</select></div>' +
-      '<div><label class="hint">用量(mg)</label><input type="number" class="d-dose" aria-label="用量（mg）" step="0.25" min="0"></div>' +
+      '<div><label class="hint">1回量(mg)</label><input type="number" class="d-dose" aria-label="1回量（mg）" step="any" min="0"></div>' +
       '<div><label class="hint">用法</label><select class="d-freq" aria-label="用法">' +
         '<option value="">既定</option><option value="od_morning">1日1回 朝</option>' +
         '<option value="od_evening">1日1回 夕</option><option value="bid">1日2回</option></select></div>' +
@@ -2056,7 +2104,7 @@
   function targetsFor(e) {
     var els = [];
     String(e.field || '').split(',').forEach(function (f) {
-      if (f === 'age' || f === 'weightKg' || f === 'creatinine' || f === 'onsetMonthsAgo' || f === 'surgeryDate') {
+      if (f === 'sex' || f === 'age' || f === 'weightKg' || f === 'creatinine' || f === 'onsetMonthsAgo' || f === 'surgeryDate') {
         if ($(f)) els.push($(f));
       } else if (f === 'drugs') {
         var first = document.querySelector('.drug-row .d-name');
@@ -2188,11 +2236,15 @@
         var label = { continue: '継続', continue_or_consult: '継続（術者判断）',
                       adjust_timing: '時刻調整', interrupt: '休薬' }[it.action] || it.action;
         var detail = [];
+        if (it.regional) {
+          label = '麻酔科と確認';
+          detail.push('手術単独の目安です。区域麻酔を行う場合は穿刺・抜去時刻と止血を確認し、手術と区域麻酔の両方の条件を満たす日程を決めてください。');
+        }
         if (!r.surgeryDate && it.action === 'interrupt') detail.push(T.relativeLastDose(it));
         if (it.lastDoseDate) {
           detail.push('最終内服 ' + L.fmtJPDate(it.lastDoseDate)
             + (it.lastDoseTime ? ' ' + it.lastDoseTime : '')
-            + (it.interruptionHours ? '（' + it.interruptionHours + '時間前）'
+            + (it.interruptionHours ? '（' + it.interruptionHours + '時間以上前）'
                : (it.basis === 'drug_free_days' ? '（無投薬' + it.interruptionDays + '日）'
                                                 : '（' + it.interruptionDays + '日前）')));
         }
@@ -2251,6 +2303,9 @@
       }
       if (event.type === 'input') target._reviewInput = target.value;
     }
+    currentResult = null;
+    $('result').textContent = '再計算中です。';
+    $('letterPanel').style.display = 'none';
     $('btn-copy').disabled = true;
     $('confirmRead').checked = false;
     $('confirmRead').disabled = true;
@@ -2323,7 +2378,7 @@
 
   /* ---- 入力の保持（同じタブ内の再読み込み・誤操作で消えないように） ----
    * sessionStorage に保存する（タブを閉じると消える）。保存先はこの端末のブラウザ内のみ。 */
-  var STORE_KEY = 'periop_consult_input_v1';
+  var STORE_KEY = 'periop_consult_input_v2';
   var restoring = false;
   function snapshot() {
     var s = { v: {}, c: {}, r: {}, drugs: [] };
@@ -2445,7 +2500,7 @@
   });
   function updateCrcl() {
     var a = Number($('age').value), w = Number($('weightKg').value), c = Number($('creatinine').value);
-    if (!a || !w || !c) { $('crclOut').textContent = ''; return; }
+    if (!$('sex').value || !Number.isInteger(a) || a < 18 || a > 110 || w < 20 || w > 200 || c < 0.1 || c > 20) { $('crclOut').textContent = ''; return; }
     var v = L.cockcroftGault(a, w, c, $('sex').value);
     $('crclOut').textContent = 'CrCl ' + L.formatCrCl(v) + ' mL/min'
       + (v < 30 ? '　← 30未満のため個別判断となります' : '');
