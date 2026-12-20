@@ -43,6 +43,10 @@ canvas{display:block;width:100%;height:auto;border-radius:10px;background:#FBFDF
 .status strong{font-size:1.05rem}
 .nys{margin-top:8px;padding:10px 12px;border-radius:8px;background:#F2F6FB;font-weight:700;min-height:48px}
 .note{font-size:.875rem;color:#475569}
+.free{margin:0 0 10px;border:1px solid #D7E2EF;border-radius:8px;background:#F8FAFD}
+.free summary{padding:10px 12px;font-weight:700;color:#1A5276;cursor:pointer}
+.free .hint{display:block;font-weight:400;font-size:.8rem;color:#475569}
+.sliders{padding:0 12px 10px}
 .eyelab{display:flex;justify-content:space-around;font-size:.875rem;color:#475569;margin-top:4px}
 .caution{background:#FDF4E0;color:#6B450B;border-radius:8px;padding:10px 12px;font-size:.9rem;margin-top:10px}
 .caution ul{margin:.3em 0 0;padding-left:1.2em}
@@ -54,6 +58,8 @@ input[type=range]{width:100%;min-height:36px}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.82rem;color:#475569;margin-top:6px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle}
 footer.src{max-width:1180px;margin:0 auto;padding:4px 14px 24px;font-size:.82rem;color:#475569}
+body.embed #ics-globalnav,body.embed #ics-footer,body.embed .back-bar{display:none!important}
+body.embed header{padding:10px 14px}
 .back-bar{font-size:.875rem;margin-bottom:6px}.back-bar a{color:#fff}
 .blog{margin-top:10px;font-size:.92rem}.blog a{color:#1F6391;font-weight:700}
 </style>
@@ -89,39 +95,48 @@ footer.src{max-width:1180px;margin:0 auto;padding:4px 14px 24px;font-size:.82rem
 <div class="eyelab"><span>患者の右眼</span><span>患者の左眼</span></div>
 <p class="note" style="margin:2px 0 0">虹彩の赤い線は眼球の上極です。回旋の向きはこの線で読めます。</p>
 <div class="nys" id="nys" aria-live="polite"></div>
+<canvas id="trace" width="600" height="110" style="height:110px;margin-top:8px" aria-label="半規管の興奮と抑制の時間経過"></canvas>
+<p class="note" style="margin:2px 0 0">選んだ半規管の反応の時間経過です。上が興奮、下が抑制です。</p>
 <h2 style="margin-top:14px">条件</h2>
 <fieldset><legend>患側</legend><div class="seg" id="side"></div></fieldset>
 <fieldset><legend>半規管</legend><div class="seg" id="canal"></div></fieldset>
 <fieldset><legend>耳石の状態</legend><div class="seg" id="type"></div></fieldset>
 <div id="sbox"><label class="sl" for="spos">耳石の位置（左：膨大部側　右：出口側）</label><input type="range" id="spos" min="0" max="98" value="10"></div>
+<fieldset id="nbox" style="margin-top:8px"><legend>耳石の数</legend><div class="seg" id="num"></div></fieldset>
 <div class="row"><button class="btn" id="reset">座位に戻して耳石を置き直す</button><span class="note">速さ</span><div class="seg" id="speed"></div></div>
 </section>
 </div>
 <section class="panel" style="margin-top:12px" aria-label="頭位">
 <h2>頭位を変える</h2>
 <fieldset><legend>検査の頭位</legend><div class="seg" id="tests"></div></fieldset>
+<details class="free"><summary>頭位を自由に決める<span class="hint">クリック／タップで開閉</span></summary>
+<div class="sliders">
+<label class="sl" for="fp">体を前後へ倒す：<span id="fpv"></span></label><input type="range" id="fp" min="-130" max="90" step="5" value="0">
+<label class="sl" for="fy">頸を左右へ回す：<span id="fyv"></span></label><input type="range" id="fy" min="-180" max="180" step="5" value="0">
+<label class="sl" for="fr">体を横へ倒す：<span id="frv"></span></label><input type="range" id="fr" min="-90" max="90" step="5" value="0">
+</div></details>
 <fieldset><legend>整復法（選んだ患側に合わせて進みます）</legend><div class="seg" id="seqs"></div>
 <ol class="steps" id="steps"></ol>
 <div class="row"><button class="btn primary" id="next" disabled>次の段階へ</button><span class="note" id="seqnote"></span></div></fieldset>
 <div class="caution"><strong>このシミュレーターの前提と限界</strong>
 <ul>
-<li>各半規管を「円周の3分の2の円弧」とした模式です。前半規管と後半規管が合流する総脚は省き、どの半規管も出口が卵形嚢へ直接つながる形にしています。耳石は重力だけで管のいちばん低い所へ動きます。</li>
+<li>半規管の形は、CTで測った34耳の平均の中心線（Bradshaw 2010）です。骨の管の中心線で、膜の管そのものではありません。後半規管と前半規管は総脚を通って卵形嚢へつながります。卵形嚢の位置と大きさは目安として描いています。</li>
+<li>耳石は重力だけで管に沿って低い所へ動きます。液体の流れの細かい計算や、勢い（慣性）は入れていません。</li>
 <li>眼振の向きは再現しますが、潜時・持続の秒数・強さの絶対値は実際と対応しません。頭を動かすこと自体による眼振も入れていません。</li>
-<li>Semont法のように勢いを使う手技と、外側半規管結石症の lying-down nystagmus・head-bending nystagmus は、この模式では再現できません。</li>
+<li>Semont法のように勢いを使う手技は再現できません。健側の Dix-Hallpike でも眼振が出るなど、実際より強く出る頭位があります。</li>
 <li>半規管の向きには個人差があります。診断や治療の判断には使わないでください。</li>
 </ul></div>
-<p class="blog">解説記事：<a href="https://blog.ichisouzo-lab.com/entry/2026/12/20/082621">BPPVの眼振から責任半規管を見分ける</a></p>
+<p class="blog">解説記事：<a href="https://blog.ichisouzo-lab.com/entry/2026/12/20/082621" target="_top">BPPVの眼振から責任半規管を見分ける</a>　／　<a href="bppv_nystagmus_quiz.html" target="_top">眼振クイズ（全8問）</a></p>
 </section>
 </main>
 <footer class="src">
-半規管の向き：Della Santina CC, et al. J Assoc Res Otolaryngol. 2005;6(3):191-206（左半規管の法線の方向角の平均値。右は鏡像）。眼振の向きは Ewald の法則に従って計算。所見との照合：von Brevern M, et al. J Vestib Res. 2015;25(3-4):105-17、Bhattacharyya N, et al. Otolaryngol Head Neck Surg. 2017;156(3_suppl):S1-S47。
+半規管の形：Bradshaw AP, et al. J Assoc Res Otolaryngol. 2010;11(2):145-59（CT 34耳の平均をフーリエ級数で表した式。左は鏡像）。面の向きは Della Santina CC, et al. J Assoc Res Otolaryngol. 2005;6(3):191-206 の平均値と6〜8度の差で一致。眼振の向きは Ewald の法則に従って計算。所見との照合：von Brevern M, et al. J Vestib Res. 2015;25(3-4):105-17、Bhattacharyya N, et al. Otolaryngol Head Neck Surg. 2017;156(3_suppl):S1-S47。先行するシミュレーター：Bhandari A, et al. Front Neurol. 2021;12:632286。
 </footer>
 <script>
 /* BPPV 半規管・耳石・眼振シミュレーターの計算部分（画面に依存しない）
    座標は頭部固定の Reid 座標：X=前（鼻側）、Y=左、Z=上。
-   半規管の向きは Della Santina CC, et al. J Assoc Res Otolaryngol. 2005;6(3):191-206（PMID 16088383）の
-   左半規管の法線の方向角（抄録の平均値）から計算する。右は正中面で鏡像にする。
-   各半規管は「円周の3分の2の円弧」とした模式で、膨大部側の端をクプラ、反対側の端を卵形嚢への出口とする。 */
+   半規管の形は Bradshaw 2010 の実測の平均（下の SHAPE）。左は正中面で鏡像にする。
+   面の向きは Della Santina CC, et al. J Assoc Res Otolaryngol. 2005;6(3):191-206（PMID 16088383）の平均値と 6〜8 度の差で一致する。 */
 var BPPV = (function () {
   function rad(d) { return d * Math.PI / 180; }
   function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
@@ -159,30 +174,49 @@ var BPPV = (function () {
     return qMul(qAxis([1, 0, 0], roll || 0), qMul(qAxis([0, 1, 0], pitch || 0), qAxis([0, 0, 1], yaw || 0)));
   }
 
-  function fromAngles(a) { return [Math.cos(rad(a[0])), Math.cos(rad(a[1])), Math.cos(rad(a[2]))]; }
-  /* Della Santina 2005：左半規管の法線と Reid の X・Y・Z 軸とのなす角（度） */
-  var ANGLES = { H: [108.7, 92.2, 19.9], A: [125.9, 38.4, 100.1], P: [133.6, 131.5, 105.6] };
-  var PHI_A = 60, PHI_E = 300; /* 円弧の両端（模式）：膨大部側と出口側 */
-
-  function leftCanal(key) {
-    var n = norm(fromAngles(ANGLES[key])), u, vh, off;
-    if (key === 'H') { u = proj(n, [0, -1, 0]); vh = [1, 0, 0]; off = [0, 0.35, 0]; }
-    if (key === 'A') { u = proj(n, [0, 0, -1]); vh = [0.7071, 0.7071, 0]; off = [0, 0, 0.6]; }
-    if (key === 'P') { u = proj(n, [0.7071, -0.7071, 0]); vh = [0, 0, -1]; off = [-0.6, 0.5, -0.25]; }
-    var v = cross(n, u); if (dot(v, vh) < 0) v = scale(v, -1);
-    return { key: key, w: n, u: u, v: v, c: add(scale(u, -0.5), off) };
+  /* 半規管の形：Bradshaw AP, et al. J Assoc Res Otolaryngol. 2010;11(2):145-59（PMID 19949828）Table 5。
+     骨性半規管の中心線の平均（CT 34耳）を v(θ)=a+b·cos(θ+φ)+c·cos(2θ+ψ)、θ∈(0,θs) で表したもの。右耳・単位 mm。
+     配列は x（前）, y（左）, z（上）の順。θ=0 が前庭への開口（後・前半規管は総脚を通った先）、θ=θs が膨大部側の端。
+     膨大部の側は、後・前半規管の θ=0 の端どうしが 0.55 mm しか離れていない（＝総脚）ことから決めた。 */
+  var SHAPE = {
+    H: { a: [-4.93, -40.81, 7.77], b: [2.42, 2.67, 0.82], p: [112.7, 24.3, 131.8], c: [0.02, 0.04, 0.25], q: [35.0, 71.3, -86.9], ts: 258.8 },
+    P: { a: [-8.24, -38.68, 6.73], b: [2.58, 2.29, 3.07], p: [36.9, 9.1, -68.1], c: [0.20, 0.23, 0.03], q: [57.2, -137.4, -119.7], ts: 317.9 },
+    A: { a: [-4.99, -38.42, 11.31], b: [2.79, 2.09, 3.39], p: [111.4, -36.6, -152.5], c: [0.17, 0.39, 0.06], q: [151.1, 125.0, 151.7], ts: 272.3 }
+  };
+  var CENTER = [-6.05, -39.30, 8.60]; /* 3つの半規管の中心 a の平均（表示と左右反転の基準） */
+  var UNIT = 3.2, NS = 240;           /* 表示の縮尺（mm）と中心線の分割数 */
+  function rawPoint(key, th) {
+    var o = SHAPE[key], v = [], i;
+    for (i = 0; i < 3; i++) v[i] = o.a[i] + o.b[i] * Math.cos(rad(th + o.p[i])) + o.c[i] * Math.cos(rad(2 * th + o.q[i]));
+    return v;
   }
-  function mirror(c) {
-    function m(p) { return [p[0], -p[1], p[2]]; }
-    return { key: c.key, w: [-c.w[0], c.w[1], -c.w[2]], u: m(c.u), v: m(c.v), c: m(c.c) };
+  var CACHE = {};
+  function canal(side, key) {
+    var id = side + key; if (CACHE[id]) return CACHE[id];
+    var o = SHAPE[key], fine = [], i, n = 1200, len = [0], p, q, m = (side === 'R') ? 1 : -1;
+    /* s=0 を膨大部（θ=θs）、s=1 を前庭への開口（θ=0）にする */
+    for (i = 0; i <= n; i++) { p = rawPoint(key, o.ts * (1 - i / n)); fine.push([(p[0] - CENTER[0]) / UNIT, m * (p[1] - CENTER[1]) / UNIT, (p[2] - CENTER[2]) / UNIT]); }
+    for (i = 1; i <= n; i++) { p = fine[i - 1]; q = fine[i]; len[i] = len[i - 1] + Math.sqrt(Math.pow(q[0] - p[0], 2) + Math.pow(q[1] - p[1], 2) + Math.pow(q[2] - p[2], 2)); }
+    var pts = [], k = 0, L = len[n], t, f;
+    for (i = 0; i <= NS; i++) { t = L * i / NS; while (k < n - 1 && len[k + 1] < t) k++; f = (t - len[k]) / ((len[k + 1] - len[k]) || 1);
+      pts.push(add(scale(fine[k], 1 - f), scale(fine[k + 1], f))); }
+    /* 面の向き：膨大部→開口へたどった面積ベクトル A。興奮性の急速相の回転ベクトルは、垂直半規管で −A、外側半規管で ＋A（Ewald） */
+    var A = [0, 0, 0], cen = [0, 0, 0];
+    for (i = 0; i <= NS; i++) cen = add(cen, scale(pts[i], 1 / (NS + 1)));
+    for (i = 0; i < NS; i++) A = add(A, cross(add(pts[i], scale(cen, -1)), add(pts[i + 1], scale(pts[i], -1))));
+    A = norm(A);
+    CACHE[id] = { key: key, side: side, pts: pts, len: L, cen: cen, w: scale(A, key === 'H' ? 1 : -1) };
+    return CACHE[id];
   }
-  function canal(side, key) { var c = leftCanal(key); return side === 'R' ? mirror(c) : c; }
-  function phiOf(s) { return PHI_A + s * (PHI_E - PHI_A); }
   function pointAt(c, s, r) {
-    var p = rad(phiOf(s));
-    return add(scale(c.c, r), add(scale(c.u, r * Math.cos(p)), scale(c.v, r * Math.sin(p))));
+    var x = Math.max(0, Math.min(1, s)) * NS, i = Math.min(NS - 1, Math.floor(x)), f = x - i, k = (r === undefined ? 1 : r);
+    var p = add(scale(c.pts[i], 1 - f), scale(c.pts[i + 1], f));
+    return add(c.cen, scale(add(p, scale(c.cen, -1)), k));
   }
-  function tangentAt(c, s) { var p = rad(phiOf(s)); return add(scale(c.u, -Math.sin(p)), scale(c.v, Math.cos(p))); }
+  function tangentAt(c, s) {
+    var i = Math.min(NS - 1, Math.max(0, Math.floor(Math.max(0, Math.min(1, s)) * NS)));
+    return norm(add(c.pts[i + 1], scale(c.pts[i], -1)));
+  }
 
   var K = 0.25;     /* 耳石の速さ（重力が接線方向にそろったとき 1 秒で円弧の 25%） */
   var TAU = 0.6;    /* クプラの反応のなまり（秒・模式） */
@@ -198,10 +232,10 @@ var BPPV = (function () {
       f = dot(g, tangentAt(st.c, 0)); st.vel = 0; raw = sign * f * 0.6;
     } else if (!st.out) {
       f = dot(g, tangentAt(st.c, st.s));
-      var ns = st.s + K * f * dt;
+      var ns = st.s + K * (st.k || 1) * f * dt;
       if (ns <= 0) { ns = 0; }
       if (ns >= 1) { ns = 1; st.out = true; }
-      st.vel = (ns - st.s) / (K * dt); st.s = ns; raw = sign * st.vel;
+      st.vel = (ns - st.s) / (K * (st.k || 1) * dt); st.s = ns; raw = sign * st.vel;
     } else { st.vel = 0; }
     if (raw < 0) raw *= INHIB;
     st.I += (raw - st.I) * Math.min(1, dt / TAU);
@@ -235,15 +269,17 @@ var BPPV = (function () {
   }
   return { pose: pose, create: create, step: step, settle: settle, moveTo: moveTo, describe: describe, omega: omega,
     canal: canal, pointAt: pointAt, tangentAt: tangentAt, gravityInHead: gravityInHead,
-    qSlerp: qSlerp, qAngle: qAngle, qRot: qRot, qConj: qConj, qMul: qMul, qAxis: qAxis, phiOf: phiOf, PHI_A: PHI_A, PHI_E: PHI_E };
+    qSlerp: qSlerp, qAngle: qAngle, qRot: qRot, qConj: qConj, qMul: qMul, qAxis: qAxis };
 })();
 
 
 </script>
 <script>
 (function(){
+if(window.self!==window.top){document.body.className+=' embed';}
 var P=BPPV.pose;
-var cfg={side:'R',key:'P',type:'canal',s0:0.1,speed:1,az:35,el:18};
+var cfg={side:'R',key:'P',type:'canal',s0:0.1,speed:1,az:35,el:18,n:1};
+var sts=[],agg={I:0,vel:0,out:false,nout:0,s:0},hist=[];
 var st,queue=[],moving=null,seq=null,seqIdx=0,posLabel='座位',nysPhase=0;
 var NAMES={P:'後半規管',H:'外側半規管',A:'前半規管'};
 function ear(s){return s==='R'?'右':'左';}
@@ -262,9 +298,10 @@ function seg(id,items,get,set){
 function defaultS(){return cfg.key==='P'?0.12:(cfg.key==='H'?0.6:0.03);}
 function init(keepS){
   if(!keepS){cfg.s0=defaultS();el('spos').value=Math.round(cfg.s0*100);}
-  st=BPPV.create(cfg.side,cfg.key,cfg.type,cfg.s0);
+  sts=[];var pi;for(pi=0;pi<(cfg.type==='cupula'?1:cfg.n);pi++){var one=BPPV.create(cfg.side,cfg.key,cfg.type,Math.max(0,Math.min(0.98,cfg.s0+(pi-(cfg.n-1)/2)*0.035)));one.k=1-0.12*pi;sts.push(one);}
+  st=sts[0];hist=[];syncSliders(0,0,0);
   queue=[];moving=null;seq=null;seqIdx=0;posLabel='座位';
-  el('sbox').style.display=cfg.type==='cupula'?'none':'block';
+  el('sbox').style.display=cfg.type==='cupula'?'none':'block';el('nbox').style.display=cfg.type==='cupula'?'none':'block';
   buildTests();buildSeqs();renderSteps();
 }
 function go(label,poses){
@@ -323,12 +360,17 @@ function renderSteps(){
   el('seqnote').textContent='耳石が止まってから次へ進めてください。';
 }
 el('next').onclick=function(){if(seq&&seqIdx<seq.steps.length-1){seqIdx++;runStep();}};
+function fmt(v,neg,pos){v=Number(v);return v===0?'0度':((v<0?neg:pos)+Math.abs(v)+'度');}
+function syncSliders(p,y,r){el('fp').value=p;el('fy').value=y;el('fr').value=r;showSliders();}
+function showSliders(){el('fpv').textContent=fmt(el('fp').value,'後ろへ','前へ');el('fyv').textContent=fmt(el('fy').value,'右へ','左へ');el('frv').textContent=fmt(el('fr').value,'左を下に','右を下に');}
+['fp','fy','fr'].forEach(function(id){el(id).oninput=function(){showSliders();seq=null;renderSteps();buildSeqs();queue=[P(Number(el('fp').value),Number(el('fy').value),Number(el('fr').value))];moving=null;posLabel='自由に設定した頭位';};});
 el('reset').onclick=function(){cfg.s0=Number(el('spos').value)/100;init(true);};
 el('spos').oninput=function(){cfg.s0=Number(this.value)/100;init(true);};
 function controls(){
   seg('side',[['R','右'],['L','左']],function(){return cfg.side;},function(v){cfg.side=v;init();});
   seg('canal',[['P','後半規管'],['H','外側半規管'],['A','前半規管']],function(){return cfg.key;},function(v){cfg.key=v;init();});
   seg('type',[['canal','半規管結石症（管の中を動く）'],['cupula','クプラ結石症（クプラに付着）']],function(){return cfg.type;},function(v){cfg.type=v;init();});
+  seg('num',[[1,'1個'],[3,'3個'],[5,'5個']],function(){return cfg.n;},function(v){cfg.n=v;init(true);});
   seg('speed',[[1,'等速'],[3,'3倍'],[8,'8倍']],function(){return cfg.speed;},function(v){cfg.speed=v;});
   seg('views',[['f','正面から'],['s','患側の横から'],['t','上から'],['d','斜め前から']],function(){return '';},function(v){
     if(v==='f'){cfg.az=0;cfg.el=0;} if(v==='s'){cfg.az=cfg.side==='R'?-90:90;cfg.el=0;} if(v==='t'){cfg.az=0;cfg.el=89;} if(v==='d'){cfg.az=35;cfg.el=18;}});
@@ -339,7 +381,8 @@ function tick(dt){
   for(i=0;i<sub;i++){
     if(!moving&&queue.length){var q=queue.shift();moving={q0:st.q,q1:q,t:0,dur:Math.max(0.3,BPPV.qAngle(st.q,q)/90)};}
     if(moving){moving.t+=d;var k=Math.min(1,moving.t/moving.dur);st.q=BPPV.qSlerp(moving.q0,moving.q1,k);if(k>=1)moving=null;}
-    BPPV.step(st,d);
+    var qi,nI=0,nv=0,cnt=0,no=0,ms=1;for(qi=0;qi<sts.length;qi++){sts[qi].q=st.q;BPPV.step(sts[qi],d);nI+=sts[qi].I;if(sts[qi].out)no++;else{nv+=sts[qi].vel;cnt++;if(sts[qi].s<ms)ms=sts[qi].s;}}
+    agg.I=nI/sts.length;agg.vel=cnt?nv/cnt:0;agg.nout=no;agg.out=(no===sts.length);agg.s=ms;
   }
 }
 /* ---- 3D 表示 ---- */
@@ -373,29 +416,28 @@ function drawHead(c,ox,oy,sc){
   var n=prj(c,W([1.75,0,-0.15]),ox,oy,sc);text('鼻',n[0],n[1]+4,'#1A5276',12);
 }
 function drawLab(c,ox,oy,sc){
-  var keys=['H','A','P'],COL={H:'#2877A7',A:'#7C5CBF',P:'#1F6B45'},r=1,f=sc/90;
-  disc(c,[0,0,0],ox,oy,sc,15*f,'rgba(42,157,143,.18)','#2A9D8F');
+  var keys=['H','A','P'],COL={H:'#2877A7',A:'#7C5CBF',P:'#1F6B45'},r=1,f=sc/150;
+  var ut=[0,0,0];keys.forEach(function(k){var cn0=BPPV.canal(cfg.side,k),e0=BPPV.pointAt(cn0,0),e1=BPPV.pointAt(cn0,1);ut=[ut[0]+(e0[0]+e1[0])/6,ut[1]+(e0[1]+e1[1])/6,ut[2]+(e0[2]+e1[2])/6];});
+  disc(c,ut,ox,oy,sc,11*f,'rgba(42,157,143,.16)','#2A9D8F');
   keys.forEach(function(k){
     var cn=BPPV.canal(cfg.side,k),pts=[],i,act=(k===cfg.key);
     for(i=0;i<=60;i++)pts.push(BPPV.pointAt(cn,i/60,r));
     line(c,pts,ox,oy,sc,act?COL[k]:'#B6C2D1',(act?13:7)*f);
     if(act)line(c,pts,ox,oy,sc,'#fff',7*f);
-    line(c,[pts[0],[0,0,0]],ox,oy,sc,'#B6C2D1',2,[4,5]);
-    line(c,[pts[60],[0,0,0]],ox,oy,sc,'#B6C2D1',2,[4,5]);
     disc(c,pts[0],ox,oy,sc,(act?8:5)*f,act?'#C0392B':'#E3B5AF');
     disc(c,pts[60],ox,oy,sc,(act?6:4)*f,act?'#2A9D8F':'#BFDCD8');
   });
   var cn=BPPV.canal(cfg.side,cfg.key);
   if(st.type==='cupula'){disc(c,BPPV.pointAt(cn,0.015,r),ox,oy,sc,6*f,'#E8A317','#7A5200');}
-  else if(!st.out){disc(c,BPPV.pointAt(cn,st.s,r),ox,oy,sc,6*f,'#E8A317','#7A5200');}
-  var o=prj(c,W([0,0,0]),ox,oy,sc);text('卵形嚢',o[0],o[1]-17*f,'#1F6B45',12);
-  keys.forEach(function(k){var act=(k===cfg.key),m=prj(c,W(BPPV.pointAt(BPPV.canal(cfg.side,k),0.5,r*1.16)),ox,oy,sc);
+  else{sts.forEach(function(one,ix){if(!one.out)disc(c,BPPV.pointAt(cn,one.s,r),ox,oy,sc,(sts.length>1?4.5:6)*f,'#E8A317','#7A5200');else disc(c,[ut[0]+0.12*(ix-1),ut[1],ut[2]-0.1],ox,oy,sc,4*f,'#E8A317','#7A5200');});}
+  var o=prj(c,W(ut),ox,oy,sc);text('卵形嚢',o[0],o[1]+4,'#1F6B45',12);
+  keys.forEach(function(k){var act=(k===cfg.key),m=prj(c,W(BPPV.pointAt(BPPV.canal(cfg.side,k),0.45,r*1.22)),ox,oy,sc);
     cx.lineWidth=4;cx.strokeStyle='#FBFDFF';cx.font=(act?'700 ':'')+(act?14:12)+'px "Hiragino Sans","Yu Gothic",Meiryo,sans-serif';cx.textAlign='center';cx.strokeText(NAMES[k],m[0],m[1]+5);
     text(NAMES[k],m[0],m[1]+5,act?COL[k]:'#64748B',act?14:12,'center',act);});
 }
 function draw3d(){
-  var s=fit(cv,cx,cv.clientWidth<480?0.95:0.72),w=s[0],h=s[1],c=cam();cx.clearRect(0,0,w,h);
-  var sc=Math.min(w*0.37,h*0.4)/2.3,hx=w*0.87,hs=w*0.062;
+  var s=fit(cv,cx,cv.clientWidth<480?0.95:0.8),w=s[0],h=s[1],c=cam();cx.clearRect(0,0,w,h);
+  var sc=Math.min(w*0.34,h*0.36)/1.3,hx=w*0.87,hs=w*0.062;
   text(ear(cfg.side)+'の内耳（拡大）',w*0.4,20,'#475569',13);
   drawLab(c,w*0.4,h*0.47,sc);
   text('頭の向き',hx,20,'#475569',13);
@@ -413,8 +455,8 @@ cv.onpointerup=function(){drag=null;};
 /* ---- 眼 ---- */
 var ev=el('eyes'),ex=ev.getContext('2d');
 function drawEyes(dt){
-  var d=BPPV.describe(st),o=d.o,w=ev.width,h=ev.height,on=d.parts.length>0;
-  var m=Math.sqrt(o[0]*o[0]+o[1]*o[1]+o[2]*o[2])||1,mag=Math.min(1,Math.abs(st.I)/0.6);
+  var d=BPPV.describe({c:st.c,I:agg.I}),o=d.o,w=ev.width,h=ev.height,on=d.parts.length>0;
+  var m=Math.sqrt(o[0]*o[0]+o[1]*o[1]+o[2]*o[2])||1,mag=Math.min(1,Math.abs(agg.I)/0.6);
   if(on){nysPhase+=dt*(1.2+2.4*mag);if(nysPhase>1)nysPhase-=1;}else nysPhase=0;
   var saw=on?(nysPhase<0.8?(nysPhase/0.8-0.5):(0.5-(nysPhase-0.8)/0.2)):0; /* 緩徐相で -方向へ流れ、急速相で戻る */
   var amp=on?(8+14*mag):0;
@@ -434,23 +476,40 @@ function drawEyes(dt){
   return d;
 }
 function statusText(d){
-  var a=ear(cfg.side),nm=a+NAMES[cfg.key],t;
+  var a=ear(cfg.side),nm=a+NAMES[cfg.key],t,f=agg.I;
   if(st.type==='cupula'){
-    var f=st.I;t=Math.abs(f)<0.04?'クプラは傾いていません（眼振の消える頭位）。':('耳石の重みでクプラが'+((cfg.key==='H'?-f:f)>0?'膨大部から離れる向き':'膨大部へ向かう向き')+'に傾き、'+nm+'が'+(f>0?'興奮':'抑制')+'されています。頭位を保つ限り続きます。');
-  }else if(st.out){t='<strong>耳石は出口から卵形嚢へ戻りました。</strong>';}
-  else if(Math.abs(st.vel)<0.02){t=(st.s<=0.001?'耳石は膨大部（クプラ）の手前で止まっています。':'耳石は管の低い所で止まっています。')+(Math.abs(st.I)<0.04?'':'反応が収まっていくところです。');}
-  else{var away=st.vel>0;t='耳石が'+(away?'膨大部から離れる向き（出口側）':'膨大部へ向かう向き')+'に動いています。'+nm+'は'+(st.I>0?'<strong>興奮</strong>':'<strong>抑制</strong>')+'されます。';}
+    t=Math.abs(f)<0.04?'クプラは傾いていません（眼振の消える頭位）。':('耳石の重みでクプラが'+((cfg.key==='H'?-f:f)>0?'膨大部から離れる向き':'膨大部へ向かう向き')+'に傾き、'+nm+'が'+(f>0?'興奮':'抑制')+'されています。頭位を保つ限り続きます。');
+  }else if(agg.out){t='<strong>耳石は出口から卵形嚢へ戻りました。</strong>';}
+  else{
+    if(Math.abs(agg.vel)<0.02){t=(agg.s<=0.001?'耳石は膨大部（クプラ）の手前で止まっています。':'耳石は管の低い所で止まっています。')+(Math.abs(f)<0.04?'':'反応が収まっていくところです。');}
+    else{t='耳石が'+(agg.vel>0?'膨大部から離れる向き（出口側）':'膨大部へ向かう向き')+'に動いています。'+nm+'は'+(f>0?'<strong>興奮</strong>':'<strong>抑制</strong>')+'されます。';}
+    if(agg.nout>0)t+='（'+sts.length+'個のうち'+agg.nout+'個は卵形嚢へ戻りました）';
+  }
   el('status').innerHTML=t;
   el('nys').textContent=d.parts.length?('眼振（急速相）：'+d.text):'眼振なし';
 }
+/* ---- 反応の時間経過 ---- */
+var tv=el('trace'),tx=tv.getContext('2d'),tacc=0;
+function drawTrace(dt){
+  tacc+=dt*cfg.speed;if(tacc>=0.1){hist.push(agg.I);tacc=0;if(hist.length>300)hist.shift();}
+  var sz=fitT(),w=sz[0],h=sz[1],i,y0=h/2,k=(h/2-14);
+  tx.clearRect(0,0,w,h);tx.fillStyle='#E8F4ED';tx.fillRect(0,0,w,y0);tx.fillStyle='#FDF4E0';tx.fillRect(0,y0,w,y0);
+  tx.strokeStyle='#94A3B8';tx.lineWidth=1;tx.beginPath();tx.moveTo(0,y0);tx.lineTo(w,y0);tx.stroke();
+  tx.font='12px "Hiragino Sans","Yu Gothic",Meiryo,sans-serif';tx.fillStyle='#1F6B45';tx.textAlign='left';tx.fillText('興奮',6,14);tx.fillStyle='#8A5A10';tx.fillText('抑制',6,h-6);
+  tx.fillStyle='#475569';tx.textAlign='right';tx.fillText('直近30秒（模式の時間）',w-6,14);
+  tx.strokeStyle='#1A5276';tx.lineWidth=2.5;tx.lineJoin='round';tx.beginPath();
+  for(i=0;i<hist.length;i++){var x=w-(hist.length-1-i)*(w/300),y=y0-Math.max(-1,Math.min(1,hist[i]))*k;if(i)tx.lineTo(x,y);else tx.moveTo(x,y);}
+  tx.stroke();
+}
+function fitT(){var d=window.devicePixelRatio||1,w=tv.clientWidth||400,h=110;if(tv.width!==Math.round(w*d)){tv.width=Math.round(w*d);tv.height=Math.round(h*d);}tx.setTransform(d,0,0,d,0,0);return [w,h];}
 var last=0;
 function frame(ts){
   var dt=Math.min(0.05,(ts-last)/1000||0.016);last=ts;
-  tick(dt);draw3d();statusText(drawEyes(dt));
+  tick(dt);draw3d();statusText(drawEyes(dt));drawTrace(dt);
   window.requestAnimationFrame(frame);
 }
 controls();init();window.requestAnimationFrame(frame);
-window.__sim={get:function(){return st;},cfg:cfg};
+window.__sim={get:function(){return st;},cfg:cfg,agg:agg,all:function(){return sts;}};
 })();
 </script>
 <footer id="ics-footer" role="contentinfo"><div class="ics-footer-in"><nav aria-label="フッターリンク"><a href="index.html">ツール一覧</a><a href="https://blog.ichisouzo-lab.com/">解説ブログ</a><a href="https://ichisouzo-lab.com/">医知創造ラボ</a></nav><p>&copy; 医知創造ラボ</p></div></footer>

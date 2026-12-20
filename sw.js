@@ -1291,6 +1291,7 @@ const ASSETS = [
   './midas_calculator.html',
   './vertigo.html',
   './bppv_canal_simulator.html',
+  './bppv_nystagmus_quiz.html',
   './consciousness.html',
   './cceeg.html',
   './eeg_report_writer.html',
