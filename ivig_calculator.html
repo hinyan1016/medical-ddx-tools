@@ -488,6 +488,10 @@
           <p id="criteriaText"></p>
           <label><input type="checkbox" id="criteriaMet"> 上の適応条件を確認済み</label>
         </div>
+        <div id="scheduleWrap" hidden>
+          <p>指示文に使う計算例　<strong id="scheduleText"></strong></p>
+          <label><input type="checkbox" id="scheduleMet" autocomplete="off"> この用量・日数が今回の処方と一致することを確認済み</label>
+        </div>
       </div>
       <div class="checkbox-grid" id="riskGrid">
         <label class="check-item"><input type="checkbox" value="iga_def"><span>IgA欠損の疑い</span></label>
@@ -811,11 +815,11 @@
     itp: {
       label: "免疫性血小板減少症（ITP）",
       products: {
-        veno:           { mgkg: 400, days: 5, interval: "最大5日間", note: "200〜400mg(2〜4mL)/kg/日（5日間使用しても改善なければ中止。計算は上限400mg/kgで表示）" },
-        globenin_ken10: { mgkg: 400, days: 5, interval: "最大5日間", note: "200〜400mg(2〜4mL)/kg/日（5日間使用しても改善なければ中止。計算は上限400mg/kgで表示）" },
-        globenin_10:    { mgkg: 400, days: 5, interval: "最大5日間", note: "200〜400mg(2〜4mL)/kg/日（5日間使用しても改善なければ中止。計算は上限400mg/kgで表示）" },
-        globenin:       { mgkg: 400, days: 5, interval: "最大5日間", note: "200〜400mg(4〜8mL)/kg/日（5日間使用しても改善なければ中止。計算は上限400mg/kgで表示）" },
-        benilon:        { mgkg: 400, days: 5, interval: "最大5日間", note: "200〜400mg(4〜8mL)/kg/日（5日間投与しても改善なければ中止。計算は上限400mg/kgで表示）" }
+        veno:           { mgkg: 400, days: 5, interval: "計算例", note: "200〜400mg(2〜4mL)/kg/日（5日間使用しても改善なければ中止。計算例は400mg/kg/日を5日間）" },
+        globenin_ken10: { mgkg: 400, days: 5, interval: "計算例", note: "200〜400mg(2〜4mL)/kg/日（5日間使用しても改善なければ中止。計算例は400mg/kg/日を5日間）" },
+        globenin_10:    { mgkg: 400, days: 5, interval: "計算例", note: "200〜400mg(2〜4mL)/kg/日（5日間使用しても改善なければ中止。計算例は400mg/kg/日を5日間）" },
+        globenin:       { mgkg: 400, days: 5, interval: "計算例", note: "200〜400mg(4〜8mL)/kg/日（5日間使用しても改善なければ中止。計算例は400mg/kg/日を5日間）" },
+        benilon:        { mgkg: 400, days: 5, interval: "計算例", note: "200〜400mg(4〜8mL)/kg/日（5日間投与しても改善なければ中止。計算例は400mg/kg/日を5日間）" }
       }
     },
     pemphigus: {
@@ -941,6 +945,7 @@
         state.ind = this.getAttribute('data-ind');
         state.prod = null;
         state.stockSel = null;
+        resetIgSafety();
         renderIndications();
         renderProducts();
         clearDownstream();
@@ -1070,15 +1075,19 @@
   var hqStage = document.getElementById('hqStage');
   var scStage = document.getElementById('scStage');
   var criteriaMet = document.getElementById('criteriaMet');
+  var scheduleMet = document.getElementById('scheduleMet');
   function igCriteria(){
+    var caution = '急性腎障害や血栓塞栓症の危険性が高い場合は適宜減量し、できるだけゆっくり投与することが望ましいとされています。';
     if (state.ind === 'cidp_prog' || (state.ind === 'mmn' && state.prod === 'hyqvia'))
       return '進行抑制は、静注用免疫グロブリンで筋力低下が改善したものの再発・再燃を繰り返す場合に限ります。';
     if (state.ind === 'igg2')
       return '予防接種や適切な治療でも効果が不十分で、過去6か月に急性中耳炎4回以上、または急性気管支炎もしくは肺炎2回以上。起炎菌が肺炎球菌またはインフルエンザ菌と判明し、血清IgG2が80 mg/dL未満で持続していることを確認します。';
     if (state.ind === 'itp')
-      return '他剤が無効で、著明な出血傾向があり、手術・出産などで一時的な止血管理が必要な場合に限ります。';
+      return '他剤が無効で、著明な出血傾向があり、手術・出産などで一時的な止血管理が必要な場合に限ります。対症療法です。通常量は200〜400 mg/kg/日で、年齢・症状により調整します。' +
+        (state.age === 'child' ? '小児の新規診断・持続性ITPは自然寛解することが多い点も考慮してください。' : '') + caution;
     if (state.ind === 'kawasaki')
-      return '急性期の重症例で、冠動脈障害の発生リスクがあることを確認します。';
+      return '急性期の重症例で冠動脈障害発生のリスクがあることを確認します。電子添文では発病後7日以内の投与開始が望ましいとされています。単回投与は年齢・症状により適宜減量します。追加投与は発熱の持続など効果不十分で必要な場合に限ります。減量・分割・追加の指示にこの計算例は使えません。' + caution +
+        (state.prod === 'veno' && state.age === 'child' ? 'この製剤では1歳未満でAST・ALT上昇などの肝機能障害が多い傾向があり、投与後は十分な観察が必要です。' : '');
     if (state.ind === 'infection')
       return '適切な抗菌薬治療でも効果が不十分な重症感染症での併用です。敗血症に対する一律の投与は推奨されません（J-SSCG 2024 CQ6-1）。';
     return '';
@@ -1087,6 +1096,9 @@
     if (!preserveContra || igContra.value !== 'yes') igContra.value = '';
     scStage.value = '';
     criteriaMet.checked = false;
+    scheduleMet.checked = false;
+    document.getElementById('scheduleWrap').hidden = !state.prod || !orderSchedule();
+    document.getElementById('scheduleText').textContent = orderSchedule();
     document.getElementById('scStageWrap').hidden = !state.prod || PRODUCTS[state.prod].type !== 'SCIG';
     document.getElementById('criteriaWrap').hidden = !igCriteria();
     document.getElementById('criteriaText').textContent = igCriteria();
@@ -1122,8 +1134,17 @@
       (state.ind === 'agamma' ? '忍容性に応じて投与計画を見直します。' : '忍容性が低い場合も単日案は使用せず、48〜72時間隔で分割し、毎回IgGの前にボルヒアルロニダーゼ アルファを投与します。') +
       'ボルヒアルロニダーゼ アルファは計' + doseText(ml*8) + '単位（' + doseText(ml/20) + ' mL）をIgGの前に投与します。';
   }
+  function orderSchedule(){
+    if (state.ind === 'itp') return '400 mg/kg/日を5日間（5日間使用しても改善がなければ以降の投与を中止）';
+    if (state.ind === 'kawasaki') return '初回治療として2,000 mg/kgを1回点滴静注';
+    return '';
+  }
   function igOrderHold(){
-    return holdIg() || (state.ind === 'infection' ? '投与量の範囲内で処方量が確定していないため、指示文の作成・保存を保留します。' : '');
+    var hold = holdIg();
+    if (hold) return hold;
+    if (state.ind === 'infection') return '投与量の範囲内で処方量が確定していないため、指示文の作成・保存を保留します。';
+    if (orderSchedule() && !scheduleMet.checked) return '手順3で計算例の用量・日数と実際の処方の一致を確認するまで、指示文の作成・保存を保留します。異なる処方にはこの指示文を使えません。';
+    return '';
   }
   function selectedRates(prod){
     if (state.prod !== 'privigen') return prod.rateCalc || [];
@@ -1160,6 +1181,7 @@
 
     var html = '<div class="state-note" data-state="ready">' + esc(reg.label) + ' ／ ' + esc(prod.name) + ' ／ ' + weight + ' kg</div>';
 
+    if (orderSchedule()) html += '<p class="state-note"><strong>計算例　' + esc(orderSchedule()) + '</strong>。この用量・日数を一律に推奨するものではありません。</p>';
     if (state.prod === 'hyqvia') html += '<p class="state-note">' + esc(hqSiteText(weight)) + '</p>';
     if (state.ind === 'igg2') html += '<p class="state-note">初回分のみ計算します。2回目以降には使えません。</p>';
     if (r.mgkg === null){
@@ -1405,6 +1427,7 @@
 
     lines.push('【1. 投与量・スケジュール・バイアル内訳】');
     if (igCriteria()) lines.push(igCriteria());
+    if (orderSchedule()) lines.push('・今回の処方と照合した計算条件　' + orderSchedule());
     if (state.prod === 'hyqvia') lines.push(hqSiteText(wt));
     if (prod.type === 'SCIG') lines.push('維持期に週1回200 mg/kgを1日で投与する場合です。初回・切替時には使えません。');
     if (state.ind === 'igg2') lines.push('※初回分のみ。2回目以降には使えません。');
@@ -1453,6 +1476,7 @@
       }
     }
     lines.push('・電子添文の投与速度：' + selectedRateText(prod));
+    if (state.ind === 'kawasaki') lines.push('・上限速度は目標速度ではありません。投与時間の条件と循環負荷も確認してください。');
     if (prod.type === 'fSCIG'){
       lines.push('・facilitated SCIG 手順：遺伝子組換えヒトヒアルロニダーゼを先に皮下注入し、10分以内に同一部位へ10% IgG製剤を注入すること（両剤を混合しない。ヒアルロニダーゼ用量はIgG 1gあたり80単位＝0.5mL）。');
     }
@@ -1585,7 +1609,15 @@
   }
 
   // ===== イベント =====
-  [igContra,hqStage,scStage,criteriaMet].forEach(function(el){ el.addEventListener('change',function(){ if(state.prod) renderAll(); }); });
+  [igContra,hqStage,scStage,criteriaMet].forEach(function(el){
+    el.addEventListener('change',function(){
+      scheduleMet.checked = false;
+      if (state.prod) renderAll();
+    });
+  });
+  scheduleMet.addEventListener('change',function(){
+    if (state.prod) renderOrder();
+  });
   weightEl.addEventListener('input', function(){ resetIgSafety(true); showWeight(); if (state.prod){ renderCalc(); renderProto(); renderOrder(); } });
 
   weightEl.addEventListener('change', function(){
@@ -1611,6 +1643,7 @@
       if (this.checked){ label.classList.add('checked'); }
       else { label.classList.remove('checked'); }
       if (this.value === 'first_dose') { hqStage.value = ''; scStage.value = ''; }
+    scheduleMet.checked = false;
       if (state.prod) renderAll();
     });
   }
