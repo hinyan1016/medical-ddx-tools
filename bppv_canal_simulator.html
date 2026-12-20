@@ -330,6 +330,10 @@ function defaultS(){return cfg.key==='P'?0.12:(cfg.key==='H'?0.6:0.03);}
 function init(keepS){
   if(!keepS){cfg.s0=defaultS();el('spos').value=Math.round(cfg.s0*100);}
   sts=[];var pi;for(pi=0;pi<(cfg.type==='cupula'?1:cfg.n);pi++){var one=BPPV.create(cfg.side,cfg.key,cfg.type,Math.max(0,Math.min(0.98,cfg.s0+(pi-(cfg.n-1)/2)*0.035)));one.k=1-0.12*pi;sts.push(one);}
+  /* 条件を選び直したときは、座位で耳石が落ち着いた状態から始める（開いた直後に眼振が出ないように） */
+  if(!keepS&&cfg.type!=='cupula'){var si,ok=true;for(si=0;si<sts.length;si++){BPPV.settle(sts[si],40);if(sts[si].out)ok=false;}
+    if(ok){for(si=0;si<sts.length;si++){sts[si].I=0;sts[si].vel=0;sts[si].t=0;}cfg.s0=sts[Math.floor((sts.length-1)/2)].s;el('spos').value=Math.round(cfg.s0*100);}
+    else{sts=[];for(pi=0;pi<cfg.n;pi++){one=BPPV.create(cfg.side,cfg.key,cfg.type,Math.max(0,Math.min(0.98,cfg.s0+(pi-(cfg.n-1)/2)*0.035)));one.k=1-0.12*pi;sts.push(one);}}}
   st=sts[0];hist=[];syncSliders(0,0,0);
   queue=[];moving=null;seq=null;seqIdx=0;posLabel='座位';
   el('sbox').style.display=cfg.type==='cupula'?'none':'block';el('nbox').style.display=cfg.type==='cupula'?'none':'block';
@@ -401,7 +405,7 @@ function controls(){
   seg('side',[['R','右'],['L','左']],function(){return cfg.side;},function(v){cfg.side=v;init();});
   seg('canal',[['P','後半規管'],['H','外側半規管'],['A','前半規管']],function(){return cfg.key;},function(v){cfg.key=v;init();});
   seg('type',[['canal','半規管結石症（管の中を動く）'],['cupula','クプラ結石症（クプラに付着）']],function(){return cfg.type;},function(v){cfg.type=v;init();});
-  seg('num',[[1,'1個'],[3,'3個'],[5,'5個']],function(){return cfg.n;},function(v){cfg.n=v;init(true);});
+  seg('num',[[1,'1個'],[3,'3個'],[5,'5個']],function(){return cfg.n;},function(v){cfg.n=v;init();});
   seg('speed',[[1,'等速'],[3,'3倍'],[8,'8倍']],function(){return cfg.speed;},function(v){cfg.speed=v;});
   seg('views',[['f','正面から'],['s','患側の横から'],['t','上から'],['d','斜め前から']],function(){return '';},function(v){
     if(v==='f'){cfg.az=0;cfg.el=0;} if(v==='s'){cfg.az=cfg.side==='R'?-90:90;cfg.el=0;} if(v==='t'){cfg.az=0;cfg.el=89;} if(v==='d'){cfg.az=35;cfg.el=18;}});
