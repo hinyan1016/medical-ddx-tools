@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v757';
+const CACHE_NAME = 'ddx-tools-v758';
 const ASSETS = [
   './infographics/neck-pain-nerve-17/index.html',
   './infographics/neck-pain-nerve-17/overview.png',
