@@ -229,6 +229,24 @@ var BPPV = (function () {
   var TAU = 0.6;    /* クプラの反応のなまり（秒・模式） */
   var INHIB = 0.5;  /* 抑制性の反応は興奮性より弱い（Ewald の第2法則・比は模式） */
 
+  /* クプラ結石症で、重力がクプラを最も傾ける向き（頭に固定した単位ベクトル）。
+     骨の管の端の接線ではなく、診断基準（von Brevern 2015）に記載のある頭位から決める。
+     後半規管：half Dix-Hallpike（患側へ45度回旋・仰臥位から30度前屈）でクプラが水平になり、傾きが最大（3.2 の注8）。
+     外側半規管：約30度の前屈で偽自発眼振が消え、仰臥位では患側へ少し回すと消える（2.3 の解説）。「少し」は15度と置いた。
+     この2つは実測の半規管の面の中にほぼ入る（外側 0度・後 5度のずれ）。前半規管は記載がないので管の端の接線のまま（参考）。 */
+  function cupulaAxis(side, key) {
+    var c = canal(side, key), y = (side === 'L') ? 1 : -1, n, a, b, m;
+    if (c.cup) return c.cup;
+    function gh(q) { return qRot(qConj(q), [0, 0, -1]); }
+    if (key === 'P') n = gh(pose(-60, 45 * y, 0));
+    else if (key === 'H') {
+      a = gh(pose(30, 0, 0)); b = gh(pose(-60, 15 * y, 0));
+      n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+      m = Math.sqrt(dot(n, n)); n = [n[0] / m, n[1] / m, n[2] / m];
+      if (dot(gh(pose(0, 0, 0)), n) > 0) n = [-n[0], -n[1], -n[2]];
+    } else n = tangentAt(c, 0);
+    c.cup = n; return n;
+  }
   function create(side, key, type, s0) {
     return { side: side, key: key, type: type, c: canal(side, key), s: (s0 === undefined ? 0.1 : s0), out: false, q: pose(0, 0, 0), I: 0, vel: 0, t: 0 };
   }
@@ -236,7 +254,7 @@ var BPPV = (function () {
   function step(st, dt) {
     var g = gravityInHead(st), sign = (st.key === 'H') ? -1 : 1, raw = 0, f;
     if (st.type === 'cupula') {
-      f = dot(g, tangentAt(st.c, 0)); st.vel = 0; raw = sign * f * 0.6;
+      f = dot(g, cupulaAxis(st.side, st.key)); st.vel = 0; raw = sign * f * 0.6;
     } else if (!st.out) {
       f = dot(g, tangentAt(st.c, st.s));
       var ns = st.s + K * (st.k || 1) * f * dt;
@@ -275,7 +293,7 @@ var BPPV = (function () {
     return { peak: peak, desc: pk || describe(st), end: describe(st) };
   }
   return { pose: pose, create: create, step: step, settle: settle, moveTo: moveTo, describe: describe, omega: omega,
-    canal: canal, pointAt: pointAt, tangentAt: tangentAt, gravityInHead: gravityInHead,
+    canal: canal, cupulaAxis: cupulaAxis, pointAt: pointAt, tangentAt: tangentAt, gravityInHead: gravityInHead,
     qSlerp: qSlerp, qAngle: qAngle, qRot: qRot, qConj: qConj, qMul: qMul, qAxis: qAxis };
 })();
 

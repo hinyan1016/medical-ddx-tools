@@ -152,6 +152,7 @@ body.embed header{padding:10px 14px}
 <div class="caution"><strong>このシミュレーターの前提と限界</strong>
 <ul>
 <li>半規管の形は、CTで測った34耳の平均の中心線（Bradshaw 2010）です。骨の管の中心線で、膜の管そのものではありません。後半規管と前半規管は総脚を通って卵形嚢へつながります。卵形嚢の位置と大きさは目安として描いています。</li>
+<li>クプラ結石症でクプラが最も傾く向きは、診断基準の記載から決めています。後半規管は half Dix-Hallpike で最大、外側半規管は約30度の前屈と、仰臥位で患側へ少し（15度と置きました）回した頭位で眼振が消えます。外側半規管では座位でも弱い眼振（偽自発眼振）が出ます。後半規管の座位の眼振と、前半規管のクプラ結石症は、原典に記載のない計算上の表示です。</li>
 <li>耳石は重力だけで管に沿って低い所へ動きます。液体の流れの細かい計算や、勢い（慣性）は入れていません。</li>
 <li>眼振の向きは再現しますが、潜時・持続の秒数・強さの絶対値は実際と対応しません。頭を動かすこと自体による眼振も入れていません。</li>
 <li>Semont法のように勢いを使う手技は再現できません。健側の Dix-Hallpike でも眼振が出るなど、実際より強く出る頭位があります。</li>
@@ -253,6 +254,24 @@ var BPPV = (function () {
   var TAU = 0.6;    /* クプラの反応のなまり（秒・模式） */
   var INHIB = 0.5;  /* 抑制性の反応は興奮性より弱い（Ewald の第2法則・比は模式） */
 
+  /* クプラ結石症で、重力がクプラを最も傾ける向き（頭に固定した単位ベクトル）。
+     骨の管の端の接線ではなく、診断基準（von Brevern 2015）に記載のある頭位から決める。
+     後半規管：half Dix-Hallpike（患側へ45度回旋・仰臥位から30度前屈）でクプラが水平になり、傾きが最大（3.2 の注8）。
+     外側半規管：約30度の前屈で偽自発眼振が消え、仰臥位では患側へ少し回すと消える（2.3 の解説）。「少し」は15度と置いた。
+     この2つは実測の半規管の面の中にほぼ入る（外側 0度・後 5度のずれ）。前半規管は記載がないので管の端の接線のまま（参考）。 */
+  function cupulaAxis(side, key) {
+    var c = canal(side, key), y = (side === 'L') ? 1 : -1, n, a, b, m;
+    if (c.cup) return c.cup;
+    function gh(q) { return qRot(qConj(q), [0, 0, -1]); }
+    if (key === 'P') n = gh(pose(-60, 45 * y, 0));
+    else if (key === 'H') {
+      a = gh(pose(30, 0, 0)); b = gh(pose(-60, 15 * y, 0));
+      n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+      m = Math.sqrt(dot(n, n)); n = [n[0] / m, n[1] / m, n[2] / m];
+      if (dot(gh(pose(0, 0, 0)), n) > 0) n = [-n[0], -n[1], -n[2]];
+    } else n = tangentAt(c, 0);
+    c.cup = n; return n;
+  }
   function create(side, key, type, s0) {
     return { side: side, key: key, type: type, c: canal(side, key), s: (s0 === undefined ? 0.1 : s0), out: false, q: pose(0, 0, 0), I: 0, vel: 0, t: 0 };
   }
@@ -260,7 +279,7 @@ var BPPV = (function () {
   function step(st, dt) {
     var g = gravityInHead(st), sign = (st.key === 'H') ? -1 : 1, raw = 0, f;
     if (st.type === 'cupula') {
-      f = dot(g, tangentAt(st.c, 0)); st.vel = 0; raw = sign * f * 0.6;
+      f = dot(g, cupulaAxis(st.side, st.key)); st.vel = 0; raw = sign * f * 0.6;
     } else if (!st.out) {
       f = dot(g, tangentAt(st.c, st.s));
       var ns = st.s + K * (st.k || 1) * f * dt;
@@ -299,7 +318,7 @@ var BPPV = (function () {
     return { peak: peak, desc: pk || describe(st), end: describe(st) };
   }
   return { pose: pose, create: create, step: step, settle: settle, moveTo: moveTo, describe: describe, omega: omega,
-    canal: canal, pointAt: pointAt, tangentAt: tangentAt, gravityInHead: gravityInHead,
+    canal: canal, cupulaAxis: cupulaAxis, pointAt: pointAt, tangentAt: tangentAt, gravityInHead: gravityInHead,
     qSlerp: qSlerp, qAngle: qAngle, qRot: qRot, qConj: qConj, qMul: qMul, qAxis: qAxis };
 })();
 
@@ -347,10 +366,13 @@ function buildTests(){
    ['座位',[P(0,0)]],
    ['右Dix-Hallpike',[P(0,-45),P(-110,-45)]],
    ['左Dix-Hallpike',[P(0,45),P(-110,45)]],
+   ['右half Dix-Hallpike',[P(0,-45),P(-60,-45)]],
+   ['左half Dix-Hallpike',[P(0,45),P(-60,45)]],
    ['仰臥位（頭を30度挙上）',[P(-60,0)]],
    ['仰臥位で右を向く',[P(-60,0),P(-60,-90)]],
    ['仰臥位で左を向く',[P(-60,0),P(-60,90)]],
    ['正中懸垂頭位',[P(-120,0)]],
+   ['座位で前屈30度',[P(30,0)]],
    ['座位で前屈90度',[P(90,0)]]];
   var box=el('tests');box.innerHTML='';
   T.forEach(function(t){var b=document.createElement('button');b.type='button';b.textContent=t[0];
@@ -515,6 +537,8 @@ function statusText(d){
   var a=ear(cfg.side),nm=a+NAMES[cfg.key],t,f=agg.I;
   if(st.type==='cupula'){
     t=Math.abs(f)<0.04?'クプラは傾いていません（眼振の消える頭位）。':('耳石の重みでクプラが'+((cfg.key==='H'?-f:f)>0?'膨大部から離れる向き':'膨大部へ向かう向き')+'に傾き、'+nm+'が'+(f>0?'興奮':'抑制')+'されています。頭位を保つ限り続きます。');
+    if(posLabel==='座位'&&Math.abs(f)>=0.04){t+=cfg.key==='H'?'<br>座位で出る偽自発眼振にあたります。約30度の前屈で消えます。':(cfg.key==='P'?'<br>座位の眼振は診断基準に記載がなく、計算上の表示です（half Dix-Hallpike で最大）。':'');}
+    if(cfg.key==='A')t+='<br>前半規管のクプラ結石症には診断基準がなく、参考表示です。';
   }else if(agg.out){t='<strong>耳石は出口から卵形嚢へ戻りました。</strong>';}
   else{
     if(Math.abs(agg.vel)<0.02){t=(agg.s<=0.001?'耳石は膨大部（クプラ）の手前で止まっています。':'耳石は管の低い所で止まっています。')+(Math.abs(f)<0.04?'':'反応が収まっていくところです。');}
