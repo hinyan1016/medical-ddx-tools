@@ -9,9 +9,9 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>高アンモニア血症 鑑別診断ツール</title>
-<meta name="description" content="検体取扱い（偽高値除外）、重症度・緊急度（＞100/＞150 μmol/L）、肝疾患背景、けいれん・意識状態、薬剤歴（バルプロ酸等）、感染・消化管・解剖要因、代謝・栄養誘因の7ステップで、肝性脳症と非肝性高アンモニア血症（けいれん後・VPA・ウレアーゼ産生菌尿路感染・門脈大循環シャント・遅発型OTCD等）9病態を系統的に鑑別します。">
+<meta name="description" content="検体取扱い（偽高値除外）、重症度・緊急度（≧100/＞150 μmol/L）、肝疾患背景、けいれん・意識状態、薬剤歴（バルプロ酸等）、感染・消化管・解剖要因、代謝・栄養誘因の7ステップで、肝性脳症と非肝性高アンモニア血症（けいれん後・VPA・ウレアーゼ産生菌尿路感染・門脈大循環シャント・遅発型OTCD等）9病態を系統的に鑑別します。">
 <meta property="og:title" content="高アンモニア血症 鑑別診断ツール">
-<meta property="og:description" content="検体取扱い（偽高値除外）、重症度・緊急度（＞100/＞150 μmol/L）、肝疾患背景、けいれん・意識状態、薬剤歴（バルプロ酸等）、感染・消化管・解剖要因、代謝・栄養誘因の7ステップで、肝性脳症と非肝性高アンモニア血症（けいれん後・VPA・ウレアーゼ産生菌尿路感染・門脈大循環シャント・遅発型OTCD等）9病態を系統的に鑑別します。">
+<meta property="og:description" content="検体取扱い（偽高値除外）、重症度・緊急度（≧100/＞150 μmol/L）、肝疾患背景、けいれん・意識状態、薬剤歴（バルプロ酸等）、感染・消化管・解剖要因、代謝・栄養誘因の7ステップで、肝性脳症と非肝性高アンモニア血症（けいれん後・VPA・ウレアーゼ産生菌尿路感染・門脈大循環シャント・遅発型OTCD等）9病態を系統的に鑑別します。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tools.ichisouzo-lab.com/hyperammonemia.html">
 <meta property="og:image" content="https://tools.ichisouzo-lab.com/assets/og-tools.png">
@@ -620,7 +620,7 @@
 <div class="container">
   <section class="conv-bar" aria-labelledby="convTitle">
     <h2 id="convTitle">アンモニアの単位換算</h2>
-    <p>どちらか一方に入力してください。換算値は鑑別の回答に自動反映されません。</p>
+    <p>成人用。どちらか一方に入力します。質量はNH₃としての値です。アンモニア窒素量には使えません。Step 2の選択と異なるときは再確認してください。意識変化・けいれんは数値を問わず緊急評価を優先します。</p>
     <div class="conv-fields">
       <label for="ugInput">μg/dL<input type="number" min="0" step="any" inputmode="decimal" id="ugInput" class="conv-input" placeholder="例 100" aria-describedby="convNote" oninput="convertAmmonia(this)"></label>
       <span aria-hidden="true">⇄</span>
@@ -633,9 +633,11 @@
 
 <script>
 // Match the strict upper thresholds in Step 2 and the reference table.
+var measuredBand = null;
+var invalidMeasurement = false;
 function ammoniaBand(umol) {
   if (umol > 150) return 3;
-  if (umol > 100) return 2;
+  if (umol >= 100) return 2;
   return umol >= 60 ? 1 : 0;
 }
 
@@ -644,33 +646,47 @@ function convertAmmonia(source) {
   var target = document.getElementById(fromUg ? "umolInput" : "ugInput");
   var note = document.getElementById("convNote");
   var num = source.valueAsNumber;
-  var converted = fromUg ? num * 0.5872 : num / 0.5872;
+  // NH3の分子量を17.03として換算。判定は入力単位のまま行う。
+  var converted = fromUg ? num * 1000 / 1703 : num * 1703 / 1000;
+  function massBand(x){ return x > 255.45 ? 3 : x >= 170.3 ? 2 : x >= 102.18 ? 1 : 0; }
   var empty = source.value === "" && !source.validity.badInput;
-  var invalid = !empty && (num < 0 || !isFinite(num) || !isFinite(converted));
+  var invalid = !empty && (num <= 0 || !source.validity.valid || !isFinite(num) ||
+    !isFinite(converted) || num > (fromUg ? 170300 : 100000) || !/^[0-9]+(\.[0-9]+)?$/.test(source.value));
+  invalidMeasurement = invalid;
+  measuredBand = empty || invalid ? null : fromUg ? massBand(num) : ammoniaBand(num);
   source.setAttribute("aria-invalid", invalid ? "true" : "false");
   target.removeAttribute("aria-invalid");
   note.classList.toggle("invalid", invalid);
   if (empty || invalid) {
     target.value = "";
-    note.textContent = invalid ? (fromUg ? "μg/dL" : "μmol/L") + " の欄に0以上の数値を入力してください。"
+    note.textContent = invalid ? "数値と単位を直ちに再確認してください（入力は正の数で100000 μmol/Lまたは170300 μg/dLまで、指数表記不可）。著明高値や神経症状があれば緊急評価を優先してください。"
                                : "1 μg/dL ≈ 0.587 μmol/L（分子量 17.03）";
+    render(false);
     return;
   }
-  var umol = fromUg ? converted : num;
-  var band = ammoniaBand(umol);
+  var band = measuredBand;
   // Keep the usual display precision unless rounding would change the band.
   var digits = fromUg ? 1 : 0;
   var display = converted.toFixed(digits);
-  while (digits < 15 && ammoniaBand(fromUg ? Number(display) : Number(display) * 0.5872) !== band) {
+  while (digits < 15 && (Number(display) === 0 ||
+      (fromUg ? ammoniaBand(Number(display)) : massBand(Number(display))) !== band)) {
     display = converted.toFixed(++digits);
   }
-  target.value = display;
+  target.value = Number(display) > 0 ? display : "";
+  if (!target.value || (fromUg ? ammoniaBand(Number(display)) : massBand(Number(display))) !== band) {
+    invalidMeasurement = true;
+    target.value = "";
+    note.textContent = "安全に換算表示できません。単位と検査値を再確認し、症状や高値は直ちに評価してください。";
+    render(false);
+    return;
+  }
   var stage = "";
   if (band === 3) stage = " 【>150 μmol/L：緊急評価と専門科への相談。数値だけでは透析の適否は決まりません】";
-  else if (band === 2) stage = " 【>100 μmol/L：先天代謝異常症の評価・相談を検討】";
-  else if (band === 1) stage = " 【60-100 μmol/L：施設手順に沿った再検と原因検索・治療】";
+  else if (band === 2) stage = " 【100〜150 μmol/L：原因を至急評価し専門科に相談】";
+  else if (band === 1) stage = " 【60以上100 μmol/L未満：速やかな再検と原因評価】";
   note.textContent = (fromUg ? num + " μg/dL ≈ " + target.value + " μmol/L" :
                               num + " μmol/L ≈ " + target.value + " μg/dL") + stage;
+  render(false);
 }
 
 // ===== 疾患データ =====
@@ -680,7 +696,7 @@ var DISEASES = {
     emoji: "🧪",
     category: "測定前誤差（Pre-analytical）",
     catClass: "cat-preanalytical",
-    detail: "室温放置や搬送遅延により試験管内でアミノ酸の脱アミノ化が進み、見かけ上の高値を生じる。溶血・駆血帯の長時間使用・激しい運動直後（2時間以内）・食後（4時間以内）も影響する。<strong>臨床像（意識清明など）と検査値が乖離するときは最初に疑う</strong>（Ballester 2024 / Sakusic 2018）。",
+    detail: "採血後の時間、温度、溶血や運動などが影響します。採血条件に問題があっても、実際の高値や緊急疾患の併存を除外できません。",
     workup: "採血管の種類、冷却の要否、搬送・測定時間を検査室の手順で確認し、速やかに再検する。施設基準上限との比（AMM-ULN）も参考にする。"
   },
   hepatic: {
@@ -688,15 +704,15 @@ var DISEASES = {
     emoji: "🫀",
     category: "肝性（クリアランス低下＋シャント）",
     catClass: "cat-hepatic",
-    detail: "肝細胞機能不全と門脈大循環シャントによりアンモニアが上昇する。<strong>血中アンモニア正常値は顕性肝性脳症に対する陰性的中率が高く</strong>、肝硬変患者の意識障害でアンモニアが正常なら他の原因を調べ直す。一方、単回の高値だけで肝性脳症の診断は決まらず重症度とも一対一には対応しない。30%では誘因が特定されない（Ballester 2024）。",
-    workup: "誘因検索（消化管出血・感染・便秘・脱水・向精神薬・電解質異常）、PT-INR・ビリルビン・アルブミン、腹部画像。治療は誘因是正＋ラクツロース・リファキシミン等。"
+    detail: "肝不全や門脈大循環シャントが背景となります。意識変化があってもアンモニア値単独では診断できず、正常なら他の原因も再評価します。",
+    workup: "消化管出血・感染・便秘・脱水・薬剤・電解質異常、PT活性・INR、ビリルビン、血糖、画像。急性肝不全の疑いは直ちに専門施設へ相談"
   },
   postictal: {
     name: "全般性けいれん発作後の一過性高アンモニア血症",
     emoji: "⚡",
     category: "非肝性・産生増加（一過性）",
     catClass: "cat-transient",
-    detail: "激しい骨格筋収縮に伴うATP消費とAMP脱アミノ化によりアンモニアが一過性に急上昇する。持続ビデオ脳波で確定した研究では<strong>発作後15〜60分の有意な上昇は全般性けいれん発作のみでみられ（カットオフ≧80 μmol/Lで感度53.9%・特異度100%、AUC 0.88）</strong>、焦点発作や心因性非てんかん発作（PNES）では上昇しなかった（Albadareen 2016）。通常は特別なアンモニア低下薬なしで<strong>24〜48時間以内に自然低下</strong>する（Puppala 2025）。",
+    detail: "全身けいれん後に一過性の上昇がみられることがあります。単一の測定値では発作の種類を判定できず、意識障害や原因疾患の評価を遅らせてはいけません。",
     workup: "意識の回復とアンモニア値の推移を早期に再評価する。意識障害が続く場合や数値が低下しない場合は、非けいれん性重積や代謝異常などを直ちに評価する。",
   },
   vpa: {
@@ -704,47 +720,47 @@ var DISEASES = {
     emoji: "💊",
     category: "非肝性・薬剤性（代謝阻害）",
     catClass: "cat-drug",
-    detail: "VPAによる尿素サイクル律速段階（N-アセチルグルタミン酸）の直接阻害およびカルニチン欠乏で生じる。<strong>肝機能やVPA血中濃度が正常でも発症しうる</strong>。精神科入院患者347人の研究では36%に高アンモニア血症を認めたが<strong>症候性は43.2%にとどまり、無症候例でのルーチン測定や数値のみでのVPA中止は不要</strong>とされる。危険因子は<strong>トピラマート併用</strong>・潜在する尿素サイクル異常症・カルニチン欠乏・知的障害（Baddour 2018）。",
-    workup: "傾眠・錯乱・嘔吐・発作増悪など症候性の場合やトピラマート併用時に評価。症候性では被疑薬（VPA）中止を第一に検討（退院時正常化率56.3%）し、レボカルニチン補充（50%）やラクツロース（41.8%）を併用。"
+    detail: "肝機能が保たれていても発症し得ます。トピラマート併用やカルニチン欠乏、尿素サイクル異常症などを確認します。国内では尿素サイクル異常症と重篤な肝障害はVPAの禁忌です。",
+    workup: "意識障害、嘔吐、発作増悪時は緊急評価し、中止・代替薬や治療を直ちに担当医と検討。自己判断での休薬は避けます。妊娠の可能性、適応、併用薬と最新の電子添文も確認します。"
   },
   other_drugs: {
     name: "その他の薬剤性高アンモニア血症（5-FU・アスパラギナーゼ・ステロイド等）",
     emoji: "💉",
     category: "非肝性・薬剤性",
     catClass: "cat-drug",
-    detail: "フルオロウラシル（5-FU：代謝産物フルオロ酢酸によるATP産生・TCAサイクル阻害）、アスパラギナーゼ（アスパラギン加水分解によるアンモニア産生増加）、カルバマゼピン・フェニトイン・フェノバルビタール・リスペリドン、副腎皮質ステロイド（蛋白異化亢進・遅発型OTCDの誘発）などで生じる。",
-    workup: "直近の化学療法・免疫抑制薬・新規薬剤の投与歴確認、血液ガス・乳酸、被疑薬の中止・減量検討と支持療法。"
+    detail: "5-FU投与中の意識障害では高アンモニア血症と乳酸アシドーシスなどを確認します。ステロイドなどによる異化の亢進が代謝異常の誘因になる場合もあります。",
+    workup: "化学療法を含む投薬の時系列、血液ガス・乳酸、肝腎機能を確認し、被疑薬の中止などを直ちに担当医と検討"
   },
   obstructive_uti: {
-    name: "閉塞性尿路感染症（ウレアーゼ産生菌）",
+    name: "尿閉・閉塞性尿路感染症",
     emoji: "🦠",
     category: "非肝性・産生増加＋肝バイパス",
     catClass: "cat-bypass",
-    detail: "Proteus属・Klebsiella属・Morganella属・Corynebacterium urealyticum等のウレアーゼ産生菌が尿中尿素を加水分解してアンモニアを産生し、<strong>強アルカリ尿（pH高値）</strong>となる。ここに<strong>尿閉・高度残尿による膀胱拡張</strong>が加わると、膀胱静脈叢から門脈を介さず直接体循環へアンモニアが流入し、肝臓が正常でも急性脳症を起こす。<strong>NCSEと誤診してバルプロ酸を追加すると急激に悪化するピットフォール</strong>がある（Lee 2023）。",
-    workup: "尿定性（pH強アルカリ・亜硝酸塩・白血球）・尿沈渣・尿培養、膀胱エコー/腹部CT（残尿・膀胱拡張・水腎症の評価）。治療は速やかな膀胱カテーテル留置（減圧）＋感受性のある抗菌薬投与。"
+    detail: "尿閉や尿路感染を伴う例では膀胱内圧上昇やウレアーゼ産生菌が関与し得ます。アルカリ尿の有無だけでは除外できません。脳波異常があっても代謝性脳症と非けいれん性てんかん重積の両方を評価します。",
+    workup: "尿検査・培養、膀胱・腎の画像で残尿や水腎症を確認し、閉塞解除と感染治療の必要性を至急判断"
   },
   pss: {
     name: "非肝硬変性 門脈大循環シャント（＋高度便秘・腸閉塞）",
     emoji: "🔀",
     category: "非肝性・解剖学的バイパス",
     catClass: "cat-bypass",
-    detail: "先天性または後天性の門脈-肝静脈/下大静脈シャントにより、腸管内で発生したアンモニアが肝臓をバイパスして体循環へ流入する。<strong>高度の便秘や宿便性腸閉塞</strong>が重なるとアンモニアが著明高値（>600 μmol/Lの報告あり）に達し、難治性てんかん重積状態やアストロサイトのグルタミン蓄積による<strong>びまん性脳浮腫</strong>を招きうる（Kawakami 2023）。",
-    workup: "腹部造影CT・ドプラエコーによるシャント血管および腸閉塞・宿便の評価。治療は腸管減圧・排便コントロール・ラクツロース/リファキシミン、適応があればIVR（シャント塞栓術）や外科的介入。"
+    detail: "門脈大循環シャントによりアンモニアが肝を経由せず体循環に入ります。高度便秘・腸閉塞などの誘因も評価します。",
+    workup: "腹部画像でシャント・腸閉塞を評価。閉塞を疑う場合は速やかに専門科に相談し、治療を個別に選択"
   },
   otcd: {
     name: "遅発型尿素サイクル異常症（OTCDなど）",
     emoji: "🧬",
     category: "非肝性・先天代謝異常症",
     catClass: "cat-metabolic",
-    detail: "最も頻度が高いX連鎖性オルニチントランスカルバミラーゼ欠損症（OTCD）は<strong>70%が生後28日以降の遅発型</strong>であり、男女（ヘテロ接合体女性を含む）ともに成人期に急性脳症・けいれん・精神行動異常で初発しうる。<strong>産褥期（特に分娩後3日以内）・ステロイド・絶食/急激な減量・高蛋白負荷・肥満手術後・VPA開始</strong>が誘因となり、<strong>無意識の蛋白嫌悪（肉を避ける・菜食傾向）</strong>が重要な病歴の手がかり。初発から診断まで中央値5年の遅れがあり、<strong>ラクツロース単独では改善しない</strong>（Konczal 2026）。",
-    workup: "血漿アミノ酸分析（グルタミン著増＞800 μmol/L、シトルリン・アルギニン評価）、尿中オロト酸、遺伝子検査（約15%は通常の遺伝子検査で検出されず）。※非発作時の単回アンモニア正常値では否定できない。治療は蛋白負荷中止・ブドウ糖＋脂質による異化抑制・窒素スカベンジャー・血液浄化療法・遺伝代謝専門医への早期相談。"
+    detail: "遅発型の尿素サイクル異常症は成人でも、感染・絶食・高蛋白負荷・出産などを契機に急性脳症で初発し得ます。非発作時の単回正常値だけでは除外できません。",
+    workup: "血漿アミノ酸、尿中オロト酸・有機酸、血液ガス等を確認します。検査結果を待たず代謝専門医に緊急相談し治療を進めます。"
   },
   renal_gi: {
     name: "腎不全・消化管出血・高腫瘍量・重度異化亢進（ICU複合要因）",
     emoji: "🏥",
     category: "非肝性・全身性/複合要因",
     catClass: "cat-metabolic",
-    detail: "ICUの非肝性高アンモニア血症（Sakusic 2018：167人）の背景では<strong>腎不全が49.1%</strong>、<strong>栄養関連因子が22%</strong>（低栄養16%・胃バイパス術後3.6%・TPN 2.4%）、<strong>高腫瘍量（多発性骨髄腫・白血病・化学療法後など）が11.3%</strong>を占める。消化管出血（血液蛋白の腸内分解）や敗血症・外傷による異化亢進もアンモニア産生を増大させる。韓国ICU研究（Kim 2021）では非肝性高アンモニア血症のグレードが高いほど90日死亡率が段階的に上昇（グレード3［>240 μg/dL］で61.0%）した。",
+    detail: "非肝性の高アンモニア血症では腎不全、低栄養、異化亢進、腫瘍などが併存することがあります。消化管出血は肝性脳症の誘因にもなります。",
     workup: "腎機能（BUN/Cr）・電解質・血液ガス、消化管出血評価、栄養・TPN組成の見直し、多発性骨髄腫/血液腫瘍の評価。基礎疾患の治療と必要に応じた腎代替療法。"
   }
 };
@@ -765,13 +781,14 @@ var STEPS = [
   {
     id: "level_severity",
     title: "Step 2：アンモニア値と緊急所見",
-    subtitle: "まず重い神経症状を確認し、昏睡・重積などがあれば値にかかわらず最下段を選びます。数値は成人の対応を考える目安です。意識の変化は緊急に評価します。",
+    subtitle: "意識の変化・けいれん等は最下段を優先します。数値区分は成人ICUの原因不明の非肝性高値に対する海外の提案を参考にしています。肝性脳症の診断基準ではありません。",
     type: "single",
     options: [
       { id: "asymptomatic_mild", label: "60 μmol/L未満（重い神経症状なし）", icon: "🔎" },
-      { id: "mod_60_100", label: "60〜100 μmol/L（100を含む）", icon: "🟡" },
-      { id: "high_100_150", label: "100 μmol/L超〜150 μmol/L以下", icon: "🟠" },
-      { id: "critical_150", label: "150 μmol/L超、または昏睡・てんかん重積・脳浮腫徴候など（値を問わず優先）", icon: "🚨" }
+      { id: "mod_60_100", label: "60 μmol/L以上100 μmol/L未満", icon: "🟡" },
+      { id: "high_100_150", label: "100 μmol/L以上150 μmol/L以下", icon: "🟠" },
+      { id: "unknown_level", label: "数値・症状が未確認", icon: "？" },
+      { id: "critical_150", label: "150 μmol/L超、または意識変化・けいれん・脳浮腫徴候など（値を問わず優先）", icon: "🚨" }
     ]
   },
   {
@@ -782,7 +799,8 @@ var STEPS = [
     options: [
       { id: "cirrhosis_alf", label: "非代償性肝硬変・急性肝不全・重度肝障害あり（黄疸・腹水・PT-INR延長・トランスアミナーゼ著増など）", icon: "🫀" },
       { id: "no_liver_disease", label: "肝機能は正常〜軽度異常のみで、急性・慢性肝不全の所見なし（非肝性高アンモニア血症）", icon: "🔍" },
-      { id: "shunt_known", label: "肝硬変はないが、先天性/後天性の門脈大循環シャントが既知または疑われる", icon: "🔀" }
+      { id: "shunt_known", label: "肝硬変はないが、先天性/後天性の門脈大循環シャントが既知または疑われる", icon: "🔀" },
+      { id: "unknown_liver", label: "肝機能や背景が未確認", icon: "？" }
     ]
   },
   {
@@ -791,11 +809,12 @@ var STEPS = [
     subtitle: "全般性けいれん直後の一過性上昇か、遷延する脳症・NCSE誤診リスクかを評価します",
     type: "single",
     options: [
-      { id: "post_gtcs_recovering", label: "全般性強直間代発作（全身けいれん）直後（特に15分〜8時間以内）で、意識は順調に回復傾向", icon: "⚡" },
+      { id: "post_gtcs_recovering", label: "全般性強直間代発作（全身けいれん）直後で、意識は順調に回復傾向", icon: "⚡" },
       { id: "post_seizure_prolonged", label: "けいれん発作後だが、意識障害が遷延 / 再検でもアンモニアが低下しない・再上昇する", icon: "⏳" },
-      { id: "focal_or_pnes", label: "焦点発作のみ、または心因性非てんかん発作（PNES）疑い（※通常これら単独ではアンモニアは上昇しない）", icon: "🧠" },
+      { id: "focal_or_pnes", label: "焦点発作のみ、または心因性非てんかん発作（PNES）疑い（値だけで判別できません）", icon: "🧠" },
       { id: "encephalopathy_no_conv", label: "明らかな全身けいれんを伴わない急性意識障害・せん妄・精神行動異常・三相波/律動性デルタ波", icon: "💭" },
-      { id: "no_seizure_no_encephalopathy", label: "けいれん発作も意識障害もない（意識清明・無症候での偶発的高値や定期採血など）", icon: "✅" }
+      { id: "no_seizure_no_encephalopathy", label: "けいれん発作も意識障害もない（意識清明・無症候での偶発的高値や定期採血など）", icon: "✅" },
+      { id: "unknown_neuro", label: "意識や発作の経過が未確認", icon: "？" }
     ]
   },
   {
@@ -817,7 +836,7 @@ var STEPS = [
     subtitle: "高齢者やICUで見逃しやすい「肝バイパス経路」と「産生増加・排泄低下」を確認します",
     type: "multi",
     options: [
-      { id: "urinary_retention_alkaline", label: "尿閉・高度残尿・膀胱拡張 ＋ アルカリ尿（pH高値）/ 尿路感染症（Proteus・Klebsiella等）", icon: "🦠" },
+      { id: "urinary_retention_alkaline", label: "尿閉・高度残尿・膀胱拡張、または尿路感染疑い（アルカリ尿にも注意）", icon: "🦠" },
       { id: "constipation_ileus", label: "高度の便秘・宿便性腸閉塞・消化管通過障害", icon: "🚧" },
       { id: "portosystemic_shunt", label: "腹部エコー/造影CTで門脈大循環シャント（門脈-肝静脈/下大静脈短絡など）を認める", icon: "🔀" },
       { id: "gi_bleeding", label: "消化管出血（吐血・黒色便・血便・貧血進行）", icon: "🩸" },
@@ -831,7 +850,7 @@ var STEPS = [
     subtitle: "成人期にも初発する遅発型OTCDの誘因と病歴をスクリーニングします",
     type: "multi",
     options: [
-      { id: "postpartum", label: "妊娠・産褥期（特に分娩後3日以内の急性脳症・精神症状）", icon: "🤱" },
+      { id: "postpartum", label: "妊娠・産褥期（急性脳症・精神症状に注意）", icon: "🤱" },
       { id: "fasting_catabolism", label: "絶食・経口摂取不良・急激な減量・重度感染症・手術侵襲", icon: "📉" },
       { id: "protein_load_tpn", label: "高蛋白負荷（プロテイン・焼肉等）または完全静脈栄養（TPN）・アミノ酸製剤投与", icon: "🥩" },
       { id: "bariatric_surgery", label: "肥満手術（ルーワイ胃バイパス術など）の既往・低栄養", icon: "🏥" },
@@ -1018,21 +1037,6 @@ function calcScores(answers) {
   return scores;
 }
 
-function getProbLevel(score, maxScore) {
-  if (maxScore <= 0) return "very_low";
-  var ratio = score / maxScore;
-  if (ratio >= 0.65 && score >= 5) return "high";
-  if (ratio >= 0.35 && score >= 3) return "moderate";
-  if (score >= 2) return "low";
-  return "very_low";
-}
-
-function getProbLabel(level) {
-  if (level === "high") return "相対点 高";
-  if (level === "moderate") return "相対点 中";
-  if (level === "low") return "相対点 低";
-  return "可能性 極低";
-}
 
 // ===== UI状態 =====
 var currentStep = 0;
@@ -1059,11 +1063,39 @@ function getSummary(step) {
   return labels.length ? labels.join("、") : choiceState(step);
 }
 
-function clinicalNotice(a) {
-  if (a.level_severity === "critical_150" || ["post_seizure_prolonged","encephalopathy_no_conv"].includes(a.seizure_neuro)) return "緊急に全身状態を評価し、治療と専門科への相談を進めます。再検や原因の確定を待たず、急性脳症などを評価してください。";
-  if (a.level_severity === "high_100_150" || a.level_severity === "mod_60_100") return "意識の変化や急速な上昇があれば緊急対応を優先します。アンモニア値だけで脳症の有無は決まりません。";
-  return "";
+function ammoniaSafety(a){
+  var notes = [], hold = false, selected = ['asymptomatic_mild','mod_60_100','high_100_150','critical_150'].indexOf(a.level_severity);
+  var drugs = a.medications || [], findings = a.uti_gi_shunt || [];
+  function warn(message){ hold = true; notes.push(message); }
+  if (selected === 3 || measuredBand === 3 ||
+      ['post_seizure_prolonged','encephalopathy_no_conv','post_gtcs_recovering','focal_or_pnes'].indexOf(a.seizure_neuro) >= 0) {
+    warn('緊急に全身状態を評価し、再検を待たず治療と専門科への相談を進めます。てんかん重積、急性肝不全、代謝異常を含めて評価し、必要に応じ腎代替療法を専門科と検討します。');
+  }
+  if (invalidMeasurement) warn('換算欄の数値・単位を確認してください。著明高値や神経症状は緊急評価を優先します。');
+  if (measuredBand !== null && a.level_severity && selected !== 3 && selected !== measuredBand)
+    warn('換算欄とStep 2の区分が一致しません。採血時点・単位を確認し、Step 2を再選択してください。');
+  if (a.level_severity === 'unknown_level' || a.seizure_neuro === 'unknown_neuro')
+    warn('数値や意識・発作が未確認です。直ちに状態を確認し、意識変化や発作があれば救急評価を優先してください。');
+  if (selected === 2 || measuredBand === 2)
+    warn('原因と経過を至急評価し専門科に相談してください。非肝性高値では尿素サイクル異常症などの評価も急ぎます。');
+  else if (selected === 1 || measuredBand === 1) notes.push('速やかに再検・原因評価を。意識の変化や急速な上昇があれば緊急対応を優先します。');
+  if (a.liver_status === 'cirrhosis_alf') warn('肝不全の急性発症・増悪を直ちに確認し、疑えば脳症の有無を問わず専門施設へ緊急相談してください。');
+  if (a.liver_status === 'unknown_liver') warn('肝不全の有無を速やかに確認してください。');
+  if (findings.indexOf('gi_bleeding') !== -1) warn('消化管出血は直ちに循環と出血源の救急評価を。');
+  if (findings.indexOf('urinary_retention_alkaline') !== -1) warn('尿閉、尿路閉塞、感染・敗血症を至急評価し、閉塞解除と抗菌薬の必要性を判断します。');
+  if (findings.indexOf('constipation_ileus') !== -1) warn('腸閉塞の有無を至急確認し、疑えば直ちに専門科に相談します。');
+  if (drugs.indexOf('topiramate_carnitine') !== -1) notes.push('トピラマート使用、バルプロ酸併用の有無とカルニチン欠乏の可能性を確認します。');
+  if (drugs.indexOf('vpa_use') !== -1) {
+    if (!hold && selected === 0 && a.seizure_neuro === 'no_seizure_no_encephalopathy')
+      notes.push('無症候でも経過を確認し、処方医と薬剤の影響を評価します。');
+    notes.push('バルプロ酸は尿素サイクル異常症、重篤な肝障害では禁忌です。トピラマート併用も確認し、症状があれば投与中止と代替を含め直ちに医師が判断します。自己判断で中止しないでください。');
+  }
+  if (drugs.indexOf('chemo_use') !== -1) notes.push('5-FUなど化学療法中は意識障害や乳酸アシドーシスを含め直ちに担当医と評価します。');
+  if (a.seizure_neuro === 'post_gtcs_recovering') notes.push('全般性けいれん後は一過性に上昇する場合もあり、値だけで低下療法の要否を判断しません。意識と検査値を早期に再評価し、回復が不十分なら直ちに緊急対応を。');
+  if ((a.metabolic_clues || []).length) notes.push('代謝異常を疑う場合は数値にかかわらず代謝専門医へ緊急相談し、検査結果を待って治療を遅らせないでください。');
+  return {hold:hold, message:notes.join(' ')};
 }
+function clinicalNotice(a){ return ammoniaSafety(a).message; }
 function clinicalBox() {
   return '<div id="clinical-notice" role="alert" style="font-weight:700;color:#922b21;line-height:1.65">' + clinicalNotice(answers) + '</div>';
 }
@@ -1079,10 +1111,10 @@ function render(moveFocus) {
   html += '<div class="algo-note">';
   html += '<strong>💡 鑑別の4原則：</strong><br>';
   html += '<strong>① 測定条件の確認：</strong>採血・保存・搬送条件と溶血を確認し、施設の手順に沿って速やかに再検。重症時は再検を待たずに対応します。<br>';
-  html += '<strong>② 肝硬変での解釈：</strong>アンモニア正常は顕性肝性脳症に対する陰性的中率が高い（正常なら他原因を検索）。一方、高値単独では肝性脳症の診断は決まらない。<br>';
+  html += '<strong>② 肝硬変での解釈：</strong>高値だけでは肝性脳症と診断できません。正常値なら意識障害の他の原因も再評価します。<br>';
   html += '<strong>③ 非肝性原因の整理：</strong>けいれん後（一過性）・バルプロ酸・閉塞性尿路感染（ウレアーゼ産生菌）・門脈大循環シャント・遅発型OTCDを系統的に確認。<br>';
   html += '<strong>④ 重症時の対応：</strong>意識障害や急な悪化があれば数値にかかわらず緊急評価します。腎代替療法の適否は病因、経過、治療への反応も含めて専門科と判断します。';
-  html += '</div>';
+  html += '<br><a href="https://pubmed.ncbi.nlm.nih.gov/35447602/">Longらの提案</a>では100 μmol/Lの扱いに本文と表の差があり、ここでは表の「100以上」で評価を促します。<a href="https://jsimd.net/pdf/guideline/MS/20_ms2025.pdf">国内の尿素サイクル異常症診療指針</a>も確認してください。</div>';
 
   var done = currentStep === STEPS.length;
   var editing = currentStep < resumeStep;
@@ -1240,48 +1272,22 @@ function renderResults() {
   }
   entries.sort(function(a, b) { return b.score - a.score; });
 
-  var maxScore = entries.length > 0 ? entries[0].score : 0;
 
   var html = '<div class="result-panel show">';
   html += '<div class="result-header">&#128203; 高アンモニア血症 鑑別診断と初期対応</div>';
   html += '<div class="result-body">';
   html += clinicalBox();
-  html += '<p>候補の相対点は入力した所見に基づく独自の点数です。診断確率や緊急度を表しません。</p>';
-
-  // 状況別クリティカル・アラート
-  var alerts = [];
-  var sev = answers.level_severity;
-  var meds = answers.medications || [];
-  var ugs = answers.uti_gi_shunt || [];
-  var sz = answers.seizure_neuro;
-
-  if (sev === "critical_150") {
-    alerts.push('<strong>＞150 μmol/L（または重篤な脳症・てんかん重積）：</strong>脳浮腫と不可逆的な神経障害を防ぐため、急性期の評価、原因検索と治療を並行します。代謝異常などを疑う場合は専門科に緊急相談し、値の推移、病因と治療への反応を踏まえて腎代替療法による早期除去の適否を検討します。');
-  } else if (sev === "high_100_150") {
-    alerts.push('<strong>100 μmol/L超〜150 μmol/L以下：</strong>遅発型尿素サイクル異常症（OTCDなど）を念頭に置いた検体採取（血漿アミノ酸分析・尿中オロト酸など）と、遺伝・代謝診療チームへの早期コンサルトを検討してください。');
+  if (ammoniaSafety(answers).hold || !answers.level_severity || !answers.seizure_neuro) {
+    html += '<p>候補の順位表示を保留します。検体の再確認と同時に、意識・呼吸循環、血糖、肝腎機能、薬剤、感染、代謝異常を評価します。脳波所見だけで原因を決めず、重積と代謝性脳症の両方を検討してください。</p></div></div>';
+    return html;
   }
-
-  var hasUti = ugs.indexOf("urinary_retention_alkaline") >= 0;
-  var hasVpa = meds.indexOf("vpa_use") >= 0;
-  if (hasUti) {
-    alerts.push('<strong>閉塞性尿路感染症のピットフォール：</strong>高アンモニア脳症の前頭部律動性デルタ波や意識変容を<strong>非けいれん性てんかん重積状態（NCSE）と誤診してバルプロ酸を追加すると、アンモニアが急上昇して重篤化する</strong>報告があります（Lee 2023）。速やかな膀胱カテーテル留置（尿閉解除）と抗菌薬投与を優先してください。');
-  }
-  if (hasVpa && sev === "asymptomatic_mild" && sz === "no_seizure_no_encephalopathy") {
-    alerts.push('<strong>バルプロ酸使用時：</strong>無症候でも経過を確認し、処方医と薬剤の影響を評価します。傾眠・嘔吐・錯乱などが出現すれば速やかに再評価してください。');
-  }
-  if (sev !== "critical_150" && sz === "post_gtcs_recovering" && answers.liver_status === "no_liver_disease" && !hasVpa) {
-    alerts.push('<strong>全般性けいれん後：</strong>一過性の上昇もあります。意識と検査値を早期に再評価し、改善が乏しい場合には他の原因を直ちに調べます。');
-  }
-
-  if (alerts.length > 0) {
-    html += '<div class="alert-box' + (sev === "critical_150" || hasUti ? ' danger' : '') + '">';
-    html += '<div class="alert-title">&#128680; 臨床判断の重要ポイント</div>';
-    for (i = 0; i < alerts.length; i++) {
-      html += '<div style="margin-bottom:6px;">・' + alerts[i] + '</div>';
-    }
-    html += '</div>';
-  }
-
+  entries = entries.filter(function(item){
+    if (item.id === 'vpa') return (answers.medications || []).indexOf('vpa_use') !== -1;
+    if (item.id === 'postictal') return answers.seizure_neuro === 'post_gtcs_recovering';
+    if (item.id === 'pseudo') return answers.sample !== 'proper';
+    return true;
+  });
+  html += '<p>候補は未検証の独自加点順です。順位は診断確率や緊急度を表しません。未確認項目や低い測定値で緊急疾患を除外できません。</p>';
   // 鑑別診断リスト
   html += '<p style="margin-bottom:12px; color:#555; font-size:0.88em;">カードをクリックすると病態の詳細と推奨ワークアップが開きます（上位2疾患は初期表示で開いています）。</p>';
 
@@ -1290,18 +1296,15 @@ function renderResults() {
   } else {
     for (i = 0; i < entries.length; i++) {
       var d = DISEASES[entries[i].id];
-      var level = getProbLevel(entries[i].score, maxScore);
-      var levelLabel = getProbLabel(level);
       var cardId = entries[i].id;
       var isOpen = (i < 2);
 
-      html += '<div class="dx-card ' + level + '" onclick="toggleDetail(\'' + cardId + '\')">';
+      html += '<div class="dx-card" onclick="toggleDetail(\'' + cardId + '\')">';
       html += '<div class="dx-top">';
       html += '<div class="dx-name">';
       html += '<span>' + d.emoji + '</span>';
       html += '<span>' + d.name + '</span>';
       html += '</div>';
-      html += '<span class="prob-badge">' + levelLabel + '</span>';
       html += '</div>';
 
       html += '<span class="category-label ' + d.catClass + '">' + d.category + '</span>';
@@ -1312,27 +1315,14 @@ function renderResults() {
     }
   }
 
-  // 原因未確定の重症例に対する3段階アプローチ表
-  html += '<div class="summary-box" style="margin-top:18px;">';
-  html += '<div class="summary-title">&#127919; 原因未確定の成人非肝性高アンモニア血症：3段階の実践的対応目安（Long &amp; Coursinの提案）</div>';
-  html += '<table class="step-table">';
-  html += '<thead><tr><th>血中アンモニア値の目安</th><th>推奨される診断・初期対応のステップ</th></tr></thead>';
-  html += '<tbody>';
-  html += '<tr><td><strong>60〜100 μmol/L</strong><br><span style="font-size:0.85em;color:#555;">（約102〜170 μg/dL）</span></td><td>施設の手順に従ってアンモニア値を綿密にフォローアップし、疑われる原因（けいれん後、薬剤、便秘・消化管出血、尿閉・尿路感染、腎障害など）の検索と原因治療を開始する</td></tr>';
-  html += '<tr><td><strong>100 μmol/L超〜150 μmol/L以下</strong><br><span style="font-size:0.85em;color:#555;">（約170〜255 μg/dL）</span></td><td>上記に加え、先天代謝異常症（遅発型尿素サイクル異常症など）を念頭に置いた検体採取（血漿アミノ酸・尿中オロト酸など）と治療を検討し、遺伝・代謝診療チームへコンサルトする</td></tr>';
-  html += '<tr><td><strong>＞150 μmol/L</strong><br><span style="font-size:0.85em;color:#555;">（約255 μg/dL超）</span></td><td>上記の評価や原因治療と並行して、<strong>腎代替療法（血液透析・持続血液濾過透析など）による体外からの早期アンモニア除去</strong>を検討する</td></tr>';
-  html += '</tbody></table>';
-  html += '</div>';
-
   // 見逃し防止チェックリスト
   html += '<div class="red-flag-box">';
   html += '<div class="rf-title">&#9888;&#65039; 非肝性高アンモニア血症の見逃し防止チェックリスト</div>';
   html += '<ul>';
   html += '<li><strong>検体条件：</strong>保存・搬送条件による偽高値ではないか。施設の検査手順で確認し、速やかに再検します。</li>';
   html += '<li><strong>尿閉＋アルカリ尿：</strong>高齢者の意識障害で膀胱拡張とウレアーゼ産生菌尿路感染を見落としていないか？</li>';
-  html += '<li><strong>NCSE誤診とVPA追加：</strong>高アンモニア脳症の脳波異常にバルプロ酸を追加して悪化させていないか？</li>';
-  html += '<li><strong>門脈大循環シャント＋便秘：</strong>肝硬変がなくてもシャント＋宿便性腸閉塞で重篤な脳浮腫を起こしうる。</li>';
-  html += '<li><strong>遅発型OTCDの手がかり：</strong>産褥期・ステロイド・絶食・高蛋白負荷後の発症や「以前から肉を避けていた（蛋白嫌悪）」病歴はないか？（ラクツロース単独では改善しない）</li>';
+  html += '<li>非けいれん性てんかん重積と代謝性脳症を並行して評価し、薬剤の影響も確認します。</li>';
+  html += '<li>門脈大循環シャント、便秘・腸閉塞、産褥・絶食・高蛋白負荷などの誘因や家族歴を確認します。</li>';
   html += '</ul>';
   html += '</div>';
 
@@ -1340,15 +1330,9 @@ function renderResults() {
   html += '<div class="ref-box">';
   html += '<strong>📚 主な根拠文献（詳細は<a href="https://blog.ichisouzo-lab.com/entry/2026/10/21/084039" target="_blank" rel="noopener">解説ブログ記事</a>を参照）：</strong>';
   html += '<ol>';
-  html += '<li>Ballester MP, et al. The Value of Ammonia as a Biomarker in Patients with Cirrhosis. <em>Semin Liver Dis</em>. 2024;44(3):356-368. PMID: 39095029.</li>';
-  html += '<li>Sakusic A, et al. Features of Adult Hyperammonemia Not Due to Liver Failure in the ICU. <em>Crit Care Med</em>. 2018;46(9):e897-e903. PMID: 29985210.</li>';
-  html += '<li>Kim JH, et al. Impact of non-hepatic hyperammonemia on mortality in intensive care unit patients. <em>Korean J Intern Med</em>. 2021;36(6):1347-1355. PMID: 34256430.</li>';
-  html += '<li>Albadareen R, et al. Postictal ammonia as a biomarker for electrographic convulsive seizures. <em>Epilepsia</em>. 2016;57(8):1221-1227. PMID: 27245120.</li>';
-  html += '<li>Puppala S, et al. Serum Ammonia as a Biomarker to Differentiate Between True Epileptic and Psychogenic Non-epileptic Seizures. <em>Ann Neurosci</em>. 2025. PMID: 40177522.</li>';
-  html += '<li>Baddour E, et al. Valproic acid-induced hyperammonemia: Incidence, clinical significance, and treatment management. <em>Ment Health Clin</em>. 2018;8(2):73-77. PMID: 29955549.</li>';
-  html += '<li>Lee Y, et al. Urinary-Tract-Infection Induced Noncirrhotic Hyperammonemic Encephalopathy Mimicking Nonconvulsive Status Epilepticus. <em>J Clin Neurol</em>. 2023;19(6):627-629. PMID: 37901902.</li>';
-  html += '<li>Kawakami T, et al. Severe Hyperammonemia Due to Fecal Bowel Obstruction With a Congenital Portosystemic Shunt. <em>Cureus</em>. 2023;15(7):e42452. PMID: 37637566.</li>';
-  html += '<li>Konczal L, et al. Emerging neurological and cognitive symptoms in patients with late-onset ornithine transcarbamylase deficiency. <em>Metab Brain Dis</em>. 2026;41(1):54. PMID: 41824151.</li>';
+  html += '<li><a href="https://pubmed.ncbi.nlm.nih.gov/39095029/">Ballesterら（肝硬変）</a>・<a href="https://pubmed.ncbi.nlm.nih.gov/29985210/">Sakusicら（非肝性高値）</a>・<a href="https://pubmed.ncbi.nlm.nih.gov/21972984/">Hungら（発作後）</a></li>';
+  html += '<li><a href="https://pubmed.ncbi.nlm.nih.gov/29955549/">Baddourら（VPA）</a>・<a href="https://pubmed.ncbi.nlm.nih.gov/37901902/">Leeら（尿路感染の症例）</a>・<a href="https://pubmed.ncbi.nlm.nih.gov/37637566/">Kawakamiら（腸閉塞の症例）</a></li>';
+  html += '<li>国内電子添文 <a href="https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/581120_1139004F1096_2_03">デパケン</a>・<a href="https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/450900_4223401A3022_2_01">5-FU</a></li>';
   html += '</ol>';
   html += '<p style="margin-top:8px;">監修：今村久司（滋賀県の脳神経内科医。京都大学医学部卒・医学博士。脳神経内科専門医・指導医、総合内科専門医・指導医、てんかん専門医・指導医）。本ツールは医療従事者向けの臨床判断補助であり、確定診断を行うものではありません。</p>';
   html += '</div>';

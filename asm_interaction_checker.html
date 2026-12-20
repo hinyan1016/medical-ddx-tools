@@ -434,11 +434,11 @@ html{scroll-padding-top:74px}
      SRC    … 出典（L_ で始まるものは国内電子添文）
    - lv（重み）：contra=国内添文の併用禁忌 / major=避ける・要対応 / mod=調整・確認 /
                  minor=軽微・限定的 / none=影響なし（確認済み）
-   - fx（向き）：up=濃度↑ / down=濃度↓ / mixed=両方向・複雑 / pd=薬力学（濃度は変わらない）
+   - fx（向き）：up=濃度↑ / down=濃度↓ / mixed=両方向・複雑 / uncertain=濃度への影響未確定 / pd=薬力学（濃度は変わらない）
    - who：濃度が動く側（'med'=併用薬 / 'asm'=ASM / 'both'=双方）
    ===================================================================== */
 
-var DDI_UPDATED = '2026年10月11日（セノバメート・パキロビッド・ラモトリギン併用条件は2026年12月20日、エドキサバンとCBZ・PHT・PBの組合せは2026年12月21日に部分更新）';
+var DDI_UPDATED = '2026年10月11日（セノバメート・パキロビッド・ラモトリギン併用条件は2026年12月20日、エドキサバンとCBZ・PHT・PB、DOACとVPA・LEVの組合せは2026年12月21日に部分更新）';
 
 var TIERS = {
   strong: { label: '強い誘導', color: '#173F7A', bg: '#e9eff8',
@@ -641,14 +641,14 @@ var RULES = [
     t: 'DOAC濃度↓の可能性',
     d: 'PRMは体内でPBに変わる強い誘導薬。DOACの国内添文・EHRA表に個別の記載はない。',
     act: 'PBに準じて扱い、誘導作用のないASMを検討する。', s: ['ZAC14', 'L_PRM', 'EHR21'] },
-  { a: ['vpa'], m: DOACS, lv: 'mod', fx: 'mixed', who: 'med',
-    t: 'EHRA 2021では禁忌の色分け（根拠は限定的）',
-    d: 'CYP3A4・P糖蛋白への影響が予測しにくいとして全DOACで禁忌の色。根拠は症例報告レベルで、国内のDOAC添文に記載はない。',
-    act: '併用する場合は出血・血栓症状に注意し、方針を専門医と共有する。', s: ['EHR21'] },
-  { a: ['lev'], m: DOACS, lv: 'minor', fx: 'mixed', who: 'med',
-    t: 'EHRA 2021では注意（データなし）',
-    d: 'アピキサバン・リバーロキサバンの濃度研究では、LEVはピーク濃度を下げなかった（期待濃度未満：LEV 7.1%、ASMなし10.6%、誘導薬 36.4%）。転帰の研究は結果が一致せず、LTG・LCMと比べて血栓塞栓が多かった（HR 1.98）とする研究もある。',
-    act: '通常どおり併用されることが多いが、出血・血栓症状は確認する。', s: ['EHR21', 'GOL24', 'SCH26'] },
+  { a: ['vpa'], m: DOACS, lv: 'mod', fx: 'uncertain', who: 'med',
+    t: 'VPAとDOACの併用は出血・血栓リスクを専門医と確認',
+    d: 'EHRA 2021表7は4剤とも濃度低下を懸念する禁忌色ですが、斜線は臨床・薬物動態データがない扱いを示し、国内電子添文の禁忌を意味しません。DOAC使用中の成人てんかん患者の観察研究では、抗発作薬単剤でVPAを使用した群で、ラモトリギンまたはラコサミド群より頭蓋内大出血が多くみられました。因果関係やDOAC別の危険度は確定できません。',
+    act: '出血・血栓症状、各製剤の電子添文と併用の必要性を確認し、自己判断で中止・増減しない。', s: ['EHR21', 'SCH26'] },
+  { a: ['lev'], m: DOACS, lv: 'mod', fx: 'uncertain', who: 'med',
+    t: 'EHRA 2021表7では注意（当時は臨床・薬物動態データなしの扱い）',
+    d: 'アピキサバン・リバーロキサバンの濃度研究では、LEV群で低いピーク濃度の割合に有意な増加はみられなかった（期待濃度未満：LEV 7.1%、ASMなし10.6%、誘導薬 36.4%）。DOAC使用中の成人てんかん患者の観察研究では、LEV単剤群はラモトリギンまたはラコサミド単剤群より血栓塞栓症が多かった（HR 1.98、95%信頼区間 1.37〜2.87）。因果関係やDOAC別の危険度は確定できません。',
+    act: '血栓・出血症状と併用の必要性を処方医・薬剤師と確認し、自己判断で中止・増減しない。', s: ['EHR21', 'GOL24', 'SCH26'] },
   { a: ['tpm'], m: ['apix', 'riva'], lv: 'minor', fx: 'down', who: 'med',
     t: 'EHRA 2021では注意（データなし）', d: 'CYP3A4誘導の可能性による。', act: '', s: ['EHR21'] },
   { a: ['brv', 'lcm', 'ltg', 'gbp', 'zns', 'esm'], m: DOACS, lv: 'none', fx: 'none', who: 'med',
@@ -1425,6 +1425,7 @@ function sideHtml(ids, fn) {
 function whoName(c) {
   var r = c.r;
   if (c.kind !== 'pm') { return ''; }
+  if (r.fx === 'uncertain') { return ''; }
   if (r.who === 'med') { return '併用薬（' + medNames(c.meds) + '）'; }
   if (r.who === 'asm') { return 'ASM（' + asmAbbrs(c.asm) + '）'; }
   return '双方（ASMと併用薬）';
@@ -1432,6 +1433,7 @@ function whoName(c) {
 function fxMain(f) {
   if (f === 'up') { return '濃度↑'; }
   if (f === 'down') { return '濃度↓'; }
+  if (f === 'uncertain') { return 'DOAC濃度への影響は未確定'; }
   if (f === 'mixed') { return '両方向・複雑'; }
   if (f === 'pd') { return '濃度は変わらない'; }
   return '';
@@ -1443,6 +1445,7 @@ function dirHtml(c) {
   var f = c.r.fx, badge, who = whoName(c);
   if (f === 'up') { badge = '<span class="dbadge d-up">' + ICON_UP + '</span>'; }
   else if (f === 'down') { badge = '<span class="dbadge d-down">' + ICON_DOWN + '</span>'; }
+  else if (f === 'uncertain') { badge = '<span class="dbadge d-mixed" aria-hidden="true">？</span>'; }
   else if (f === 'mixed') { badge = '<span class="dbadge d-mixed">' + ICON_MIXED + '</span>'; }
   else if (f === 'pd') { badge = '<span class="dbadge d-pd">薬力学</span>'; }
   else { return ''; }
