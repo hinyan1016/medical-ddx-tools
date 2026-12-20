@@ -40,8 +40,8 @@ legend{font-weight:700;font-size:.92rem;padding:0;margin-bottom:4px}
 .btn.primary{background:#1F6391;border-color:#1F6391;color:#fff;font-weight:700}
 .btn:disabled{opacity:.45;cursor:default}
 button:focus-visible{outline:3px solid #1F6FD1;outline-offset:2px}
-canvas{display:block;width:100%;max-width:520px;height:auto;margin:0 auto;border-radius:10px;background:#FBFDFF;border:1px solid #D7E2EF}
-.eyelab{display:flex;justify-content:space-around;max-width:520px;margin:4px auto 0;font-size:.875rem;color:#475569}
+canvas{display:block;width:100%;max-width:340px;height:auto;margin:0 auto;border-radius:10px;background:#FBFDFF;border:1px solid #D7E2EF}
+.eyelab{display:flex;justify-content:space-between;max-width:340px;margin:2px auto 0;font-size:.76rem;color:#475569}.eyelab .mid{color:#64748B}
 .find{margin-top:8px;padding:10px 12px;border-radius:8px;background:#F2F6FB;min-height:52px;font-size:.95rem}
 .find strong{color:#1A5276}
 .note{font-size:.875rem;color:#475569;margin:4px 0 0}
@@ -58,6 +58,32 @@ canvas{display:block;width:100%;max-width:520px;height:auto;margin:0 auto;border
 .score{font-size:1.6rem;font-weight:700;color:#1A5276}
 .links a{color:#1F6391;font-weight:700}
 footer.src{max-width:860px;margin:0 auto;padding:4px 14px 24px;font-size:.82rem;color:#475569}
+#qpanel{position:sticky;top:0;z-index:5;padding:8px 10px;box-shadow:0 4px 10px rgba(24,53,76,.18)}
+#qpanel .intro,#qpanel .rl{display:none}
+#qpanel fieldset{margin-bottom:6px}#qpanel legend{font-size:.8rem}
+#tests{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#tests button{min-height:36px;padding:3px 8px;font-size:.8rem;line-height:1.35}
+#qpanel canvas{max-width:230px}#qpanel .eyelab{max-width:230px;font-size:.7rem}
+#qpanel .find{margin-top:4px;padding:6px 9px;font-size:.82rem;min-height:0;line-height:1.5}
+#qpanel .row{margin-top:5px;gap:5px}#qpanel .row .btn{min-height:32px;padding:2px 9px;font-size:.78rem}
+#qpanel .prog{margin-bottom:2px}
+@media(max-width:420px){.eyelab .mid{display:none}#qpanel .eyelab{justify-content:space-around}}
+@media(min-width:900px){
+header{padding:8px 16px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px}
+header h1{font-size:1.1rem}header p{margin:0;font-size:.8rem}.back-bar{margin:0}
+main{max-width:1240px;padding:8px 12px}
+.app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:10px;height:600px;margin-bottom:10px}
+.app>.panel{margin:0;min-height:0;overflow:auto}
+#qpanel{position:static;box-shadow:none;padding:12px 14px}
+#apanel{position:relative}
+#qpanel .intro,#qpanel .rl{display:block}
+#tests button{min-height:40px;font-size:.9rem}
+#qpanel canvas,#qpanel .eyelab{max-width:340px}#qpanel .eyelab{font-size:.76rem}
+#qpanel .find{font-size:.92rem;padding:8px 12px;min-height:52px}
+#qpanel .row .btn{min-height:36px;font-size:.86rem}
+#apanel .seg button{min-height:36px;padding:4px 11px;font-size:.9rem}
+#apanel fieldset{margin-bottom:8px}#apanel legend{font-size:.86rem}
+}
 body.embed #ics-globalnav,body.embed #ics-footer,body.embed .back-bar{display:none!important}
 body.embed header{padding:10px 14px}
 </style>
@@ -79,13 +105,14 @@ body.embed header{padding:10px 14px}
 <p>頭位変換検査の眼振を見て、責任半規管・患側・整復法を答えます。全8問です。</p>
 </header>
 <main>
+<div class="app" id="app">
 <section class="panel" id="qpanel" aria-label="問題">
 <div class="prog"><strong id="qno"></strong><span id="qscore"></span></div>
-<p style="margin:0 0 8px">頭位性めまいの患者に4つの検査を行いました。検査を選んで眼振を見てください。</p>
+<p class="intro" style="margin:0 0 8px">頭位性めまいの患者に4つの検査を行いました。検査を選んで眼振を見てください。</p>
 <fieldset><legend>検査（選ぶと眼が動きます）</legend><div class="seg" id="tests"></div></fieldset>
-<canvas id="eyes" width="640" height="200" aria-label="眼振の表示"></canvas>
-<div class="eyelab"><span>患者の右眼</span><span>患者の左眼</span></div>
-<p class="note" style="text-align:center">患者の顔を正面から見ています。虹彩の赤い線は眼球の上極です。</p>
+<canvas id="eyes" width="480" height="130" aria-label="眼振の表示"></canvas>
+<div class="eyelab"><span>患者の右眼</span><span class="mid">正面から見た顔</span><span>患者の左眼</span></div>
+<p class="note rl" style="text-align:center">虹彩の赤い線は眼球の上極です。</p>
 <div class="find" id="find" aria-live="polite"></div>
 <div class="row"><button class="btn" id="replay">もう一度見る</button><button class="btn" id="hint" aria-pressed="false">眼振の向きを文字でも表示</button></div>
 </section>
@@ -99,6 +126,7 @@ body.embed header{padding:10px 14px}
 <div id="result" aria-live="polite"></div>
 <div class="row"><button class="btn primary" id="next" style="display:none">次の問題へ</button></div>
 </section>
+</div>
 <section class="panel" id="fpanel" style="display:none" aria-label="結果">
 <h2>結果</h2>
 <p class="score" id="final"></p>
@@ -293,7 +321,7 @@ function shuffle(a){var i,j,t;for(i=a.length-1;i>0;i--){j=Math.floor(Math.random
 var cases=[],qi=0,score=0,cur=null,test=null,ans={},checked=false,seen={},showText=false,t0=0;
 function newRound(){
   cases=[];['R','L'].forEach(function(s){['pc','hc','hcc','ac'].forEach(function(k){cases.push(makeCase(s,k));});});
-  shuffle(cases);qi=0;score=0;el('fpanel').style.display='none';el('qpanel').style.display='block';el('apanel').style.display='block';load();
+  shuffle(cases);qi=0;score=0;el('fpanel').style.display='none';el('app').style.display='';el('qpanel').style.display='block';el('apanel').style.display='block';load();
 }
 function seg(id,items,key){
   var box=el(id);box.innerHTML='';
@@ -340,6 +368,9 @@ function describe(){
   if(showText||checked)t+='<br>向き（急速相）：'+words(v);
   box.innerHTML=t;
 }
+function showResult(){var r=el('result'),a=el('apanel');if(window.innerWidth>=900){a.scrollTop=r.offsetTop-8;}else{window.scrollTo(0,r.getBoundingClientRect().top+(window.pageYOffset||0)-el('qpanel').offsetHeight-8);}}
+function layout(){var a=el('app'),t;if(window.innerWidth>=900&&a.style.display!=='none'){t=a.getBoundingClientRect().top+(window.pageYOffset||0);a.style.height=Math.max(430,window.innerHeight-t-10)+'px';}else{a.style.height='';}}
+window.addEventListener('resize',layout);layout();window.setTimeout(layout,300);
 var ev=el('eyes'),ex=ev.getContext('2d'),ph=0,last=0;
 function draw(ts){
   var dt=Math.min(0.05,(ts-last)/1000||0.016);last=ts;
@@ -353,7 +384,7 @@ function draw(ts){
   }
   var amp=mag>0.03?(8+14*mag):0,dx=v?-(v[2]/m)*amp*saw:0,dy=v?-(v[1]/m)*amp*saw:0,rot=v?(v[0]/m)*0.9*mag*saw:0;
   ex.clearRect(0,0,w,h);
-  [w*0.28,w*0.72].forEach(function(cxp){
+  [w*0.5-118,w*0.5+118].forEach(function(cxp){
     var cy=h*0.5,i;ex.save();
     ex.beginPath();ex.ellipse(cxp,cy,92,58,0,0,6.283);ex.fillStyle='#fff';ex.fill();ex.strokeStyle='#18354c';ex.lineWidth=4;ex.stroke();ex.clip();
     ex.translate(cxp+dx,cy+dy);ex.rotate(rot);
@@ -377,11 +408,11 @@ el('check').onclick=function(){
   el('result').innerHTML=h;el('qscore').textContent='正解 '+score+'問';
   ['a_canal','a_side','a_type','a_tx'].forEach(function(id){var b=el(id).getElementsByTagName('button'),i;for(i=0;i<b.length;i++)b[i].disabled=true;});
   el('check').disabled=true;el('next').style.display='inline-block';el('next').textContent=(qi<cases.length-1)?'次の問題へ':'結果を見る';describe();
-  el('next').focus();
+  el('next').focus();showResult();
 };
 el('next').onclick=function(){
-  if(qi<cases.length-1){qi++;load();el('qpanel').scrollIntoView();return;}
-  el('qpanel').style.display='none';el('apanel').style.display='none';el('fpanel').style.display='block';
+  if(qi<cases.length-1){qi++;load();el('apanel').scrollTop=0;if(window.innerWidth<900)el('app').scrollIntoView();return;}
+  el('app').style.display='none';el('qpanel').style.display='none';el('apanel').style.display='none';el('fpanel').style.display='block';
   el('final').textContent=cases.length+'問中 '+score+'問 正解';
   el('finalmsg').textContent=score===cases.length?'すべて正解です。':(score>=5?'あと少しです。下向性は強い側、上向性は弱い側が患側、という点を見直してみてください。':'解説記事の早見表を見ながら、もう一度試してみてください。');
   el('fpanel').scrollIntoView();
