@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v767';
+const CACHE_NAME = 'ddx-tools-v768';
 const ASSETS = [
   './infographics/glucosamine-dementia-nature-metabolism-2026/index.html',
   './infographics/glucosamine-dementia-nature-metabolism-2026/overview.png',
