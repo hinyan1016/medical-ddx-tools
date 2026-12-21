@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v763';
+const CACHE_NAME = 'ddx-tools-v764';
 const ASSETS = [
   './infographics/glucosamine-dementia-nature-metabolism-2026/index.html',
   './infographics/glucosamine-dementia-nature-metabolism-2026/overview.png',
@@ -660,6 +660,8 @@ const ASSETS = [
   './infographics/b162-body-image-mental-health/index.html',
   './infographics/b162-workplace-transfer-stress/index.html',
   './infographics/b143-neuralgic-amyotrophy-pts/index.html',
+  './infographics/finger-drop/index.html',
+  './figures/finger-drop/infographic.png',
   './infographics/b143-radial-nerve-palsy/index.html',
   './infographics/b143-polyneuropathy-blood-workup/index.html',
   './slides/eeg-birds/index.html',
