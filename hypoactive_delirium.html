@@ -306,6 +306,12 @@
   @media (max-width:700px) { .progress-line span { display:none; } }
   @media (max-width:360px) { .progress-line { gap:5px; padding-inline:5px; } .progress-line button { padding-inline:6px; } }
 </style>
+<style>
+#near-warning{grid-column:1/-1;box-sizing:border-box;min-width:0;margin:4px 0 8px;padding:10px 12px;
+  background:#fbecec;color:#871e1e;border:1px solid #dbadad;border-radius:8px;white-space:pre-line;
+  font-size:1rem;line-height:1.6;font-weight:600;overflow-wrap:anywhere}
+@media print{#near-warning{display:none}}
+</style>
 </head>
 <body>
 <nav id="ics-globalnav" style="background:#15324E;font-family:'Yu Gothic','游ゴシック','Segoe UI',sans-serif;font-size:14px;line-height:1.4;">
@@ -321,7 +327,7 @@
 <header>
   <div class="back-bar"><a href="index.html">← ツール一覧へ</a></div>
   <h1>低活動性せん妄<wbr><span>スクリーニング</span><wbr>＆原因検索ツール</h1>
-  <p>HYPO-D + CAM + DELIRIUM で「静かなせん妄」を見逃さない</p>
+  <p>急変を先に評価し、低活動性せん妄の手掛かりを整理</p>
   <a href="https://hinyan1016.hatenablog.com/entry/2026/04/09/161517" target="_blank" rel="noopener" style="display:inline-block;margin-top:10px;padding:6px 16px;background:rgba(255,255,255,0.18);color:#fff;border-radius:20px;font-size:0.85em;text-decoration:none;border:1px solid rgba(255,255,255,0.35);">&#128221; 解説ブログ記事を読む</a>
 </header>
 
@@ -358,25 +364,26 @@ var STEPS = [
   },
   {
     id: "cam",
-    title: "CAM スクリーニング（簡易版）",
+    title: "CAMの4特徴を整理",
     subtitle: "Step 3",
-    hint: "CAM陽性 = 項目1 + 項目2 + (項目3 or 項目4)。<strong>注意障害（項目2）はDSM-5の中核症状</strong>です。",
+    hint: "診察と家族・スタッフの情報に基づいて確認。1と2の両方に加え、3か4の少なくとも一方があれば陽性条件です。未選択の特徴を陰性とみなしません。評価できない場合は判定を保留します。",
     type: "multi",
     options: [
       { id: "cam1", label: "【1】急性発症または症状の日内変動がある", icon: "1" },
-      { id: "cam2", label: "【2】注意力障害がある（曜日の逆唱、20からの逆数えなどが困難）", icon: "2" },
+      { id: "cam2", label: "【2】注意力障害がある（注意の集中や維持が難しい、話がそれやすい）", icon: "2" },
       { id: "cam3", label: "【3】思考の障害がある（まとまりのない会話、論理の飛躍）", icon: "3" },
-      { id: "cam4", label: "【4】意識レベルの変容がある（過覚醒、傾眠など、通常の覚醒状態と異なる）", icon: "4" }
+      { id: "cam4", label: "【4】意識レベルの変容がある（過覚醒、傾眠など、通常の覚醒状態と異なる）", icon: "4" },
+      { id: "unable", label: "評価困難（深い意識障害・鎮静等）。確認できた所見は残します", icon: "?" }
     ]
   },
   {
     id: "ddx",
     title: "鑑別診断チェック",
     subtitle: "Step 4",
-    hint: "低活動性せん妄と誤診されやすい疾患を除外します。<strong>「入院してから急にぼけた」はせん妄を強く疑うサイン</strong>です。",
+    hint: "低活動性せん妄と鑑別・併存し得る病態です。<strong>「入院してから急にぼけた」はせん妄を強く疑うサイン</strong>です。",
     type: "single",
     options: [
-      { id: "ddx_delirium", label: "急性発症＋注意障害が顕著 → せん妄の可能性が高い", icon: "&#9888;" },
+      { id: "ddx_delirium", label: "急性発症と注意障害があり、せん妄も考える", icon: "&#9888;" },
       { id: "ddx_depression", label: "悲哀感・自責・早朝覚醒が主体 → うつ病の可能性", icon: "&#128546;" },
       { id: "ddx_dementia", label: "数ヵ月以上の緩徐な経過、注意は保持 → 認知症の進行", icon: "&#128100;" },
       { id: "ddx_apathy", label: "意識清明だが無関心、日内変動なし → アパシー", icon: "&#128564;" },
@@ -407,7 +414,7 @@ var STEPS = [
     hint: "準備因子が多いほど、小さな直接因子でもせん妄が発症します。<strong>誘発因子の除去が予防の鍵</strong>です。",
     type: "multi",
     options: [
-      { id: "age70", label: "高齢（70歳以上）", icon: "&#128116;" },
+      { id: "age65", label: "65歳以上（NICEのリスク項目）", icon: "&#128116;" },
       { id: "dementia_base", label: "認知症・認知機能障害の既往", icon: "&#129504;" },
       { id: "polypharm", label: "多剤併用（ポリファーマシー）", icon: "&#128138;" },
       { id: "sensory", label: "感覚障害（視力・聴力低下）", icon: "&#128065;" },
@@ -446,8 +453,9 @@ function getSummary(step) {
 function render(moveFocus) {
   var html = "";
   html += '<div class="algo-note"><strong>このツールについて</strong><br>';
-  html += '低活動性せん妄（hypoactive delirium）を「HYPO-D」「CAM」「DELIRIUM」の3つのフレームワークで系統的にスクリーニングし、原因を検索するためのツールです。';
+  html += '成人の入院・施設診療で、普段からの変化と原因を整理します。HYPO-DとDELIRIUMは覚え方の補助で、検証済みの診断尺度として使えません。CAMの項目整理は正式な検査を代替しません。';
   html += '</div>';
+  html += '<div class="algo-note"><strong>先に緊急性を確認</strong>　突然の混乱、反応低下、新しい麻痺や言語障害、けいれん、呼吸・循環異常は入力を待たず直ちに救急評価を優先します。気道・呼吸・循環、酸素化、血糖と薬歴を確認してください。</div>';
   var done = currentStep === STEPS.length;
   var editing = currentStep < resumeStep;
   var progress = done ? "" : STEPS[currentStep].title;
@@ -455,7 +463,7 @@ function render(moveFocus) {
     '</strong><b>' + (done ? currentStep : currentStep + 1) + ' / ' + STEPS.length + '</b><span>' + progress + '</span>';
   if (resumeStep) {
     html += '<button type="button" onclick="jumpTo(\'.step-card\')">回答一覧</button>' +
-      '<button type="button" onclick="jumpTo(\'' + (done ? '.result-panel' : '.current') + '\')">' + (done ? "結果へ" : "入力へ") + '</button>';
+      '<button type="button" onclick="jumpTo(\'' + (done ? '#completed73' : '.current') + '\')">' + (done ? "結果へ" : "入力へ") + '</button>';
   }
   html += '</div>';
   for (var i = 0; i < STEPS.length; i++) {
@@ -476,7 +484,7 @@ function render(moveFocus) {
       html += '<div class="step-body summary' + (pending ? ' pending' : '') + '">' + getSummary(step) + '</div>';
     }
     if (active) {
-      html += '<div class="step-body">';
+      html += '<div class="step-body"><div id="urgent73" role="alert"></div>';
       if (step.question) html += '<p class="question">' + step.question + '</p>';
       if (step.hint) html += '<div class="hint">' + step.hint + '</div>';
       var multi = step.type === "multi";
@@ -506,7 +514,7 @@ function render(moveFocus) {
       if (multi) {
         var none = confirmedNone[step.id];
         html += '<label class="check-item none-row' + (none ? ' checked' : '') + '">' +
-          '<input type="checkbox" value="none" onchange="toggleCheck(this)"' + (none ? ' checked' : '') + '>該当なし</label>';
+          '<input type="checkbox" value="none" onchange="toggleCheck(this)"' + (none ? ' checked' : '') + '>' + (step.id==='cam' ? '4特徴をすべて評価し、いずれも該当なし' : '該当なし') + '</label>';
       }
       html += '</div>';
       if (multi) {
@@ -519,14 +527,16 @@ function render(moveFocus) {
     html += '</div>';
   }
   if (done) {
-    html += reviewResult();
+    html += '<div id="completed73" style="scroll-margin-top:72px"><div id="urgent73" role="alert"></div>' + reviewResult() + '</div>';
   }
   if (resumeStep || currentStep || STEPS[0].type === "multi") {
     html += '<button type="button" class="reset-btn" onclick="resetAll()">最初からやり直す</button>';
   }
+  html += '<p class="algo-note">参考　<a href="https://www.nice.org.uk/guidance/cg103/chapter/Recommendations">英国NICE CG103（2023年更新）</a>は一般病棟などで兆候があれば4AT、集中治療・術後回復室ではCAM-ICUまたはICDSCを推奨します。<a href="https://pubmed.ncbi.nlm.nih.gov/2240918/">CAM原著</a> ／ <a href="https://americandeliriumsociety.org/resources/Documents/ags-cocare/CAM-Long_Training-Manual.pdf#page=24">CAM評価手引きのFAQ</a>（項目1は感度を重視して急性発症または変動とする運用） ／ <a href="https://www.nhs.uk/symptoms/confusion/">急な混乱への対応</a></p>';
   document.getElementById("app").innerHTML = html;
+  updateUrgency();
   if (moveFocus) {
-    jumpTo(done ? ".result-panel" : ".current");
+    jumpTo(done ? "#completed73" : ".current");
   }
 }
 
@@ -566,10 +576,66 @@ function toggleCheck(input) {
     box.parentNode.classList.toggle("checked", box.checked);
   }
   document.getElementById("selection-state").textContent = choiceState(step);
+  updateUrgency(input);
+}
+
+function urgency73(a) {
+  var alerts = [], cam = a.cam || [], causes = a.delirium_cause || [];
+  if ((a.hypod||[]).includes('h') || cam.includes('cam4') || cam.includes('unable') ||
+      a.onset==='acute_fluctuate' || a.onset==='acute_stable' || cam.includes('cam1') ||
+      a.ddx==='ddx_delirium' || a.ddx==='ddx_overlap') {
+    alerts.push('意識・覚醒や急な変化を直ちに評価。新たな混乱や反応低下があれば、せん妄の判定を待たず救急対応し、呼吸・循環、酸素化、血糖を確認してください。');
+  }
+  if (causes.includes('myocardial')) alerts.push('心肺疾患の可能性があります。直ちに呼吸・循環と酸素化を確認し、低酸素・呼吸不全なら救急対応してください。');
+  if (causes.includes('intracranial')) alerts.push('脳卒中・頭蓋内出血・てんかん重積などを直ちに評価し、疑えば救急対応を優先してください。');
+  if (causes.includes('infection')) alerts.push('感染症と臓器障害を速やかに確認。敗血症疑いは直ちに救急対応してください。');
+  if (causes.includes('electrolyte')) alerts.push('血糖・電解質を速やかに確認。低血糖や重い代謝異常は直ちに対応してください。');
+  return alerts;
+}
+/* 入力位置から見えない新しい警告は、同じ文面を選択欄の直後にも表示する。 */
+var warningRevision = 0;
+function showNearbyWarning(input, target, messages, previous) {
+  var revision = ++warningRevision;
+  var old = document.getElementById('near-warning');
+  if (old) old.parentNode.removeChild(old);
+  if (!input || !input.checked || !messages.length) return;
+  var added = messages.filter(function(message){ return previous.indexOf(message) < 0; });
+  if (!added.length) return;
+  window.requestAnimationFrame(function(){
+    if (revision !== warningRevision || !document.body.contains(input) || !input.checked ||
+        !document.body.contains(target)) return;
+    var header = document.querySelector('.review-nav, .progress-line');
+    var top = header ? Math.max(0,header.getBoundingClientRect().bottom) : 0;
+    var bounds = target.getBoundingClientRect();
+    if (bounds.top >= top && bounds.bottom <= window.innerHeight && bounds.height > 0) return;
+    var label = input.closest('label');
+    if (!label) return;
+    var note = document.createElement('div');
+    note.id = 'near-warning';
+    note.setAttribute('role','note');
+    note.textContent = added.join('\n');
+    label.parentNode.insertBefore(note, label.nextSibling);
+    var box = note.getBoundingClientRect();
+    var room = window.innerHeight - top - 16;
+    if (box.top < top || box.bottom > window.innerHeight) {
+      var delta = (box.top < top || box.height > room) ?
+        box.top - top - 8 : box.bottom - window.innerHeight + 8;
+      window.scrollBy(0,delta);
+    }
+  });
+}
+function updateUrgency(input){
+  var node = document.getElementById('urgent73');
+  if (!node) return;
+  var messages=urgency73(answers), last=node.textContent;
+  node.textContent = messages.join(' ');
+  showNearbyWarning(input,node,messages,last);
+  node.hidden = !node.textContent;
+  node.style.cssText = 'background:#fbecec;color:#872020;padding:12px;margin:8px 0;font-weight:600;';
 }
 
 function isCamPositive(cam) {
-  return cam.indexOf("cam1") !== -1 && cam.indexOf("cam2") !== -1 && (cam.indexOf("cam3") !== -1 || cam.indexOf("cam4") !== -1);
+  return !cam.includes("unable") && cam.indexOf("cam1") !== -1 && cam.indexOf("cam2") !== -1 && (cam.indexOf("cam3") !== -1 || cam.indexOf("cam4") !== -1);
 }
 
 function camSection(cam, camPositive) {
@@ -577,15 +643,16 @@ function camSection(cam, camPositive) {
   // CAM結果
   html += '<div class="result-section" style="border-color:' + (camPositive ? 'var(--red)' : 'var(--gray)') + ';background:' + (camPositive ? '#FFF5F5' : 'var(--light-gray)') + ';">';
   html += '<div class="rs-title" style="color:' + (camPositive ? 'var(--red)' : 'var(--gray)') + ';">';
-  html += (camPositive ? '&#9888; CAM 陽性' : '&#9675; CAM 陰性（または情報不足）');
+  html += (camPositive ? '&#9888; CAMの陽性条件に該当' : '&#9675; ' + (confirmedNone.cam ? '4特徴に該当なし' : 'CAM判定保留') + '');
   html += '</div>';
   html += '<div class="rs-body">';
   if (camPositive) {
     html += 'CAMの判定基準（項目1 + 項目2 + 項目3 or 4）を満たしています。<br>';
     html += 'せん妄を疑い、担当医による速やかな評価と原因検索につなげてください。CAMだけでは病型を判定できません。';
   } else {
-    html += '該当項目: ' + cam.length + '/4。CAM陰性でもせん妄を完全に否定はできません。<br>';
-    html += '時間帯を変えた再評価や、Nu-DESCなど別のツールでの評価を検討してください。';
+    html += '確認した陽性所見 ' + cam.filter(function(id){return id!=='unable';}).length + '/4。' +
+      (confirmedNone.cam ? '今回の評価だけでせん妄は除外できません。' : '評価困難または残る所見が未確認のため、陰性とは判断しません。');
+    html += 'まず緊急性と原因を確認し、状態に応じて再評価してください。';
   }
   html += '</div></div>';
 
@@ -643,8 +710,8 @@ function buildResult() {
   var sudden = onset === "acute_fluctuate" || onset === "acute_stable" || cam.indexOf("cam1") >= 0;
   var levelClass = camPositive ? "high" : "moderate";
   var levelBadge = camPositive ? "badge-red" : "badge-orange";
-  var levelText = camPositive ? "CAM陽性・速やかな評価が必要" :
-    sudden ? "急な変化や変動を評価" : "CAMの陽性条件を満たしません";
+  var levelText = camPositive ? "CAMの陽性条件に該当・速やかな評価が必要" :
+    sudden ? "急な変化や変動を評価" : confirmedNone.cam ? "4特徴の該当なし・除外はできません" : "CAM判定保留";
 
   var html = '<div class="result-panel show">';
   html += '<div class="result-header">&#128202; 評価結果</div>';
@@ -685,14 +752,14 @@ function buildResult() {
   // 原因（DELIRIUM）
   if (causes.length > 0) {
     html += '<div class="result-section" style="border-color:var(--orange);background:#FFF8F0;">';
-    html += '<div class="rs-title" style="color:var(--orange);">&#128269; 推定される原因（DELIRIUM）</div>';
+    html += '<div class="rs-title" style="color:var(--orange);">&#128269; 確認すべき原因の例（DELIRIUM）</div>';
     html += '<div class="rs-body">';
     var causeData = {
       drug: { letter: "D", name: "薬剤", detail: "抗コリン薬・ベンゾジアゼピンなどの使用状況と最近の変更を確認", color: "#B52639", workup: "処方薬の一覧確認、抗コリンリスクスケール評価" },
-      electrolyte: { letter: "E", name: "電解質異常", detail: "Na, K, Ca, 血糖を確認し補正", color: "#914600", workup: "血液検査（Na, K, Ca, 血糖, BUN, Cr）" },
+      electrolyte: { letter: "E", name: "電解質異常", detail: "血糖とNa、K、Caを確認し、原因・重症度に応じて対応", color: "#914600", workup: "血液検査（Na, K, Ca, 血糖, BUN, Cr）" },
       lack_sleep: { letter: "L", name: "睡眠障害", detail: "夜間の騒音や処置による睡眠の中断を減らす", color: "#7B2D8E", workup: "睡眠パターンの看護記録確認" },
-      infection: { letter: "I", name: "感染症", detail: "尿路感染・肺炎が最も多い", color: "#1F6B45", workup: "尿検査、胸部X線、血液培養、CRP/PCT" },
-      retention: { letter: "R", name: "排泄障害", detail: "尿閉・便秘の確認と対処", color: "#396637", workup: "膀胱エコー（残尿）、腹部X線（便秘）" },
+      infection: { letter: "I", name: "感染症", detail: "肺炎・尿路感染などの感染巣と全身状態を確認", color: "#1F6B45", workup: "尿検査、胸部X線、血液培養、CRP/PCT" },
+      retention: { letter: "R", name: "排泄障害", detail: "尿閉・便秘の確認と対処", color: "#396637", workup: "膀胱エコー（残尿）、腹部診察、必要に応じて画像検査" },
       intracranial: { letter: "I", name: "頭蓋内疾患", detail: "局所神経徴候がある場合は画像検査を", color: "#2C5AA0", workup: "頭部CT/MRI、神経学的診察" },
       undernutrition: { letter: "U", name: "低栄養/代謝", detail: "脱水補正、VitB1投与を検討", color: "#79580B", workup: "血液検査（Alb, VitB1, 腎機能, 肝機能）、水分出納" },
       myocardial: { letter: "M", name: "心肺疾患", detail: "低酸素血症の確認、心不全の評価", color: "#B52639", workup: "SpO2、胸部X線、BNP、血液ガス" }
@@ -714,12 +781,13 @@ function buildResult() {
     html += '<div class="result-section" style="border-color:var(--purple);background:#F5F0FF;">';
     html += '<div class="rs-title" style="color:var(--purple);">&#128203; リスク因子（' + risks.length + '個該当）</div>';
     html += '<div class="rs-body">';
-    var riskLabels = {
-      age70: "高齢（70歳以上）", dementia_base: "認知症の既往",
-      polypharm: "ポリファーマシー", sensory: "感覚障害",
-      restraint: "身体抑制", catheter: "不要なカテーテル",
-      immobility: "安静臥床", pain: "疼痛コントロール不良"
-    };
+    // 選択時と同じ名称で表示し、入力にない診断名や抜去の要否を断定しない。
+    var riskLabels = {};
+    STEPS.forEach(function(step) {
+      if (step.id === 'risk') {
+        step.options.forEach(function(option){ riskLabels[option.id] = option.label; });
+      }
+    });
     html += '<ul>';
     for (var r = 0; r < risks.length; r++) {
       html += '<li>' + (riskLabels[risks[r]] || risks[r]) + '</li>';
@@ -728,8 +796,8 @@ function buildResult() {
     if (risks.indexOf("restraint") !== -1 || risks.indexOf("catheter") !== -1 || risks.indexOf("immobility") !== -1) {
       html += '<div class="algo-note danger" style="margin-top:10px;"><strong>介入推奨:</strong> ';
       if (risks.indexOf("restraint") !== -1) html += '身体抑制の解除を検討。';
-      if (risks.indexOf("catheter") !== -1) html += '不要なカテーテル・ルートの抜去を検討。';
-      if (risks.indexOf("immobility") !== -1) html += '早期離床・リハビリを開始。';
+      if (risks.indexOf("catheter") !== -1) html += 'カテーテル・ルートの必要性を確認し、不要なものは抜去を検討。';
+      if (risks.indexOf("immobility") !== -1) html += '全身状態が安定してから安全な離床・リハビリの可否を評価。';
       html += '</div>';
     }
     html += '</div></div>';
@@ -739,13 +807,13 @@ function buildResult() {
   html += '<div class="result-section" style="border-color:var(--green);background:#F0FFF4;">';
   html += '<div class="rs-title" style="color:var(--green);">&#128138; 推奨される対応</div>';
   html += '<div class="rs-body">';
-  html += '<strong>非薬物療法（最重要）:</strong>';
+  html += '<strong>緊急疾患と原因に対応したうえで行うケア:</strong>';
   html += '<ul>';
   html += '<li>不快刺激の除去（身体抑制回避、不要カテーテル抜去）</li>';
   html += '<li>見当識の維持（カレンダー、時計、入院目的の説明）</li>';
   html += '<li>感覚入力の最適化（眼鏡、補聴器、義歯）</li>';
-  html += '<li>早期離床、段階的リハビリ</li>';
-  html += '<li>睡眠衛生（夜間処置の最小化、日中覚醒促進）</li>';
+  html += '<li>全身状態の安定と安全を確認後に段階的な離床を検討</li>';
+  html += '<li>睡眠衛生（必要な処置や観察を維持して夜間の刺激を減らす、日中覚醒促進）</li>';
   html += '</ul>';
 
   html += '<div class="divider"></div>';
