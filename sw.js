@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddx-tools-v765';
+const CACHE_NAME = 'ddx-tools-v766';
 const ASSETS = [
   './infographics/glucosamine-dementia-nature-metabolism-2026/index.html',
   './infographics/glucosamine-dementia-nature-metabolism-2026/overview.png',
@@ -1077,6 +1077,12 @@ const ASSETS = [
   './warfarin_dose_adjuster.html',
   './infographics/aspects-score/index.html',
   './infographics/warfarin-dose-adjuster/index.html',
+  './infographics/adhd-moving-organization-guide/index.html',
+  './infographics/deja-vu-neuroscience-mechanism/index.html',
+  './infographics/epilepsy-sickness-allowance-certificate-guide/index.html',
+  './infographics/eyelid-twitch-myokymia-blepharospasm/index.html',
+  './infographics/handedness-brain-asymmetry-genetics/index.html',
+  './infographics/mmt-bppv-tools-intro/index.html',
   './infographics/abcd2-tia-risk-score/index.html',
   './infographics/moca-j-v81/index.html',
   './fazekas_calculator.html',
