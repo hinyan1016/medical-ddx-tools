@@ -258,6 +258,7 @@ footer { display:flex; align-items:center; justify-content:space-between; color:
         </div>
         <div id="mot-draw" role="tabpanel" aria-labelledby="tab-draw" hidden>
           <p class="guide">見てもらう方向を選ぶと、正常に動いた場合の眼位が表示されます。動きが悪い眼をドラッグ（またはタップ、矢印キー）で実際の位置に直します。直した時点で記録されます。</p>
+          <p class="guide">正面を記録してから左右・上下を記録してください。斜めを含む全方向を確認してください。かんたん入力を編集すると以前の図はその所見で置き換わります。図の移動量から求める制限や左右差は入力の目安です。医学的に検証された閾値はなく、実測値や診察を優先してください。</p>
           <div class="canvas">
             <div class="canvas-top"><span>診察者から見た患者の顔</span><strong id="view-label">正面視</strong></div>
             <div id="face"></div>
@@ -325,7 +326,7 @@ footer { display:flex; align-items:center; justify-content:space-between; color:
   var SIDE = {right: '右', left: '左'};
   var FLAGS = [
     ['neuro', '急な構音障害・片麻痺・失調・意識障害など'],
-    ['headache', '突然の激しい頭痛'],
+    ['headache', '突然の頭痛・激しい頭痛・新たな頭痛'],
     ['breathing', '新しい、または悪化する呼吸困難・嚥下障害'],
     ['vision', '新しい視力低下・視野障害・一過性の視力消失'],
     ['suspectedThird', '新たな動眼神経麻痺を疑う（眼瞼下垂、散瞳、内転・上下転の制限）'],
@@ -363,6 +364,11 @@ footer { display:flex; align-items:center; justify-content:space-between; color:
     cover: ['日本眼科医会「眼科検診ハンドブックQ&A」複視と片眼遮閉', 'https://www.gankaikai.or.jp/info/kenshinhandbook2026v2.pdf'],
     chart: ['日本神経学会「神経学的検査チャート作成の手引き」', 'https://www.neurology-jp.org/news/news_20080715_01.html'],
     third: ['Patel・Burdon 孤立性動眼神経麻痺と画像評価（Eye）', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8727561/'],
+    change: ['Jacobson 虚血性外転神経麻痺の初期進行', 'https://pubmed.ncbi.nlm.nih.gov/8694106/'],
+    painful: ['NHS 複視と救急受診', 'https://www.nhs.uk/symptoms/double-vision/'],
+    dip: ['Jain 急性複視と瞳孔異常の初期対応', 'https://pubmed.ncbi.nlm.nih.gov/35304368/'],
+    tia: ['Paulら 一過性の脳幹症状と後方循環の脳卒中', 'https://pubmed.ncbi.nlm.nih.gov/23206553/'],
+    sugar: ['Schabelman・Kuo 低血糖とチアミン投与順序の文献レビュー', 'https://pubmed.ncbi.nlm.nih.gov/22104258/'],
     tamhankar: ['Tamhankarら 50歳以上の急性孤立性III・IV・VI麻痺の前向き研究', 'https://pubmed.ncbi.nlm.nih.gov/23747163/'],
     gaze: ['Bronsteinら 水平注視麻痺・核間性眼筋麻痺と橋病変のMRI（JNNP）', 'https://jnnp.bmj.com/content/53/3/200'],
     cavernous: ['海綿静脈洞周囲の脳神経の解剖（Frontiers in Neuroanatomy 2024）', 'https://doi.org/10.3389/fnana.2024.1367533'],
@@ -415,12 +421,12 @@ footer { display:flex; align-items:center; justify-content:space-between; color:
   }
   function motText(mot) {
     if (!mot || !mot.status) return '未確認';
-    if (mot.status === 'partial') return '記録した方向では制限なし（未記録の方向あり）';
-    if (mot.status === 'normal') return '両眼とも制限なし';
+    if (mot.status === 'partial') return '眼位図は判定保留（未記録方向または可動範囲不足、図からの概算）';
+    if (mot.status === 'normal') return mot.fromChart ? '眼位図の概算では明らかな制限なし（診察で要確認）' : '両眼とも制限なし';
     var parts = [], r = eyeText(mot.right), l = eyeText(mot.left);
     if (r) parts.push('右眼 ' + r);
     if (l) parts.push('左眼 ' + l);
-    return parts.length ? parts.join('／') + ' の制限' : '両眼とも制限なし';
+    return parts.length ? parts.join('／') + ' の制限' + (mot.fromChart ? '（眼位図の概算' + (mot.incomplete ? '、未記録方向または可動範囲不足' : '') + '）' : '') : '未確認';
   }
   function muscleHints(e, side) {
     var s = SIDE[side] + '眼の', out = [];
@@ -434,10 +440,10 @@ footer { display:flex; align-items:center; justify-content:space-between; color:
   /* 眼球運動の制限の組み合わせから局在パターンを決める */
   function motPattern(mot) {
     if (!mot || !mot.status) return {key: 'unknown', title: '眼球運動は未確認です', detail: '動きが悪い方向をタップするか、「制限なし」を選びます。'};
-    if (mot.status === 'partial') return {key: 'unknown', title: '記録した方向では制限がありません', detail: '未記録の方向があります。左右・上下の4方向を確かめると判定できます。'};
+    if (mot.status === 'partial') return {key: 'unknown', title: '眼位図は判定保留です', detail: '記録不足または可動範囲が不十分です。正面と斜めを含む8方向の位置を確かめ、必要なら診察結果を直接入力してください。'};
     var R = card(mot.right), L = card(mot.left), nR = cnt(R), nL = cnt(L);
     if (mot.status === 'normal' || nR + nL === 0) {
-      return {key: 'normal', title: '眼球運動の制限なし', detail: '運動制限のない複視では、斜位の代償不全、輻輳・開散の異常、サギングアイ症候群、skew deviation、初期の重症筋無力症などを考えます。向きによってずれの量が変わらないかを遮閉試験で確かめます。'};
+      return {key: 'normal', title: mot.fromChart ? '眼位図の概算では明らかな制限なし・要診察' : '眼球運動の制限なし', detail: '運動制限のない複視では、斜位の代償不全、輻輳・開散の異常、サギングアイ症候群、skew deviation、初期の重症筋無力症などを考えます。向きによってずれの量が変わらないかを遮閉試験で確かめます。'};
     }
     var hints = muscleHints(mot.right, 'right') + muscleHints(mot.left, 'left');
     function P(key, side, title, detail) { return {key: key, side: side || '', title: title, detail: detail + (hints ? ' ' + hints : '')}; }
@@ -549,24 +555,29 @@ footer { display:flex; align-items:center; justify-content:space-between; color:
     var alerts = [];
     function alert(id, text, refs) { alerts.push({id: id, text: text, refs: refs || []}); }
     if (a.breathing === 'yes') alert('breathing', '呼吸・嚥下の悪化があります。気道と換気（肺活量、SpO2、血液ガス）を直ちに評価し、救急対応を始めます。重症筋無力症のクリーゼ、ギラン・バレー症候群、ボツリヌス症、脳幹病変を考えます。', ['mg', 'gbs']);
-    if (a.neuro === 'yes' || (sudden && (central || ino))) alert('stroke', (a.neuro === 'yes' ? '急性の神経症状があります。' : '突然発症の注視麻痺・核間性眼筋麻痺のパターンです。') + '脳幹を含む脳卒中を疑い、最終健常時刻を確認して、院内の脳卒中対応経路で脳と血管の画像評価を急ぎます。', ['stroke', 'gaze']);
-    if (a.headache === 'yes') alert('headache', '突然の激しい頭痛があります。くも膜下出血（動脈瘤による動眼神経麻痺を含む）、下垂体卒中（視力・視野障害や眼筋麻痺を伴う）、脳静脈洞血栓症、動脈解離を考え、救急で画像評価します。');
+    if (a.neuro === 'yes' || ((acute || !a.onset) && (central || ino || P === 'biINO'))) alert('stroke', (a.neuro === 'yes' ? '急性の神経症状があります。' : '急性発症の可能性がある注視麻痺・核間性眼筋麻痺のパターンです。') + '脳幹を含む脳卒中を疑い、最終健常時刻を確認して、院内の脳卒中対応経路で脳と血管の画像評価を急ぎます。', ['stroke', 'gaze']);
+    if (a.headache === 'yes') alert('headache', '突然・激しい・新たな頭痛と複視の合併です。くも膜下出血（動脈瘤による動眼神経麻痺を含む）、下垂体卒中（視力・視野障害や眼筋麻痺を伴う）、脳静脈洞血栓症、動脈解離を考え、救急で画像評価します。');
+    if (mydSide) alert('pupil', '複視に片側の散瞳と対光反射低下を伴います。動脈瘤による動眼神経圧迫などを考え、直ちに救急で評価し、頭部CTA・MRAなどの血管画像を急ぎます。', ['dip', 'third']);
+    if (a.pupil === 'unknown' || (!mydSide && ptosisSide && !thirdSigns && !mioSide)) alert('asym', '瞳孔の左右差または新たな眼瞼下垂があります。瞳孔反応と眼球運動を直ちに再評価し、動眼神経麻痺や動脈解離などを考えて当日中に緊急画像検査を手配します。', ['dip','third']);
     if (thirdSigns) {
       if (a.suspectedThird === 'yes' || acute || !a.onset) alert('third', '新たな動眼神経麻痺が疑われます。瞳孔が左右同大でも圧迫性病変は否定できないため、動脈瘤を調べる頭部CTAまたはMRAを含む緊急の画像評価を手配します。', ['third']);
       else alert('third', '動眼神経麻痺を示す所見があります。発症時期を確かめ、新しい麻痺であれば瞳孔所見にかかわらず頭部CTA・MRAを含む画像評価を速やかに行います。', ['third']);
     }
-    if (a.wernicke === 'yes') alert('wernicke', 'ウェルニッケ脳症を疑います。検査結果を待たずにチアミン（ビタミンB1）の静注を始め、ブドウ糖はチアミンより先に単独で投与しません。眼球運動障害、失調、意識変化の三徴がそろうとは限りません。', ['wernicke']);
+    if (a.wernicke === 'yes') alert('wernicke', 'ウェルニッケ脳症を疑います。検査結果を待たずにチアミン（ビタミンB1）の静注を始め、糖質投与前か同時の投与を目指します。低血糖の緊急補正は遅らせず、チアミン未投与なら速やかに補います。眼球運動障害、失調、意識変化の三徴がそろうとは限りません。', ['wernicke','sugar']);
     if (a.rapidBilateral === 'yes' || (acute && (P === 'total' || P === 'mixed' || P === 'gazeHBoth'))) alert('rapid', (a.rapidBilateral === 'yes' ? '' : '急性の両眼にまたがる運動制限です。') + 'Miller Fisher症候群・ギラン・バレー症候群、ボツリヌス症、重症筋無力症、ウェルニッケ脳症を考えます。腱反射、失調、瞳孔、球症状、呼吸機能を確かめ、当日中に脳神経内科へ相談します。', ['gbs', 'wernicke', 'mg']);
-    if (a.vision === 'yes') alert('vision', '新しい視機能低下があります。複視と視力・視野障害の合併は、眼窩先端、海綿静脈洞・下垂体、巨細胞性動脈炎、網膜・視神経の虚血を考え、当日中に眼科と画像で評価します。');
+    if (a.vision === 'yes') alert('vision', '新しい視機能低下があります。複視と視力・視野障害の合併は、眼窩先端、海綿静脈洞・下垂体、巨細胞性動脈炎、網膜・視神経の虚血を考え、直ちに救急・眼科で評価し、画像検査を急ぎます。');
     if (a.orbitAcute === 'yes') alert('orbit', '急性の眼窩所見があります。視力・色覚・瞳孔・眼球運動を確かめ、眼窩蜂窩織炎や眼窩膿瘍を考えて、救急・眼科へ連絡し眼窩CTを検討します。', ['cellulitis']);
-    if (a.immuno === 'yes') alert('immuno', '免疫不全または血糖管理不良の糖尿病がある患者の、顔面痛・鼻症状を伴う複視です。侵襲性副鼻腔真菌症（ムーコル症など）と眼窩先端症候群を考え、当日中に眼窩・副鼻腔の画像と耳鼻咽喉科・眼科への相談を行います。');
+    if (a.immuno === 'yes') alert('immuno', '免疫不全または血糖管理不良の糖尿病がある患者の、顔面痛・鼻症状を伴う複視です。侵襲性副鼻腔真菌症（ムーコル症など）と眼窩先端症候群を考え、直ちに眼窩・副鼻腔の画像と耳鼻咽喉科・眼科への相談を行います。');
     if (a.gca === 'yes') alert('gca', '巨細胞性動脈炎が疑われます。複視や視覚症状がある場合は当日中に眼科で評価し、血算・CRP・赤沈を確認します。強く疑う場合は、検査結果を待たずに高用量ステロイドを開始します。', ['gca']);
-    if (a.trauma === 'yes') alert('trauma', '外傷後の複視です。眼窩吹き抜け骨折（上転・下転の制限、頬のしびれ）と頭蓋内損傷を考え、眼窩・頭部CTを検討します。若年者で悪心・徐脈を伴う運動制限は、筋の絞扼として緊急に眼科・形成外科へ相談します。');
+    if (a.trauma === 'yes') alert('trauma', '外傷後の複視です。直ちに救急で評価します。眼窩吹き抜け骨折（上転・下転の制限、頬のしびれ）と頭蓋内損傷を考え、眼窩・頭部CTを検討します。若年者で悪心・徐脈を伴う運動制限は、筋の絞扼として緊急に眼科・形成外科へ相談します。');
     if (a.icp === 'yes' || (P === 'biAbd' && a.icp !== 'no' && acute)) alert('icp', (a.icp === 'yes' ? '頭蓋内圧亢進を疑う所見があります。' : '急性の両側外転制限です。頭蓋内圧亢進でも生じます。') + '眼底でうっ血乳頭を確かめ、脳静脈洞血栓症を含めて頭部画像を急ぎます。外転神経麻痺は病変部位を示さない偽性局在徴候として生じます。');
-    if (horner && (sudden || days || (a.pain && a.pain !== 'none'))) alert('horner', '眼瞼下垂と同側の縮瞳（ホルネル症候群）が、急性または痛みを伴って出現しています。内頸動脈解離を考え、当日中に頭頸部の血管画像を検討します。');
-    if (a.course === 'transient' && (sudden || !a.onset) && !alerts.length) alert('tia', '一過性の複視です。突然始まった場合は椎骨脳底動脈系の一過性脳虚血発作を考え、症状が消えていても当日中に脳卒中としての評価を行います。', ['stroke']);
-    if (sudden && !alerts.length) alert('acute', '突然発症の複視です。症状が軽くても、発症時の神経症状と視機能を確かめ、脳卒中が疑われれば直ちに救急評価します。', ['stroke']);
+    if (mioSide) alert('horner', (horner ? '同側の縮瞳と眼瞼下垂があります。' : '縮瞳側が異常か確認します。') + 'ホルネル症候群を考え、特に新規・時期不明・痛みを伴う場合は内頸動脈解離を疑い、直ちに頭頸部の血管画像を検討します。');
+    if (a.course === 'transient' || a.cover === 'absent') alert('tia', '一過性または今は再現できない複視です。突然の複視や一過性脳虚血発作が疑われる場合は、症状が消えていても直ちに脳卒中の救急評価を行います。', ['tia','stroke']);
+    if (acute) alert('acute', (sudden ? '突然発症の複視です。直ちに救急で脳卒中を含めて評価します。' : '数日で生じた複視です。当日中に専門評価し、脳卒中などが疑われれば直ちに救急対応します。') + '最終健常時刻と視機能・神経症状を確認してください。', ['dip','stroke']);
+    if (!acute && (central || ino || P === 'biINO' || a.course === 'progressive' || orbit.bruit || (a.sensation && a.sensation !== 'no'))) alert('review', '中枢・眼窩・海綿静脈洞の病変や症状の進行を確認し、速やかに専門評価します。急な変化や新たな神経症状は救急対応です。');
 
+    if (a.pain === 'move' || a.pain === 'periorbital') alert('painful', '眼痛と複視の合併です。速やかに当日中の専門評価を手配し、視力低下や急変時は直ちに救急で評価します。', ['painful']);
+    if (bg.cancer || orbit.proptosis || orbit.chemosis) alert('orbitReview', '悪性腫瘍の既往や眼窩病変を疑う所見があります。眼窩・頭蓋底を含め早急に専門評価します。');
     var cands = [], seen = {};
     function add(id, title, detail, why, refs) {
       if (seen[id]) return;
@@ -581,11 +592,12 @@ footer { display:flex; align-items:center; justify-content:space-between; color:
     if (cover.kind === 'monocular') add('mono', '単眼性複視：眼球の光学的な原因', cover.next + ' 単眼性複視は通常、神経疾患では生じません。両眼を開けたときに別のずれも加わる場合は、眼位も調べます。', [lab(a, 'cover')], ['cover', 'chart']);
 
     if (thirdSigns) {
-      var tSide = ps || ptosisSide || mydSide;
+      var tSide = thirdPattern ? ps : (ptosisSide && ptosisSide === mydSide ? mydSide : '');
+      if ((ptosisSide && ptosisSide !== tSide) || (mydSide && mydSide !== tSide) || (ps && ps !== tSide)) tSide = '';
       add('third', (tSide ? SIDE[tSide] : '') + '動眼神経麻痺：動脈瘤・圧迫、虚血、中脳病変', '後交通動脈瘤などの圧迫性病変を最初に除外します。瞳孔が保たれた完全麻痺は虚血性が多いものの、部分麻痺では瞳孔から判断できません。' + (mydSide ? '散瞳を伴うため、圧迫性病変の可能性が高まります。' : '') + '反対側の片麻痺や失調を伴えば中脳病変を考えます。', [thirdPattern ? wMot : '', a.suspectedThird === 'yes' ? '診察で動眼神経麻痺を疑う' : '', ptosisSide ? lab(a, 'lid') : '', mydSide ? lab(a, 'pupil') : ''], ['third', 'tamhankar']);
     }
     if (horner || (mioSide && !a.lid)) {
-      add('horner', SIDE[mioSide] + 'ホルネル症候群の可能性', '軽い眼瞼下垂と同側の縮瞳です。動眼神経麻痺の下垂（散瞳を伴う）とは逆の瞳孔所見です。同側の外転制限を伴えば海綿静脈洞、頸部痛・顔面痛を伴えば内頸動脈解離、脳幹症状を伴えば延髄外側を考えます。', [lab(a, 'pupil'), a.lid ? lab(a, 'lid') : ''], []);
+      add('horner', SIDE[mioSide] + 'ホルネル症候群の可能性', '暗所での瞳孔の左右差と同側の眼瞼下垂の有無を確かめます。同側の外転制限を伴えば海綿静脈洞、頸部痛・顔面痛を伴えば内頸動脈解離、脳幹症状を伴えば延髄外側を考えます。', [lab(a, 'pupil'), a.lid ? lab(a, 'lid') : ''], []);
     }
     if (P === 'onehalf' || P === 'gazeH' || P === 'gazeHBoth') {
       add('pons', '橋被蓋の病変：' + (P === 'onehalf' ? 'one-and-a-half 症候群' : '水平注視麻痺'), pat.detail + (older || bg.vascular ? ' この年齢層・背景では脳幹梗塞や出血をまず考えます。' : a.age === 'young' ? ' 若年では多発性硬化症などの脱髄疾患も考えます。' : '') + ' 同側の顔面神経麻痺の有無を確かめ、脳幹を含むMRIを行います。', [wMot, lab(a, 'onset') && '発症：' + lab(a, 'onset')], ['gaze']);
@@ -633,10 +645,12 @@ footer { display:flex; align-items:center; justify-content:space-between; color:
       add('vertical', '上下・斜めの複視：滑車神経麻痺、skew deviation、眼窩性の制限', '下方視や読書で強ければ滑車神経麻痺を、上方視で強ければ下直筋の拘縮（甲状腺眼症・眼窩底骨折）を考えます。高い眼、左右の側方視での変化、頭部傾斜での変化を調べると3段階法で整理できます。失調・眼振・構音障害を伴えば skew deviation として脳幹・小脳を評価します。頭部傾斜試験だけでは滑車神経麻痺と skew deviation を区別できません。', [a.axis ? lab(a, 'axis') : '', a.gaze === 'down' || a.gaze === 'up' ? '複視が強い向き：' + lab(a, 'gaze') : '', P === 'uniDown' ? wMot : ''], ['threestep', 'upright']);
     }
     var isolated = (P === 'abd' || P === 'third' || P === 'partialThird' || fourth) && !faceSens && a.vision !== 'yes' && a.neuro !== 'yes';
-    if (isolated && older && bg.vascular && a.course !== 'progressive') {
+    if (isolated && older && bg.vascular && acute && binoc && a.course === 'stable' &&
+        a.sensation === 'no' && pupilNormal && !bg.cancer && !Object.keys(orbit).some(function(k){return orbit[k];}) &&
+        FLAGS.every(function(flag){return a[flag[0]] === 'no';}) && mot && !mot.incomplete) {
       add('micro', '微小血管性（虚血性）の単神経麻痺', '50歳以上で血管危険因子があり、単一の神経に限られた急性の麻痺では頻度の高い原因です。ただし除外診断であり、危険因子があっても他の原因が見つかることがあるため、画像検査を検討します。50歳以上では巨細胞性動脈炎も確かめます。多くは数か月（目安は3か月）で改善します。改善しない、進行する、他の神経所見が加わる場合は再評価します。' + (thirdSigns ? ' 動眼神経麻痺では、虚血性と判断する前に動脈瘤を画像で除外します。' : ''), [lab(a, 'age'), '血管危険因子あり', wMot], ['tamhankar', 'gca']);
     }
-    if (a.course === 'progressive') add('progressive', '進行性の経過：圧迫性・浸潤性病変', '進行する複視は、腫瘍、動脈瘤、炎症性・浸潤性病変、甲状腺眼症を考えます。虚血性の麻痺は進行しません。眼窩から頭蓋底・脳幹を含む造影MRIを行います。', [lab(a, 'course')], []);
+    if (a.course === 'progressive') add('progressive', '進行性の経過：圧迫性・浸潤性病変', '進行する複視は、腫瘍、動脈瘤、炎症性・浸潤性病変、甲状腺眼症を考えます。虚血性外転神経麻痺でも発症早期に悪化しうるため、経過だけで原因は決められません。眼窩から頭蓋底・脳幹を含む造影MRIを行います。', [lab(a, 'course')], ['change']);
     if (bg.cancer) add('cancer', '悪性腫瘍の既往：転移・髄膜播種・頭蓋底浸潤', '悪性腫瘍の既往がある患者では、単一の神経麻痺に見えても、頭蓋底転移、髄膜癌腫症、眼窩転移を考えます。早期に造影MRIを行い、必要に応じて髄液検査を検討します。', ['悪性腫瘍の背景'], []);
     if (a.course === 'transient') add('transient', '一過性の複視', '突然発症なら椎骨脳底動脈系の一過性脳虚血発作を考えます。疲労時に繰り返すなら重症筋無力症や斜位の代償不全、50歳以上なら巨細胞性動脈炎も候補です。', [lab(a, 'course'), a.onset ? '発症：' + lab(a, 'onset') : ''], ['stroke', 'gca']);
     if (a.trauma === 'yes') add('trauma', '外傷性：眼窩骨折・外傷性の脳神経麻痺', '眼窩底骨折では上転・下転が制限され、眼窩下神経領域（頬）の感覚低下を伴います。閉鎖性頭部外傷では滑車神経麻痺（両側性もある）が多く、外転神経麻痺も生じます。', ['外傷後に発症'], []);
@@ -671,9 +685,12 @@ footer { display:flex; align-items:center; justify-content:space-between; color:
     if (mydSide && ptosisSide && mydSide !== ptosisSide) notices.push('眼瞼下垂と散瞳の左右が一致していません。下垂側の瞳孔が小さい場合はホルネル症候群を考えます。');
 
     var todo = [], i, unknownFlags = [];
-    for (i = 0; i < FLAGS.length; i++) if (!a[FLAGS[i][0]]) unknownFlags.push(FLAGS[i][1]);
+    for (i = 0; i < FLAGS.length; i++) if (a[FLAGS[i][0]] !== 'yes' && a[FLAGS[i][0]] !== 'no') unknownFlags.push(FLAGS[i][1]);
     if (unknownFlags.length) todo.push('緊急所見の未確認 ' + unknownFlags.length + '項目');
     if (!a.cover) todo.push('片眼ずつの遮閉');
+    if (!a.course) todo.push('一過性・進行性か');
+    if (!a.pain) todo.push('眼・眼窩の痛み');
+    if (mot && mot.fromChart) todo.push('眼位図の正面・可動範囲と各方向を診察で再確認');
     if (!a.onset) todo.push('発症のしかた');
     if (!a.pupil) todo.push('瞳孔の左右差と対光反射');
     if (!a.lid) todo.push('眼瞼下垂');
@@ -687,7 +704,7 @@ footer { display:flex; align-items:center; justify-content:space-between; color:
     if (older && a.gca !== 'no' && a.gca !== 'yes') todo.push('50歳以上：頭痛、顎跛行、頭皮の痛み（巨細胞性動脈炎）');
     if (cover.kind === 'binocular' && !a.fatigue && !thirdSigns && !central) todo.push('変動と易疲労性（重症筋無力症）');
 
-    var level = alerts.length ? 'urgent' : unknownFlags.length ? 'pending' : 'clear';
+    var level = alerts.length ? 'urgent' : todo.length || notices.length ? 'pending' : 'clear';
     return {cover: cover, pattern: pat, alerts: alerts, candidates: cands, notices: notices, todo: todo, level: level, unknownFlags: unknownFlags};
   }
 
@@ -696,8 +713,8 @@ footer { display:flex; align-items:center; justify-content:space-between; color:
     if (res.level === 'urgent') {
       out.push('緊急度：優先して評価する所見あり（' + res.alerts.length + '件）');
       for (i = 0; i < res.alerts.length; i++) out.push('・' + res.alerts[i].text);
-    } else if (res.level === 'clear') out.push('緊急度：緊急所見' + FLAGS.length + '項目を確認し、該当なし');
-    else out.push('緊急度：緊急所見のうち未確認 ' + res.unknownFlags.length + '項目');
+    } else if (res.level === 'clear') out.push('入力上、優先所見なし。緊急疾患の除外はできません。');
+    else out.push('緊急度の判定を保留。未確認項目・所見の整合性を確認してください。');
     var pos = [];
     for (i = 0; i < FLAGS.length; i++) if (a[FLAGS[i][0]] === 'yes') pos.push(FLAGS[i][1]);
     if (pos.length) out.push('緊急所見あり：' + pos.join('／'));
@@ -719,6 +736,7 @@ footer { display:flex; align-items:center; justify-content:space-between; color:
     var c = [];
     for (i = 0; i < res.candidates.length; i++) c.push(res.candidates[i].title);
     out.push('鑑別：' + c.join('／'));
+    if (res.notices.length) out.push('注意：' + res.notices.join('／'));
     if (res.todo.length) out.push('未確認：' + res.todo.join('、'));
     return out.join('\n').replace(/[\uFF5E\u301C]/g, '-');
   }
@@ -752,8 +770,21 @@ footer { display:flex; align-items:center; justify-content:space-between; color:
         if (name) { mot[side][name] = true; limited = true; }
       }
     }
-    var cardinals = records && records.right && records.left && records.up && records.down;
-    mot.status = !any ? '' : limited ? 'limited' : cardinals ? 'normal' : 'partial';
+    var enough = records && records.center && any === Object.keys(DIRS).length;
+    mot.fromChart = !!any;
+    function valid(p) { return p && Number.isFinite(p.x) && Number.isFinite(p.y) && Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1; }
+    if (any) {
+      sides.forEach(function(side) {
+        var v = c[side];
+        if (!valid(v) || 1 - Math.max(Math.abs(v.x), Math.abs(v.y)) < 0.35) enough = false;
+        Object.keys(DIRS).forEach(function(d) {
+          var pair = records[d], dir = DIRS[d];
+          if (pair && (!valid(pair[side]) || (dir[0] && dir[1] && dir[0] * (pair[side].x - v.x) < 0.35))) enough = false;
+        });
+      });
+    }
+    mot.incomplete = !!(any && !enough);
+    mot.status = !any ? '' : limited ? 'limited' : enough ? 'normal' : 'partial';
     return mot;
   }
   function primaryNote(records) {
@@ -770,15 +801,17 @@ footer { display:flex; align-items:center; justify-content:space-between; color:
     for (var s = 0; s < 2; s++) { var e = mot[sides[s]]; if (e.upOut || e.upIn || e.downOut || e.downIn) obl = true; }
     for (key in DIRS) {
       var sx = DIRS[key][0], sy = DIRS[key][1];
-      if (sx && sy && !obl) continue;
+      if (sx && sy && !obl && mot.status !== 'normal') continue;
       var pose = zeroPose();
       for (var i = 0; i < 2; i++) {
         var side = sides[i], e2 = mot[side], abducting = (sx < 0) === (side === 'right');
         var hl = sx && (abducting ? e2.abd : e2.add);
         var vl = false;
         if (sy && !sx) vl = sy < 0 ? (e2.up) : (e2.down);
-        if (sy && sx) vl = e2[(sy < 0 ? 'up' : 'down') + (abducting ? 'Out' : 'In')] || (sy < 0 ? e2.up : e2.down);
-        pose[side].x = sx * (hl ? 0.06 : 0.8);
+        if (sy && sx) vl = e2[(sy < 0 ? 'up' : 'down') + (abducting ? 'Out' : 'In')];
+        // 明示した斜め方向の制限は水平制限と別の記録として保持する。
+        var diagonal = sx && sy && e2[(sy < 0 ? 'up' : 'down') + (abducting ? 'Out' : 'In')];
+        pose[side].x = sx * (hl && !diagonal ? 0.06 : 0.8);
         pose[side].y = sy * (vl ? 0.06 : 0.8);
       }
       rec[key] = pose;
@@ -949,10 +982,16 @@ footer { display:flex; align-items:center; justify-content:space-between; color:
       state.records = state.records || {};
       state.direction = state.direction || 'center';
       state.mode = state.mode === 'draw' ? 'draw' : 'simple';
+      if (saved.safetyVersion !== 3) {
+        // 旧版は図と簡易入力が食い違うことがある。現在の入力方法を基準に再確認する。
+        if (state.mode === 'simple') state.records = {};
+        state.a.headache = state.a.headache === 'yes' ? 'yes' : '';
+      }
     }
   } catch (e) {}
   function save() {
     if (own) return;
+    state.safetyVersion = 3;
     try { window.localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {}
   }
 
@@ -1040,6 +1079,8 @@ footer { display:flex; align-items:center; justify-content:space-between; color:
         b.appendChild(document.createTextNode(names[key]));
         b.setAttribute('aria-label', (side === 'right' ? '右眼' : '左眼') + 'の' + names[key] + 'が悪い');
         b.addEventListener('click', function () {
+          state.records = {};
+          state.mot.incomplete = state.mot.fromChart = false;
           state.mot[side][key] = !state.mot[side][key];
           var any = false, k2, ss;
           for (ss = 0; ss < 2; ss++) for (k2 in state.mot[sides[ss]]) if (state.mot[sides[ss]][k2]) any = true;
@@ -1053,8 +1094,8 @@ footer { display:flex; align-items:center; justify-content:space-between; color:
       pad.appendChild(el('div', 'pad-side', side === 'right' ? '← 耳側　　鼻側 →' : '← 鼻側　　耳側 →'));
       $('pads').appendChild(pad);
     })(sides[s]);
-    $('mot-normal').addEventListener('click', function () { state.mot = L.emptyMot(); state.mot.status = 'normal'; render(); });
-    $('mot-clear').addEventListener('click', function () { state.mot = L.emptyMot(); render(); });
+    $('mot-normal').addEventListener('click', function () { state.records = {}; state.mot = L.emptyMot(); state.mot.status = 'normal'; render(); });
+    $('mot-clear').addEventListener('click', function () { state.records = {}; state.mot = L.emptyMot(); render(); });
   })();
 
   /* --- 眼球運動：眼位図 --- */
@@ -1095,9 +1136,9 @@ footer { display:flex; align-items:center; justify-content:space-between; color:
     if (mode === 'draw') {
       if (!hasRecords() && state.mot.status) state.records = L.seedRecords(state.mot);
       state.direction = 'center';
-    } else if (hasRecords()) {
+    } else {
       state.mot = L.deriveMot(state.records);
-      if (state.mot.status === 'partial') state.mot.status = '';
+
     }
     state.mode = mode;
     loadFace();
@@ -1214,7 +1255,7 @@ footer { display:flex; align-items:center; justify-content:space-between; color:
     var urg = $('r-urg');
     clear(urg);
     urg.className = 'urg ' + res.level;
-    urg.appendChild(el('strong', '', res.level === 'urgent' ? '優先して評価する所見（' + res.alerts.length + '件）' : res.level === 'clear' ? '緊急所見' + L.FLAGS.length + '項目はすべて「なし」です' : '緊急所見を確認中（未確認 ' + res.unknownFlags.length + '項目）'));
+    urg.appendChild(el('strong', '', res.level === 'urgent' ? '優先して評価する所見（' + res.alerts.length + '件）' : res.level === 'clear' ? '入力上、優先所見なし。緊急疾患は除外できません。' : '緊急度は判定保留です。未確認項目と所見の整合性を確かめてください。'));
     if (res.alerts.length) {
       var ul = el('ul');
       for (i = 0; i < res.alerts.length; i++) {
@@ -1226,7 +1267,7 @@ footer { display:flex; align-items:center; justify-content:space-between; color:
     }
     $('r-cover').textContent = res.cover.title;
     var note = draw ? L.primaryNote(state.records) : '';
-    $('r-pattern').textContent = res.pattern.title;
+    $('r-pattern').textContent = (mot.fromChart ? '眼位図による推定・診察で要確認　' : '') + res.pattern.title;
     $('r-pattern-detail').textContent = note + res.pattern.detail;
     var nb = $('r-notices');
     clear(nb);
@@ -1254,8 +1295,8 @@ footer { display:flex; align-items:center; justify-content:space-between; color:
     $('copy-status').textContent = '';
     /* 下部バー・バナー */
     $('bar').className = res.level === 'urgent' ? 'urgent' : '';
-    $('bar-main').textContent = res.level === 'urgent' ? '優先評価 ' + res.alerts.length + '件：' + res.alerts[0].text : res.level === 'clear' ? '緊急所見なし' : '緊急所見 未確認 ' + res.unknownFlags.length + '項目';
-    $('bar-sub').textContent = '候補：' + res.candidates[0].title;
+    $('bar-main').textContent = res.level === 'urgent' ? '優先評価 ' + res.alerts.length + '件：' + res.alerts[0].text : res.level === 'clear' ? '優先所見なし・緊急疾患は除外不可' : '判定保留・確認が必要です';
+    $('bar-sub').textContent = res.level === 'urgent' ? 'まとめで全ての警告を確認してください' : res.level === 'pending' ? '未確認項目・注意点はまとめへ' : '候補：' + res.candidates[0].title;
     $('banner').className = 'banner' + (own ? ' on' : '');
     $('banner-text').textContent = own ? '模擬例を表示中：' + exampleName : '';
     save();

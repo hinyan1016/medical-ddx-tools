@@ -1,5 +1,15 @@
-const CACHE_NAME = 'ddx-tools-v760';
+const CACHE_NAME = 'ddx-tools-v761';
 const ASSETS = [
+  './infographics/glucosamine-dementia-nature-metabolism-2026/index.html',
+  './infographics/glucosamine-dementia-nature-metabolism-2026/overview.png',
+  './infographics/headache-non-pharmacological-lifestyle/index.html',
+  './infographics/headache-non-pharmacological-lifestyle/overview.png',
+  './infographics/hemifacial-spasm-vs-eyelid-myokymia/index.html',
+  './infographics/hemifacial-spasm-vs-eyelid-myokymia/overview.png',
+  './infographics/neck-pain-causes-selfcheck-09/index.html',
+  './infographics/neck-pain-causes-selfcheck-09/overview.png',
+  './infographics/nocturnal-leg-cramps-signs-prevention/index.html',
+  './infographics/nocturnal-leg-cramps-signs-prevention/overview.png',
   './infographics/barnum-effect-clinical-psychology/index.html',
   './infographics/barnum-effect-clinical-psychology/overview.png',
   './infographics/elderly-epilepsy-vs-dementia/index.html',
