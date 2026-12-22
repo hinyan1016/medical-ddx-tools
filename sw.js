@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'ddx-tools-v773';
+﻿const CACHE_NAME = 'ddx-tools-v774';
 const ASSETS = [
   './infographics/chilblains/bag.webp',
   './infographics/chilblains/fig1.webp',
@@ -417,6 +417,8 @@ const ASSETS = [
   './infographics/epilepsy-literature-2026-dec/overview.png',
   './infographics/epilepsy-literature-2026-12-14/index.html',
   './infographics/epilepsy-literature-2026-12-14/overview.png',
+  './infographics/epilepsy-literature-2026-12-21/index.html',
+  './infographics/epilepsy-literature-2026-12-21/overview.png',
   './infographics/b206-myasthenia-gravis-immunotherapy/support.html',
   './infographics/b206-myasthenia-gravis-immunotherapy/support.png',
   './infographics/b206-medical-cannabis-evidence/support.html',
