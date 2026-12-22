@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'ddx-tools-v774';
+﻿const CACHE_NAME = 'ddx-tools-v775';
 const ASSETS = [
   './infographics/chilblains/bag.webp',
   './infographics/chilblains/fig1.webp',
@@ -11,6 +11,13 @@ const ASSETS = [
   './infographics/glucosamine-dementia-nature-metabolism-2026/overview.png',
   './infographics/headache-non-pharmacological-lifestyle/index.html',
   './infographics/headache-non-pharmacological-lifestyle/overview.png',
+  './infographics/headache-non-pharmacological-lifestyle/overview_v2.png',
+  './infographics/headache-non-pharmacological-lifestyle/sleep_rhythm.png',
+  './infographics/headache-non-pharmacological-lifestyle/weekend_letdown.png',
+  './infographics/headache-non-pharmacological-lifestyle/desk_posture.png',
+  './infographics/headache-non-pharmacological-lifestyle/warm_or_cool.png',
+  './infographics/headache-non-pharmacological-lifestyle/headache_diary.png',
+  './infographics/headache-non-pharmacological-lifestyle/start_flow.png',
   './infographics/hemifacial-spasm-vs-eyelid-myokymia/index.html',
   './infographics/hemifacial-spasm-vs-eyelid-myokymia/overview.png',
   './infographics/neck-pain-causes-selfcheck-09/index.html',
