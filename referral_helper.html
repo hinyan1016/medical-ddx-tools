@@ -984,7 +984,7 @@ footer {
         <button type="button" class="file-menu-item" id="btn-export-json" title="単語帳データをJSONファイルに書き出します">⬇ 単語データを書き出し（.json）</button>
         <button type="button" class="file-menu-item" id="btn-import-json" title="書き出したJSONファイルを読み込みます">⬆ 単語データを読み込み（.json / .js）</button>
       </div>
-      <input type="file" id="file-direct-txt" accept=".txt,text/plain" multiple hidden>
+      <input type="file" id="file-direct-txt" accept=".txt,text/plain" hidden>
       <input type="file" id="file-snippet-txt" accept=".txt,text/plain" multiple hidden>
       <input type="file" id="file-import-json" accept=".json,.js,application/json,text/javascript" hidden>
     </details>
@@ -1028,10 +1028,7 @@ footer {
       </div>
     </div>
     <div class="patient-bar-right">
-      <label class="checkbox-label" title="ONにすると、上の呼称ボタンや頭部画像表記ボタンを切り替えた際、すでに右側の本文に入力されている文面も自動で書き換えます">
-        <input type="checkbox" id="chk-auto-replace-body" checked>
-        本文中の呼称・画像表記も連動して書き換える
-      </label>
+<span>検査名と呼称は新しく挿入する定型文の {画像}・{患者} だけに反映します。既存の本文は保持します。</span>
     </div>
   </section>
 
@@ -1154,7 +1151,7 @@ footer {
             <button type="button" class="builder-chip" data-kind="sentence" data-text="食事は常食をむせなく経口摂取できています">常食（むせなし）</button>
             <button type="button" class="builder-chip" data-kind="sentence" data-text="食事は軟菜・一口大食を経口摂取しています">軟菜・一口大</button>
             <button type="button" class="builder-chip" data-kind="sentence" data-text="食事は嚥下調整食（とろみ付き）を経口摂取しています">嚥下調整食・とろみ</button>
-            <button type="button" class="builder-chip" data-kind="sentence" data-text="嚥下障害のため、現在は経鼻経管栄養を行っています">経鼻経管栄養</button>
+            <button type="button" class="builder-chip" data-kind="sentence" data-text="現在は経鼻経管栄養を行っています">経鼻経管栄養</button>
           </div>
 
           <div class="builder-row" data-group="cognitive">
@@ -1170,8 +1167,8 @@ footer {
           <div class="builder-row" data-group="prevention">
             <span class="builder-label">⑤ 再発予防・管理：</span>
             <button type="button" class="builder-chip" data-kind="sentence" data-text="抗血小板薬（○○）単剤を継続しています">抗血小板単剤(SAPT)</button>
-            <button type="button" class="builder-chip" data-kind="sentence" data-text="抗血小板薬2剤併用（DAPT：○○＋○○）を行っており、○月○日頃より○○単剤へ減量予定です">DAPT→単剤減量予定</button>
-            <button type="button" class="builder-chip" data-kind="sentence" data-text="心房細動に対し抗凝固薬（○○）を内服中です">DOAC/抗凝固薬</button>
+            <button type="button" class="builder-chip" data-kind="sentence" data-text="抗血小板薬2剤併用（DAPT：○○＋○○）を行っており、○月○日頃より○○単剤へ変更予定です">DAPT→単剤変更予定</button>
+            <button type="button" class="builder-chip" data-kind="sentence" data-text="抗凝固薬（○○）を内服中です">DOAC/抗凝固薬</button>
             <button type="button" class="builder-chip" data-kind="sentence" data-text="収縮期血圧○○mmHg未満を目標に降圧管理を行っています">目標血圧 ○○mmHg未満</button>
           </div>
 
@@ -1290,7 +1287,8 @@ footer {
         </div>
         <div style="display:flex; gap:6px;">
           <button type="button" class="btn btn-secondary" id="btn-undo" title="直前の展開・編集を1つ元に戻します" disabled>↩ 1つ戻す</button>
-          <button type="button" class="btn btn-danger" id="btn-clear-editor" title="本文をクリアします">クリア</button>
+          <button type="button" class="btn btn-danger" id="btn-clear-editor" title="本文をクリアします">本文クリア</button>
+          <button type="button" class="btn btn-danger" id="new-patient">患者を切り替える</button>
         </div>
       </div>
 
@@ -1314,7 +1312,7 @@ footer {
           </select>
         </div>
         <div class="purpose-input-row">
-          <input type="text" id="inp-purpose" value="精査結果のご報告と今後のご加療継続のお願い" placeholder="電子カルテの「紹介目的」欄に貼る1行テキスト">
+          <input type="text" id="inp-purpose" value="" placeholder="電子カルテの「紹介目的」欄に貼る1行テキスト">
           <button type="button" class="btn btn-secondary" id="purpose-preview">目的を確認</button>
         </div>
       </div>
@@ -1352,6 +1350,8 @@ footer {
           <label><input type="radio" name="copyScope" value="both" id="btn-copy-both">目的と本文</label>
         </div>
         <div class="review-note" role="status" id="scope-state"></div>
+<label id="call-warning" class="review-note" hidden><input type="checkbox" id="call-verified"> 呼称が変わりました。目的と本文に前の患者の情報が残っていないことを確認しました</label>
+<p class="review-note">保存済み定型文には旧版が含まれる場合があります。患者、検査名、未実施・陰性の区別、処方・アレルギー、説明の有無を原記録と照合してください。新しい神経症状は文書作成より救急対応を優先してください。</p>
         <textarea id="copy-preview" aria-label="コピーする文面" readonly rows="5"></textarea>
         <div class="editor-actions-primary">
           <button type="button" class="btn btn-large" id="copy-selected" disabled>本文をコピー</button>
@@ -1395,7 +1395,7 @@ footer {
     "id": "intro-1",
     "cat": "intro",
     "title": "本日受診報告",
-    "text": "ご紹介いただきました{患者}は、本日当院を受診されました。",
+    "text": "ご紹介いただきました{患者}の診察日：○○。",
     "pinned": true
   },
   {
@@ -1413,27 +1413,27 @@ footer {
   {
     "id": "body-1",
     "cat": "body",
-    "title": "神経学的所見（異常なし）",
-    "text": "神経学的には、脳神経系・運動系・感覚系・協調運動ともに明らかな局所神経脱落所見は認めませんでした。"
+    "title": "神経学的所見",
+    "text": "神経学的所見（診察した項目と左右）：○○。"
   },
   {
     "id": "body-2",
     "cat": "body",
-    "title": "頭部MRI（異常なし）",
-    "text": "頭部MRI・MRAを施行いたしましたところ、明らかな急性期脳梗塞や頭蓋内占拠性病変、主幹動脈の有意狭窄は認めませんでした。",
+    "title": "{画像}の所見",
+    "text": "{画像}の実施日と所見：○○。",
     "pinned": true
   },
   {
     "id": "body-3",
     "cat": "body",
-    "title": "血液検査（異常なし）",
-    "text": "血液検査では、特記すべき異常所見は認めませんでした。"
+    "title": "血液検査の所見",
+    "text": "血液検査の実施日・項目・単位・結果：○○。"
   },
   {
     "id": "body-4",
     "cat": "body",
-    "title": "結果説明・ご安心",
-    "text": "{患者}には検査結果をご説明し、ご安心いただいております。"
+    "title": "結果説明と反応",
+    "text": "検査結果の説明相手と内容・反応：○○。"
   },
   {
     "id": "body-5",
@@ -1445,67 +1445,67 @@ footer {
     "id": "body-6",
     "cat": "body",
     "title": "症状変化時の再診案内",
-    "text": "万一、今後症状の増悪や新たな神経症状が出現した際には、いつでも当院へご相談いただくよう{患者}にもお伝えしております。"
+    "text": "症状変化時の対応についての説明内容と相手：○○。"
   },
   {
     "id": "neuro-1",
     "cat": "neuro",
     "title": "認知機能検査（HDS-R/MMSE/MoCA）",
-    "text": "認知機能検査では、HDS-R ○○/30点、MMSE ○○/30点、MoCA-J ○○/30点（CDR ○）でした。"
+    "text": "実施した認知機能検査の名称・日付・結果：○○。"
   },
   {
     "id": "neuro-2",
     "cat": "neuro",
-    "title": "頭部MRI（もの忘れ精査）",
-    "text": "頭部MRIでは、海馬を含む側頭葉内側の萎縮は○○、白質病変は○○でした。慢性硬膜下血腫や正常圧水頭症など、治療可能な認知症の原因を示唆する所見は認めませんでした。"
+    "title": "{画像}（もの忘れ精査）",
+    "text": "{画像}の所見：○○。治療可能な原因についての評価：○○。"
   },
   {
     "id": "neuro-3",
     "cat": "neuro",
-    "title": "抗認知症薬の導入・増量依頼",
-    "text": "本日より○○の内服を開始いたしました。消化器症状等の副作用がなければ、○○後に○○への増量およびご継続をお願いできましたら幸いです。"
+    "title": "抗認知症薬の処方・方針",
+    "text": "処方・変更日：○○。効果・有害事象と今後の方針：○○。"
   },
   {
     "id": "neuro-4",
     "cat": "neuro",
     "title": "介護保険・地域包括の案内",
-    "text": "{患者}およびご家族には、介護保険サービスの申請や地域包括支援センターの活用についてご案内いたしました。"
+    "text": "介護サービスの案内状況・対象者：○○。"
   },
   {
     "id": "neuro-5",
     "cat": "neuro",
     "title": "自動車運転に関する説明",
-    "text": "自動車運転につきましては、安全面および道路交通法上の手続き（臨時適性検査・自主返納等）についてご本人・ご家族へご説明いたしました。"
+    "text": "運転に関する説明内容と相手：○○。"
   },
   {
     "id": "neuro-6",
     "cat": "neuro",
-    "title": "頭痛精査（二次性頭痛否定）",
-    "text": "頭部MRI・MRAにて、くも膜下出血や脳腫瘍、脳動脈瘤などの危険な二次性頭痛を示唆する所見は認めませんでした。"
+    "title": "頭痛精査（二次性頭痛の評価）",
+    "text": "頭痛の発症経過と検査時期・所見：○○。二次性頭痛の評価と対応：○○。"
   },
   {
     "id": "neuro-7",
     "cat": "neuro",
-    "title": "めまい精査（中枢性否定）",
-    "text": "眼振所見および頭部MRIにて、脳幹・小脳梗塞などの危険な中枢性めまいを示唆する所見は認めませんでした。\n発症早期の画像検査では小さな脳幹・小脳梗塞が描出されないことがあるため、症状の増悪や新たな神経症状がみられた際には再度ご相談ください。"
+    "title": "めまい精査（中枢性の評価）",
+    "text": "めまいの発症経過、眼振・神経所見：○○。画像検査の有無、時期・所見と中枢性病変の評価：○○。"
   },
   {
     "id": "neuro-11",
     "cat": "neuro",
     "title": "急性めまい：HINTS所見",
-    "text": "持続するめまいと眼振に対しHINTSを評価し、頭部インパルス試験 ○○、眼振の方向 ○○、斜偏位（skew deviation）○○でした。"
+    "text": "眼振を伴う急性前庭症候群でのHINTS（訓練を受けた検者が実施）：頭部インパルス試験 ○○、眼振 ○○、斜偏位 ○○。"
   },
   {
     "id": "neuro-8",
     "cat": "neuro",
     "title": "神経伝導検査（NCS）結果",
-    "text": "四肢神経伝導検査（NCS）を施行いたしましたところ、○○の所見でした。"
+    "text": "神経伝導検査の対象神経・左右と結果：○○。"
   },
   {
     "id": "neuro-9",
     "cat": "neuro",
-    "title": "てんかん（発作抑制・処方継続）",
-    "text": "現在の抗てんかん発作薬（○○）にて発作は良好にコントロールされておりますので、引き続き貴院にて同処方を継続いただけますと幸いです。"
+    "title": "てんかん（発作状況・処方）",
+    "text": "最終発作と発作状況：○○。抗発作薬の処方・用法用量と今後の方針：○○。"
   },
   {
     "id": "neuro-10",
@@ -1517,55 +1517,55 @@ footer {
     "id": "rehab-1",
     "cat": "rehab",
     "title": "回復期リハ依頼（導入）",
-    "text": "当院入院中の{患者}につきまして、急性期加療が終了し全身状態が安定いたしましたので、貴院での回復期リハビリテーション継続をお願いしたくご紹介申し上げます。"
+    "text": "{患者}の回復期リハビリテーションにつき、ご相談申し上げます。現在の全身状態：○○。"
   },
   {
     "id": "rehab-2",
     "cat": "rehab",
     "title": "脳梗塞・急性期経過",
-    "text": "○月○日に○○症状で発症し、頭部MRIにて急性期脳梗塞と診断し当院へ入院となりました。抗血小板療法および早期リハビリテーションを開始し、神経症状の進行なく経過しております。"
+    "text": "脳梗塞の発症日と症状：○○。診断根拠・治療と神経症状の推移：○○。"
   },
   {
     "id": "rehab-3",
     "cat": "rehab",
     "title": "心原性脳塞栓症・急性期経過",
-    "text": "○月○日に発症した心原性脳塞栓症にて当院へ入院となりました。抗凝固療法および早期リハビリテーションを開始し、出血性変化や再発なく経過しております。"
+    "text": "心原性脳塞栓症の発症日と経過：○○。抗凝固療法の有無・時期と出血性変化・再発の評価：○○。"
   },
   {
     "id": "rehab-4",
     "cat": "rehab",
     "title": "脳出血・急性期経過",
-    "text": "○月○日に発症した○○出血にて当院へ入院となりました。厳格な降圧管理を含む保存的加療と早期リハビリテーションを行い、血腫増大や神経症状の悪化なく経過しております。"
+    "text": "脳出血の発症日・部位：○○。治療、血腫・神経症状の推移：○○。"
   },
   {
     "id": "rehab-11",
     "cat": "rehab",
-    "title": "DAPT期間・単剤減量予定",
-    "text": "再発予防として現在抗血小板薬2剤併用（DAPT：○○＋○○）を行っております。○月○日頃までは2剤を継続し、以後は○○単剤（SAPT）へ減量としていただけますようお願い申し上げます。"
+    "title": "DAPT期間・単剤への変更予定",
+    "text": "抗血小板薬2剤の薬剤名・用量・併用期間：○○。単剤への変更の要否・予定日・処方：○○。"
   },
   {
     "id": "rehab-5",
     "cat": "rehab",
     "title": "現在のADL・リハ進行状況",
-    "text": "現在、バイタルサインは安定しており、理学療法・作業療法・言語聴覚療法を継続中です。離床も進んでおり、さらなるADL向上を目指して集中的なリハビリテーションが望まれる状態です。"
+    "text": "評価日と全身状態：○○。リハビリの実施状況と日常生活動作：○○。"
   },
   {
     "id": "rehab-6",
     "cat": "rehab",
     "title": "嚥下・食事形態",
-    "text": "嚥下機能につきましては、現在○○食をむせなく経口摂取できております。"
+    "text": "嚥下の評価、食事形態・栄養経路、むせの有無：○○。"
   },
   {
     "id": "rehab-7",
     "cat": "rehab",
     "title": "再発予防・内服管理",
-    "text": "再発予防として現在○○を内服中であり、血圧・脂質等のリスク管理を継続しております。処方内容および検査結果の詳細につきましては別紙をご参照ください。"
+    "text": "再発予防の方針と現在の処方・検査結果：○○。添付資料の有無と内容：○○。"
   },
   {
     "id": "rehab-8",
     "cat": "rehab",
-    "title": "本人・家族の希望（自宅退院）",
-    "text": "{患者}およびご家族は、リハビリテーション継続のうえでの自宅退院を希望されております。"
+    "title": "本人・家族の希望",
+    "text": "本人の希望：○○。家族の意向：○○。"
   },
   {
     "id": "rehab-9",
@@ -1779,7 +1779,7 @@ footer {
       "title": "返書：初回発作・けいれんの精査",
       "sub": "発作の状況・脳波と画像・診断・抗発作薬・生活上の説明",
       "purpose": "けいれん発作の精査結果のご報告と今後のご加療のお願い",
-      "intro": "けいれん発作の精査目的でご紹介いただきました{患者}は、本日当院を受診されました。",
+      "intro": "けいれん発作の精査目的でご紹介いただきました{患者}の診察日：○○。",
       "lines": [
         "【発作の状況】発作日時、目撃された症状（意識、けいれんの部位と広がり、持続時間）、発作後の状態：○○",
         "【誘因・既往】睡眠不足・飲酒・薬剤などの誘因、過去の同様のエピソード、熱性けいれん・頭部外傷・脳卒中などの既往、家族歴：○○",
@@ -1797,7 +1797,7 @@ footer {
       "title": "返書：一過性の神経症状（TIA疑い）の精査",
       "sub": "症状と持続時間・画像と心原性の評価・抗血栓薬",
       "purpose": "一過性の神経症状の精査結果のご報告",
-      "intro": "一過性の神経症状の精査目的でご紹介いただきました{患者}は、本日当院を受診されました。",
+      "intro": "一過性の神経症状の精査目的でご紹介いただきました{患者}の診察日：○○。",
       "lines": [
         "【症状】発症日時、症状の内容、持続時間、受診時に残っていた症状：○○",
         "【神経学的所見】○○",
@@ -1805,7 +1805,7 @@ footer {
         "【診断】診断（一過性脳虚血発作／脳梗塞／その他）と判断の根拠：○○",
         "【治療】開始した抗血栓薬（薬剤・用量・予定期間）、危険因子への対応：○○",
         "【今後】当院での追加検査・次回受診予定、貴院にお願いしたい事項：○○",
-        "新たに脳卒中を疑う症状が現れた場合はすぐに救急車を呼ぶよう、ご本人・ご家族へ説明しております。"
+      "【再発時の対応】救急要請について説明した相手・内容、または未説明の旨：○○"
       ],
       "closing": "大切な患者様をご紹介いただきありがとうございました。何かありましたら、いつでもご連絡ください。今後ともよろしくお願い申し上げます。"
     },
@@ -1814,7 +1814,7 @@ footer {
       "title": "返書：無症候性の脳病変（脳ドック・偶発所見）",
       "sub": "指摘された所見・当院の評価・方針・画像の再検時期",
       "purpose": "頭部画像所見の精査結果のご報告",
-      "intro": "頭部画像で指摘された所見の精査目的でご紹介いただきました{患者}は、本日当院を受診されました。",
+      "intro": "頭部画像で指摘された所見の精査目的でご紹介いただきました{患者}の診察日：○○。",
       "lines": [
         "【指摘された所見】無症候性脳梗塞・白質病変・微小出血・未破裂脳動脈瘤・頸動脈狭窄など：○○",
         "【症状・神経学的所見】○○",
@@ -1830,7 +1830,7 @@ footer {
       "title": "返書：頭痛の精査",
       "sub": "頭痛の特徴・鎮痛薬の使用日数・診断・急性期治療と予防",
       "purpose": "頭痛の精査結果のご報告と今後のご加療のお願い",
-      "intro": "頭痛の精査目的でご紹介いただきました{患者}は、本日当院を受診されました。",
+      "intro": "頭痛の精査目的でご紹介いただきました{患者}の診察日：○○。",
       "lines": [
         "【頭痛の特徴】発症時期、頻度（月あたりの日数）、部位・性状、持続時間、随伴症状、誘因：○○",
         "【鎮痛薬の使用状況】薬剤名と月あたりの使用日数：○○",
@@ -1848,7 +1848,7 @@ footer {
       "title": "返書：しびれの精査",
       "sub": "分布と経過・神経学的所見・神経伝導検査と画像・診断",
       "purpose": "しびれの精査結果のご報告と今後のご加療のお願い",
-      "intro": "しびれの精査目的でご紹介いただきました{患者}は、本日当院を受診されました。",
+      "intro": "しびれの精査目的でご紹介いただきました{患者}の診察日：○○。",
       "lines": [
         "【症状】部位・分布、発症時期と経過、増悪・軽快する姿勢や動作：○○",
         "【神経学的所見】筋力、感覚障害の分布、腱反射、誘発テスト：○○",
@@ -1864,7 +1864,7 @@ footer {
       "title": "返書：ふるえの精査",
       "sub": "出現する場面・原因となりうる薬剤・神経学的所見・診断",
       "purpose": "ふるえの精査結果のご報告と今後のご加療のお願い",
-      "intro": "ふるえの精査目的でご紹介いただきました{患者}は、本日当院を受診されました。",
+      "intro": "ふるえの精査目的でご紹介いただきました{患者}の診察日：○○。",
       "lines": [
         "【症状】部位、発症時期、出現する場面（安静時／姿勢時／動作時）、日常生活への支障、家族歴：○○",
         "【服薬・嗜好】ふるえの原因となりうる薬剤、飲酒・カフェインの摂取：○○",
@@ -1881,7 +1881,7 @@ footer {
       "title": "てんかん（発作が落ち着いた後の処方継続）",
       "sub": "発作型・最終発作日・処方と注意点・再紹介の目安",
       "purpose": "てんかんの処方継続と日常診療のお願い",
-      "intro": "てんかんで当院外来に通院中の{患者}につきまして、発作が落ち着いておりますので、今後の処方継続と日常診療をお願いしたくご紹介申し上げます。",
+      "intro": "てんかんで当院外来に通院中の{患者}につきまして、今後の処方継続と日常診療をお願いしたくご紹介申し上げます。",
       "lines": [
         "【診断】てんかんの分類・発作型、発症時期、脳波・画像の主な所見：○○",
         "【発作の状況】最終発作日、これまでの発作頻度、誘因：○○",
@@ -2224,51 +2224,7 @@ footer {
     }
     return baseName + '様';
   }
-
-  // 新しい文面のグループを先頭に置く（旧文面のグループは、保存済みの単語データの変換用に残す）
-  var IMAGING_PHRASE_GROUPS = [
-    {
-      mri_mra: '頭部MRI・MRAにて、くも膜下出血や脳腫瘍、脳動脈瘤などの危険な二次性頭痛を示唆する所見は認めませんでした。',
-      mri: '頭部MRIにて、くも膜下出血や脳腫瘍、慢性硬膜下血腫などの危険な二次性頭痛を示唆する所見は認めませんでした。',
-      ct: '頭部CTにて、くも膜下出血や頭蓋内出血、脳腫瘍、慢性硬膜下血腫などの危険な二次性頭痛を示唆する所見は認めませんでした。'
-    },
-    {
-      mri_mra: '頭部MRIでは、海馬を含む側頭葉内側の萎縮は○○、白質病変は○○でした。慢性硬膜下血腫や正常圧水頭症など、治療可能な認知症の原因を示唆する所見は認めませんでした。',
-      mri: '頭部MRIでは、海馬を含む側頭葉内側の萎縮は○○、白質病変は○○でした。慢性硬膜下血腫や正常圧水頭症など、治療可能な認知症の原因を示唆する所見は認めませんでした。',
-      ct: '頭部CTでは、側頭葉内側の萎縮は○○、白質の低吸収域は○○でした。慢性硬膜下血腫や正常圧水頭症など、治療可能な認知症の原因を示唆する所見は認めませんでした。'
-    },
-    {
-      mri_mra: '頭部MRI・MRAを施行いたしましたところ、明らかな急性期脳梗塞や頭蓋内占拠性病変、主幹動脈の有意狭窄は認めませんでした。',
-      mri: '頭部MRIを施行いたしましたところ、明らかな急性期脳梗塞や頭蓋内出血、占拠性病変は認めませんでした。',
-      ct: '頭部CTを施行いたしましたところ、明らかな頭蓋内出血や占拠性病変、粗大な脳梗塞巣は認めませんでした。'
-    },
-    {
-      mri_mra: '頭部MRIでは、年齢相応の慢性虚血性変化と軽度の海馬傍回萎縮を認めましたが、慢性硬膜下血腫や正常圧水頭症などの治療可能な二次性認知症を示唆する所見は認めませんでした。',
-      mri: '頭部MRIでは、年齢相応の慢性虚血性変化と軽度の海馬傍回萎縮を認めましたが、慢性硬膜下血腫や正常圧水頭症などの治療可能な二次性認知症を示唆する所見は認めませんでした。',
-      ct: '頭部CTでは、年齢相応の慢性虚血性変化と軽度の側頭葉内側萎縮を認めましたが、慢性硬膜下血腫や正常圧水頭症などの治療可能な二次性認知症を示唆する所見は認めませんでした。'
-    },
-    {
-      mri_mra: '頭部MRIでは、年齢相応の慢性虚血性変化と軽度の海馬傍回萎縮を認めましたが、治療可能な二次性認知症を示唆する所見は認めませんでした。',
-      mri: '頭部MRIでは、年齢相応の慢性虚血性変化と軽度の海馬傍回萎縮を認めましたが、治療可能な二次性認知症を示唆する所見は認めませんでした。',
-      ct: '頭部CTでは、年齢相応の慢性虚血性変化と軽度の側頭葉内側萎縮を認めましたが、治療可能な二次性認知症を示唆する所見は認めませんでした。'
-    },
-    {
-      mri_mra: '頭部MRI・MRAにて、くも膜下出血や脳腫瘍、脳静脈洞血栓症などの危険な二次性頭痛を示唆する所見は認めませんでした。',
-      mri: '頭部MRIにて、くも膜下出血や脳腫瘍、慢性硬膜下血腫などの危険な二次性頭痛を示唆する所見は認めませんでした。',
-      ct: '頭部CTにて、くも膜下出血や頭蓋内出血、脳腫瘍、慢性硬膜下血腫などの危険な二次性頭痛を示唆する所見は認めませんでした。'
-    },
-    {
-      mri_mra: '眼振所見および頭部MRIにて、脳幹・小脳梗塞などの危険な中枢性めまいを示唆する所見は認めませんでした。',
-      mri: '眼振所見および頭部MRIにて、脳幹・小脳梗塞などの危険な中枢性めまいを示唆する所見は認めませんでした。',
-      ct: '眼振所見および頭部CTにて、小脳・脳幹出血や粗大な梗塞などの危険な中枢性めまいを示唆する所見は認めませんでした。'
-    },
-    {
-      mri_mra: '頭部MRIにて急性期脳梗塞と診断し',
-      mri: '頭部MRIにて急性期脳梗塞と診断し',
-      ct: '臨床所見および頭部CTにて急性期脳梗塞と診断し'
-    }
-  ];
-
+  // 固定された検査名と所見を保ち、専用の欄だけを展開する。
   function resolveImagingLabel(mode) {
     var m = mode || state.imagingMode;
     if (m === 'ct') return '頭部CT';
@@ -2277,43 +2233,21 @@ footer {
   }
 
   function applyImagingModeToText(text, targetMode) {
-    var m = targetMode || state.imagingMode;
-    var out = String(text || '');
-    for (var i = 0; i < IMAGING_PHRASE_GROUPS.length; i++) {
-      var g = IMAGING_PHRASE_GROUPS[i];
-      var targetPhrase = g[m] || g.mri_mra;
-      if (out.indexOf(g.mri_mra) !== -1) out = out.split(g.mri_mra).join(targetPhrase);
-      if (out.indexOf(g.mri) !== -1) out = out.split(g.mri).join(targetPhrase);
-      if (out.indexOf(g.ct) !== -1) out = out.split(g.ct).join(targetPhrase);
-    }
-    var label = resolveImagingLabel(m);
-    out = out.replace(/\{画像\}/g, label);
-    if (m === 'ct') {
-      out = out.replace(/頭部MRI・MRA|頭部MRI\/MRA|頭部MRI／MRA|頭部MRI/g, '頭部CT');
-    } else if (m === 'mri') {
-      out = out.replace(/頭部MRI・MRA|頭部MRI\/MRA|頭部MRI／MRA|頭部CT/g, '頭部MRI');
-    } else if (m === 'mri_mra') {
-      out = out.replace(/頭部CT/g, '頭部MRI・MRA');
-    }
-    return out;
+    return String(text || '').replace(/\{画像\}/g, resolveImagingLabel(targetMode));
   }
 
   function expandImagingTitle(title) {
-    var t = String(title || '');
-    if (state.imagingMode === 'ct') {
-      return t.replace(/頭部MRI・MRA|頭部MRI\/MRA|頭部MRI／MRA|頭部MRI/g, '頭部CT');
-    }
-    return t;
+    return applyImagingModeToText(title);
   }
 
   function hasImagingToken(text, title) {
     var combined = String(text || '') + ' ' + String(title || '');
-    return /頭部MRI|MRA|頭部CT|\{画像\}/.test(combined);
+    return /\{画像\}/.test(combined);
   }
 
   function expandTokens(text) {
     var callStr = resolvePatientCall();
-    var out = String(text || '').replace(/\{患者\}/g, callStr);
+    var out = String(text || '').replace(/\{患者\}/g, function(){ return callStr; });
     return applyImagingModeToText(out, state.imagingMode);
   }
 
@@ -2321,7 +2255,7 @@ footer {
     var current = el('editor-textarea').value;
     var last = state.undoStack[state.undoStack.length - 1];
     if (purpose !== undefined || !last || last.text !== current || last.purpose !== undefined) {
-      state.undoStack.push({ text: current, purpose: purpose });
+      state.undoStack.push({ call: state.lastResolvedCall, text: current, purpose: purpose });
       if (state.undoStack.length > 30) state.undoStack.shift();
     }
     el('btn-undo').disabled = state.undoStack.length === 0;
@@ -2340,7 +2274,7 @@ footer {
 
   // 1. 「○○」未入力箇所の検出とジャンプ機能
   function findPlaceholderMatches(text) {
-    var regex = /○+/g;
+    var regex = /[○〇]+|\{(?:患者|画像)\}/g;
     var matches = [];
     var m;
     while ((m = regex.exec(text)) !== null) {
@@ -2358,21 +2292,24 @@ footer {
     if (scope !== 'body' && !purpose) missing.push('紹介目的');
     if (scope !== 'purpose' && !body.trim()) missing.push('本文');
     var text = scope === 'purpose' ? purpose : scope === 'body' ? body : '【紹介目的】' + purpose + '\n\n' + body;
+    var changed = !el('call-warning').hidden && !el('call-verified').checked;
+     if (changed) missing.push('呼称変更後の確認');
     var remaining = findPlaceholderMatches(text).length;
     var summary = '未置換の「○」　目的 ' + findPlaceholderMatches(purpose).length + 'か所 ／ 本文 ' + findPlaceholderMatches(body).length + 'か所';
     el('remaining-top').textContent = summary;
     el('letter-state').textContent = '設定した呼称　' + resolvePatientCall() + ' ／ ' + summary;
     el('scope-state').textContent = missing.length ? missing.join('と') + 'を入力してください。' :
-      label + 'を転記します。' + (remaining ? '未置換の「○」が' + remaining + 'か所残っています。' : '文面と呼称を確認してください。');
+      (remaining ? '未置換の欄が' + remaining + 'か所残っています。記入するか不要な欄を除いてください。' : label + 'を転記します。文面と呼称を確認してください。');
     el('scope-state').className = 'review-note' + (remaining || missing.length ? ' pending' : '');
     var preview = el('copy-preview');
-    var output = missing.length ? '' : text.replace(/[～〜]/g, '-');
+    var output = missing.length || remaining ? '' : text.replace(/[～〜]/g, '-');
     if (preview.value !== output) {
       preview.value = output;
       preview.scrollTop = 0;
     }
     el('copy-selected').textContent = label + 'をコピー';
-    el('copy-selected').disabled = !!missing.length;
+    el('copy-selected').disabled = !!missing.length || !!remaining;
+    el('btn-download-txt').disabled = changed || !body.trim() || !!findPlaceholderMatches(purpose+' '+body).length;
     return label;
   }
 
@@ -2445,20 +2382,11 @@ footer {
       }
     }
 
-    if (el('chk-auto-replace-body').checked && oldCall && oldCall !== newCall) {
-      var textarea = el('editor-textarea');
-      var body = textarea.value;
-      if (body && body.indexOf(oldCall) !== -1) {
-        pushUndo();
-        var replaced = replaceCallSafely(body, oldCall, newCall);
-        if (replaced !== body) {
-          textarea.value = replaced;
-          updateEditorStats();
-          showToast('本文中の「' + oldCall + '」を「' + newCall + '」に切り替えました。');
-        }
-      }
-    }
-
+    if (oldCall && oldCall !== newCall && (state.undoStack.length || el('editor-textarea').value.trim() || el('inp-purpose').value.trim())){
+       el('call-warning').hidden = false;
+       el('call-verified').checked = false;
+       refreshCopyPreview();
+     }
     state.lastResolvedCall = newCall;
     renderSnippets();
     updateBuilderPreview();
@@ -2479,54 +2407,13 @@ footer {
       }
     }
 
-    if (el('chk-auto-replace-body').checked) {
-      var textarea = el('editor-textarea');
-      var body = textarea.value;
-      if (body) {
-        var replaced = applyImagingModeToText(body, state.imagingMode);
-        if (replaced !== body) {
-          pushUndo();
-          textarea.value = replaced;
-          updateEditorStats();
-          showToast('本文中の画像検査表記を「' + resolveImagingLabel(state.imagingMode) + '」に切り替えました。');
-        }
-      }
-    }
-
+    // 本文と取り込んだ検査名には触れない。
     renderSnippets();
   }
 
-  function replaceCallSafely(text, oldCall, newCall) {
-    if (!oldCall || oldCall === newCall) return text;
-    var sentinelMap = [];
-    var working = text;
 
-    var fixedPhrases = ['大切な患者様をご紹介'];
-    for (var f = 0; f < fixedPhrases.length; f++) {
-      var fp = fixedPhrases[f];
-      var fToken = '__PROTECT_FIXED_' + f + '__';
-      sentinelMap.push({ token: fToken, word: fp });
-      working = working.split(fp).join(fToken);
-    }
-
-    if (oldCall === '患者') {
-      var protectWords = ['患者様', '患者さん', '患者氏'];
-      for (var i = 0; i < protectWords.length; i++) {
-        var pw = protectWords[i];
-        var token = '__PROTECT_CALL_' + i + '__';
-        sentinelMap.push({ token: token, word: pw });
-        working = working.split(pw).join(token);
-      }
-    }
-    working = working.split(oldCall).join(newCall);
-    for (var j = sentinelMap.length - 1; j >= 0; j--) {
-      working = working.split(sentinelMap[j].token).join(sentinelMap[j].word);
-    }
-    return working;
-  }
-
-  function insertTextIntoEditor(rawText, cat) {
-    var expanded = expandTokens(rawText);
+  function insertTextIntoEditor(rawText, cat, literal) {
+    var expanded = literal ? rawText : expandTokens(rawText);
     var textarea = el('editor-textarea');
     var autoNewline = el('chk-auto-newline').checked;
     var insertMode = el('sel-insert-pos').value;
@@ -2537,7 +2424,7 @@ footer {
     var start = typeof textarea.selectionStart === 'number' ? textarea.selectionStart : currentVal.length;
     var end = typeof textarea.selectionEnd === 'number' ? textarea.selectionEnd : currentVal.length;
 
-    if (insertMode === 'end') {
+    if (literal || insertMode === 'end') {
       start = currentVal.length;
       end = currentVal.length;
     } else if (insertMode === 'smart') {
@@ -2617,14 +2504,14 @@ footer {
         (followup.closing || 'お手数をおかけいたしますが、今後ともどうぞよろしくお願い申し上げます。');
     } else if (presetKey === 'reply-return') {
       purposeText = '精査結果のご報告と今後のご加療継続のお願い';
-      cursorTarget = 'ご紹介いただきました' + call + 'は、本日当院を受診されました。\n';
+      cursorTarget = 'ご紹介いただきました' + call + 'の診察日：○○。\n';
       text =
         '平素より大変お世話になっております。\n\n' +
         cursorTarget + '\n' +
         '大切な患者様をご紹介いただきありがとうございました。何かありましたら、いつでもご連絡ください。今後ともよろしくお願い申し上げます。';
     } else if (presetKey === 'rehab-transfer') {
       purposeText = '急性期加療後の回復期リハビリテーション継続のお願い';
-      cursorTarget = '当院入院中の' + call + 'につきまして、急性期加療が終了し全身状態が安定いたしましたので、貴院での回復期リハビリテーション継続をお願いしたくご紹介申し上げます。\n';
+      cursorTarget = '当院入院中の' + call + 'につきまして、全身状態は○○です。貴院での回復期リハビリテーション継続をお願いしたくご紹介申し上げます。\n';
       text =
         '平素より大変お世話になっております。\n\n' +
         cursorTarget + '\n' +
@@ -2633,7 +2520,7 @@ footer {
     } else if (presetKey === 'dementia-reply') {
       purposeText = '認知機能精査結果のご報告と今後のご加療のお願い';
       cursorTarget = applyImagingModeToText(
-        'ご紹介いただきました' + call + 'は、本日当院を受診されました。\n認知機能検査では、HDS-R ○○/30点、MMSE ○○/30点、MoCA-J ○○/30点（CDR ○）でした（実施しなかった検査は削除してください）。\n頭部MRIでは、海馬を含む側頭葉内側の萎縮は○○、白質病変は○○でした。慢性硬膜下血腫や正常圧水頭症など、治療可能な認知症の原因を示唆する所見は認めませんでした。\n',
+        'ご紹介いただきました' + call + 'の診察日：○○。\n実施した認知機能検査と結果：○○。\n画像検査の有無・検査名・所見：○○。治療可能な原因の評価：○○。\n',
         state.imagingMode
       );
       text =
@@ -2643,28 +2530,27 @@ footer {
     } else if (presetKey === 'dizziness-reply') {
       purposeText = 'ふらつき感精査結果のご報告と今後のご加療のお願い';
       cursorTarget = applyImagingModeToText(
-        'ふらつき感の精査目的でご紹介いただきました' + call + 'は、本日当院を受診されました。\n' +
-        '神経学的診察では、構音障害、四肢・体幹の失調、筋力低下、感覚障害を認めず、Romberg徴候は陰性でした。\n' +
-        '歩行は安定しており、継ぎ足歩行も可能でした。\n' +
-        '眼振所見および頭部MRIにて、脳幹・小脳梗塞などの危険な中枢性めまいを示唆する所見は認めませんでした。\n' +
-        '臥位・立位の血圧測定では、起立性低血圧を認めませんでした（臥位 ○○/○○ mmHg、立位3分後 ○○/○○ mmHg）。\n',
+        'ふらつき感の精査目的でご紹介いただきました' + call + 'の診察日：○○。\n' +
+        '神経学的所見・眼振：○○。\n歩行評価の可否と結果：○○。\n' +
+         '画像検査の有無・時期・所見：○○。中枢性病変の評価と方針：○○。\n' +
+         '起立時の症状と血圧（測定の可否・体位・時刻・実測値）、評価：○○。\n',
         state.imagingMode
       );
       text =
         '平素より大変お世話になっております。\n\n' +
         cursorTarget + '\n' +
-        '今後は貴院にてご加療を継続いただけますと幸いです。ふらつき感が増悪する場合や、新たな神経症状が出現した場合には、いつでも再度ご紹介ください。\n' +
+        '今後は貴院にてご加療を継続いただけますと幸いです。突然の脱力・構音障害など新たな脳卒中症状があれば、直ちに救急対応をお願いいたします。\n' +
         '大切な患者様をご紹介いただきありがとうございました。今後ともよろしくお願い申し上げます。';
     } else if (presetKey === 'reply-exam') {
       purposeText = '精査途中のご報告（当院にて精査継続）';
-      cursorTarget = 'ご紹介いただきました' + call + 'は、本日当院を受診されました。\n';
+      cursorTarget = 'ご紹介いただきました' + call + 'の診察日：○○。\n';
       text =
         '平素より大変お世話になっております。\n\n' +
         cursorTarget + '\n' +
         '大切な患者様をご紹介いただきありがとうございました。当院にて精査を進め、結果が判明次第あらためてご報告申し上げます。今後ともよろしくお願い申し上げます。';
     } else if (presetKey === 'reply-continue') {
       purposeText = '診察結果のご報告（当院にて加療継続）';
-      cursorTarget = 'ご紹介いただきました' + call + 'は、本日当院を受診されました。\n';
+      cursorTarget = 'ご紹介いただきました' + call + 'の診察日：○○。\n';
       text =
         '平素より大変お世話になっております。\n\n' +
         cursorTarget + '\n' +
@@ -2681,7 +2567,7 @@ footer {
     if (!text) return;
 
     var textarea = el('editor-textarea');
-    if (textarea.value.replace(/\s+/g, '') !== '') {
+    if (textarea.value.replace(/\s+/g, '') !== '' || el('inp-purpose').value.trim()) {
       if (!window.confirm('現在の紹介目的と本文をこの基本骨格セットに置き換えますか？\n（置き換えたあとも「↩ 1つ戻す」で元に戻せます）')) {
         return;
       }
@@ -2720,6 +2606,12 @@ footer {
       if (!row) continue;
       var activeChips = row.querySelectorAll('.builder-chip.selected');
       var listItems = [];
+      if (g === 'swallow' && row.querySelectorAll('[data-text^=食事は].selected').length > 1) return null;
+      if (g === 'motor' && row.querySelector('[data-kind="neg"].selected') && row.querySelector('[data-text*="片麻痺"].selected') ||
+           g === 'cognitive' && row.querySelector('[data-kind="neg"].selected') && row.querySelector('.selected:not([data-kind])') ||
+           g === 'prevention' && row.querySelector('[data-text*="単剤を継続"].selected') && row.querySelector('[data-text*="DAPT"].selected') ||
+           g === 'adl' && row.querySelectorAll('[data-text*="歩"].selected').length > 1 ||
+           g === 'adl' && row.querySelectorAll('[data-text*="車椅子移乗"].selected').length > 1) return null;
       var standalone = [];
       for (var j = 0; j < activeChips.length; j++) {
         var kind = activeChips[j].getAttribute('data-kind');
@@ -2746,6 +2638,7 @@ footer {
     var built = buildRehabSummaryText();
     var box = el('builder-preview');
     var btn = el('btn-insert-builder');
+    if (built === null) { box.textContent = '同時に選べない所見・治療があります。選択を確認してください。'; btn.disabled = true; return; }
     if (built) {
       box.textContent = built;
       btn.disabled = false;
@@ -2925,6 +2818,8 @@ footer {
     btn.appendChild(prev);
 
     btn.addEventListener('click', function () {
+      var same = !document.documentElement.hasAttribute('data-saved-phrases') && getEmbeddedDefaults().some(function(x){ return x.id===snippet.id && x.text===snippet.text; });
+       if (!same && !window.confirm('以前の定型文または個別の登録文です。患者、検査の実施・未実施、結果、処方と説明を原記録で確認しましたか？\n\n'+expandTokens(snippet.text))) return;
       insertTextIntoEditor(snippet.text, snippet.cat);
       showToast('「' + displayTitle + '」を展開しました。');
     });
@@ -3102,14 +2997,20 @@ footer {
     });
   }
 
+  var patientSerial = 0;
   function handleDirectTxtExpand(fileList) {
+    var serial = patientSerial;
     if (!fileList || fileList.length === 0) return;
+    if (fileList.length !== 1) { showToast('同じ患者のファイルを1件ずつ選んでください。',true); return; }
+     serial = ++patientSerial;
     Array.prototype.forEach.call(fileList, function (file) {
       var reader = new FileReader();
       reader.onload = function (e) {
+        if (serial !== patientSerial) return;
         var content = String(e.target.result || '').replace(/\r\n/g, '\n').replace(/^\s+|\s+$/g, '');
         if (content) {
-          insertTextIntoEditor(content, 'body');
+          if ((el('editor-textarea').value.trim() || el('inp-purpose').value.trim() || el('patient-name-input').value.trim()) && !window.confirm('同じ患者の資料であることを確認しましたか？ 既存の文章に追記します。')) return;
+          insertTextIntoEditor(content, 'body', true);
           showToast('ファイル「' + file.name + '」を本文に展開しました。');
         }
       };
@@ -3155,6 +3056,7 @@ footer {
     if (ta) ta.textContent = '';
     var toast = clone.querySelector('#status-toast');
     if (toast) toast.setAttribute('hidden', '');
+    clone.setAttribute('data-saved-phrases','true');
     var dataScript = clone.querySelector('#default-snippets-data');
     if (dataScript) {
       dataScript.textContent = '\n' + JSON.stringify(state.snippets, null, 2) + '\n';
@@ -3254,11 +3156,13 @@ footer {
   function downloadTxtFile() {
     var purpose = el('inp-purpose').value.replace(/^\s+|\s+$/g, '');
     var body = el('editor-textarea').value;
+    if (!el('call-warning').hidden && !el('call-verified').checked) { showToast('患者と呼称を再確認してください。',true); return; }
     if (!body) {
       showToast('保存する本文が空です。', true);
       return;
     }
     var full = ((purpose ? '【紹介目的】' + purpose + '\n\n' : '') + body).replace(/[～〜]/g, '-');
+    if (findPlaceholderMatches(full).length) { showToast('未置換の欄を確認してください。',true); return; }
     var crlfText = full.replace(/\r?\n/g, '\r\n');
     var now = new Date();
     function pad(n) { return n < 10 ? '0' + n : String(n); }
@@ -3668,6 +3572,7 @@ footer {
       }
     });
 
+    el('call-verified').addEventListener('change', refreshCopyPreview);
     el('inp-purpose').addEventListener('input', refreshCopyPreview);
     el('copy-scope').addEventListener('change', refreshCopyPreview);
     el('purpose-preview').addEventListener('click',function(){
@@ -3711,10 +3616,25 @@ footer {
       el('editor-textarea').value = previous.text;
       if (previous.purpose !== undefined) el('inp-purpose').value = previous.purpose;
       el('btn-undo').disabled = state.undoStack.length === 0;
+    if (previous.call !== state.lastResolvedCall) el('call-warning').hidden = false;
+    el('call-verified').checked = false;
       updateEditorStats();
       showToast('1つ前の状態に戻しました。');
     });
 
+    el('new-patient').addEventListener('click', function(){
+       if (!window.confirm('本文、目的、呼称、状態の選択、元に戻す履歴を消して患者を切り替えますか？ 保存した定型文は残ります。')) return;
+       patientSerial++;
+       state.undoStack = []; state.fillHints = {}; state.lastPlaceholderIdx = -1;
+       state.callMode = 'sama'; state.patientName = ''; state.customCall = '本患者'; state.lastResolvedCall = '';
+       ['editor-textarea','inp-purpose','patient-name-input'].forEach(function(id){ el(id).value = ''; });
+       el('custom-call-input').value = state.customCall;
+       el('sel-purpose-preset').selectedIndex = 0;
+       el('btn-copy-all').checked = true; el('file-direct-txt').value=''; el('call-warning').hidden=true; el('call-verified').checked=false;
+       el('btn-undo').disabled = true; el('btn-clear-builder').click();
+       updateCallPreviewAndBody(); updateImagingModeAndBody('mri_mra'); updateEditorStats();
+       showToast('新しい患者の入力を開始できます。');
+     });
     el('btn-clear-editor').addEventListener('click', function () {
       if (!el('editor-textarea').value) return;
       if (!window.confirm('作成中の本文をクリアしますか？')) return;

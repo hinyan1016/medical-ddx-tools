@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'ddx-tools-v782';
+﻿const CACHE_NAME = 'ddx-tools-v783';
 const ASSETS = [
   './slides/headache-lifestyle/index.html',
   './slides/headache-lifestyle/slide-01.png',

@@ -191,7 +191,7 @@ body input::placeholder,body textarea::placeholder{opacity:1;color:#526277}
     <div class="bar"><small id="copyMsg" role="status"></small><small id="count"></small></div>
     <button class="primary" id="btn-copy" disabled><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V3H3v13h2"/></svg>記録文をコピー</button>
     <button id="return">入力に戻る</button>
-    <p class="help">治療の適応や同意の有無は自動判定しません。貼り付ける前に、説明内容と記録文を照合してください。</p>
+    <p class="help">治療の適応や同意の有無は自動判定しません。新しい神経症状や増悪時は救急対応を優先してください。貼り付ける前に、説明内容と記録文を照合してください。</p>
   </section>
 </div>
 <div id="dock"><small id="mobileCount"></small><button class="primary" id="review">下書きを確認</button></div>
@@ -417,10 +417,11 @@ multi(conversation,'support','説明時の配慮',['筆談','図を使って説�
 field(conversation,'qa','質問と回答','質問と回答を改行して入力できます','area');
 choices(conversation,'decision','治療に関する意思決定',['本人が同意','本人が希望せず','家族が希望','家族が希望せず','判断を保留','本人の意思を確認できず']);
 field(conversation,'decisionNote','対象となる治療・本人と家族の意向','例：血栓回収療法について本人の意向を確認','area');
-choices(conversation,'code','急変時の対応',[
-  ['full','心肺蘇生を含む治療を希望'],['later','改めて相談する'],
+choices(conversation,'code','心停止時の心肺蘇生',[
+  ['full','心停止時に心肺蘇生を希望'],['later','改めて相談する'],
   ['dnar','心停止時に心肺蘇生を行わない方針（DNAR）を確認']
 ]);
+conversation.append(el('p','DNARは心停止時の心肺蘇生に限ります。その他の治療方針は個別に確認してください。この記録は指示書を兼ねません。','help'));
 field(conversation,'codeNote','確認した相手・経緯・対応の範囲','例：誰と何を確認したか、再検討の時期','area');
 field(conversation,'free','その他・次回説明の予定','','area');
 
@@ -457,7 +458,7 @@ function updateSuggestions(type) {
   })[type] || []);
   if (one('tpa') === 'done' || one('evt') === 'done') risks.add('出血性梗塞');
   if (selected('symptom').includes('嚥下障害')) risks.add('誤嚥性肺炎');
-  if (selected('treat').some(t => t.startsWith('抗血'))) risks.add('抗血栓薬による出血');
+  if (selected('treat').some(t => /^(抗血小板薬|抗凝固薬|アルガトロバン)/.test(t))) risks.add('抗血栓薬による出血');
   suggestions.hidden = !risks.size;
   suggestions.textContent = '病型・症状・治療に関連する候補に緑の点を付けています。実際に説明したものを選んでください。';
   for (const option of $('course').querySelectorAll('input')) {
@@ -478,6 +479,7 @@ function updateFields() {
   atheroMech.hidden = type !== 'athero';
   heart.hidden = type !== 'ce';
   $('vesselSide').disabled = value('atheroVessel') === '脳底動脈';
+if ($('vesselSide').disabled) $('vesselSide').value = '';
   $('focus').placeholder = ({
     '初回説明':'例：来院時の状態と治療の選択肢',
     '経過報告':'例：前回の説明後に判明した検査結果',
@@ -501,7 +503,7 @@ function buildNote() {
   const type = one('type');
   const certainty = confidence.hidden ? '' : one('confidence');
   const dx = join(words('type'),type === 'other' && value('otherDx'));
-  const dxName = certainty === '疑い' ? dx+'の疑い' : certainty ? '確定診断：'+dx : dx;
+  const dxName = certainty === '疑い' ? dx+'の疑い' : certainty ? '確定診断：'+dx : (dx && type !== 'pending' ? dx+'（確度未入力）' : dx);
   const region = value('region');
   const site = value('site');
   const location = region ? join(value('side')+region,site) : value('side')+site;
@@ -545,7 +547,7 @@ function buildNote() {
     line('療養先',words('discharge')),value('planNote'));
   add('理解と質問',words('understanding'),line('説明時の配慮',words('support')),value('qa'));
   add('意思決定',value('decisionNote'),words('decision'));
-  add('急変時の対応',words('code'),value('codeNote'));
+  add('心停止時の心肺蘇生',words('code'),value('codeNote'));
   add('その他',value('free'));
   if (!sections.length && !one('stage') && !value('time')) return '';
   const blocks = sections.map(({title,active}) => {
@@ -562,8 +564,11 @@ function validate() {
     if (!scoresValid(id)) flag(id,(id === 'nihss' ? '来院時' : '説明時')+'のNIHSSは0〜42の整数で入力してください。',true);
   }
   if (!$('date').validity.valid || !$('time').validity.valid) flag('date','説明日時を確認してください。',true);
+  var now = new Date();
+   var today = new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+   if (!value('date') || value('date') > today) flag('date','実際に説明した日を本日以前の日付で入力してください。',true);
   if (one('decision') && !value('decisionNote')) flag('decisionNote','意思決定の対象となる治療を記載してください。',true);
-  if (['full','dnar'].includes(one('code')) && !value('codeNote')) flag('codeNote','急変時の方針を誰と確認したか記載してください。',true);
+  if (['full','dnar'].includes(one('code')) && !value('codeNote')) flag('codeNote','心停止時の心肺蘇生の方針を誰と確認したか記載してください。',true);
   if (!vessels.hidden && value('vesselSide') && !$('vesselSide').disabled && !value('atheroVessel'))
     flag('atheroVessel','左右を指定した血管の名称を選んでください。',true);
   if (one('type') === 'tia' && selected('course').some(item => ['出血性梗塞','脳浮腫'].includes(item)))
@@ -576,8 +581,25 @@ function validate() {
   if (one('drug') === 'ac_start' && selected('treat').includes('抗凝固薬'))
     flag('drug','抗凝固薬の実施歴と開始時期の記載を確認してください。');
   const recipients = selected('family');
-  if (!recipients.includes('本人') && recipients.length && ['patient','both'].includes(one('understanding')))
-    flag('family','本人の理解を記録する場合は説明相手を確認してください。');
+  var patient = recipients.includes('本人');
+   var family = recipients.some(function(person){return person !== '本人' && person !== '施設職員';});
+   var who = one('understanding'), decision = one('decision');
+   if ((!patient && (['patient','both','difficult'].includes(who) || /^本人が/.test(decision) || selected('support').includes('本人の言葉で理解を確認'))) ||
+       (!family && (['family','both'].includes(who) || /^家族が/.test(decision) || selected('support').includes('家族に補足を依頼')))) {
+     if (!value('attendOther')) flag('family','説明を受けた人と理解・意思決定の主体が一致しません。相手や別の機会に確認した経緯を補ってください。',true);
+     else flag('attendOther','その他の説明相手・確認した経緯と、理解・意思決定の主体が一致するか確認してください。');
+   }
+   if (['unknown','difficult'].includes(who) && selected('support').includes('本人の言葉で理解を確認')) flag('understanding','理解度と「本人の言葉で理解を確認」の選択を確認してください。',true);
+   var therapyText = value('decisionNote').normalize('NFKC').replace(/[‐‑‒–—―−]/g,'-');
+   ['tpa','evt'].forEach(function(id){
+     var status = one(id);
+     var target = id === 'tpa' ? /(?:r?t[\sー-]*pa|血栓溶解|アルテプラーゼ|alteplase)/i : /(?:\bEVT\b|thrombectomy|血栓回収|機械的回収)/i;
+     if (!target.test(therapyText) || !decision || !status) return;
+     if ((status === 'decline' && ['本人が同意','家族が希望'].includes(decision)) ||
+         (['plan','done'].includes(status) && ['本人が希望せず','家族が希望せず','判断を保留'].includes(decision))) {
+       flag('decisionNote','再灌流療法の実施状況と意向に相違があります。実施状況・対象を再確認し、経緯があれば定型の意思決定を解除して詳細を記録してください。',true);
+     }
+   });
   return issues;
 }
 function render() {
@@ -585,7 +607,7 @@ function render() {
   const issues = validate();
   const blocked = issues.some(issue => issue.block);
   const note = buildNote();
-  if ($('note').value !== note) $('note').value = note;
+  if ($('note').value !== (blocked ? '' : note)) $('note').value = blocked ? '' : note;
   $('empty').hidden = !!note;
   const filled = panels.map(part => Array.from(part.querySelectorAll('input,select,textarea')).some(node => {
     if (node.closest('[hidden]:not(.page)') || node.disabled || node.id === 'date') return false;
@@ -594,7 +616,7 @@ function render() {
   const substantive = filled.slice(1).some(Boolean) || value('focus') || stageFields.get(one('stage'))?.input.value.trim();
   $('btn-copy').disabled = !note || blocked || !substantive;
   $('copyMsg').textContent = note && !substantive && !blocked ? '説明内容を入力してください。' : '';
-  $('count').textContent = note.length+'文字';
+  $('count').textContent = blocked ? '出力保留' : note.length+'文字';
   $('mobileCount').textContent = issues.length ? '要確認 '+issues.length+'件' : $('count').textContent;
   $('warn').replaceChildren();
   if (blocked) $('warn').append(el('strong','コピー前に修正が必要です'));

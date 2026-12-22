@@ -337,6 +337,7 @@ body input::placeholder,body textarea::placeholder{opacity:1;color:#526277}
     <div class="chart-body">
       <label class="format">出力形式<select id="format" class="select-control"><option value="sections">系統別に改行（日本語）</option><option value="line">1行にまとめる（日本語）</option><option value="compact-sections">系統別に改行（略語・コンパクト）</option><option value="compact-line">1行にまとめる（略語・コンパクト）</option></select></label>
       <label class="abn-toggle" title="ONにすると、陽性（異常）所見がある場合にカルテ最上段へ【陽性所見まとめ】を1行自動出力します"><input type="checkbox" id="chk-abn-header"> 冒頭に【陽性所見まとめ】を付ける</label>
+    <div id="safety-now" role="alert" class="vital-assist" hidden></div><p id="edit-note" hidden>手編集後の文面を表示中です。1行コピーも編集後の文面を使います。入力や書式を変更すると自動生成に戻ります。</p>
       <div id="contradiction-box" class="contradiction-box" hidden>
         <div class="contradiction-head"><span>🚨 所見の組み合わせ確認</span><button type="button" id="resolve-contradictions" class="resolve-btn" hidden>競合する正常所見を解除</button></div>
         <ul id="contradiction-list" class="contradiction-list"></ul>
@@ -347,6 +348,7 @@ body input::placeholder,body textarea::placeholder{opacity:1;color:#526277}
       <button class="primary wide" id="copy" type="button" disabled title="ショートカット：Ctrl + Enter（Macは Cmd + Enter）">カルテ文をコピー</button>
       <div class="actions"><button id="edit" type="button" disabled>文章を編集</button><button id="save" type="button" disabled>テキスト保存</button></div>
       <div class="actions sub-actions"><button id="copy-abnormal" type="button" class="abn-copy-btn" disabled>陽性所見のみコピー</button><button id="copy-one-line" type="button" disabled>1行短縮コピー</button></div>
+<p class="privacy">バイタルの注意表示は成人用です。<a href="https://www.rcp.ac.uk/media/alxev00t/news2-chart-1_the-news-scoring-system_0_0.pdf" target="_blank" rel="noopener">NEWS2（SpO₂はスケール1）</a>の一部を参考にしています。小児、妊婦、高二酸化炭素血症性呼吸不全には一律に適用せず、個別に評価してください。入力範囲は誤記防止用で、正常範囲ではありません。</p>
       <p class="privacy">入力内容はこの画面内で処理します。ページを閉じると消去されます。</p>
       <p class="privacy" style="margin-top:4px;">※コピー・保存時に「～」「₂」等を電子カルテ安全な文字へ正規化します（Ctrl+Enterで即コピー）。</p>
       <button id="clear" type="button" class="reset" disabled>次の患者へ（入力を消去）</button>
@@ -402,7 +404,7 @@ body input::placeholder,body textarea::placeholder{opacity:1;color:#526277}
       group('咽頭・扁桃の滲出物','咽頭・扁桃に滲出物なし',['咽頭・扁桃に滲出物あり']),
       group('口蓋の点状出血','口蓋に点状出血なし',['口蓋に点状出血あり']),
       group('項部硬直','項部硬直なし',['項部硬直あり']),
-      group('Jolt accentuation','Jolt accentuation陰性',['Jolt accentuation陽性','評価困難']),
+      group('Jolt accentuation','Jolt accentuation陰性',['Jolt accentuation陽性','Jolt accentuationは評価困難']),
       group('咳（問診）','咳の訴えなし',['咳の訴えあり'])
     ]},
     {id:'lung', title:'呼吸器', shortTitle:'Lung', tip:'胸郭の動きと呼吸音を確認し、副雑音を聴取した肺野を添えます。', groups:[
@@ -422,7 +424,7 @@ body input::placeholder,body textarea::placeholder{opacity:1;color:#526277}
       group('Ⅳ音','Ⅳ音を聴取せず',['Ⅳ音を聴取']),
       group('心雑音','心雑音なし',['収縮期雑音','拡張期雑音','連続性雑音'],['心尖部','胸骨右縁第2肋間','胸骨左縁第2肋間','胸骨左縁下部'],true),
       group('頸静脈','頸静脈怒張なし',['頸静脈怒張あり'],['半座位','坐位']),
-      group('奇脈（吸気時収縮期血圧低下）','奇脈なし（≦10 mmHg）',['奇脈あり（>10 mmHg）','評価困難']),
+      group('奇脈（吸気時収縮期血圧低下）','奇脈なし（≦10 mmHg）',['奇脈あり（>10 mmHg）','奇脈は評価困難']),
       group('上肢血圧の左右差','上肢血圧の左右差なし',['上肢血圧の左右差あり（≧20 mmHg）'],['右が高い','左が高い']),
       group('橈骨動脈','橈骨動脈は両側触知良好',['橈骨動脈の触知減弱','橈骨動脈を触知せず'],['右','左','両側'],true),
       group('足背動脈','足背動脈は両側触知良好',['足背動脈の触知減弱','足背動脈を触知せず'],['右','左','両側'],true),
@@ -517,7 +519,7 @@ body input::placeholder,body textarea::placeholder{opacity:1;color:#526277}
     {domain:'呼吸器・上気道',name:'市中肺炎',tier:'common',keywords:'はいえん 市中肺炎 CAP 肺炎 咳 発熱 痰 ラ音',scope:'急性の呼吸器症状で肺炎を疑う成人。バイタルサインと聴診所見は別の研究結果です。',
       cards:[
         {role:'感度が高い組み合わせ',name:'体温・脈拍数・呼吸数を測る',metric:'3項目のどれかが基準を超えると感度 97%',
-          text:'研究の基準は体温 >37.8 ℃、脈拍数 >100回/分、呼吸数 >20回/分です。3項目がすべて基準以下なら、肺炎の可能性は下がります。',links:[['vitals','temp','バイタルを記録']]},
+          text:'研究の基準は体温 >37.8 ℃、脈拍数 >100回/分、呼吸数 >20回/分です。いずれも上限だけを見た基準です。閾値を超えなくても呼吸の異常や低体温を見逃さず、肺炎を除外しないでください。',links:[['vitals','temp','バイタルを記録']]},
         {role:'特異度が高い所見',name:'発声時に山羊音（エゴフォニー）が聞こえるか',metric:'特異度 99%　感度 5%　陽性尤度比 6.17',
           text:'「イー」と声を出してもらい、胸壁で「エー」に近い響きに変わる部位を聴きます。肺炎があっても、多くの患者では聞こえません。',links:[['lung','山羊音（エゴフォニー）','山羊音を記録']]}
       ],limit:'発熱だけで判断せず、呼吸数も実測します。バイタルが基準以下でも、病歴や呼吸状態から肺炎を疑う場合は画像評価を検討します。',
@@ -601,7 +603,7 @@ body input::placeholder,body textarea::placeholder{opacity:1;color:#526277}
         {role:'出現頻度が高い徴候と臨床的確率',name:'呼吸困難・頻呼吸・頻脈とSpO₂を確認する',metric:'中枢側PEの呼吸困難/頻呼吸：92%（区域枝 65%） / Wells <2 感度 84%',
           text:'呼吸数・SpO₂・脈拍（>100回/分はWells項目）を実測します。高齢者や循環虚脱でも呼吸困難を欠くことがあり、単独所見で除外できません。',links:[['vitals','rr','呼吸数・SpO₂を記録'],['vitals','pulse','脈拍・血圧を記録']]},
         {role:'塞栓源（DVT）と重症度（ショック）の確認',name:'片側下腿腫脹・深部静脈圧痛と血圧・頸静脈',metric:'Wells基準（≦4）特異度 80% / 臨床的直観 感度 85%',
-          text:'下腿周囲径の左右差や深部静脈圧痛（Wells 3点）を確認します。血圧低下や頸静脈怒張があれば広範型PE（右心不全・ショック）を警戒します。',links:[['limbs','下腿周囲径の左右差','下腿周囲径を記録'],['limbs','深部静脈に沿った圧痛','深部静脈圧痛を記録']]}
+          text:'PE用WellsのDVT徴候3点は、少なくとも下肢の腫脹と深部静脈の触診時痛がともにある場合です。血圧低下や頸静脈怒張があれば広範型PE（右心不全・ショック）を警戒します。',links:[['limbs','下腿周囲径の左右差','下腿周囲径を記録'],['limbs','深部静脈に沿った圧痛','深部静脈圧痛を記録']]}
       ],limit:'身体診察単独ではPEを確定も除外もできません。臨床的確率評価（Wells/改訂Geneva）と高感度Dダイマー・造影CTを組み合わせて判断します。',
       evidence:'Lucassenら（2011・Ann Intern Med）でWells <2（感度84%・特異度58%）、Wells ≦4（感度60%・特異度80%）、改訂Geneva（感度91%・特異度37%）を報告。Steinら（2007・PIOPED II）で主/葉肺動脈PEの呼吸困難または頻呼吸92%、区域枝65%を報告。',
       refs:[['Lucassen ら（2011）Ann Intern Med','https://doi.org/10.7326/0003-4819-155-7-201110040-00007'],['Stein ら（2007）PIOPED II','https://doi.org/10.1016/j.amjmed.2007.03.024'],['Wells ら（2000）臨床モデル','https://pubmed.ncbi.nlm.nih.gov/10744147/']],
@@ -610,7 +612,7 @@ body input::placeholder,body textarea::placeholder{opacity:1;color:#526277}
         hl('vitals','rr','primary','頻呼吸を必ず実測（中枢側PEの主要徴候）'),
         hl('vitals','pulse','primary','脈拍 >100回/分（Wells基準項目）を確認'),
         hl('vitals','sbp','primary','広範型PEによるショック・低血圧を警戒'),
-        hl('limbs','下腿周囲径の左右差','primary','DVT兆候（Wells 3点）を確認'),
+        hl('limbs','下腿周囲径の左右差','primary','腫脹と深部静脈圧痛を併せて確認。左右差単独では加点しない'),
         hl('limbs','深部静脈に沿った圧痛','primary','深部静脈圧痛の有無を確認'),
         hl('limbs','下肢浮腫','secondary','片側性の下肢腫脹・浮腫を確認'),
         hl('heart','頸静脈','secondary','急性右心不全による頸静脈怒張を確認'),
@@ -745,14 +747,14 @@ body input::placeholder,body textarea::placeholder{opacity:1;color:#526277}
       ]},
 
     // 3. 腹部・消化器（7疾患）
-    {domain:'腹部・消化器',name:'急性腹症（腹膜炎・穿孔）',tier:'critical',keywords:'きゅうせいふくしょう 急性腹症 腹膜炎 穿孔 腹痛 板状硬 筋性防御 反跳痛',relatedTool:{label:'腹痛 鑑別ツール',href:'abdominal_pain.html',note:'急性腹痛の部位別鑑別へ'},scope:'急性腹痛で入院または緊急評価を要した成人を対象とした腹膜刺激徴候の系統的レビュー（Andersson 2004：24研究）および前向き研究（Liddington 1991：142人）。',
+    {domain:'腹部・消化器',name:'急性腹症（腹膜炎・穿孔）',tier:'critical',keywords:'きゅうせいふくしょう 急性腹症 腹膜炎 穿孔 腹痛 板状硬 筋性防御 反跳痛',relatedTool:{label:'腹痛 鑑別ツール',href:'abdominal_pain.html',note:'急性腹痛の部位別鑑別へ'},scope:'虫垂炎が疑われて入院した患者を対象としたメタ解析（Andersson 2004：24研究）および前向き研究（Liddington 1991：142人）。',
       cards:[
-        {role:'腹膜刺激を捉える診察',name:'筋性防御・板状硬・咳テストと圧痛の広がり',metric:'腹膜刺激所見群（筋性防御・板状硬・叩打痛/反跳痛）：ROC面積 0.68–0.78',
+        {role:'腹膜刺激を捉える診察',name:'筋性防御・板状硬・咳テストと圧痛の広がり',metric:'腹膜刺激所見の有無と経時的な変化を確認',
           text:'まず咳テストで腹痛が響くかを確認し、次に穏やかな触診で圧痛の範囲、不随意の筋性防御、板状硬を評価します。強い反跳痛テスト単独の予測能には限界があります。',links:[['abdomen','筋性防御','筋性防御を記録'],['abdomen','腹壁の緊張','腹壁の緊張を記録'],['abdomen','咳テスト（腹痛誘発）','咳テストを記録']]},
         {role:'緊急度・ショックの評価',name:'血圧・脈拍・体温・呼吸数と外観・腸蠕動音',metric:'循環不安定・苦悶表情・腸蠕動音消失は緊急介入のサイン',
           text:'消化管穿孔・絞扼・虚血では頻脈・低血圧・頻呼吸・冷汗・腸蠕動音減弱〜消失を伴います。バイタル異常や板状硬があれば速やかに画像評価と外科相談を行います。',links:[['vitals','sbp','バイタルを記録'],['abdomen','腸蠕動音','腸蠕動音を記録'],['general','外観・表情','表情・冷汗を記録']]}
       ],limit:'高齢者・ステロイド使用中・免疫抑制状態や発症早期では、重症でも筋性防御や反跳痛が目立たないことがあります。所見が乏しくても強い持続痛やバイタル異常があれば精査します。',
-      evidence:'Andersson（2004・Br J Surg）のメタ解析では腹膜刺激所見群と炎症反応・疼痛移動が最も強い識別因子でした。Liddington・Thomson（1991・Br J Surg）では非選択の救急腹痛142人で反跳痛単独の予測価値は限定的と報告されています。',
+      evidence:'Andersson（2004・Br J Surg）の虫垂炎診断のメタ解析では腹膜刺激所見群と炎症反応・疼痛移動が最も強い識別因子でした。Liddington・Thomson（1991・Br J Surg）では非選択の救急腹痛142人で反跳痛単独の予測価値は限定的と報告されています。',
       refs:[['Andersson（2004）Br J Surg メタ解析','https://doi.org/10.1002/bjs.4464'],['Liddington・Thomson（1991）反跳痛の検証','https://doi.org/10.1002/bjs.1800780710']],
       highlights:[
         hl('vitals','sbp','primary','ショック・循環不全を最優先で確認'),
@@ -782,9 +784,9 @@ body input::placeholder,body textarea::placeholder{opacity:1;color:#526277}
       highlights:[
         hl('abdomen','腹部の形状','primary','腹部膨隆の有無を確認（RR 13.1）'),
         hl('abdomen','腸蠕動音','primary','亢進・高調性金属音または減弱・消失を聴取（RR 9.0）'),
-        hl('abdomen','腹部手術瘢痕','primary','癒着性腸閉塞の最重要リスク（RR 12.1）'),
+        hl('abdomen','腹部手術瘢痕','primary','腹部手術歴を問診。瘢痕だけで癒着性と判断しない'),
         hl('abdomen','圧痛','primary','限局性の強い圧痛（絞扼徴候）がないか確認'),
-        hl('abdomen','筋性防御','primary','絞扼・虚血・穿孔の合併を除外'),
+        hl('abdomen','筋性防御','primary','絞扼・虚血・穿孔の合併を警戒'),
         hl('vitals','pulse','secondary','脱水や絞扼に伴う頻脈を確認'),
         hl('vitals','sbp','secondary','循環動態を確認'),
         hl('vitals','temp','secondary','腸管壊死や感染に伴う発熱を確認'),
@@ -872,8 +874,8 @@ body input::placeholder,body textarea::placeholder{opacity:1;color:#526277}
       cards:[
         {role:'上部と下部の鑑別に強い所見',name:'黒色便（メレナ）と鮮血便・血塊の有無',metric:'診察での黒色便：上部出血 LR+ 25 / 血塊便：上部出血 LR 0.05',
           text:'問診の黒色便歴（LR+ 5.1–5.9）や直腸診・便性状で黒色便か鮮血・血塊かを確認します。血塊を伴う便は上部出血の可能性を大きく下げます。',links:[['abdomen','便の性状（問診・直腸診）','便の性状を記録'],['head','眼瞼結膜','結膜蒼白を記録']]},
-        {role:'緊急内視鏡・輸血を要する重症出血の徴候',name:'頻脈・低血圧・起立性バイタル変化を確認する',metric:'頻脈：重症上部出血 LR+ 4.9 / 多量出血の起立性脈拍増 感度 97%',
-          text:'脈拍上昇（LR+ 4.9［95% CI 3.2–7.6］）や血圧低下、冷汗、起立時の脈拍増加（≧30回/分）を確認します。仰臥位低血圧は多量出血でも感度33%に留まります。',links:[['vitals','pulse','脈拍・血圧を記録'],['general','起立性バイタル変化','起立性変化を記録']]}
+        {role:'緊急内視鏡・輸血を要する重症出血の徴候',name:'頻脈・低血圧・起立性バイタル変化を確認する',metric:'頻脈：重症上部出血 LR+ 4.9 / 多量出血での起立時脈拍増加または測定困難な強いめまいの感度 97%',
+          text:'不安定な患者を起立させないでください。脈拍上昇（LR+ 4.9［95% CI 3.2–7.6］）や血圧低下、冷汗、起立時の脈拍増加（≧30回/分）を確認します。仰臥位低血圧は多量出血でも感度33%に留まります。',links:[['vitals','pulse','脈拍・血圧を記録'],['general','起立性バイタル変化','起立性変化を記録']]}
       ],limit:'発症直後はヘモグロビン低下や黒色便が出そろわないことがあります。頻脈・循環不安定があればBlatchfordスコア等で評価し速やかに静脈路確保と内視鏡対応を進めます。',
       evidence:'Srygleyら（2012・JAMA）で診察上の黒色便LR+ 25（95% CI 4–174）、血塊便LR 0.05（0.01–0.38）、重症上部出血に対する頻脈LR+ 4.9（3.2–7.6）を報告。起立性バイタルはMcGeeら（1999・JAMA）。',
       refs:[['Srygley ら（2012）JAMA','https://doi.org/10.1001/jama.2012.253'],['McGee ら（1999）出血と起立性変化','https://doi.org/10.1001/jama.281.11.1022']],
@@ -881,7 +883,7 @@ body input::placeholder,body textarea::placeholder{opacity:1;color:#526277}
         hl('abdomen','便の性状（問診・直腸診）','primary','黒色便は上部出血を強く示唆（LR+ 25）'),
         hl('vitals','pulse','primary','頻脈は重症上部出血を支持（LR+ 4.9）'),
         hl('vitals','sbp','primary','循環虚脱・ショックを評価'),
-        hl('general','起立性バイタル変化','primary','脈拍 ≧30/分増加・強い起立性めまい（多量出血 感度 97%）'),
+        hl('general','起立性バイタル変化','primary','脈拍 ≧30/分増加または立位測定困難な強いめまい（多量出血 感度 97%）'),
         hl('head','眼瞼結膜','primary','貧血の程度・蒼白を確認'),
         hl('general','発汗','secondary','冷汗の有無を確認'),
         hl('general','意識','secondary','低灌流や肝性脳症に伴う意識変容を確認'),
@@ -893,7 +895,7 @@ body input::placeholder,body textarea::placeholder{opacity:1;color:#526277}
     // 4. 感染・腎・全身（6疾患）
     {domain:'感染・腎・全身',name:'急性腎盂腎炎',tier:'common',keywords:'じんうじんえん 腎盂腎炎 UTI 尿路感染 発熱 悪寒 腰痛 CVA叩打痛',scope:'尿路感染症症状を呈する成人女性の系統的レビュー（Bent 2002：9研究）および成人急性腎盂腎炎の臨床レビュー（Johnson・Russo 2018）。',
       cards:[
-        {role:'上部尿路感染の手がかり',name:'発熱・悪寒戦慄と肋骨脊柱角（CVA）叩打痛',metric:'CVA叩打痛：LR+ 1.7（95% CI 1.1–2.5） / 背部痛：LR+ 1.6・LR- 0.8',
+        {role:'上部尿路感染の手がかり',name:'発熱・悪寒戦慄と肋骨脊柱角（CVA）叩打痛',metric:'女性の単純性尿路感染症全体でのCVA叩打痛（腎盂腎炎に限定しない）：LR+ 1.7（95% CI 1.1–2.5） / 背部痛：LR+ 1.6・LR- 0.8',
           text:'背部の肋骨脊柱角を左右それぞれ軽く叩き、深部に響く痛みと左右差を確認します。発熱や悪寒戦慄が揃うと腎盂腎炎を疑う根拠になりますが、CVA叩打痛陰性でも否定できません。',links:[['limbs','肋骨脊柱角','CVA叩打痛を記録'],['vitals','temp','体温を記録'],['general','悪寒戦慄（問診）','悪寒戦慄を記録']]},
         {role:'閉塞性腎盂腎炎・敗血症と他疾患の鑑別',name:'血圧・脈拍・呼吸数・意識と腹部圧痛を確認する',metric:'結石閉塞による敗血症性ショックの見逃し防止',
           text:'尿管結石などによる閉塞性腎盂腎炎は急速にショックへ進行します。血圧低下・頻脈・頻呼吸・意識変容を確認し、虫垂炎・胆嚢炎・椎体炎との鑑別に腹部圧痛や脊椎叩打痛も確認します。',links:[['vitals','sbp','バイタルを記録'],['abdomen','圧痛','腹部圧痛を記録'],['limbs','脊椎の叩打痛','脊椎叩打痛を記録']]}
@@ -902,7 +904,7 @@ body input::placeholder,body textarea::placeholder{opacity:1;color:#526277}
       refs:[['Bent ら（2002）JAMA','https://doi.org/10.1001/jama.287.20.2701'],['Johnson・Russo（2018）NEJM','https://doi.org/10.1056/nejmcp1702758']],
       highlights:[
         hl('vitals','temp','primary','発熱の有無を確認'),
-        hl('limbs','肋骨脊柱角','primary','左右差を含めCVA叩打痛を確認（LR+ 1.7）'),
+        hl('limbs','肋骨脊柱角','primary','左右差を含めCVA叩打痛を確認。単独では診断できない'),
         hl('general','悪寒戦慄（問診）','primary','菌血症を伴う上部尿路感染の重要な手がかり'),
         hl('vitals','sbp','primary','閉塞性腎盂腎炎に伴う敗血症性ショックを警戒'),
         hl('vitals','pulse','primary','頻脈の有無を確認'),
@@ -913,8 +915,8 @@ body input::placeholder,body textarea::placeholder{opacity:1;color:#526277}
       ]},
     {domain:'感染・腎・全身',name:'敗血症・菌血症',tier:'critical',keywords:'はいけつしょう きんけつしょう 敗血症 菌血症 ショック qSOFA SIRS 悪寒戦慄 発熱',relatedTool:{label:'NEWS2 重症度スコア計算',href:'news2_calculator.html',note:'バイタルからの重症度・早期警戒スコア算出へ'},scope:'感染症が疑われる成人での短期死亡予測メタ解析（Fernando 2018：38研究385,333人）および菌血症予測の系統的レビュー（Coburn 2012：35研究）。',
       cards:[
-        {role:'スクリーニングと重症化の指標',name:'体温・脈拍・呼吸数・収縮期血圧と意識変容',metric:'SIRS 統合感度 88.1%（特異度 25.8%） / 非ICUの qSOFA 特異度 79.6%（感度 51.2%）',
-          text:'呼吸数（≧22回/分）、収縮期血圧（≦100 mmHg）、意識変容（qSOFA項目）と体温・脈拍を必ず実測します。qSOFA陰性だけで敗血症は除外できません。',links:[['vitals','sbp','血圧・呼吸数を記録'],['general','意識','意識を記録']]},
+        {role:'感染疑い例の死亡予測に関する研究',name:'体温・脈拍・呼吸数・収縮期血圧と意識変容',metric:'SIRS 統合感度 88.1%（特異度 25.8%） / 非ICUの qSOFA 特異度 79.6%（感度 51.2%）',
+          text:'呼吸数（≧22回/分）、収縮期血圧（≦100 mmHg）、意識変容（qSOFA項目）と体温・脈拍を必ず実測します。qSOFAは死亡リスクの指標です。単独でのスクリーニングや敗血症の除外には使えません。',links:[['vitals','sbp','血圧・呼吸数を記録'],['general','意識','意識を記録']]},
         {role:'菌血症・循環不全を強く疑う所見',name:'悪寒戦慄と末梢循環不全（CRT・網状皮斑・冷感）',metric:'悪寒戦慄（shaking chills）：菌血症 LR+ 4.7（95% CI 3.0–7.2）',
           text:'発熱単独（≧38℃でLR+ 1.9）よりも悪寒戦慄のほうが菌血症を強く示唆します。あわせて毛細血管再充満時間延長・膝周囲の網状皮斑・末梢冷感で組織低灌流を確認します。',links:[['general','悪寒戦慄（問診）','悪寒戦慄を記録'],['heart','毛細血管再充満時間（CRT）','CRTを記録'],['skin','網状皮斑（mottling）','網状皮斑を記録']]}
       ],limit:'免疫不全患者や感染性心内膜炎の疑い例では、SIRS陰性や平熱であっても菌血症・敗血症を除外できません。',
@@ -937,7 +939,7 @@ body input::placeholder,body textarea::placeholder{opacity:1;color:#526277}
       cards:[
         {role:'非出血性の脱水で参考になる所見',name:'腋窩の乾燥と口腔粘膜の湿潤・乾燥',metric:'腋窩乾燥 LR+ 2.8 / 口腔粘膜湿潤 LR- 0.3',
           text:'腋窩に手を当てて乾燥の有無を確認し、口腔粘膜・舌の湿潤を見ます。成人では皮膚ツルゴール低下やCRT単独の診断価値は証明されていません。',links:[['general','腋窩の湿潤','腋窩を記録'],['head','口腔粘膜','口腔粘膜を記録']]},
-        {role:'出血を含む急性の循環血液量減少',name:'起立時の脈拍増加（≧30回/分）または強い起立性めまい',metric:'多量出血：感度 97%・特異度 98%（中等量出血では感度 22%）',
+        {role:'出血を含む急性の循環血液量減少',name:'起立時の脈拍増加（≧30回/分）または立位で測定できないほどの強いめまい',metric:'多量出血：感度 97%・特異度 98%（中等量出血では感度 22%）',
           text:'安全に起立できる患者で仰臥位から立位への脈拍増加・血圧低下を確認します。仰臥位低血圧は多量出血でも感度33%と低いため、正常血圧でも安心できません。',links:[['general','起立性バイタル変化','起立性変化を記録'],['vitals','pulse','脈拍・血圧を記録']]}
       ],limit:'起立困難や転倒リスクがある患者に無理に起立試験を行いません。電解質・BUN・クレアチニンなど血液検査と併せて評価します。',
       evidence:'McGeeら（1999・JAMA）。腋窩乾燥LR+ 2.8（95% CI 1.4–5.4）、口腔粘膜湿潤LR- 0.3（95% CI 0.1–0.6）。中等量出血（450–630 mL）の起立性脈拍増/強めまいは感度22%、多量出血（630–1,150 mL）は感度97%・特異度98%。',
@@ -945,7 +947,7 @@ body input::placeholder,body textarea::placeholder{opacity:1;color:#526277}
       highlights:[
         hl('general','腋窩の湿潤','primary','腋窩乾燥で脱水支持（LR+ 2.8）'),
         hl('head','口腔粘膜','primary','湿潤なら脱水の可能性が下がる（LR- 0.3）'),
-        hl('general','起立性バイタル変化','primary','脈拍 ≧30/分増加・強い起立性めまい（多量出血 感度 97%・特異度 98%）'),
+        hl('general','起立性バイタル変化','primary','脈拍 ≧30/分増加または立位測定困難な強いめまい（多量出血 感度 97%・特異度 98%）'),
         hl('vitals','pulse','primary','安静時脈拍と起立後脈拍の基準を記録'),
         hl('vitals','sbp','primary','仰臥位低血圧は多量出血でも感度 33%に留意'),
         hl('general','応答','secondary','脱水の重症度（不活発・応答低下）を確認'),
@@ -959,7 +961,7 @@ body input::placeholder,body textarea::placeholder{opacity:1;color:#526277}
           text:'体温測定、意識レベル評価、仰臥位での頸部他動屈曲による項部硬直を確認します。免疫正常の低リスク成人で3つともすべて欠如していれば可能性は大きく下がります。',links:[['vitals','temp','体温を記録'],['general','意識','意識を記録'],['head','項部硬直','項部硬直を記録']]},
         {role:'髄膜刺激徴候と限界',name:'Jolt accentuation と Kernig・Brudzinski 徴候',metric:'Jolt accentuation：統合感度 65.3%・特異度 70.4%（意識清明群 感度 75.2%）',
           text:'意識が保たれている頭痛患者に頭部を1秒間に2–3回水平に回旋してもらい、頭痛増強を確かめます。陰性でも髄膜炎を完全には除外できません。',links:[['head','Jolt accentuation','Jolt accentuationを記録'],['limbs','髄膜刺激徴候（Kernig / Brudzinski）','Kernig/Brudzinskiを記録']]}
-      ],limit:'免疫不全患者、高齢者、抗菌薬先行例では所見が乏しいことがあります。細菌性髄膜炎を臨床的に疑う場合は身体診察だけで除外せず、腰椎穿刺と速やかな治療を検討します。',
+      ],limit:'免疫不全患者、高齢者、抗菌薬先行例では所見が乏しいことがあります。細菌性髄膜炎を臨床的に疑う場合は身体診察だけで除外せず、直ちに救急評価し、画像検査や腰椎穿刺のために抗菌薬を遅らせません。意識の高度低下、瞳孔反応異常などがあれば穿刺を保留し、安全性と画像検査の必要性を確認します。',
       evidence:'Attiaら（1999・JAMA）では発熱・項部硬直・意識変容のいずれか1つ以上で感度99–100%。Iguchiら（2020・Cochrane）ではJolt accentuationの統合感度65.3%（95% CI 37.3–85.6%）、特異度70.4%（95% CI 47.7–86.1%）、意識清明群（8研究921人）で感度75.2%・特異度60.8%でした。',
       refs:[['Attia ら（1999）JAMA','https://doi.org/10.1001/jama.282.2.175'],['Iguchi ら（2020）Cochrane レビュー','https://doi.org/10.1002/14651858.CD012824.pub2']],
       highlights:[
@@ -998,8 +1000,8 @@ body input::placeholder,body textarea::placeholder{opacity:1;color:#526277}
       cards:[
         {role:'腎疝痛を支持する臨床像と診察',name:'片側の肋骨脊柱角（CVA）叩打痛・側腹部圧痛と体動',metric:'STONEスコア高確率（10–13点）：結石有病率 88.6%（重要他疾患 1.6%）',
           text:'片側のCVA叩打痛や側腹部圧痛を確認します。腹膜炎では静止を好むのに対し、腎疝痛では体動・苦悶表情が目立ち腹壁は軟であることが多いのが特徴です。',links:[['limbs','肋骨脊柱角','CVA叩打痛を記録'],['abdomen','圧痛','側腹部圧痛を記録'],['abdomen','腹壁の緊張','腹壁の緊張を記録']]},
-        {role:'見逃せない合併症と重大鑑別',name:'発熱・悪寒戦慄（閉塞性腎盂腎炎）と腹部大動脈瘤',metric:'発熱・ショックがあれば緊急ドレナージ対象',
-          text:'結石＋発熱・悪寒戦慄・血圧低下があれば閉塞性腎盂腎炎として緊急泌尿器科対応が必要です。高齢者の初回側腹部痛では腹部大動脈瘤破裂も必ず鑑別します。',links:[['vitals','temp','体温・血圧を記録'],['general','悪寒戦慄（問診）','悪寒戦慄を記録'],['abdomen','腹部大動脈の触診','腹部大動脈を確認']]}
+        {role:'見逃せない合併症と重大鑑別',name:'発熱・悪寒戦慄（閉塞性腎盂腎炎）と腹部大動脈瘤',metric:'尿路閉塞と感染を疑えば緊急相談。閉塞に敗血症を伴えば緊急減圧',
+          text:'結石＋発熱・悪寒戦慄・血圧低下があれば閉塞性腎盂腎炎を疑い、閉塞の評価と緊急泌尿器科対応が必要です。高齢者の初回側腹部痛では腹部大動脈瘤破裂も必ず鑑別します。',links:[['vitals','temp','体温・血圧を記録'],['general','悪寒戦慄（問診）','悪寒戦慄を記録'],['abdomen','腹部大動脈の触診','腹部大動脈を確認']]}
       ],limit:'身体診察だけで尿管結石と腹部大動脈瘤・閉塞性腎盂腎炎を完全に切り分けられません。尿検査（血尿・膿尿）と年齢・バイタルに応じた超音波/CT評価を行います。',
       evidence:'Mooreら（2014・BMJ）のSTONEスコア前向き検証（491人）で低確率9.2%、中確率51.3%、高確率88.6%（緊急の他疾患1.6%）。Eskelinenら（1998・Eur Urol、1,333人）では短時間発症（≦12時間）・腎部圧痛・血尿・食欲保持が主要予測因子でした。',
       refs:[['Moore ら（2014）BMJ STONEスコア','https://doi.org/10.1136/bmj.g2191'],['Eskelinen ら（1998）Eur Urol','https://doi.org/10.1159/000019785']],
@@ -1900,6 +1902,14 @@ body input::placeholder,body textarea::placeholder{opacity:1;color:#526277}
     var v = numericValue(spec.id);
     if (!v) return '';
     if (!(spec.decimal ? /^\d+(\.\d+)?$/ : /^\d+$/).test(v) || !isFinite(Number(v))) return spec.decimal ? '数値を入力してください。' : '整数を入力してください。';
+    // 入力間違いを確認する範囲。NEWS2ツールの入力欄に合わせた値で、診断基準ではない。
+     var nv = Number(v);
+     if (nv <= 0) return '値と単位を再確認してください。実測で0なら状態を直ちに評価し、所見の補足に記録してください。';
+     var limits = {sbp:[40,300],dbp:[1,300],pulse:[1,250],rr:[1,80],temp:[30,43],spo2:[50,100]};
+     var bounds = limits[spec.id];
+     if (bounds && (nv<bounds[0] || nv>bounds[1])) return '入力確認範囲（'+bounds.join('-')+' '+spec.unit+'）外です。実測なら状態を直ちに評価し、所見の補足に記録してください。';
+     if (spec.id === 'dbp' && /^\d+$/.test(numericValue('sbp')) && nv>=Number(numericValue('sbp'))) return '拡張期血圧が収縮期以上です。左右・時刻・入力順を再確認してください。';
+     if (spec.id === 'flow' && nv>999) return '流量と単位を確認し、3桁を超える値は補足に記録してください。';
     if (spec.min !== undefined && Number(v) < spec.min || spec.max !== undefined && Number(v) > spec.max) {
       return (spec.min || 0) + '～' + spec.max + ' の範囲で入力してください。';
     }
@@ -2025,10 +2035,13 @@ body input::placeholder,body textarea::placeholder{opacity:1;color:#526277}
       var key = sectionKey(sys, row);
       if ((record.choices[key] || []).length > 0) return;
       if (onlyHl && !hlMap.byKey[sys.id + ':' + g.label]) return;
-      record.choices[key] = [0];
+      if (/問診|起立性/.test(g.label) || (onlyHighlighted && selectionHasActive() && !hlMap.byKey[sys.id+':'+g.label])) return;
       added.push(key);
     });
     if (!added.length) return;
+    var descriptions = sys.groups.filter(function(g,i){return added.indexOf(sectionKey(sys,i))>=0;}).map(function(g){return g.baseline;});
+     if (!window.confirm('以下の全項目を診察して確認しましたか？ 未評価があればキャンセルし個別に入力してください。\n'+descriptions.join('\n'))) return;
+     added.forEach(function(key){record.choices[key]=[0];});
     lastBulkUndo = {sysId:sys.id, keys:added};
     edited = null;
     drawSystem();
@@ -2057,6 +2070,7 @@ body input::placeholder,body textarea::placeholder{opacity:1;color:#526277}
     var unrecHl = 0;
     sys.groups.forEach(function (g, row) {
       var key = sectionKey(sys, row);
+      if (/問診|起立性/.test(g.label) || (onlyHighlighted && selectionHasActive() && !hlMap.byKey[sys.id+':'+g.label])) return;
       if ((record.choices[key] || []).length === 0) {
         unrecAll++;
         if (hlMap.byKey[sys.id + ':' + g.label]) unrecHl++;
@@ -2071,7 +2085,7 @@ body input::placeholder,body textarea::placeholder{opacity:1;color:#526277}
     }
     var sysBtn = byId('fill-sys-normal');
     sysBtn.disabled = unrecAll === 0;
-    sysBtn.textContent = unrecAll > 0 ? ('未入力をすべて正常に（' + unrecAll + '）') : 'この系統は入力済';
+    sysBtn.textContent = unrecAll > 0 ? ('確認後に未入力を正常に（' + unrecAll + '）') : '一括入力の対象なし';
     byId('undo-bulk').hidden = !(lastBulkUndo && lastBulkUndo.sysId === sys.id && lastBulkUndo.keys.length > 0);
   }
   function computeVitalAlerts() {
@@ -2081,32 +2095,40 @@ body input::placeholder,body textarea::placeholder{opacity:1;color:#526277}
       if (raw && !errorFor(spec)) vals[spec.id] = Number(raw);
     });
     var alerts = [];
+    var meningism = (record.choices['head-12']||[]).indexOf(1)>=0 ||
+       (record.choices['head-13']||[]).indexOf(1)>=0 || (record.choices['limbs-9']||[]).some(function(j){return j>0;});
+     if (meningism || activeContextNames().indexOf('髄膜炎')>=0)
+       alerts.push({level:'danger',text:'髄膜炎を疑えば、髄膜刺激徴候が陰性でも緊急評価し、細菌性が疑われる場合は抗菌薬を遅らせないでください。'});
+    var invalid = measures.filter(function(m){return errorFor(m);});
+     if (invalid.length) alerts.push({level:'danger',text:'値を再確認：'+invalid.map(function(m){return m.label;}).join('・')+'。実測で著しい異常や脈拍・呼吸がない場合は、入力より救急対応を優先してください。'});
+     var con = record.choices['general-1'] || [];
+     if (con.some(function(j){return j>0;}) || (record.choices['head-3']||[]).some(function(j){return j>=2;}) || (record.choices['lung-0']||[]).some(function(j){return j>0;}) || (record.choices['lung-5']||[]).indexOf(2)>=0 || (record.choices['skin-3']||[]).indexOf(1)>=0)
+       alerts.push({level:'danger',text:'意識・気道・呼吸に関する異常所見。直ちに状態を確認し、必要な救急対応を優先してください。'});
+     if (vals.rr<=8 || vals.rr>=25 || vals.pulse<=40 || vals.pulse>=131 || vals.sbp>=220 || vals.temp<=35)
+       alerts.push({level:'danger',text:'成人NEWS2の単項目3点域を含みます。直ちに再評価してください。合計点・治療適応の判定は行いません。'});
     if (vals.sbp !== undefined && vals.pulse !== undefined && vals.sbp > 0) {
       var si = vals.pulse / vals.sbp;
       if (si >= 1.0) alerts.push({level:'danger', text:'ショック指数 ' + si.toFixed(2) + '（≧1.0：循環不安定に注意）'});
     }
     if (vals.sbp !== undefined && vals.sbp <= 90) alerts.push({level:'danger', text:'低血圧（SBP ' + vals.sbp + ' mmHg）'});
     if (vals.spo2 !== undefined) {
-      if (vals.spo2 < 90) alerts.push({level:'danger', text:'重度低酸素（SpO₂ ' + vals.spo2 + '%）'});
-      else if (vals.spo2 < 94) alerts.push({level:'warn', text:'SpO₂低下（' + vals.spo2 + '%）'});
+      if (vals.spo2 <= 91) alerts.push({level:'danger', text:'SpO₂低値・直ちに状態と個別目標を確認（SpO₂ ' + vals.spo2 + '%）'});
+      else if (vals.spo2 < 96) alerts.push({level:'warn', text:'SpO₂・個別目標を確認（' + vals.spo2 + '%）'});
     }
     if (vals.rr !== undefined && vals.rr >= 22) alerts.push({level:'warn', text:'頻呼吸（RR ' + vals.rr + ' 回/分）'});
     if (vals.pulse !== undefined && vals.pulse > 100) alerts.push({level:'warn', text:'頻脈（HR ' + vals.pulse + ' 回/分）'});
     if (vals.temp !== undefined) {
       if (vals.temp >= 38.0) alerts.push({level:'info', text:'発熱（' + vals.temp + ' ℃）'});
-      else if (vals.temp < 36.0) alerts.push({level:'warn', text:'低体温（' + vals.temp + ' ℃）'});
+      else if (vals.temp < 36.0) alerts.push({level:'warn', text:'体温低値（' + vals.temp + ' ℃）'});
     }
     var ctx = activeContextNames();
     if (ctx.indexOf('敗血症・菌血症') >= 0 || ctx.indexOf('急性腎盂腎炎') >= 0) {
-      var q = 0;
-      var qHasInput = vals.rr !== undefined || vals.sbp !== undefined;
-      if (vals.rr !== undefined && vals.rr >= 22) q++;
-      if (vals.sbp !== undefined && vals.sbp <= 100) q++;
-      var conChoices = record.choices['general-1'] || [];
-      if (conChoices.some(function (j) { return j > 0; })) { q++; qHasInput = true; }
-      if (qHasInput && q >= 1) {
-        alerts.push({level:q >= 2 ? 'danger' : 'warn', text:'qSOFA ' + q + '/3 該当' + (q >= 2 ? '（重症化・敗血症警戒）' : '')});
-      }
+      var q = (vals.rr >= 22 ? 1 : 0) + (vals.sbp <= 100 ? 1 : 0);
+       var pending = [];
+       if (vals.rr === undefined) pending.push('呼吸数');
+       if (vals.sbp === undefined) pending.push('収縮期血圧');
+       pending.push('意識変容（別途確認）');
+       alerts.push({level:q>=2?'danger':'warn',text:'成人のqSOFA参考所見（呼吸数・収縮期血圧のみ）：'+(pending.length===3?'いずれも未評価':q+'項目該当')+(pending.length?'、未評価：'+pending.join('・'):'（意識変容は別途確認）')+'。開眼反応だけでは意識変容を判断できません。単独で敗血症を診断・除外しません。'});
     }
     if (ctx.indexOf('市中肺炎') >= 0 || ctx.indexOf('感冒・急性上気道炎') >= 0) {
       var pCount = 0;
@@ -2114,21 +2136,25 @@ body input::placeholder,body textarea::placeholder{opacity:1;color:#526277}
       if (vals.pulse !== undefined && vals.pulse > 100) pCount++;
       if (vals.rr !== undefined && vals.rr > 20) pCount++;
       if (pCount >= 1) {
-        alerts.push({level:'warn', text:'肺炎バイタル基準：' + pCount + '/3 該当（Gennis 1989）'});
+        alerts.push({level:'warn', text:'肺炎の参考所見：入力済みのうち' + pCount + '項目が上限超過（Gennis 1989）'});
       } else if (vals.temp !== undefined && vals.pulse !== undefined && vals.rr !== undefined) {
-        alerts.push({level:'ok', text:'肺炎バイタル3項目すべて基準以下（肺炎の可能性低下）'});
+        alerts.push({level:'info',text:'Gennisの3項目で上限超過なし。低値の異常に注意し、肺炎を除外しないでください。'});
       }
     }
     if (ctx.indexOf('肺血栓塞栓症（PE）') >= 0 && vals.pulse !== undefined && vals.pulse > 100) {
       alerts.push({level:'warn', text:'Wells項目：脈拍 >100 回/分 該当'});
     }
     if (ctx.indexOf('消化管出血') >= 0 && vals.pulse !== undefined && vals.pulse > 100) {
-      alerts.push({level:'danger', text:'重症上部出血の予測因子：頻脈（LR+ 4.9）'});
+      alerts.push({level:'danger', text:'消化管出血と頻脈：循環動態を直ちに評価してください。'});
     }
     return alerts;
   }
   function renderVitalAlerts() {
     var alerts = computeVitalAlerts();
+    var safety = byId('safety-now');
+     safety.textContent = '';
+     alerts.filter(function(a){ return a.level==='danger'; }).forEach(function(a){safety.appendChild(node('div','vital-pill danger',a.text));});
+     safety.hidden = !safety.childNodes.length;
     var box = byId('vital-assist');
     var list = byId('vital-assist-list');
     if (box && list) {
@@ -2290,7 +2316,7 @@ body input::placeholder,body textarea::placeholder{opacity:1;color:#526277}
         var key = sectionKey(sys, row);
         var labels = [g.baseline].concat(g.findings);
         (record.choices[key] || []).forEach(function (j) {
-          if (j <= 0) return;
+          if (j <= 0 || /評価困難|境界所見/.test(labels[j])) return;
           var detail = (record.details[choiceKey(key, j)] || '').trim();
           abn.push(labels[j] + (detail ? '（' + detail + '）' : ''));
         });
@@ -2361,6 +2387,7 @@ body input::placeholder,body textarea::placeholder{opacity:1;color:#526277}
     message('競合していた正常所見を解除しました。');
   }
   function refresh() {
+    closeTransfer();
     errors = [];
     measures.forEach(function (spec) {
       var error = errorFor(spec);
@@ -2416,7 +2443,8 @@ body input::placeholder,body textarea::placeholder{opacity:1;color:#526277}
     syncBulkBar(hlMap);
     renderVitalAlerts();
     renderContradictions();
-    var abnormalList = collectAbnormalFindings();
+    byId('edit-note').hidden = edited === null;
+    var abnormalList = edited === null ? collectAbnormalFindings() : [];
     var abnBox = byId('abn-summary-box');
     var abnText = byId('abn-summary-text');
     if (abnBox && abnText) {
@@ -2435,7 +2463,7 @@ body input::placeholder,body textarea::placeholder{opacity:1;color:#526277}
     }
     currentText = blocks.join(oneLine ? ' / ' : '\n');
     var output = edited === null ? currentText : edited;
-    var available = !!output.trim() && !errors.length;
+    var available = !!output.trim() && !errors.length && !contradictionBaselineKeys.length;
     var dirty = !!(currentText || errors.length || (edited && edited.trim()));
     window.examRecordStarted = dirty;
     byId('count').textContent = sectionCount + ' / ' + systems.length + ' 系統';
@@ -2443,55 +2471,70 @@ body input::placeholder,body textarea::placeholder{opacity:1;color:#526277}
     byId('preview').classList.toggle('empty',!output);
     byId('chart-jump').textContent = 'カルテ記載欄へ（' + sectionCount + '系統）';
     ['copy','mobile-copy','save','copy-one-line'].forEach(function (id) { byId(id).disabled = !available; });
-    byId('copy-abnormal').disabled = !abnormalList.length || !!errors.length;
-    byId('edit').disabled = !currentText || !!errors.length;
+    byId('copy-abnormal').disabled = !abnormalList.length || !available;
+    byId('edit').disabled = !currentText || !!errors.length || !!contradictionBaselineKeys.length;
     byId('clear').disabled = !dirty;
     byId('invalid-note').hidden = !errors.length;
     if (errors.length) byId('invalid-note').textContent = 'バイタルサインの「' + errors.map(function (s) { return s.label; }).join('・') + '」を修正すると出力できます。';
+    if (contradictionBaselineKeys.length && !errors.length) {
+       byId('invalid-note').hidden = false;
+       byId('invalid-note').textContent = '転記前に、上の競合する所見を確認してください。';
+     }
   }
   function updateRecord() {
     edited = null;
     refresh();
   }
   function outputText() { return edited === null ? currentText : edited; }
+  var transferVersion = 0;
+  function closeTransfer() {
+    transferVersion++;
+    var box = document.getElementById('manual-copy-box');
+    if (box) box.parentNode.removeChild(box);
+  }
+  function manualTransfer(text, anchor, notify) {
+    var box = document.createElement('div');
+    box.id = 'manual-copy-box';
+    var label = document.createElement('label');
+    label.textContent = '転記する文面。自動コピーできないときは端末のコピー操作を使ってください。';
+    var field = document.createElement('textarea');
+    field.readOnly = true;
+    field.value = text;
+    field.id = 'manual-copy-text';
+    field.style.cssText='display:block;box-sizing:border-box;width:100%;font-size:16px';
+    label.appendChild(field);
+    box.appendChild(label);
+    var close = document.createElement('button');
+    close.type = 'button';
+    close.textContent = '閉じる';
+    close.onclick = closeTransfer;
+    box.appendChild(close);
+    anchor.parentNode.insertBefore(box,anchor.nextSibling);
+    field.focus();
+    field.select();
+    field.setSelectionRange(0,text.length);
+    var copied = false;
+    try { copied = document.execCommand('copy'); } catch (ignored) {}
+    if (copied) { closeTransfer(); notify(); }
+  }
   function copyPlain(text) {
     text = text.replace(/[～〜]/g,'-');
     text = toEmrSafeText(text);
-    if (!text.trim() || errors.length) return;
-    function fallback() {
-      var editorOpen = byId('editor').hasAttribute('open');
-      var field = editorOpen ? byId('edited-text') : node('textarea');
-      var previous = document.activeElement;
-      var originalValue = field.value;
-      if (!editorOpen) {
-        field.className = 'sr-only';
-        field.setAttribute('aria-label','コピーするカルテ文');
-        document.body.appendChild(field);
-      }
-      field.value = text;
-      field.focus();
-      field.select();
-      field.setSelectionRange(0,field.value.length);
-      var ok = false;
-      try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
-      if (editorOpen) field.value = originalValue;
-      else document.body.removeChild(field);
-      if (ok) {
-        if (previous && previous.focus) previous.focus();
-        message('カルテ文をコピーしました。');
-      } else {
-        if (!editorOpen) openEditor();
-        byId('edited-text').select();
-        message('文章を選択しました。端末のコピー操作を使ってください。');
-      }
-    }
+    if (!text.trim() || errors.length || contradictionBaselineKeys.length) return;
+    closeTransfer();
+     var stamp = transferVersion;
+     function fallback() {
+       if (stamp !== transferVersion || errors.length || contradictionBaselineKeys.length) return;
+       var anchor = byId('editor').hasAttribute('open') ? byId('edited-text') : byId('preview');
+       manualTransfer(text,anchor,function(){message('コピーしました。');});
+     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function () { message('カルテ文をコピーしました。'); },fallback);
+      try { navigator.clipboard.writeText(text).then(function () { message('カルテ文をコピーしました。'); },fallback); } catch (err) { fallback(); }
     } else fallback();
   }
   function savePlain(text) {
     text = toEmrSafeText(text);
-    if (!text.trim() || errors.length) return;
+    if (!text.trim() || errors.length || contradictionBaselineKeys.length) return;
     var blob = new Blob(['\uFEFF',text.replace(/\r\n|\r|\n/g,'\r\n')],{type:'text/plain;charset=utf-8'});
     var url = URL.createObjectURL(blob);
     var link = node('a');
@@ -2520,6 +2563,7 @@ body input::placeholder,body textarea::placeholder{opacity:1;color:#526277}
     byId('edited-text').focus();
   }
   function closeEditor() {
+    closeTransfer();
     var dialog = byId('editor');
     if (typeof dialog.close === 'function') dialog.close();
     else dialog.removeAttribute('open');
@@ -2575,6 +2619,7 @@ body input::placeholder,body textarea::placeholder{opacity:1;color:#526277}
   };
   byId('copy').onclick = byId('mobile-copy').onclick = function () { copyPlain(outputText()); };
   byId('copy-abnormal').onclick = function () {
+    if (edited !== null) return;
     var abn = collectAbnormalFindings();
     if (!abn.length || errors.length) return;
     var fmt = byId('format').value;
@@ -2582,6 +2627,7 @@ body input::placeholder,body textarea::placeholder{opacity:1;color:#526277}
     copyPlain(abn.join(compact ? ', ' : '、'));
   };
   byId('copy-one-line').onclick = function () {
+    if (edited !== null) { copyPlain(edited.replace(/[\r\n]+/g,' / ')); return; }
     if (errors.length) return;
     var fmt = byId('format').value;
     var compact = fmt === 'compact-sections' || fmt === 'compact-line';

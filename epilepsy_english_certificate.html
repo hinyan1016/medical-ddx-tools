@@ -185,6 +185,8 @@ textarea{min-height:64px;resize:vertical}
     <label class="fld narrow"><span>生年月日</span><input type="date" id="ptDob"></label>
     <label class="fld narrow"><span>性別</span><select id="ptSex"><option value="">記載しない</option><option value="Male">男性 Male</option><option value="Female">女性 Female</option></select></label>
   </div>
+<style>#identity-note[hidden]{display:none}</style>
+<label class="hint" id="identity-note" hidden><input type="checkbox" id="identity-checked"> 患者情報を入力・変更しました。処方・発作歴などがすべて同じ患者の情報であることを再確認しました（別の患者なら患者入力をリセット）</label>
   <div class="row">
     <label class="fld"><span>旅券番号（任意）</span><input type="text" id="ptPass" autocomplete="off"></label>
     <label class="fld"><span>当院での診療開始（年・任意）</span><input type="number" id="care_y" placeholder="例: 2019" min="1950" max="2100"></label>
@@ -255,9 +257,10 @@ textarea{min-height:64px;resize:vertical}
   <button type="button" class="btn sub sm" id="addMed">＋ 薬を追加</button>
   </div>
   <div class="grp">発作時の頓用薬</div>
+<p class="hint">頓用薬を記載するときは実際の薬名・量（選択肢の製剤はmg）・使用条件を個別指示書と照合してください。救急要請の目安と薬の使用条件は別です。</p>
   <div class="row">
-    <label class="fld"><span>薬</span><select id="rescue"></select></label>
-    <label class="fld narrow"><span>1回量（任意）</span><input type="text" id="rescueDose" placeholder="例: 10 mg"></label>
+    <label class="fld"><span>頓用薬</span><select id="rescue"></select></label>
+    <label class="fld narrow"><span>処方の1回量と単位（英語）</span><input type="text" id="rescueDose" placeholder="例: 10 mg"></label>
     <label class="fld"><span>使う場面</span><select id="rescueWhen"></select></label>
   </div>
   <div class="row" id="rescueOtherRow" style="display:none">
@@ -346,7 +349,7 @@ textarea{min-height:64px;resize:vertical}
     <button type="button" class="btn sub sm" id="regenBtn">選択内容から作り直す（書き換えは消えます）</button></div>
   <div id="cert" contenteditable="true" spellcheck="true" lang="en" aria-label="英文診断書（直接編集できます）"></div>
   <div class="toolbar"><button type="button" class="btn del" id="resetBtn">患者さんの入力を消す</button></div>
-  <p class="hint out-note">文面はクリックして直接書き換えられます。印刷すると診断書の部分だけがA4で出ます。発作型の用語は ILAE 2017年分類に合わせています。内容は発行する医師が確認し、署名してください。</p>
+  <p class="hint out-note">文面はクリックして直接書き換えられます。印刷すると診断書の部分だけがA4で出ます。発作型の用語は ILAE 2017年分類に合わせています。渡航・就学・就労の適性は発作の状況と活動内容を個別に評価してから選択してください。薬剤名の変更で量・回数と備考をリセットします。適性は他の項目を入力した後に選んでください。薬剤欄は処方の転記用です。用量の入力は整数部5桁・小数部6桁までです。これは表記上の制限で、安全用量の基準ではありません。個別の用法・時刻は原処方と照合してください。国内承認・用量・渡航先の持込可否は判定しません。内容は発行する医師が確認し、署名してください。</p>
 </div>
 </main>
 
@@ -355,9 +358,9 @@ var MONTHS = ['January','February','March','April','May','June','July','August',
 
 var PURPOSES = [
   {id:'general', ja:'一般の診断書', en:'診断・治療内容の証明', title:'MEDICAL CERTIFICATE', st:['med_cont','contact']},
-  {id:'travel', ja:'海外渡航・薬の携行', en:'税関・航空会社・保安検査向け', title:'MEDICAL CERTIFICATE', st:['med_cont','carry','fit_fly','timezone','firstaid','call','contact']},
-  {id:'study', ja:'留学・学校', en:'学校・留学先の提出用', title:'MEDICAL CERTIFICATE', st:['med_cont','fit_study','sleep','water','firstaid','call','contact']},
-  {id:'work', ja:'就労', en:'勤務先の提出用', title:'MEDICAL CERTIFICATE', st:['med_cont','fit_work','contact']},
+  {id:'travel', ja:'海外渡航・薬の携行', en:'税関・航空会社・保安検査向け', title:'MEDICAL CERTIFICATE', st:['med_cont','carry','timezone','firstaid','call','contact']},
+  {id:'study', ja:'留学・学校', en:'学校・留学先の提出用', title:'MEDICAL CERTIFICATE', st:['med_cont','sleep','water','firstaid','call','contact']},
+  {id:'work', ja:'就労', en:'勤務先の提出用', title:'MEDICAL CERTIFICATE', st:['med_cont','contact']},
   {id:'referral', ja:'海外の医師への紹介', en:'滞在先での診療継続の依頼', title:'MEDICAL SUMMARY AND LETTER OF REFERRAL', st:['med_cont','continue_care','contact']}
 ];
 
@@ -422,6 +425,7 @@ var DRUGS = [
   ['Cenobamate','セノバメート'],['Fenfluramine','フェンフルラミン']
 ];
 var FREQS = [
+  {v:'', ja:'未選択'}, {v:'manual', ja:'不均等・個別（備考に用法用量）'},
   {v:'1', ja:'1日1回', en:'once daily', n:1},
   {v:'2', ja:'1日2回', en:'twice daily', n:2},
   {v:'3', ja:'1日3回', en:'three times daily', n:3},
@@ -429,13 +433,14 @@ var FREQS = [
   {v:'hs', ja:'1日1回 就寝前', en:'once daily at bedtime', n:1}
 ];
 var RESCUES = [
-  {v:'', ja:'なし'},
+  {v:'', ja:'記載しない'},
   {v:'Midazolam oromucosal solution (buccal)', ja:'ミダゾラム口腔用液'},
   {v:'Diazepam rectal suppository', ja:'ジアゼパム坐剤'},
   {v:'Diazepam nasal spray', ja:'ジアゼパム点鼻液'},
   {v:'_other', ja:'その他（英語で記入）'}
 ];
 var RESCUE_WHEN = [
+  {v:'', ja:'実際の指示を選択'},
   {v:'to be administered if a convulsive seizure lasts 5 minutes or longer', ja:'けいれん発作が5分以上続くとき'},
   {v:'to be administered when seizures occur repeatedly within a short period', ja:'発作が短時間に繰り返すとき'},
   {v:'to be used as directed', ja:'指示どおりに使用'}
@@ -455,15 +460,15 @@ var ST_GROUPS = [
   ]},
   {g:'生活上の注意', items:[
     {id:'sleep', ja:'睡眠不足と過度の飲酒を避ける', en:'The patient should avoid sleep deprivation and excessive alcohol intake, which may trigger seizures.'},
-    {id:'water', ja:'一人での水泳・入浴を避ける', en:'The patient should not swim alone; swimming is permitted under supervision. Showering is preferable to bathing alone.'},
+    {id:'water', ja:'一人での水泳・入浴を避ける', en:'The patient should not swim alone. Showering is preferable to bathing alone.'},
     {id:'heights', ja:'高所作業・危険な機械の操作を避ける', en:'The patient should avoid working at unprotected heights and operating dangerous machinery.'},
     {id:'photo', ja:'光感受性がある', en:'The patient is photosensitive; flashing or flickering lights may trigger seizures and should be avoided.'},
     {id:'drive_no', ja:'現在は自動車を運転しない', en:'The patient should not drive a motor vehicle at present.'},
     {id:'drive_local', ja:'運転の可否は現地の法令による', en:'Fitness to drive should be determined in accordance with the regulations of the country concerned.'}
   ]},
   {g:'発作が起きたとき', items:[
-    {id:'firstaid', ja:'発作時の対応', en:'If a seizure occurs, please protect the patient from injury, do not restrain the patient or put anything in the mouth, and turn the patient onto one side once the convulsion has stopped. Most seizures stop spontaneously within a few minutes.'},
-    {id:'call', ja:'救急要請の目安', en:'Please call emergency medical services if a convulsive seizure lasts longer than 5 minutes, if seizures recur without recovery of consciousness between them, or if the patient is injured or has difficulty breathing.'}
+    {id:'firstaid', ja:'発作時の対応', en:'If a seizure occurs, please protect the patient from injury, do not restrain the patient, and turn the patient onto one side when safe. Do not put objects in the mouth or give food or drink during the seizure. Only trained caregivers should give prescribed rescue medication according to the individual emergency plan.'},
+    {id:'call', ja:'救急要請の目安', en:'Please call emergency medical services if a convulsive seizure lasts 5 minutes or longer, if seizures recur without recovery of consciousness between them, or if the patient is injured or has difficulty breathing.'}
   ]},
   {g:'結び', items:[
     {id:'continue_care', ja:'診療と処方の継続を依頼する', en:"I would be grateful if you could kindly take over the patient's care during the stay, including continued prescription of the medication listed above."},
@@ -492,11 +497,24 @@ function ym(prefix){
   if (!y) return '';
   return (m ? MONTHS[parseInt(m,10)-1] + ' ' : '') + y;
 }
-function num(n){
-  var s = String(Math.round(n * 1000) / 1000), p = s.split('.');
-  p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  return p.join('.');
-}
+// 1回量の十進表記を保持し、日量は桁ごとの整数演算で求める。
+ function totalMg(value, times){
+   if (value.charAt(0)==='.') value='0'+value;
+   var decimals = (value.split('.')[1] || '').length;
+   var ds = value.replace('.', ''), carry = 0, out = '';
+   for (var j = ds.length - 1; j >= 0; j--){
+     var digit = Number(ds[j]) * times + carry;
+     out = String(digit % 10) + out;
+     carry = Math.floor(digit / 10);
+   }
+   if (carry) out = String(carry) + out;
+   if (decimals) out = out.slice(0,-decimals) + '.' + out.slice(-decimals);
+   return out.replace(/^0+(?=\d)/,'').replace(/(\.\d*?)0+$/,'$1').replace(/\.$/,'');
+ }
+ function validMg(v){
+   return /^(?:\d{1,5}|\d{0,5}\.\d{1,6})$/.test(v) && Number(v) > 0 && isFinite(Number(v) * 4);
+ }
+ function num(n){return String(n);}
 function joinList(a){
   if (a.length <= 1) return a.join('');
   if (a.length === 2) return a[0] + ' and ' + a[1];
@@ -524,18 +542,36 @@ function addMedRow(){
   }
   h += '<option value="_other">その他（英語で記入）</option></select></label>';
   h += '<label class="fld m-otherw" style="display:none"><span>薬の名前（英語）</span><input type="text" class="m-other"></label>';
-  h += '<label class="fld narrow"><span>1回量（mg）</span><input type="number" class="m-dose" min="0" step="any"></label>';
+  h += '<label class="fld narrow"><span>均等投与の1回量（mg）</span><input type="number" class="m-dose" min="0" step="any"></label>';
   h += '<label class="fld narrow"><span>回数</span><select class="m-freq">';
   for (var j = 0; j < FREQS.length; j++){
-    h += '<option value="' + FREQS[j].v + '"' + (FREQS[j].v === '2' ? ' selected' : '') + '>' + FREQS[j].ja + '</option>';
+    h += '<option value="' + FREQS[j].v + '"' + '>' + FREQS[j].ja + '</option>';
   }
   h += '</select></label></div>';
-  h += '<div class="row" style="margin-bottom:0"><label class="fld"><span>備考（英語・任意。商品名、徐放錠、朝夕で量が違う場合など）</span><input type="text" class="m-note" placeholder="例: brand name in Japan: E Keppra / extended-release tablets"></label>';
+  h += '<div class="row" style="margin-bottom:0"><label class="fld"><span>備考（英語。不均等・個別なら上の量は空欄にし、各回の用量・単位・時刻（AM、PM、08:00など）を半角英数字で記入。小数は0.5のように記載）</span><input type="text" class="m-note" placeholder="例: brand name in Japan: E Keppra / extended-release tablets"></label>';
   h += '<button type="button" class="btn del sm m-del">削除</button></div>';
   d.innerHTML = h;
   $('meds').appendChild(d);
 }
 
+function rescueAmount(){
+   var m = /^(\d+|\d*\.\d+)\s*(mg|mcg|g|ml|micrograms?)$/i.exec(val('rescueDose'));
+   if (!m || !validMg(m[1]) || (val('rescue')!=='_other' && m[2].toLowerCase()!=='mg')) return '';
+   var u = m[2].toLowerCase();
+   return totalMg(m[1],1) + ' ' + (u==='ml'?'mL':u);
+ }
+ function checkCustomDose(note){
+   // 個別処方について機械で確認できるのは表記だけ。服用時点や条件は原処方と照合する。
+   var dose=/(\d+|\d*\.\d+)\s*(mg|mcg|g|ml|micrograms?)\b/ig;
+   var m, has=false;
+   if (/[^\x20-\x7E]/.test(note)) return false;
+   if (/[-−–—＋+]\s*\.?\d|(?:^|\s)\.\d|[0-9]e[0-9]|\d[.,]\d+[.,]\d|\d,\d/i.test(note)) return false;
+   while ((m=dose.exec(note))) {
+     if (!validMg(m[1]) || m[1]!==totalMg(m[1],1)) return false;
+     has=true;
+   }
+   return has && /\b(?:am|pm|a\.m|p\.m|morning|noon|midday|afternoon|evening|night|bedtime|awakening|breakfast|lunch|dinner|supper|[01]?\d:[0-5]\d|2[0-3]:[0-5]\d)\b/i.test(note.replace(dose,' '));
+ }
 function readMeds(){
   if (val('medState') !== 'yes') return [];
   var rows = $('meds').children, out = [];
@@ -545,15 +581,15 @@ function readMeds(){
     r.querySelector('.m-otherw').style.display = drug === '_other' ? '' : 'none';
     if (drug === '_other') drug = r.querySelector('.m-other').value.replace(/^\s+|\s+$/g,'');
     if (!drug) continue;
-    var dose = parseFloat(r.querySelector('.m-dose').value);
+    var dose = r.querySelector('.m-dose').value;
     var fv = r.querySelector('.m-freq').value, f = FREQS[0];
     for (var j = 0; j < FREQS.length; j++){ if (FREQS[j].v === fv) f = FREQS[j]; }
     var note = r.querySelector('.m-note').value.replace(/^\s+|\s+$/g,'');
     var s = drug;
-    if (dose > 0){
-      s += ' ' + num(dose) + ' mg ' + f.en;
-      if (f.n > 1) s += ' (' + num(dose * f.n) + ' mg/day)';
-    }
+    if (f.n && validMg(dose)){
+       s += ' ' + totalMg(dose,1) + ' mg ' + f.en;
+       if (f.n > 1) s += ' (' + totalMg(dose, f.n) + ' mg/day)';
+     }
     if (note) s += ' [' + note + ']';
     out.push(s);
   }
@@ -601,7 +637,7 @@ function build(){
 
   var since = ym('care');
   var open = 'This is to certify that the above-named patient ';
-  open += since ? 'has been under my care for epilepsy' : 'is under my care for epilepsy';
+  open += since ? 'has been under care for epilepsy' : 'is under care for epilepsy';
   if (hosp) open += ' at ' + esc(hosp);
   if (since) open += ' since ' + since;
   open += '. The clinical details are as follows.';
@@ -636,7 +672,7 @@ function build(){
   var status = radio('szStatus');
   if (status === 'free'){
     var fs = ym('free');
-    h += kv('Current status', fs ? 'The last seizure occurred in ' + fs + ', and the patient has been seizure-free since then' + (meds.length ? ' on the current medication.' : '.') : 'The patient is currently seizure-free' + (meds.length ? ' on the current medication.' : '.'));
+    h += kv('Current status', fs ? 'The last seizure occurred in ' + fs + ', and the patient has been seizure-free since then.' : 'The patient is currently seizure-free.');
   } else if (status === 'ongoing'){
     var n = parseFloat(val('freqN')), u = val('freqU'), ss = '';
     if (n > 0) ss = 'Seizures currently occur approximately ' + times(n) + ' per ' + u + '.';
@@ -654,18 +690,17 @@ function build(){
     for (i = 0; i < meds.length; i++) h += '<li>' + esc(meds[i]) + '</li>';
     h += '</ol>';
   } else if (val('medState') === 'none'){
-    h += val('rescue') ? '<p>No regular antiseizure medication is currently prescribed.</p>'
-      : '<p>No antiseizure medication is currently prescribed.</p>';
+    h += '<p>No regular antiseizure medication is currently prescribed.</p>';
   }
   var rs = val('rescue');
   if (rs === '_other') rs = val('rescueOther');
-  if (rs){
-    h += kv('Rescue medication', esc(rs) + (val('rescueDose') ? ' ' + esc(val('rescueDose')) : '') + ', ' + val('rescueWhen') + '.');
+  if (rs && rescueAmount() && val('rescueWhen')){
+    h += kv('Rescue medication', esc(rs) + (rescueAmount() ? ' ' + esc(rescueAmount()) : '') + ', ' + val('rescueWhen') + '.');
   }
   if (val('allergy') === 'none') h += kv('Drug allergies', 'No known drug allergies.');
   if (val('allergy') === 'yes' && val('allergyText')) h += kv('Drug allergies', esc(capFirst(val('allergyText'))));
   if (chk('vns')){
-    h += kv('Vagus nerve stimulation', 'A vagus nerve stimulator (VNS) ' + (val('vnsY') ? 'was implanted in ' + esc(val('vnsY')) : 'has been implanted') + '. The patient carries a magnet for the device. Please take this implanted medical device into consideration during security screening.');
+    h += kv('Vagus nerve stimulation', 'A vagus nerve stimulator (VNS) ' + (val('vnsY') ? 'was implanted in ' + esc(val('vnsY')) : 'has been implanted') + '. Please take this implanted medical device into consideration during security screening.');
   }
   if (chk('surg')){
     h += kv('Epilepsy surgery', 'The patient underwent ' + (val('surgText') ? esc(val('surgText')) : 'epilepsy surgery') + (val('surgY') ? ' in ' + esc(val('surgY')) : '') + '.');
@@ -728,6 +763,22 @@ function updateTreatment(){
     missing = '6で定期薬の名前を入力し、不要な行は削除してください。';
   else if (!rescue && (val('rescue') || val('rescueDose')))
     missing = '6で頓用薬の名前を確認してください。';
+  if (!missing && state === 'yes') {
+     var rows = $('meds').children;
+     if (!rows.length) missing = '定期処方の内容を確認してください。';
+     for (var j = 0; j < rows.length && !missing; j++) {
+       var row = rows[j], dose = row.querySelector('.m-dose'), freq = row.querySelector('.m-freq').value;
+       var note = row.querySelector('.m-note').value.trim();
+       if (freq === 'manual') {
+         if (dose.value || !dose.validity.valid || !checkCustomDose(note)) missing = '個別処方は1回量欄を空にし、各回の用量・単位と時刻を備考に英語で記載してください。';
+       } else if (!freq || !validMg(dose.value) || !dose.validity.valid) {
+         missing = '1回量を正の十進数（mg）で入力し、実際の回数を選択してください。';
+       } else if (/\d\s*(?:mg|mcg|g|ml)\b/i.test(note)) missing = '備考にも用量があります。不均等投与は「個別」を選択し、重複を避けてください。';
+     }
+   }
+   if (!missing && !rescue && val('rescueWhen')) missing = '頓用薬と使用条件の組み合わせを確認してください。';
+  if (!missing && rescue && (!rescueAmount() || !val('rescueWhen'))) missing = '頓用薬の1回量は正の数と単位（選択肢の製剤はmg）で、使用条件は実際の指示どおりに入力してください。';
+   if (!missing && ((val('allergy') === 'yes') !== !!val('allergyText'))) missing = 'アレルギーの選択と記載内容が一致しません。';
   $('medHelp').textContent = missing || (state === 'none'
     ? '定期薬の欄は出力しません。頓用薬があれば下で選んでください。'
     : '入力した定期薬は' + meds.length + '剤です。8の記載する文も確認してください。');
@@ -758,24 +809,33 @@ function review(){
   var issue = val('issueDate') || today();
   var birth = val('ptDob');
   var lastKey = radio('szStatus') === 'free' ? 'free' : radio('szStatus') === 'ongoing' ? 'last' : '';
+  if (!$('identity-note').hidden && !chk('identity-checked')) problem='患者情報変更後の再確認が必要です。2の確認欄をご覧ください。';
+  if (chk('st_no_restrict') && ['water','heights','drive_no'].some(function(k){return chk('st_'+k);})) problem = '生活上の制限の有無を確認してください。';
+   if (!problem && (!val('issueDate') || !$('issueDate').validity.valid || !$('ptDob').validity.valid || !fmtDate(issue) || (birth && !fmtDate(birth)))) problem = '発行日と生年月日の形式を確認してください。';
+   if (!problem && (!$('onsetAge').validity.valid || (birth && val('onsetAge') && Number(val('onsetAge')) > Number(issue.slice(0,4))-Number(birth.slice(0,4))-(issue.slice(5)<birth.slice(5)?1:0)))) problem = '発症年齢を確認してください。';
+   if (!problem && lastKey === 'last' && (!$('freqN').validity.valid || Number(val('freqN'))>Number.MAX_SAFE_INTEGER)) problem = '発作回数を正の整数で確認してください。';
+   ['vns','surg'].forEach(function(key){
+     var field = $(key+'Y');
+     if (!problem && chk(key) && (!field.validity.valid || (field.value && (!/^\d{4}$/.test(field.value) || Number(field.value)>Number(issue.slice(0,4)) || (birth && field.value<birth.slice(0,4)))))) problem = '植込み・手術の年を確認してください。';
+   });
   if (!problem && birth && birth > issue) problem = '生年月日が発行日より後です。日付を確認してください。';
   ['care',lastKey].forEach(function(key){
     if (!key || problem) return;
     var yr = $(key + '_y'), mo = val(key + '_m');
     var name = key === 'care' ? '診療開始' : '最終発作';
-    if (!yr.validity.valid || (!yr.value && mo)) {
+    if (!yr.validity.valid || (yr.value && !/^\d{4}$/.test(yr.value)) || (!yr.value && mo)) {
       problem = name + 'の年を確認してください。';
       return;
     }
     if (!yr.value) return;
-    var at = yr.value + (mo ? '-' + ('0'+mo).slice(-2) : '');
+    var at = String(Number(yr.value)) + (mo ? '-' + ('0'+mo).slice(-2) : '');
     if (at > issue.slice(0,at.length) || (birth && at < birth.slice(0,at.length))) {
       problem = name + 'が出生から発行日までの範囲外です。日付を確認してください。';
     }
   });
   var note = $('docState');
   note.dataset.state = problem ? 'dirty' : 'ready';
-  note.textContent = problem ? '下書き　' + problem : (edited ? '直接編集中' : '自動作成') + '　' +
+  note.textContent = problem ? '下書き　' + problem : (edited ? '直接編集中（英文は自動照合されません）' : '自動作成') + '　' +
     (val('medState') === 'yes' ? '定期処方あり' : '定期処方なし') + (val('rescue') ? '・頓用薬あり' : '') + '　英文を確認してください。';
   $('output').classList.toggle('draft', !!problem);
   $('printBtn').disabled = $('copyBtn').disabled = !!problem;
@@ -870,6 +930,7 @@ function resetPatient(){
   $('issueDate').value = today();
   $('freqU').value = 'month';
   $('meds').innerHTML = '';
+  $('identity-note').hidden = true;
   addMedRow();
   applyPreset();
   edited = false;
@@ -926,6 +987,38 @@ function init(){
   loadDr();
   applyPreset();
 
+  function confirmIdentity(event){
+     if (/^pt(Name|Dob|Pass|Sex)$/.test(event.target.id)) {
+       $('identity-note').hidden = false;
+       $('identity-checked').checked = false;
+     }
+   }
+   document.addEventListener('input',confirmIdentity);
+   document.addEventListener('change',confirmIdentity);
+  function clearFitness(event){
+     if (event.target && !/^st_(?:fit_|no_restrict)/.test(event.target.id) && !$('cert').contains(event.target)) {
+       $('st_no_restrict').checked = false;
+       ['fly','study','work'].forEach(function(key){ $('st_fit_'+key).checked = false; });
+     }
+   }
+   function changeDrug(event){
+     var target = event.target;
+     if (target.id === 'rescue' || target.id === 'rescueOther'){
+       $('rescueDose').value = '';
+       $('rescueWhen').value = '';
+       if (target.id === 'rescue') $('rescueOther').value = '';
+     } else if (target.matches && target.matches('.m-drug, .m-other')) {
+       var row = target.closest('.medrow');
+       row.querySelector('.m-dose').value = '';
+       row.querySelector('.m-freq').value = '';
+       row.querySelector('.m-note').value = '';
+       if (target.matches('.m-drug')) row.querySelector('.m-other').value = '';
+     }
+   }
+   document.addEventListener('change',changeDrug);
+   document.addEventListener('input',changeDrug);
+   document.addEventListener('input',clearFitness);
+   document.addEventListener('change',clearFitness);
   document.addEventListener('input', function(e){
     if ($('cert').contains(e.target)){ edited = true; $('editedBar').style.display = 'block'; review(); return; }
     gen();
@@ -941,11 +1034,13 @@ function init(){
       var row = t.parentNode.parentNode;
       row.parentNode.removeChild(row);
       if (!$('meds').children.length) addMedRow();
+      clearFitness(e);
       gen();
     }
   });
   $('addMed').addEventListener('click', function(){
     addMedRow();
+    clearFitness({target:$('addMed')});
     gen();
     $('meds').lastElementChild.querySelector('.m-drug').focus();
   });
