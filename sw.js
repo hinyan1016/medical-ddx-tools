@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'ddx-tools-v776';
+﻿const CACHE_NAME = 'ddx-tools-v777';
 const ASSETS = [
   './infographics/chilblains/bag.webp',
   './infographics/chilblains/fig1.webp',
@@ -12,7 +12,7 @@ const ASSETS = [
   './infographics/headache-non-pharmacological-lifestyle/index.html',
   './infographics/headache-non-pharmacological-lifestyle/overview.png',
   './infographics/headache-non-pharmacological-lifestyle/overview_v2.png',
-  './infographics/headache-non-pharmacological-lifestyle/sleep_rhythm.png',
+  './infographics/headache-non-pharmacological-lifestyle/sleep_rhythm_v2.png',
   './infographics/headache-non-pharmacological-lifestyle/weekend_letdown.png',
   './infographics/headache-non-pharmacological-lifestyle/desk_posture.png',
   './infographics/headache-non-pharmacological-lifestyle/warm_or_cool.png',
