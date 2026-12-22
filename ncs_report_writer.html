@@ -266,6 +266,7 @@ if (location.protocol !== 'file:' && 'serviceWorker' in navigator) {
     <div>
       <section class="panel" aria-labelledby="input-title">
         <h2 id="input-title" tabindex="-1"><span class="step">1</span>検査を追加</h2>
+    <p class="hint"><strong>急速に進む脱力、呼吸・嚥下障害、血圧や脈拍の異常は救急評価を優先してください。</strong> 発症第1週の神経伝導検査が正常でもギラン・バレー症候群は除外できません。<a href="https://onlinelibrary.wiley.com/doi/10.1111/jns.12594" target="_blank" rel="noopener">EAN/PNS指針</a></p>
         <div id="preset-box" aria-labelledby="preset-title">
           <div class="preset-top">
             <h3 id="preset-title">よく行う検査セット</h3>
@@ -320,6 +321,7 @@ if (location.protocol !== 'file:' && 'serviceWorker' in navigator) {
           <summary><span>文献基準値の測定条件と出典</span><span class="hint">クリック／タップで開閉</span></summary>
           <p class="hint">運動・感覚の入力欄には、研究の成人全体の基準値を表示します。年齢・性別・身長・BMIの影響を受ける項目があります。判定には施設の基準値と実際の測定条件を使ってください。</p>
           <p class="hint">運動は遠位刺激8 cm、尺骨神経の肘部は肘90°屈曲で10 cm、腓骨頭をまたぐ区間は10 cmです。感覚は逆行性で、刺激距離を各欄に示します。SNAP振幅は起始から頂点までです。感覚伝導速度の目安は、表示した距離と起始潜時上限から換算しています。皮膚温は手背32°C超、足背31°C超です。<a href="https://doi.org/10.1002/mus.25203" target="_blank" rel="noopener noreferrer">Chen et al. 2016</a>（表2〜4）</p>
+    <p class="hint">感覚の起始潜時、肘部・腓骨頭部の運動潜時差にそれぞれ速度を掛けると距離（mm）になります。表示距離から10%を超えてずれた場合は、単位や計測点の確認のため出力を保留します。これは入力チェックで、病気の判定基準ではありません。</p>
           <p class="hint">F波はサウジアラビアの健常成人（上肢20〜65歳、下肢20〜66歳）のデータです。超最大刺激でF波を10波以上記録しています。皮膚温は手32°C以上、足30°C以上です。計算は研究全体の身長範囲内で行います。<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8015621/#T4" target="_blank" rel="noopener noreferrer">Alanazy et al. 2020</a>（方法、表1・4）</p>
           <p class="hint">病型の解釈候補では、F波潜時が上限より20%以上延長した異なる2神経を根拠にします。同側の遠位CMAPが基準下限の80%未満なら、延長の目安を50%以上にします。F波消失は、遠位CMAPが下限の20%以上ある異なる2神経に、別神経の脱髄所見を組み合わせます。<a href="https://onlinelibrary.wiley.com/doi/full/10.1111/ene.14959" target="_blank" rel="noopener noreferrer">EAN/PNSガイドライン・表2</a></p>
           <p class="hint">伝導ブロックは近位CMAP振幅が遠位より30%以上低下し、遠位振幅が基準下限の20%以上ある場合に候補とします（脛骨神経は除外）。時間的分散は陰性相持続時間の30%超の増加、脛骨神経では100%以上の増加です。病型候補には伝導ブロックまたは時間的分散がそれぞれ異なる2神経にある場合、または1神経の伝導ブロックと別神経の脱髄所見（F波消失を除く）がある場合を使います。比較は絞扼部位を含まない区間に限定します。刺激・記録条件を確認してから採用してください。表2の条件は手掌33°C以上・外果30°C以上、周波数帯域2 Hz〜10 kHzです。</p>
@@ -897,7 +899,7 @@ function createSite(labels, fields, references, fNerve, segment, distalNerve, ac
     '<p class="hint" data-across-evidence></p>' +
     '<button type="button" data-adopt-across>この区間のCMAP振幅低下を所見として採用</button>' +
     '<p class="hint">' + (across === 'ulnar' ? '肘下から肘上で20%を超える低下を所見候補にします（AANEMの検査指針）。Martin–Gruber吻合などの神経支配の変異がないことを確認してください。' :
-      '腓骨頭下から腓骨頭上への低下率を表示します。確認できた数値基準がないため、採用するかは波形と施設の基準で決めてください。副深腓骨神経などの神経支配の変異にも注意します。') + '</p></div>';
+      '腓骨頭下から腓骨頭上への低下率を表示します。Chenらの表4で健常者の低下率上限は25%ですが、診断の閾値として自動採用せず、採用するかは波形と施設の基準で決めてください。副深腓骨神経などの神経支配の変異にも注意します。') + '</p></div>';
   html += '<div class="flags" data-flags hidden>';
   flagFields.forEach(function (metric) {
     html += '<label' + (metric[0] === 'mmn-block' ? ' data-mmn-flag hidden' : '') + (['duration', 'block', 'dispersion', 'mmn-block'].indexOf(metric[0]) !== -1 ? ' data-adv' : '') + '><input type="checkbox" data-flag="' + metric[0] + '">' + metric[4] + '</label>';
@@ -925,6 +927,7 @@ function createSite(labels, fields, references, fNerve, segment, distalNerve, ac
   }
   site.applyControls = applyControls;
   if (across) fieldset.querySelector('[data-adopt-across]').addEventListener('click', function () {
+    if (this.hidden || this.disabled) return;
     // 低下率の採否は判読者が決める。自動判定で外れないよう、手動で選んだ印を残す。
     if (!site.appliedCandidate) site.appliedCandidate = { keys: [], reviewed: site.candidate, overridden: {} };
     site.appliedCandidate.overridden['focal-drop'] = true;
@@ -1107,6 +1110,9 @@ function autoSyncSite(site) {
 }
 
 function readSite(study, site, index, errors) {
+  if (site.bulkNormal && Array.prototype.some.call(site.node.querySelectorAll('[data-metric]'),function(el){return el.value!==''||el.validity.badInput;})) {
+    site.bulkNormal=false; site.state.value=''; site.auto=false; site.appliedCandidate=null; site.applyControls();
+  }
   var state = site.state.value;
   var noValues = isUnavailable(state);
   var readings = [];
@@ -1185,6 +1191,8 @@ function renderCandidate(study, site, row, canConfirm, errors) {
   confirm.hidden = !stale || (scoped && !canRefreshScope);
   confirm.disabled = !canConfirm;
   if (stale) errors.push(studyLabel(study, 'ja') + '（' + row.labels[0] + '）で文献基準との比較結果が変わりました。判定欄を見直してください。');
+  if (!site.auto && (row.state==='normal' || row.state==='latency-within') && candidate && candidate.state==='abnormal')
+    errors.push(studyLabel(study,'ja')+'（'+row.labels[0]+'）の正常指定と文献基準外の実測値が一致しません。施設基準・手動判定を再確認してください。');
 }
 
 // フィルター設定を測定値・基準値と一緒に保持し、設定変更後の解釈再確認にも使う。
@@ -1241,7 +1249,7 @@ function compareMMNCMAP(study, rows, errors) {
   if (amp) { evidence += '。遠位CMAP ' + measurementText(amp) + '（>1 mVかつ下限20%の ' + ampMinimum + ' mV超）'; english += '; distal CMAP ' + measurementText(amp) + ' (>1 mV and >20% LLN, ' + ampMinimum + ' mV)'; }
   var issues = [];
   if (!complete) issues.push('有効な面積・持続時間・遠位振幅の組が不足、または一方が導出不能／未検査／判定保留です。完全消失など持続時間を比較できない条件は手動照合です。');
-  if (complete && !ampOK) issues.push('遠位振幅の条件は>1 mVかつ>20% LLNです。同値は含めません。probableへの同じ安全条件の適用は保守的な制約として手動確認してください。');
+  if (complete && !ampOK) issues.push('遠位振幅の条件は>1 mVかつ>20% LLNです。比較論文の条件では同値を含めません。国内指針とは境界の表記が異なるため同値は手動照合してください。probableへの同じ安全条件の適用は保守的な制約として手動確認してください。');
   if (!filterOK) issues.push('本入力欄の近位持続時間との記録条件の対応が不明です。遠位LFFが2 Hz以外の比較は手動確認です。');
   if (numeric && !site.node.querySelector('[data-mmn-tech]').checked) issues.push('MMN用の刺激・記録・積分と神経吻合等の技術的確認が未完了です。');
   var eligible = !!(numeric && ampOK && filterOK && site.node.querySelector('[data-mmn-tech]').checked);
@@ -1309,7 +1317,7 @@ function compareMotorCMAP(study, rows, errors) {
 }
 
 // 肘部・腓骨頭部をまたぐ区間。区間の遠位側（肘下・腓骨頭下）と近位側のCMAP振幅を比べる。
-function compareAcrossCMAP(study, rows) {
+function compareAcrossCMAP(study, rows, errors) {
   if (study.kind !== 'motor' || rows.length < 3 || !study.sites[2].across) return;
   var below = rows[1], above = rows[2], site = study.sites[2];
   function amp(row) { return row.readings.filter(function (item) { return item.metric[0] === 'amplitude'; })[0]; }
@@ -1318,18 +1326,30 @@ function compareAcrossCMAP(study, rows) {
   var limit = acrossDropLimit[study.nerve];
   var info = { percent: null, qualifies: false, ja: '', en: '' };
   if (usable && ba && aa) {
-    info.percent = Number(((1 - aa.value / ba.value) * 100).toFixed(1));
+    info.percent = Number(((1 - aa.value / ba.value) * 100).toPrecision(10));
     // 表示した測定値から作った境界と比べ、境界と同値は候補にしない。
     info.qualifies = !!limit && aa.value < Number((ba.value * (1 - limit / 100)).toPrecision(15));
-    info.ja = below.labels[0].split('／')[0].replace('刺激', '') + 'CMAP ' + measurementText(ba) + '、' + above.labels[0].split('／')[0].replace('刺激', '') + 'CMAP ' + measurementText(aa) + '、振幅低下率 ' + info.percent + '%';
-    info.en = 'CMAP ' + measurementText(ba) + ' below and ' + measurementText(aa) + ' above the ' + (study.nerve === 'ulnar' ? 'elbow' : 'fibular head') + ', amplitude drop ' + info.percent + '%';
+    info.ja = below.labels[0].split('／')[0].replace('刺激', '') + 'CMAP ' + measurementText(ba) + '、' + above.labels[0].split('／')[0].replace('刺激', '') + 'CMAP ' + measurementText(aa) + (aa.value < ba.value ? '、振幅低下率 ' + info.percent + '%' : '、振幅低下なし');
+    info.en = 'CMAP ' + measurementText(ba) + ' below and ' + measurementText(aa) + ' above the ' + (study.nerve === 'ulnar' ? 'elbow' : 'fibular head') + (aa.value < ba.value ? ', amplitude drop ' + info.percent + '%' : ', no amplitude drop');
   }
   above.across = info;
   site.node.querySelector('[data-across-evidence]').textContent = info.ja ? info.ja + (limit ? '（候補の目安 ' + limit + '%超）' : '') + '。' :
     'この区間の遠位側と近位側のCMAP振幅を両方入力すると、振幅低下率を表示します。数値がなくても、下のボタンで所見として採用できます。';
   var adopted = above.flags.some(function (metric) { return metric[0] === 'focal-drop'; });
+  var incompatible = !usable || (!!aa !== !!ba) || (ba && aa && aa.value>=ba.value);
+    // 自動判定以外での採用は、採用時の実測値の組に限って有効とする。
+    var manual = adopted && (!site.auto || !byId('auto-judge').checked ||
+      (site.appliedCandidate && site.appliedCandidate.overridden['focal-drop']));
+    var pair = JSON.stringify([ba ? ba.value : null, aa ? aa.value : null]);
+    if (!manual) site.confirmedDropPair = null;
+    else if (site.confirmedDropPair == null) site.confirmedDropPair = pair;
+    else if (site.confirmedDropPair !== pair) {
+      incompatible = true;
+      errors.push(studyLabel(study,'ja')+'の振幅が採用時と異なります。振幅低下のチェックをいったん外し、再確認してください。');
+    }
+  if (adopted && incompatible) errors.push(studyLabel(study,'ja')+'の振幅低下を採用できません。両端の状態と振幅を照合して、低下しない場合は採用を外してください。');
   var button = site.node.querySelector('[data-adopt-across]');
-  button.hidden = adopted || isUnavailable(above.state);
+  button.hidden = adopted || incompatible || isUnavailable(above.state);
 }
 
 function renderSiteComparisons(study, site, row, velocityUnavailable, errors) {
@@ -1447,13 +1467,16 @@ function draftInterpretation(data, lang, candidates) {
         : row.flags.map(function (metric) { return metric[ja ? 4 : 5]; }).join(ja ? '、' : ', ')));
     });
   });
-  if (!abnormal.length && normal) abnormal.push(ja ? '判定済みの検査項目は、いずれも基準範囲内です。' : 'All classified items are within reference limits.');
+  var local=(candidates || []).some(function(c){return /^(ulnar-elbow|fibular-head)/.test(c.id);});
+  if (local) abnormal.push(ja ? '個別の参考範囲とは別に、局所の伝導を確認してください。' : 'Review focal conduction separately from individual reference ranges.');
+  else if (!abnormal.length && normal) abnormal.push(ja ? '判定済みの検査項目は、いずれも基準範囲内です。' : 'All classified items are within reference limits.');
   else if (!abnormal.length && within.length) abnormal.push(ja ? '比較した測定項目は、いずれも基準範囲内です。' : 'All compared measurements are within reference limits.');
   else if (abnormal.length && (normal || within.length)) abnormal.push(ja ? 'そのほかに判定・比較した項目は基準範囲内です。' : 'The other classified or compared items are within reference limits.');
   if (pending) abnormal.push(ja ? '判定未入力または保留の項目があります。' : 'Some findings remain unclassified or deferred.');
   var conclusions = (candidates || []).filter(function (candidate) { return candidate.auto; }).map(function (candidate) { return candidate.text[lang]; });
   var text = abnormal.join('\n');
   if (conclusions.length) text += (text ? '\n\n' : '') + conclusions.join('\n');
+  if (text && (normal || within.length || local)) text += ja ? '\n正常範囲の項目だけで発症早期のギラン・バレー症候群は除外できません。急速な脱力や呼吸・嚥下・循環の異常は救急評価を優先してください。' : '\nNormal results do not exclude early Guillain-Barre syndrome. Rapid weakness or respiratory, swallowing or autonomic problems need urgent evaluation.';
   return text;
 }
 
@@ -1545,18 +1568,17 @@ function focalInterpretation(study, rule, data) {
   var flagSpeed = !!findingFlag(across, 'velocity');
   var flagDrop = !!findingFlag(across, 'focal-drop');
   var acrossSpeed = findingReading(across, 'velocity');
-  var comparisonSpeed = comparison && !isUnavailable(comparison.row.state) ? findingReading(comparison, 'velocity') : null;
+  var comparisonSpeed = comparison && comparison.row.state!=='limited' && !isUnavailable(comparison.row.state) ? findingReading(comparison, 'velocity') : null;
   var comparisonSlow = !!findingFlag(comparison, 'velocity');
   var drop = acrossSpeed && comparisonSpeed ? comparisonSpeed.value - acrossSpeed.value : null;
-  // 表示と同じ精度で比較し、境界と同値なら候補にしない。
-  var amount = drop === null ? null : Number((rule.percent ? drop / comparisonSpeed.value * 100 : drop).toFixed(2));
-  var differs = amount !== null && amount > rule.limit;
-  var slowFocal;
-  if (rule.percent) slowFocal = flagSpeed && (amount === null || differs);
-  else slowFocal = flagSpeed || differs;
+  // 未丸めの測定値を比較。健常者の参考上限は診断閾値と区別する。
+  var amount = drop === null ? null : Number((rule.percent ? drop / comparisonSpeed.value * 100 : drop).toPrecision(10));
+  var differs = drop!==null && (rule.percent ? (acrossSpeed.value<Number((comparisonSpeed.value-6).toPrecision(15)) || acrossSpeed.value<Number((comparisonSpeed.value*0.88).toPrecision(15))) :
+    acrossSpeed.value<Number((comparisonSpeed.value-10).toPrecision(15)));
+  var absolute = !!(rule.absolute && acrossSpeed && acrossSpeed.value < rule.absolute);
+  var slowFocal = flagSpeed || differs || absolute;
   if (!slowFocal && !flagDrop) return null;
   // 前腕・下腿区間も遅いときは、区間差か振幅低下がある場合だけ候補にする。
-  if (comparisonSlow && !differs && !flagDrop) return null;
   var words = sideWords(study.side);
   var nerveJa = words[0] + nerves[study.nerve].ja;
   var evidence = [];
@@ -1564,13 +1586,13 @@ function focalInterpretation(study, rule, data) {
   var partsEn = [];
   if (slowFocal) {
     var detail = acrossSpeed ? measurementText(acrossSpeed) : '';
-    if (differs) detail += (detail ? '、' : '') + rule.comparisonSegment + 'より ' + Number(drop.toFixed(2)) + ' m/s' + (rule.percent ? '（' + amount + '%）' : ' ') + '低下';
+    if (differs) detail += (detail ? '、' : '') + rule.comparisonSegment + 'より ' + Number(drop.toPrecision(10)) + ' m/s' + (rule.percent ? '（' + amount + '%）' : ' ') + '低下';
     partsJa.push('伝導速度低下' + (detail ? '（' + detail + '）' : ''));
     partsEn.push('focal slowing' + (acrossSpeed ? ' (' + measurementText(acrossSpeed) + ')' : ''));
     if (flagSpeed) evidence.push(evidenceText(across, 'velocity', false));
-    else evidence.push(evidenceLabel(across) + '　伝導速度 ' + measurementText(acrossSpeed) + '（文献下限以上）');
+    else evidence.push(evidenceLabel(across) + '　伝導速度 ' + measurementText(acrossSpeed) + (acrossSpeed.value < motorReferences[study.nerve].velocities[1] ? '（文献下限未満）' : '（文献下限以上）'));
     if (comparisonSpeed) evidence.push(evidenceLabel(comparison) + '　伝導速度 ' + measurementText(comparisonSpeed) + (comparisonSlow ? '（低下）' : ''));
-    if (amount !== null) evidence.push('区間の速度差　' + rule.comparisonSegment + 'より ' + Number(drop.toFixed(2)) + ' m/s' + (rule.percent ? '（' + amount + '%）' : '') + ' 低下（目安 ' + rule.limit + (rule.percent ? '%' : ' m/s') + '超）');
+    if (amount !== null) evidence.push('区間の速度差（'+rule.comparisonSegment+'から局所区間を引いた値） '+Number(drop.toPrecision(10))+' m/s'+(rule.percent?'（'+amount+'%、参考上限6 m/sまたは12%）':'（目安10 m/s超）'));
     else evidence.push(rule.comparisonSegment + 'との速度差は未計算（両区間の伝導速度の入力が必要）');
     if (rule.absolute && acrossSpeed && acrossSpeed.value < rule.absolute) evidence.push(rule.location + 'をまたぐ区間の速度が ' + rule.absolute + ' m/s未満');
   }
@@ -1588,7 +1610,7 @@ function focalInterpretation(study, rule, data) {
   if (study.nerve === 'fibular' && findingAbnormal(sensory)) {
     extraJa = '浅腓骨神経のSNAPにも異常があり、感覚線維にも障害が及んでいます。';
     extraEn = ' The superficial fibular SNAP is also abnormal, indicating sensory fiber involvement.';
-  } else if (study.nerve === 'fibular' && findingWithin(sensory)) {
+  } else if (study.nerve === 'fibular' && findingWithin(sensory) && hasWithinReading(sensory,'amplitude')) {
     evidence.push(evidenceLabel(sensory) + '　基準範囲内');
     extraJa = '浅腓骨神経のSNAPは保たれています。深腓骨神経の線維が主に障害されている場合のほか、腓骨頭部の伝導ブロックが主体の場合にも遠位のSNAPは保たれます。感覚障害の有無を含めて、';
     extraEn = ' The superficial fibular SNAP is preserved; this is seen with predominant deep fibular fascicle involvement and also with conduction block at the fibular head, so correlate with the sensory examination.';
@@ -1597,16 +1619,15 @@ function focalInterpretation(study, rule, data) {
   var label = words[0] + rule.location + 'の' + nerves[study.nerve].ja + '障害';
   return {
     id: rule.id + '-' + study.side,
-    auto: true,
-    title: label + (limited ? 'の可能性' : 'を示唆'),
+    auto: byId('auto-judge').checked || flagSpeed || (flagDrop && !slowFocal),
+    title: label + 'の評価（局在を確認）',
     evidence: evidence,
     text: {
-      ja: nerveJa + 'は' + rule.location + 'をまたぐ区間に' + partsJa.join('と') + 'を認め、' + words[0] + rule.diagnosis +
-        (limited ? 'の可能性があります。' + rule.comparisonSegment + 'にも速度低下があるため、多発ニューロパチーなどの合併を含めて' : 'を示唆します。') +
-        (limited ? '症状・診察所見と照合してください。' : extraJa + '症状・診察所見と照合してください。'),
-      en: words[2] + ' ' + nerves[study.nerve].en + ' motor study shows ' + partsEn.join(' and ') + ' ' + rule.acrossEnglish + ', ' +
-        (limited ? 'which may indicate ' + words[1] + ' ' + rule.english + ', although slowing is also present in the adjacent segment.' : 'suggesting ' + words[1] + ' ' + rule.english + '.' + extraEn) +
-        ' Correlate with the clinical examination.'
+      ja: nerveJa+'の'+rule.location+'をまたぐ区間で'+partsJa.join('と')+'があります。'+(limited?'隣接区間にも速度低下があります。':'')+
+        (rule.absolute?'肘70～90度屈曲・10 cm区間での指針（50 m/s未満または前腕より10 m/s超遅い等）と、個別の参考下限は異なります。':'EDB記録・10 cm区間の参考範囲を確認してください。')+
+        extraJa+'測定条件、症状、他の所見を照合し、'+rule.diagnosis+'の可能性を評価してください。',
+      en: words[2]+' '+nerves[study.nerve].en+' motor study shows '+partsEn.join(' and ')+' '+rule.acrossEnglish+'. '+
+        (limited?'The adjacent segment is also slow. ':'')+extraEn+' Check the 10 cm technique and other findings before considering '+rule.english+'.',
     },
     note: rule.note,
     source: rule.source,
@@ -1620,12 +1641,18 @@ function carpalTunnelInterpretation(data, side) {
   var sensory = distalFinding(data, side, 'median', 'sensory');
   var motor = distalFinding(data, side, 'median', 'motor');
   var sensorySlow = !!sensory && (sensory.row.state === 'absent' || ['latency', 'peak', 'velocity'].some(function (key) { return !!findingFlag(sensory, key); }));
-  var motorSlow = !!findingFlag(motor, 'latency');
+  var motorSlow = !byId('cidp-median-'+side).checked && !!findingFlag(motor, 'latency');
+  if (byId('cidp-median-'+side).checked && findingFlag(motor,'latency')) return null;
+  if (byId('cidp-sensory-cts-'+side).checked && (findingFlag(sensory,'amplitude') || (sensory && sensory.row.state==='absent'))) return null;
   if (!sensorySlow && !motorSlow) return null;
   var ulnarSensory = distalFinding(data, side, 'ulnar', 'sensory');
   var ulnarMotor = distalFinding(data, side, 'ulnar', 'motor');
   var ulnarAbnormal = findingAbnormal(ulnarSensory) || findingAbnormal(ulnarMotor);
-  var ulnarWithin = !ulnarAbnormal && (findingWithin(ulnarSensory) || findingWithin(ulnarMotor));
+  function paired(f,key){return findingWithin(f) && hasWithinReading(f,key);}
+  var sensoryPair=sensorySlow && ['latency','peak','velocity'].some(function(key){
+    return (findingFlag(sensory,key) || sensory.row.state==='absent') && paired(ulnarSensory,key);
+  });
+  var ulnarWithin = !ulnarAbnormal && (sensoryPair || (motorSlow && paired(ulnarMotor,'latency')));
   var words = sideWords(side);
   var evidence = [];
   var partsJa = [];
@@ -1642,9 +1669,9 @@ function carpalTunnelInterpretation(data, side) {
   }
   [ulnarSensory, ulnarMotor].forEach(function (finding) {
     if (findingAbnormal(finding)) evidence.push(evidenceLabel(finding) + '　' + findingSummary(finding, 'ja'));
-    else if (findingWithin(finding)) evidence.push(evidenceLabel(finding) + '　基準範囲内');
+    else if (findingWithin(finding)) evidence.push(evidenceLabel(finding) + '　判定された項目は基準範囲内');
   });
-  if (!ulnarAbnormal && !ulnarWithin) evidence.push('同側の尺骨神経は未検査または判定なし');
+  if (!ulnarAbnormal && !ulnarWithin) evidence.push('同側尺骨神経の対応項目との比較が不十分です');
   var findingsJa = partsJa.join('、');
   var findingsEn = partsEn.join('; ');
   var ja, en, title;
@@ -1654,12 +1681,12 @@ function carpalTunnelInterpretation(data, side) {
     en = words[2] + ' distal median nerve abnormalities are present (' + findingsEn + '). Because the ipsilateral ulnar nerve is also abnormal, the findings cannot be localized to the carpal tunnel alone. Correlate with the clinical examination.';
   } else if (ulnarWithin) {
     title = words[0] + '手根管症候群を示唆';
-    ja = words[0] + '正中神経の遠位部に異常を認めます（' + findingsJa + '）。同側の尺骨神経は基準範囲内で、手根管部での正中神経障害を示唆します。手根管症候群の可能性について、症状・診察所見と照合してください。';
-    en = words[2] + ' distal median nerve abnormalities are present (' + findingsEn + ') with a normal ipsilateral ulnar study. The findings suggest ' + words[1] + ' median neuropathy at the wrist, compatible with carpal tunnel syndrome in the appropriate clinical setting.';
+    ja = words[0] + '正中神経の遠位部に異常を認めます（' + findingsJa + '）。同側の尺骨神経で比較できた対応項目は基準範囲内で、手根管部での正中神経障害を示唆します。手根管症候群の可能性について、症状・診察所見と照合してください。';
+    en = words[2] + ' distal median nerve abnormalities are present (' + findingsEn + ') with a corresponding ipsilateral ulnar measurement within reference limits. The findings suggest ' + words[1] + ' median neuropathy at the wrist, compatible with carpal tunnel syndrome in the appropriate clinical setting.';
   } else {
-    title = words[0] + '手根管部での正中神経障害に合う所見';
-    ja = words[0] + '正中神経の遠位部に異常を認め（' + findingsJa + '）、手根管部での正中神経障害に合う所見です。同側の尺骨神経など比較する神経の記録がないため、局在は症状・診察所見と併せて判断してください。';
-    en = words[2] + ' distal median nerve abnormalities are present (' + findingsEn + '), consistent with median neuropathy at the wrist. No comparison nerve was recorded in the same limb, so localization should be correlated with the clinical examination.';
+    title = words[0] + '正中神経の遠位部の異常（局在は保留）';
+    ja = words[0]+'正中神経の遠位部に異常があります（'+findingsJa+'）。対応する比較項目が不十分で、手根管部に限局した障害かは判定できません。';
+    en = words[2]+' distal median nerve abnormalities ('+findingsEn+'). Comparable measurements are insufficient to localize the abnormality to the wrist.';
   }
   return {
     id: 'cts-' + side,
@@ -1680,7 +1707,7 @@ function fibularAmplitudeInterpretation(data, study) {
   var others = [distalFinding(data, study.side, 'tibial', 'motor'), distalFinding(data, study.side, 'sural', 'sensory')];
   if (others.some(findingAbnormal)) return null;
   var across = findingAt(study, 2);
-  var acrossTested = !!across && !isUnavailable(across.row.state) && (across.row.state || across.row.readings.length);
+  var acrossTested = !!across && across.row.state!=='limited' && hasWithinReading(across,'velocity') && !isUnavailable(across.row.state) && (across.row.state || across.row.readings.length);
   var sensory = distalFinding(data, study.side, 'sfibular', 'sensory');
   var words = sideWords(study.side);
   var evidence = [evidenceText(distal, 'amplitude', false)];
@@ -1696,10 +1723,10 @@ function fibularAmplitudeInterpretation(data, study) {
     evidence: evidence,
     text: {
       ja: words[0] + '腓骨神経（EDB記録）のCMAPは' + (absent ? '導出不能' : '振幅が低下しています') + (absent ? 'です。' : '。') +
-        (acrossTested ? '腓骨頭部をまたぐ区間に局所的な伝導異常は確認できず、' : '腓骨頭部をまたぐ区間は評価できておらず、') +
+        (acrossTested ? '腓骨頭部をまたぐ区間に速度の比較だけでは局所的な伝導異常を除外できず、' : '腓骨頭部をまたぐ区間は評価できておらず、') +
         '神経伝導検査だけでは障害部位を特定できません。腓骨神経障害のほか、L5神経根症や坐骨神経障害でも同じ所見になるため、診察所見と照合し、必要に応じて針筋電図を検討してください。',
       en: words[2] + ' fibular CMAP recorded from EDB is ' + (absent ? 'absent' : 'reduced in amplitude') + '. ' +
-        (acrossTested ? 'No focal conduction abnormality is demonstrated across the fibular head, ' : 'The segment across the fibular head could not be assessed, ') +
+        (acrossTested ? 'Velocity alone cannot exclude focal abnormalities across the fibular head, ' : 'The segment across the fibular head could not be assessed, ') +
         'and the site of the lesion cannot be localized by nerve conduction studies alone. Fibular neuropathy, L5 radiculopathy, and sciatic neuropathy are considerations; correlate clinically and consider needle EMG.'
     },
     note: 'EDBのCMAP振幅は、腓骨神経障害以外の原因でも低下します。腓骨神経障害の診断では、腓骨神経の支配領域の外が正常であることを確認します。',
@@ -1959,6 +1986,7 @@ function suggestPolyneuropathySubtype(data) {
 function suggestInterpretations(data) {
   var candidates = [];
   var polyEvidence = [];
+  var polySides=[];
   ['r', 'l'].forEach(function (side) {
     var cts = carpalTunnelInterpretation(data, side);
     if (cts) candidates.push(cts);
@@ -1967,21 +1995,22 @@ function suggestInterpretations(data) {
     var motorEvidence = ['tibial', 'fibular'].map(function (nerve) { return distalFinding(data, side, nerve, 'motor'); })
       .filter(hasReducedResponse).map(function (finding) { return evidenceText(finding, 'amplitude', false); });
     if (motorEvidence.length) polyEvidence = polyEvidence.concat([evidenceText(sural, 'amplitude', false)], motorEvidence);
+    if (motorEvidence.length) polySides.push(sideWords(side));
   });
   if (polyEvidence.length) candidates.push({
     id: 'polyneuropathy',
     auto: true,
-    title: '多発ニューロパチーを示唆',
+    title: '下肢の感覚・運動応答低下（分布を確認）',
     evidence: polyEvidence,
     text: {
-      ja: '下肢の遠位感覚・運動神経応答の異常の組み合わせは、多発ニューロパチーを示唆します。分布は診察所見と照合してください。',
-      en: 'The combination of distal sensory and motor nerve abnormalities in the lower limb studies suggests a polyneuropathy. Correlate the distribution with the clinical examination.'
+      ja: polySides.map(function(x){return x[0];}).join('・')+'下肢で遠位感覚・運動応答の低下または導出不能を認めます。対側も評価し、遠位対称性なら多発ニューロパチーを、限局性・非対称性なら他の局在も検討してください。',
+      en: 'Reduced or absent distal sensory and motor responses in the '+polySides.map(function(x){return x[1];}).join(' and ')+' lower limb(s). Check both sides. Consider polyneuropathy with a distal symmetric pattern and other localizations with focal or asymmetric findings.'
     },
     note: '腓腹神経と、同じ側の脛骨または腓骨神経の遠位応答を組み合わせています。',
     source: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC6921232/',
     sourceName: 'Tankisiらの多発ニューロパチーの電気診断研究'
   });
-  if (polyEvidence.length) {
+  if (polySides.length===2) {
     var subtype = suggestPolyneuropathySubtype(data);
     if (subtype) candidates.push(subtype);
   }
@@ -2824,6 +2853,7 @@ function resetForReportSample() {
     input.removeAttribute('aria-invalid');
   });
   reviewedFindings = { ja: null, en: null };
+  insertedLines={ja:[],en:[]};
   generatedPolySubtype = { ja: '', en: '' }; generatedCIDP = { ja: '', en: '' };
   generatedDifferential = { ja: {}, en: {} }; generatedMMN = { ja: '', en: '' };
   differentialReviewSignature = ''; findingsSignature = ''; interpretationSignature = '';
@@ -3075,7 +3105,7 @@ function assessMMN(data) {
   support('腕神経叢MRI', checked('mri-adopt') && checked('mri-confirmed') && !!value('mri-note'), 'T2高信号とびまん性神経腫大：' + value('mri-note'));
   var scaleName = value('scale-name'), direction = value('scale-direction'), domain = value('scale-domain');
   var before = number('scale-before'), after = number('scale-after'), beforeDate = value('ivig-before-date'), afterDate = value('ivig-after-date');
-  var normalized = scaleName.toLowerCase().replace(/[\s\-_.()（）・]/g, '');
+  var normalized = scaleKey(scaleName);
   var known = /^(incat|irods)/.test(normalized) ? ['disability', /^incat/.test(normalized) ? 'lower' : 'higher'] : /^(mrc|grip|jamar|martinvigorimeter|握力)/.test(normalized) ? ['strength', 'higher'] : null;
   var appropriateScale = !/^(miss|modifiedincatsensory)/.test(normalized) && (!known || (known[0] === domain && known[1] === direction));
   var response = checked('ivig-adopt') && checked('ivig-reviewed') && !!scaleName && !!domain && appropriateScale && before !== null && after !== null &&
@@ -3232,7 +3262,7 @@ function integrateCIDP(data, electrical, mode, differential) {
   function scale(prefix) {
     var name = value('cidp-' + prefix + '-name'), direction = value('cidp-' + prefix + '-direction');
     var before = number('cidp-' + prefix + '-before'), after = number('cidp-' + prefix + '-after');
-    var normalized = name.toLowerCase().replace(/[\s\-_.()（）・]/g, '');
+    var normalized = scaleKey(name);
     var expected = /^(miss|modifiedincatsensory)/.test(normalized) ? ['impairment', 'lower'] :
       /^incat/.test(normalized) ? ['disability', 'lower'] : /^irods/.test(normalized) ? ['disability', 'higher'] :
       /^(mrc|grip|jamar|martinvigorimeter|握力)/.test(normalized) ? ['impairment', 'higher'] : null;
@@ -3438,6 +3468,7 @@ function appendInterpretation(candidate) {
     var wording = candidate.text[lang];
     var hasEditedText = !!field.value.trim();
     var original = hasEditedText ? field.value : currentDraft[lang];
+    if (!hasEditedText) rememberLines(lang,original);
     var base = removeOlderSubtype(original, candidate, lang);
     if (!hasEditedText && base.split('\n').some(function (line) { return line.trim() === wording; })) {
       field.value = base;
@@ -3455,6 +3486,7 @@ function appendInterpretation(candidate) {
       return;
     }
     field.value = base ? base + '\n\n' + wording : wording;
+    rememberLines(lang,wording);
     if (candidate.subtype) generatedPolySubtype[lang] = wording;
     if (candidate.cidp) generatedCIDP[lang] = wording;
     if (candidate.ddx) generatedDifferential[lang][candidate.id] = wording;
@@ -3573,6 +3605,86 @@ function updateNavigation(inReport, hasIssues) {
   document.querySelector('.navigator').classList.toggle('has-studies', !!count);
 }
 
+
+function scaleKey(s) {
+  return s.toLowerCase().replace(/[\s\-_.()（）・]/g,'').replace(/^(?:adjusted|a|補正|修正)incat/,'incat');
+}
+function checkMeasurements(study, rows, errors) {
+  if (study.kind==='f') return;
+  function num(row,key) {
+    var reading=row && row.readings.filter(function(r){return r.metric[0]===key;})[0];
+    return reading ? reading.value : null;
+  }
+  rows.forEach(function(row,i) {
+    var prev=rows[i-1], title=studyLabel(study,'ja')+'（'+row.labels[0]+'）';
+    var speed=num(row,'velocity'), latency=num(row,'latency'), previous=num(prev,'latency');
+    var ref=study.kind==='sensory' ? sensoryReferences[study.nerve] : null;
+    var distance=ref ? ref.cm*10 : study.kind==='motor' && i===2 && /^(fibular|ulnar)$/.test(study.nerve) ? 100 : 0;
+    var time=ref ? latency : (latency && previous && latency>previous ? latency-previous : null);
+    if (distance && speed && time && Math.abs(Number((time*speed).toPrecision(12))-distance)>distance/10) {
+      row.invalidNumber=true;
+      errors.push(title+'の速度・潜時から求めた距離が表示条件（'+distance+' mm）と一致しません。単位と計測条件を確認してください。');
+    }
+    if (study.kind!=='motor') return;
+    var d=num(row,'duration'), a=num(row,'amplitude'), area=num(row,'area');
+    if (a && d && area && area>Number((a*d).toPrecision(15))) {
+      row.invalidNumber=true;
+      errors.push(title+'の陰性相面積が振幅×持続時間を超えます。同じ波形か、単位・計測点・丸めを確認してください。');
+    }
+    if (!prev) return;
+    if (num(row,'latency') && num(prev,'latency') && num(row,'latency')<=num(prev,'latency')) {
+      row.invalidLatencyOrder=true;
+      errors.push(title+'の近位潜時は遠位潜時より長い必要があります。刺激部位・潜時・距離を確認してください。');
+    }
+    if ((prev.state==='limited'||row.state==='limited') && (num(row,'velocity') || row.flags.some(function(f){return f[0]==='velocity';}))) {
+      errors.push(title+'の速度を判定するには、区間両端の保留を解消するか速度の入力・採用を外してください。');
+    }
+  });
+}
+function checkSharedData(data,errors) {
+  function val(id){return byId(id).value.trim();}
+  function on(id){return byId(id).checked;}
+  function scale(prefix) {
+    var name=scaleKey(val(prefix+'-name'));
+    var bound=/^mrc/.test(name)?60:/^incat(?!sensory)/.test(name)?10:null;
+    if (bound===null) return;
+    if (['before','after'].some(function(k){var x=val(prefix+'-'+k);return x!=='' && (Number(x)<0 || Number(x)>bound || Number(x)%1!==0);}))
+      errors.push('尺度の版と範囲を確認してください。MRC sum scoreは60点法、INCATは10点法で照合します。180点法など別の版は自動支持に使わず、原票で評価してください。');
+  }
+  var cidp=on('cidp-integrate'), mmn=on('mmn-active');
+  if (cidp && val('cidp-tx-status')==='yes') {scale('cidp-disability');scale('cidp-impairment');}
+  if (mmn && on('mmn-ivig-adopt')) scale('mmn-scale');
+  if (cidp && mmn) {
+    var ph=val('cidp-phenotype'), sn=val('mmn-sensory-clinical');
+    if (val('cidp-age') && val('mmn-age') && Number(val('cidp-age'))!==Number(val('mmn-age')))
+      errors.push('CIDPとMMNで年齢が異なります。両方の入力を照合してください。');
+    if ((val('mmn-pattern')==='asymmetric' && /^(typical|sensory)$/.test(ph)) ||
+        (sn==='none' && /^(typical|distal|multifocal|focal)$/.test(ph)) || (ph==='motor' && sn==='other'))
+      errors.push('CIDPとMMNの筋力低下の分布や感覚所見が一致しません。診察所見を照合してください。');
+  }
+  if (val('ddx-mprotein')==='igm' && val('ddx-mag-method')==='buhlmann' && Number(val('ddx-mag-value'))>7000 && val('ddx-mag-result')!=='positive')
+    errors.push('IgMとBühlmann法7000 BTU超の値に対し抗MAG評価が未確認または不一致です。測定法・値・採用結果を確認してください。');
+  var otherSensory=data.some(function(s){return s.kind==='sensory' && criteriaExcluded.indexOf(s.nerve)!==-1 && findingAbnormal(findingAt(s,0));});
+  if (otherSensory && ((mmn && on('mmn-global-sensory')) || val('cidp-mode')==='motor'))
+    errors.push('集計対象外の感覚神経にも異常または導出不能があります。感覚伝導の正常を前提とした照合を保留し、原因を確認してください。');
+}
+// 自動挿入した各行は、元の条件と文を追跡する。自筆の文章には変更を加えない。
+var insertedLines={ja:[],en:[]};
+function rememberLines(lang,text) {
+  text.split('\n').forEach(function(line){
+    var t=line.trim();
+    if (t) insertedLines[lang].push({line:t,signature:interpretationSignature});
+  });
+}
+function obsoleteLines(lang,edited) {
+  var lines=edited.split('\n').map(function(t){return t.trim();});
+  insertedLines[lang]=insertedLines[lang].filter(function(x){return lines.indexOf(x.line)!==-1;});
+  return insertedLines[lang].some(function(x){
+    var sameDraft=currentDraft[lang].split('\n').indexOf(x.line)!==-1;
+    var sameCriteria=['cidp','mmn'].some(function(k){return byId(k+'-wording-'+lang).textContent.trim()===x.line;});
+    return x.signature!==interpretationSignature && !sameDraft && !sameCriteria;
+  });
+}
 function renderReport() {
   syncMMNCSF();
   // 詳細項目は、チェックを入れたときと架空サンプルの表示中だけ見せる。
@@ -3583,17 +3695,18 @@ function renderReport() {
   var autoChanged = false;
   studies.forEach(function (study) {
     var rows = study.sites.map(function (site, index) { return readSite(study, site, index, errors); });
+    checkMeasurements(study,rows,errors);
     rows.forEach(function (row, index) { compareDistalDuration(study, study.sites[index], row, errors); });
     compareMotorCMAP(study, rows, errors);
     compareMMNCMAP(study, rows, errors);
-    compareAcrossCMAP(study, rows);
+    compareAcrossCMAP(study, rows, errors);
     var outsideCount = 0;
     rows.forEach(function (row, index) {
-      var velocityUnavailable = study.kind === 'motor' && index > 0 && isUnavailable(rows[index - 1].state);
+      var velocityUnavailable = study.kind === 'motor' && index > 0 && (isUnavailable(rows[index - 1].state) || rows[index-1].state==='limited');
       if (velocityUnavailable) {
         var hasVelocity = row.readings.some(function (reading) { return reading.metric[0] === 'velocity'; }) ||
           row.flags.some(function (metric) { return metric[0] === 'velocity'; });
-        if (hasVelocity) errors.push(studyLabel(study, 'ja') + '（' + row.labels[0] + '）は、一方の刺激部位が導出不能または未検査です。区間の伝導速度と判定を確認してください。');
+        if (hasVelocity) errors.push(studyLabel(study, 'ja') + '（' + row.labels[0] + '）は、一方の刺激部位が導出不能・保留または未検査です。区間の伝導速度と判定を確認してください。');
       }
       outsideCount += renderSiteComparisons(study, study.sites[index], row, velocityUnavailable, errors);
     });
@@ -3617,6 +3730,7 @@ function renderReport() {
   if (magInput.validity.badInput || (magInput.value !== '' && (!magInput.validity.valid || !isFinite(magInput.valueAsNumber)))) {
     magInput.setAttribute('aria-invalid', 'true'); errors.push('抗MAG値は有効な0以上の数値で入力してください。');
   }
+  checkSharedData(data,errors);
   var invalid = errors.length > 0;
   findingsSignature = formatFindings(data, 'ja');
   var differential = assessCIDPDifferential(invalid ? [] : criteriaData);
@@ -3639,23 +3753,26 @@ function renderReport() {
   var findingsLang = language === 'ja' ? 'ja' : 'en';
   var interpLang = language === 'en' ? 'en' : 'ja';
   var findings = findingsLang === 'ja' ? findingsSignature : formatFindings(data, findingsLang);
-  var stale = {};
+  var stale = {}, obsolete = {};
   var candidates = invalid ? [] : suggestInterpretations(data);
-  ['ja', 'en'].forEach(function (lang) {
-    var edited = byId('edit-' + lang).value.trim();
-    currentDraft[lang] = invalid ? '' : draftInterpretation(data, lang, candidates);
-    stale[lang] = !!edited && reviewedFindings[lang] !== interpretationSignature;
-    byId('draft-' + lang).disabled = !currentDraft[lang] || !!edited;
-    byId('review-' + lang).hidden = !stale[lang];
-    byId('review-' + lang).disabled = invalid;
-  });
-  renderInterpretationCandidates(candidates, invalid);
   renderCIDP(criteriaData, invalid, differential);
   renderCIDPDifferential(differential, invalid);
   renderMMN(criteriaData, invalid);
+  ['ja', 'en'].forEach(function (lang) {
+    var edited = byId('edit-' + lang).value.trim();
+    currentDraft[lang] = invalid ? '' : draftInterpretation(data, lang, candidates);
+    obsolete[lang]=obsoleteLines(lang,edited);
+    stale[lang]=!!edited && (reviewedFindings[lang]!==interpretationSignature || obsolete[lang]);
+    byId('draft-' + lang).disabled = !currentDraft[lang] || !!edited;
+    byId('review-' + lang).hidden = !stale[lang];
+    byId('review-' + lang).disabled = invalid || obsolete[lang];
+  });
+  renderInterpretationCandidates(candidates, invalid);
   var interpretation = byId('edit-' + interpLang).value.trim() || currentDraft[interpLang];
+  if (invalid || stale[interpLang]) interpretation='';
   var emptyInterpretation = interpLang === 'ja' ? '解釈はまだありません。' : 'No interpretation entered.';
   if (invalid) emptyInterpretation = interpLang === 'ja' ? '入力を確認すると、解釈の下書きが表示されます。' : 'Review the inputs to see the interpretation draft.';
+  if (!invalid && stale[interpLang]) emptyInterpretation=interpLang==='ja'?'所見変更後の解釈は転記保留中です。':'Interpretation withheld pending review.';
   var findingsTitle = headings[findingsLang][0];
   var interpTitle = headings[interpLang][1];
   byId('findings-section').lang = findingsLang;
@@ -3679,7 +3796,8 @@ function renderReport() {
   var messages = byId('messages');
   var previousIssues = messages.textContent;
   messages.textContent = '';
-  if (stale[interpLang]) errors.push('解釈を編集したあとに所見が変わりました。解釈欄で現在の所見と照合すると、解釈をコピーできます。');
+  if (obsolete[interpLang]) errors.push('変更前の自動文が解釈欄に残っています。旧文を修正または取り除き、現在の所見と照合してください。自筆部分は保持されます。');
+  else if (stale[interpLang]) errors.push('所見変更後の解釈を照合してください。');
   errors.forEach(function (error) {
     var li = document.createElement('li');
     li.textContent = error;
@@ -3714,11 +3832,11 @@ function copyFallback(value) {
 }
 
 function copyPart(part) {
-  var value = currentCopy[part];
+  var value = (currentCopy[part]||'').replace(/[～〜]/g,'-');
   if (!value || byId('copy-' + part).disabled) return;
   function finish(ok) { byId('copy-status').textContent = ok ? 'コピーしました。' : 'コピーできませんでした。出力を選択してコピーしてください。'; }
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(value).then(function () { finish(true); }, function () { finish(copyFallback(value)); });
+    navigator.clipboard.writeText(value).then(function () { finish(true); }, function () { if(!byId('copy-'+part).disabled && value===(currentCopy[part]||'').replace(/[～〜]/g,'-')) finish(copyFallback(value)); });
   } else {
     finish(copyFallback(value));
   }
@@ -3786,6 +3904,7 @@ byId('height-cm').addEventListener('input', function () {
   });
   byId('draft-' + lang).addEventListener('click', function () {
     field.value = currentDraft[lang];
+    rememberLines(lang,field.value);
     confirmReview();
     field.focus();
   });

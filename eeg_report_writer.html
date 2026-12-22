@@ -235,7 +235,7 @@
         <div class="fld">
           <label for="s_term">用語の体系</label>
           <select id="s_term" data-s="term">
-            <option value="current">現行（焦点発作・N1〜N3）</option>
+            <option value="current">発作型はILAE 2017相当（焦点発作・N1〜N3）</option>
             <option value="classic">従来（部分発作・Stage I〜IV）</option>
           </select>
         </div>
@@ -316,7 +316,7 @@
           </select>
         </div>
       </div>
-      <p class="hint">判定を選ぶと、判定の行を出力します。異常の判定を選んでいて、てんかん性放電・発作の入力がないときは「記録中に明らかなてんかん性放電を認めない。」も添えます。未選択のときは、入力した所見だけを文にします。</p>
+<p class="hint">判定は判読者が選びます。未入力から「放電なし」は補いません。正常脳波でもてんかんは除外できません。発作や意識障害が続く場合は報告書作成より救急対応を優先してください。</p>
       <div id="bgLuders">
       <h3>後頭部優位律動（posterior dominant rhythm）</h3>
       <div class="row">
@@ -412,6 +412,7 @@
       <div class="row" style="margin:4px 0 6px 22px;">
         <div class="fld"><label for="s_phType">phantom spike-and-waveの型</label>
           <select id="s_phType" data-s="phType">
+<option value="">未評価</option>
             <option value="wham">WHAM型（覚醒・高振幅・前方・男性）</option>
             <option value="fold">FOLD型（女性・後頭部・低振幅・傾眠）</option>
             <option value="und">どちらともいえない</option>
@@ -425,6 +426,7 @@
       <div class="row" style="margin:4px 0 6px 22px;">
         <div class="fld"><label for="s_betaEx">excessive betaの判断</label>
           <select id="s_betaEx" data-s="betaEx">
+<option value="">未評価</option>
             <option value="no">基準を満たさない</option>
             <option value="yes">excessive betaと判断する</option>
           </select>
@@ -465,7 +467,6 @@
       <div class="row">
         <div class="fld"><label for="s_diffDeg">びまん性異常の程度</label>
           <select id="s_diffDeg" data-s="diffDeg">
-            <option value="auto">自動（判定と所見から。ACNS 2021 では書かない）</option>
             <option value="none">記載しない</option>
             <option value="mild">軽度</option>
             <option value="mildmod">軽度から中等度</option>
@@ -482,7 +483,7 @@
           </select>
         </div>
       </div>
-      <p class="hint" id="diffHint">「自動」は目安です。後頭部優位律動のごく軽度不良・軽度不良を軽度、不良（disorganized）を軽度から中等度とし、全般性徐波があれば1段階（持続的なら2段階）上げます。欠如（lack）なら中等度以上、昏迷なら中等度以上、昏睡なら中等度から高度以上、burst-suppression・抑制は高度とします。記録に合わせて選び直してください。</p>
+<p class="hint" id="diffHint">重症度は自動推定しません。覚醒・閉眼の状況、年齢、鎮静薬や低体温などの影響も確認してください。</p>
       <h3>前回脳波との比較</h3>
       <div class="row">
         <div class="fld"><label for="s_prevDate">前回の検査日</label><input type="text" id="s_prevDate" data-s="prevDate" placeholder="2026/05/12"></div>
@@ -673,8 +674,86 @@ var EPIS = [
 function isSporadicEpi(f) { return f.cat === 'epi' && /^(spike|polyspike|sharp|swc|pswc|sswc)$/.test(f.type); }
 function isRDA(f) { return f.cat === 'slow' && f.morph === 'rhythmic' && f.band === 'delta'; }
 function isPD(f) { return f.cat === 'epi' && f.type === 'pd'; }
+  function lateralPair(f) {
+    return (isPD(f) || isRDA(f)) && /^(regional|lateralized)$/.test(f.dist) && /^(RL|LR)$/.test(f.side);
+  }
 // 脳波変化を伴わない臨床的イベントと自由記載は、脳波の異常所見に数えない
 function isAbnormalFinding(f) { return f.cat !== 'other' && !(f.cat === 'seiz' && f.kind === 'noeeg'); }
+
+function positiveNumber(x) {
+  return /^(?:\d+\.?\d*|\.\d+)$/.test(trim(x)) && isFinite(Number(x)) && Number(x)>0 && Number(x)<=9007199254740991;
+}
+function validCount(x) { return /^\d+$/.test(trim(x)) && positiveNumber(x); }
+function invalidRange(a,b) {
+  return (trim(a) && !positiveNumber(a)) || (trim(b) && (!positiveNumber(b) || !trim(a) || Number(a)>Number(b)));
+}
+function entryProblem(f) {
+  if (f.cat === 'seiz' && !f.kind) return 'イベントの種類を選んでください。';
+  if (f.cat === 'epi' && !f.type) return '放電の種類を選んでください。';
+  if (f.cat === 'asym' && !f.what) return '非対称の内容を選んでください。';
+  if (f.cat === 'slow' && !f.morph && !f.cont && !f.f1 && !f.dist && !f.side && !f.loc && f.band === 'slow') return '徐波の所見を入力してください。';
+  if (f.cat === 'seiz' && !validCount(f.count)) return '観察した回数を1以上の整数で入力してください。';
+  if (f.cat === 'seiz' && f.kind === 'noeeg') return '';
+  if (f.cat === 'other' || f.cat === 'asym') return '';
+  if (invalidRange(f.f1,f.f2)) return '周波数を正の数で、小さい順に確認してください。';
+    if (lateralPair(f)) {
+      if (!/^(amp|lead)$/.test(f.lateralBasis)) return '両側にある場合、選択した側が一貫して高振幅または先行するかを確認してください。';
+    } else if ((/^(lateralized|unilatind)$/.test(f.dist) || ((isPD(f) || isRDA(f)) && f.dist==='regional')) && /^(B|RL|LR)$/.test(f.side)) return '一側性・一側独立性と両側指定を照合してください。';
+  if (f.cat === 'seiz') {
+    if (!positiveNumber(f.dur) || invalidRange(f.dur,f.dur2) ||
+      (Number(f.count)===1 && f.dur2 && Number(f.dur)!==Number(f.dur2))) return '持続時間・単位・回数と最短から最長の順序を確認してください。';
+    var factor=f.durU==='m'?60:1, lo=Number(f.dur)*factor, hi=Number(f.dur2||f.dur)*factor;
+    if (f.kind==='eeg' && lo<10) return 'ESzは10秒以上です。最短時間と波形を再確認してください。';
+    if (f.kind==='eeg' && (trim(f.sem_ja)||trim(f.sem_en))) return '臨床症状の記載があります。臨床相関と発作の種類を確認してください。';
+    if (f.kind==='clin' && /^(gtc|abs|aabs)$/.test(f.stype) && !f.dist && (f.loc||f.side||trim(f.max))) return '起始部位の指定と全般起始の発作型を照合してください。';
+    if ((f.dist==='generalized' || (f.kind==='clin' && /^(gtc|abs|aabs)$/.test(f.stype))) && /^(ipsi|contra)$/.test(f.prop)) return '全般起始と片側への伝播の指定を照合してください。';
+    if ((trim(f.postDur) && !positiveNumber(f.postDur)) || (f.kind==='clin' && trim(f.leadSec) && !positiveNumber(f.leadSec))) return '経過の時間を確認してください。';
+    if (f.kind==='clin' && ((f.dist==='generalized' && /^(fias|fas|fbtc|focal)$/.test(f.stype)) ||
+       (/^(regional|lateralized)$/.test(f.dist) && /^(gtc|abs|aabs)$/.test(f.stype)))) return '発作型と起始の分布が矛盾します。';
+    if (f.ese) {
+      var motor=f.kind==='clin' && /^(gtc|fbtc)$/.test(f.stype);
+      // 範囲入力では少なくとも1回は最短時間。実際の60分内の合計は判読者が照合する。
+      var possible=lo+(Number(f.count)-1)*hi;
+      if (hi<600 && !(motor && hi>=300) && possible<720) return '記載された時間・回数では重積の条件を満たせません。原記録と選択を確認してください。';
+      if (hi<600 && !f.statusBasis) return '重積を確認した根拠を選んでください。回数や発作全体の長さだけでは判定できません。';
+      if (hi<600 && (f.statusBasis==='motor' ? (!motor || hi<300) : (f.statusBasis!=='burden' || possible<720))) return '重積の根拠と発作型・持続時間・回数を確認してください。';
+    }
+    return '';
+  }
+  if (f.prevT==='c' && !validCount(f.n)) return '記録中の回数を1以上の整数で入力してください。';
+  if (/^(p|s)$/.test(f.prevT) && (invalidRange(f.a,f.b) || (f.a && !validCount(f.n)))) return '頻度の分母と回数を確認してください。';
+  if (f.dist==='bilatind' && /^(L|R)$/.test(f.side)) return '両側独立性と片側指定を同時には選べません。';
+  if (isRDA(f) && f.f1 && (Number(f.f1)<0.5 || Number(f.f2||f.f1)>4)) return 'RDAの周波数は0.5～4 Hzです。波形と周期数を確認してください。';
+  if (f.mods && f.mods.runs && !positiveNumber(f.runs)) return '連続する時間を秒で確認してください。';
+  if (isPD(f) && (Number(f.f2||f.f1)>4 || (Number(f.f1)>2.5 && f.mods.runs && Number(f.runs)>=10))) return '周期性放電の周波数と持続時間が定義と合いません。発作の可能性も含めて照合してください。';
+  if (isRDA(f) && f.mods.runs && f.f1 && Number(f.f2||f.f1)*Number(f.runs)<6) return 'RDAに必要な6周期を確認してください。';
+  if (/^(burst|pfa|birds)$/.test(f.type) && invalidRange(f.d1,f.d2)) return '持続の最短・最長を確認してください。';
+  if (f.type==='birds' && (!(Number(f.f1)>4) || !(Number(f.d1)>=0.5) || Number(f.d2||f.d1)>=10 || !f.birdChecked))
+    return 'BIRDsは4 Hz超、0.5秒以上10秒未満です。波数や臨床相関など他の条件も確認してください。';
+  if (f.type==='birds' && (Number(f.f2||f.f1)*Number(f.d1)<6 || f.mods.runs)) return 'BIRDsの持続を専用欄で入力し、周波数と6波以上の要件を照合してください。';
+  return '';
+}
+function reportHolds() {
+  var list=[];
+  S.findings.forEach(function(f,i){ var why=entryProblem(f); if (why) list.push((i+1)+') '+why+' 不要なカードは削除できます。'); });
+  var pdrAbsent=!isAcns() && S.pdrOrg==='absent';
+  if (isAcns() && (invalidRange(S.ac.f1,S.ac.f2) || (S.ac.pdr && S.ac.pdr!=='present' && (S.ac.f1 || S.ac.f2)))) list.push('ACNSの後頭部優位律動の有無と周波数・上下限を確認してください。');
+    if (S.nt.phantom && trim(S.phN) && !validCount(S.phN)) list.push('6 Hz棘徐波の回数を1以上の整数で確認してください。');
+    if (trim(S.age) && (!/^\d+$/.test(trim(S.age)) || Number(S.age)>120)) list.push('年齢を入力欄の範囲内（0～120歳の整数）で確認してください。');
+    if (Object.keys(S.sp).some(function(k){
+      var v=trim(S.sp[k]);
+      return (k!=='s4' || S.term==='classic') && v && (!/^(?:\d+\.?\d*|\.\d+)$/.test(v) || Number(v)>100);
+    })) list.push('覚醒・睡眠段階の各割合を0～100%で確認してください。');
+    if (Array.prototype.some.call(document.querySelectorAll('input[type="number"]'),function(el){
+      return el.validity.badInput && !el.disabled && el.getClientRects().length;
+    })) list.push('数値の入力が未完了です。該当欄を確認してください。');
+  if (pdrAbsent && (S.pdrReact || S.pdrF1 || S.pdrF2 || S.pdrAsym!=='none')) list.push('後頭部優位律動の欠如と周波数・左右差・反応性を確認してください。');
+  if (!isAcns() && invalidRange(S.pdrF1,S.pdrF2)) list.push('後頭部優位律動の周波数を確認してください。');
+  if (S.cls==='normal' && (S.findings.some(isAbnormalFinding) || bgAbnormal() || S.ps==='ppr' || S.hv==='act' || diffDegree() ||
+    (!isAcns() && (S.pdrOrg==='mild' || S.pdrAsym!=='none')) || (isAcns() && /^(mild|marked)$/.test(S.ac.sym)))) list.push('正常判定と異常所見が併存しています。判定と入力を照合してください。');
+  if (activeStItems().some(function(t){return trim(t.count) && !validCount(t.count);})) list.push('鋭一過性波の回数を確認してください。');
+  return list;
+}
 var MODS = [
   ['sleep', '主に睡眠期', 'mainly during sleep'],
   ['drowsy', '主に傾眠期', 'mostly during drowsy state'],
@@ -865,8 +944,8 @@ function defaults() {
     findings: [],
     nt: { st: false, p146: false, bets: false, wicket: false, rmtd: false, phantom: false, beta: false, sorem: false, arousal: false, artifact: false },
     stItems: [],
-    phType: 'wham', phN: '', betaEx: 'no', hv: '', ps: '',
-    diffDeg: 'auto', diffPred: 'none', prevDate: '', prevChg: '',
+    phType: '', phN: '', betaEx: '', hv: '', ps: '',
+    diffDeg: 'none', diffPred: 'none', prevDate: '', prevChg: '',
     rec: { clin: false, repeat: false, sleep: false, ltm: false, img: false, normal: false },
     cmt_ja: '', cmt_en: ''
   };
@@ -934,6 +1013,11 @@ function locWord(f, mode) {
   // mode: 'ja' = 右前頭側頭部 / 'en' = R frontotemporal / 'enlong' = the right frontotemporal region
   // 左右が未選択なら部位だけ、部位も未選択なら空文字を返す
   var loc = look(LOCS, f.loc || ''); var side = f.side ? look(SIDES, f.side) : null;
+    if (lateralPair(f) && f.lateralBasis) {
+      var right=f.side==='RL', lead=f.lateralBasis==='lead';
+      if(mode==='ja') return '両側'+(f.loc?loc[1]:'')+'（'+(right?'右':'左')+'が一貫して'+(lead?'先行':'高振幅')+'）';
+      return (mode==='enlong'?'both hemispheres':'bilateral')+(f.loc?' ('+loc[2]+')':'')+' ('+(lead?'consistent lead-in from the ':'consistently higher amplitude on the ')+(right?'right':'left')+')';
+    }
   var noSide = (f.loc === 'vertex' || f.loc === 'midline');
   if (mode === 'ja') {
     if (noSide) return loc[1];
@@ -1020,7 +1104,7 @@ function rppName(f, L) {
   return h[1] + (pd ? '周期性放電' : '律動性デルタ活動') + '（' + abbr + (hz ? '、' + hz + ' Hz' : '') + '）';
 }
 function prevText(f, L) {
-  var n = trim(f.n) || '1'; var r = range(f.a, f.b);
+  var n = trim(f.n); var r = range(f.a, f.b);
   if (f.prevT === 'p' || f.prevT === 's') {
     if (!r) return '';
     if (L === 'en') return n + '/' + r + f.prevT;
@@ -1050,10 +1134,11 @@ function modsText(f, L) {
   if (f.mods && f.mods.runs && rn) out.push(L === 'en' ? 'at times occurring as short runs of ' + rn + ' sec' : '時に' + rn + '秒の短い連続として出現');
   return out;
 }
-function isSingle(f) { return f.prevT === 'c' && (trim(f.n) || '1') === '1'; }
+function isSingle(f) { return f.prevT === 'c' && Number(f.n) === 1; }
 
 // ===== 所見の1行 =====
 function findingLine(f, L) {
+  if (entryProblem(f)) return L==='en'?'Pending review':'確認待ち';
   var parts = [], hz, x;
   if (isRDA(f) || isPD(f)) {
     parts.push(rppName(f, L));
@@ -1075,7 +1160,7 @@ function findingLine(f, L) {
   }
   if (f.cat === 'epi') {
     var e = f.type ? look(EPIS, f.type) : ['', 'てんかん性放電', 'Epileptiform discharges'];
-    hz = range(f.f1, f.f2); var du = range(f.d1, f.d2);
+    hz = range(f.f1, f.f2); var du = /^(burst|pfa|birds)$/.test(f.type) ? range(f.d1, f.d2) : '';
     var head;
     if (L === 'en') {
       head = e[2];
@@ -1122,7 +1207,7 @@ function findingLine(f, L) {
         else if (shz) seg.push(shz + ' Hz');
         if (prp[2]) seg.push(prp[2]);
         if (dur) seg.push('lasting ' + dur + (f.durU === 'm' ? ' min' : ' sec'));
-        if (f.ese && f.kind) seg.push('meeting criteria for ' + (f.kind === 'clin' ? 'electroclinical status epilepticus (ECSE)' : 'electrographic status epilepticus (ESE)'));
+        if (f.ese && f.kind) seg.push('reader confirmed ' + (f.kind === 'clin' ? 'electroclinical status epilepticus (ECSE)' : 'electrographic status epilepticus (ESE)'));
       } else if (art) {
         seg.push('EEG during the event obscured by muscle and movement artifacts');
       } else if (f.pdrKept) {
@@ -1130,7 +1215,7 @@ function findingLine(f, L) {
       }
       if (seg.length) s += ': ' + seg.join(', ');
       var evo = trim(f.evo_en) || trim(f.evo_ja);
-      if (evo) s += '; ' + evo;
+      if (f.kind!=='noeeg' && evo) s += '; ' + evo;
       if (f.kind === 'clin' && ld[4]) s += '. ' + ld[4] + (lsec && f.lead !== 'same' ? ' by about ' + lsec + ' sec' : '');
       var sem = trim(f.sem_en) || trim(f.sem_ja);
       if (sem) s += '. Clinically, ' + sem;
@@ -1153,7 +1238,7 @@ function findingLine(f, L) {
       else if (shz) seg.push(shz + ' Hz');
       if (prp[1] && f.prop) seg.push(prp[1]);
       if (dur) seg.push('持続' + dur + (f.durU === 'm' ? '分' : '秒'));
-      if (f.ese && f.kind) seg.push(f.kind === 'clin' ? '臨床症状を伴うてんかん重積状態（ECSE）の基準を満たす' : '脳波上のてんかん重積状態（ESE）の基準を満たす');
+      if (f.ese && f.kind) seg.push(f.kind === 'clin' ? '臨床症状を伴うてんかん重積状態（ECSE）を判読者が確認' : '脳波上のてんかん重積状態（ESE）を判読者が確認');
     } else if (art) {
       seg.push('イベント中の脳波は筋電図・体動によるアーチファクトのため評価困難');
     } else if (f.pdrKept) {
@@ -1161,7 +1246,7 @@ function findingLine(f, L) {
     }
     if (seg.length) sj += '：' + seg.join('、');
     var evj = trim(f.evo_ja) || trim(f.evo_en);
-    if (evj) sj += '。' + evj;
+    if (f.kind!=='noeeg' && evj) sj += '。' + evj;
     if (f.kind === 'clin' && f.lead && ld[2]) sj += '。' + ld[2] + (lsec && f.lead !== 'same' ? '約' + lsec + '秒' : '') + ld[3];
     var smj = trim(f.sem_ja) || trim(f.sem_en);
     if (smj) sj += '。臨床症状：' + smj;
@@ -1269,7 +1354,7 @@ function noteLines(L) {
   if (S.nt.beta) out.push(en ? 'Admixed with beta activity' + (S.betaEx === 'yes' ? ' (excessive beta)' : '') : '速波の混入' + (S.betaEx === 'yes' ? '（excessive beta）' : ''));
   if (S.nt.sorem) out.push(en ? 'Sleep onset REM' : '入眠時レム睡眠（sleep onset REM）');
   if (S.nt.arousal) out.push(en ? 'Frequent alternation between wakefulness and light sleep' : '覚醒と軽睡眠を頻回に繰り返す');
-  if (S.nt.artifact) out.push(en ? 'Frequent muscle and movement artifacts' : '筋電図・体動によるアーチファクトが多い');
+  if (S.nt.artifact) out.push(en ? 'Frequent artifacts' : 'アーチファクトが多い');
   return out;
 }
 
@@ -1373,7 +1458,7 @@ function actText(L) {
 
 // ===== 判読の自動提案 =====
 function sameRegion(f, g) {
-  return f.loc && g.loc && f.loc === g.loc && sideGroup(f.side) === sideGroup(g.side);
+  return f.side && g.side && f.loc && g.loc && f.loc === g.loc && f.side === g.side;
 }
 function sideGroup(s) { return (s === 'R' || s === 'L') ? s : 'B'; }
 function stype(f, L) {
@@ -1391,28 +1476,7 @@ function focalSzWord(L) {
 }
 var DEGKEYS = ['', 'mild', 'mildmod', 'moderate', 'modmarked', 'marked'];
 function diffDegree() {
-  // 自動は目安：PDRのごく軽度不良・軽度不良=軽度、不良（disorganized）=軽度から中等度、全般性徐波で1〜2段階上げる、PDR欠如（lack）=中等度以上、昏迷=中等度以上、昏睡=中等度から高度以上、
-  // burst-suppression・抑制=高度。判定が「正常」のときは書かない。
-  if (S.diffDeg !== 'auto') return S.diffDeg === 'none' ? '' : S.diffDeg;
-  // ACNS 2021 は程度の目安を定めていないので、自動では書かない
-  if (isAcns()) return '';
-  if (S.cls === 'normal') return '';
-  var lv = 0, i, f, gen = 0;
-  if (S.pdrOrg === 'mild' || S.pdrOrg === 'poor') lv = 1;
-  if (S.pdrOrg === 'disorg') lv = 2;
-  if (S.pdrOrg === 'absent') lv = 3;
-  for (i = 0; i < S.findings.length; i++) {
-    f = S.findings[i];
-    if (f.cat === 'slow' && f.dist === 'generalized') {
-      gen = Math.max(gen, (f.cont === 'continuous' || f.cont === 'almost') ? 2 : 1);
-    }
-  }
-  if (gen) lv = Math.max(lv, 1) + gen;
-  if (S.st.stupor) lv = Math.max(lv, 3);
-  if (S.st.coma) lv = Math.max(lv, 4);
-  if (S.special === 'bs' || S.special === 'supp') lv = 5;
-  if (lv > 5) lv = 5;
-  return DEGKEYS[lv];
+  return S.diffDeg && DEG[S.diffDeg] ? S.diffDeg : '';
 }
 function interpLines(L) {
   // L: 'ja' / 'en'（英日併記も判読は他科の医師が読めるよう日本語で書く）
@@ -1452,14 +1516,14 @@ function interpLines(L) {
     // 分布も部位も選んでいない徐波、部位を選んでいない非対称は、局在の判読文を作らない
     var locKnown = !!(f.loc || f.side);
     // ACNS 2021 では、徐波の持続性や非対称から機能異常・器質的異常を導く文を作らない
-    if (acns) continue;
+    if (acns || f.what === 'breach') continue;
     if ((f.cat === 'slow' && !isRDA(f) && f.dist !== 'generalized' && f.dist !== 'multifocal' && f.dist !== 'bilatind' && (f.dist || locKnown)) || (f.cat === 'asym' && locKnown)) {
       var hit = null;
       for (j = 0; j < groups.length; j++) { if (sameRegion(groups[j].f, f)) hit = groups[j]; }
       // 持続的な局在性徐波は白質を含む器質的病変で生じやすい（Gloor 1977・ネコの実験）。
       // 速波・紡錘波の低下（非対称）が加わるときは、皮質を含む器質的異常と書く。
       var contSlow = f.cat === 'slow' && (f.cont === 'continuous' || f.cont === 'almost');
-      var cortical = f.cat === 'asym' && !!f.what;
+    var cortical = false; // 波形だけから病変の深さを特定しない
       if (hit) { hit.contSlow = hit.contSlow || contSlow; hit.cortical = hit.cortical || cortical; }
       else groups.push({ f: f, contSlow: contSlow, cortical: cortical, epi: false });
     }
@@ -1469,7 +1533,7 @@ function interpLines(L) {
   var epiFocal = [], epiGen = false, epiMulti = false, lpd = [], gpd = false, otherPd = [], birds = [], lrda = [], grda = false, rppSeen = false;
   for (i = 0; i < F.length; i++) {
     f = F[i];
-    if (isRDA(f)) { if (f.dist === 'generalized') grda = true; else if (!f.dist) rdaPlain = true; else lrda.push(f); }
+    if (isRDA(f)) { if (f.dist === 'generalized') grda = true; else if (/^(regional|lateralized)$/.test(f.dist)) lrda.push(f); else rdaPlain = true; }
   }
   for (i = 0; i < F.length; i++) {
     f = F[i];
@@ -1486,8 +1550,11 @@ function interpLines(L) {
     hasEpi = true;
     if (!isSingle(f)) singleEpi = false;
     if (f.dist === 'generalized') { epiGen = true; continue; }
-    if (f.dist === 'multifocal' || f.dist === 'bilatind') { epiMulti = true; continue; }
-    // 部位が未選択：分布があれば「焦点発作を示唆」、分布もなければ放電の存在だけを書く
+    if (f.dist==='bilatind' || f.dist==='unilatind') {
+      out.push(en ? RPPHEAD[f.dist][2]+' epileptiform discharges are present.' : RPPHEAD[f.dist][1]+'てんかん性放電を認める。'); continue;
+    }
+    if (f.dist==='multifocal') {epiMulti=true;continue;}
+    // 放電分布を記載。単独で発作起始を推定しない。
     if (!f.loc && !f.side) { if (f.dist) epiFocalNoLoc = true; else epiPlain = true; continue; }
     var matched = false;
     for (j = 0; j < groups.length; j++) { if (sameRegion(groups[j].f, f)) { groups[j].epi = true; matched = true; } }
@@ -1499,42 +1566,18 @@ function interpLines(L) {
   }
   for (j = 0; j < groups.length; j++) {
     g = groups[j];
-    var szPart = g.epi;
-    if (en) {
-      var s = 'This EEG suggests ' + (g.cortical ? 'a structural abnormality involving the cortex' : g.contSlow ? 'a structural abnormality' : 'focal cerebral dysfunction') + (lw(g.f) ? ' in ' + lw(g.f) : '');
-      s += szPart ? ', and ' + focalSzWord('en') + ' arising from the same region.' : '.';
-      out.push(s);
-    } else {
-      var t = (lw(g.f) ? lw(g.f) + 'の' : '') + (g.cortical ? '皮質を含む器質的異常' : g.contSlow ? '器質的異常' : '局在性の機能異常');
-      t += szPart ? 'と、同部位から出現する' + focalSzWord('ja') + 'を示唆する。' : 'を示唆する。';
-      out.push(t);
-    }
+    var region = lw(g.f);
+    out.push(en ? 'Focal dysfunction is possible' + (region ? ' over ' + region : '') + (g.epi ? ', with epileptiform discharges in this region.' : '.') :
+      (region ? region + 'に' : '') + '局在性の機能異常の可能性がある。' + (g.epi ? '同部位にてんかん性放電を認める。' : ''));
   }
   // 局在のみのてんかん性放電（徐波と部位が一致しないもの）
-  var sides = {};
-  for (j = 0; j < epiFocal.length; j++) sides[sideGroup(epiFocal[j].side)] = true;
-  if (acns) {
-    // ACNS 2021：放電の存在と部位だけを書き、発作型は示唆しない
+  // 発作間欠期の放電と発作を区別する。
     for (j = 0; j < epiFocal.length; j++) {
       out.push(en ? 'Epileptiform discharges are present over ' + lw(epiFocal[j]) + '.' : lw(epiFocal[j]) + 'にてんかん性放電を認める。');
     }
     if (epiFocalNoLoc || epiPlain) out.push(en ? 'Epileptiform discharges were recorded.' : 'てんかん性放電を認める。');
     if (epiMulti) out.push(en ? 'Multifocal epileptiform discharges are present.' : '多焦点性のてんかん性放電を認める。');
     if (epiGen) out.push(en ? 'Generalized epileptiform discharges are present.' : '全般性のてんかん性放電を認める。');
-    epiFocalNoLoc = false; epiPlain = false; epiMulti = false; epiGen = false;
-  } else if (epiFocal.length >= 2 && ((sides.R && sides.L) || sides.B)) {
-    var names = [];
-    for (j = 0; j < epiFocal.length; j++) names.push(en ? lw(epiFocal[j]).replace(/^the /, '') : lw(epiFocal[j]));
-    out.push(en ? 'This EEG suggests ' + focalSzWord('en') + ' arising independently from multiple foci in both hemispheres (' + names.join('; ') + ').' : names.join('、') + 'からそれぞれ独立して出現する、両側半球の多焦点性の' + focalSzWord('ja') + 'を示唆する。');
-  } else {
-    for (j = 0; j < epiFocal.length; j++) {
-      out.push(en ? 'This EEG suggests ' + focalSzWord('en') + ' arising from ' + lw(epiFocal[j]) + '.' : lw(epiFocal[j]) + 'から出現する' + focalSzWord('ja') + 'を示唆する。');
-    }
-  }
-  if (epiFocalNoLoc) out.push(en ? 'This EEG suggests ' + focalSzWord('en') + '.' : focalSzWord('ja') + 'を示唆する。');
-  if (epiPlain) out.push(en ? 'Epileptiform discharges were recorded.' : 'てんかん性放電を認める。');
-  if (epiMulti) out.push(en ? 'This EEG suggests ' + focalSzWord('en') + ' arising from independent multiple foci.' : '独立した多焦点から出現する' + focalSzWord('ja') + 'を示唆する。');
-  if (epiGen) out.push(en ? 'Generalized epileptiform discharges suggest a tendency to generalized seizures.' : '全般性のてんかん性放電は、全般発作を示唆する。');
   for (j = 0; j < lpd.length; j++) {
     out.push(en ? 'Lateralized periodic discharges' + (lw(lpd[j]) ? ' over ' + lw(lpd[j]) : '') + ' are often seen with brain injury such as stroke and are strongly associated with seizures; clinical correlation is required.' : (lw(lpd[j]) ? lw(lpd[j]) + 'の' : '一側性') + '周期性放電（LPDs）は、脳卒中などの脳障害でみられることが多く、発作との関連が強い。臨床的相関の検討を要する。');
   }
@@ -1592,23 +1635,13 @@ function interpLines(L) {
     }
     if (f.dist === 'unclear') out.push(en ? 'The ictal EEG onset could not be localized.' : '発作時脳波の起始部位は特定できない。');
     if (f.ese && f.kind === 'clin') {
-      out.push(en ? 'This meets the criteria for electroclinical status epilepticus (ECSE: an electroclinical seizure for 10 or more continuous minutes, or 20% or more of any 60-minute period; 5 or more continuous minutes with bilateral tonic-clonic motor activity).' : '臨床症状を伴うてんかん重積状態（ECSE：臨床症状を伴う発作が10分以上連続、または任意の60分間の20%以上。両側強直間代の運動症状は5分以上連続）の基準を満たす。');
+      out.push(en ? 'The reader confirmed electroclinical status epilepticus (ECSE: an electroclinical seizure for 10 or more continuous minutes, or 20% or more of any 60-minute period; 5 or more continuous minutes with bilateral tonic-clonic motor activity).' : '臨床症状を伴うてんかん重積状態（ECSE：臨床症状を伴う発作が10分以上連続、または任意の60分間の20%以上。両側強直間代の運動症状は5分以上連続）を判読者が確認した。');
     } else if (f.ese && f.kind) {
-      out.push(en ? 'This meets the criteria for electrographic status epilepticus (ESE: seizure activity for 10 or more continuous minutes, or 20% or more of any 60-minute period).' : '脳波上のてんかん重積状態（ESE：10分以上連続、または任意の60分間の20%以上）の基準を満たす。');
+      out.push(en ? 'The reader confirmed electrographic status epilepticus (ESE: seizure activity for 10 or more continuous minutes, or 20% or more of any 60-minute period).' : '脳波上のてんかん重積状態（ESE：10分以上連続、または任意の60分間の20%以上）を判読者が確認した。');
     }
   }
-  var stList = activeStItems(), hasEquivSt = false, si;
-  for (si = 0; si < stList.length; si++) {
-    if ((stList[si].interp || 'equivocal') === 'equivocal') hasEquivSt = true;
-  }
-  // 判定が未選択のときは、入力のない「てんかん性放電なし」を書かない
-  if (S.cls && !hasEpi && !hasSz && !rppSeen && !(S.cls === 'normal' && !anyFinding)) {
-    out.push(en ? 'No definite epileptiform discharges were recorded.' : '記録中に明らかなてんかん性放電を認めない。');
-  }
-  if (S.cls === 'normal' && !anyFinding) {
-    out.push(en ? (hasEquivSt ? 'No definite epileptiform discharges were recorded.' : 'No epileptiform discharges were recorded.') : '記録中に明らかなてんかん性放電を認めない。');
-  }
-  if (hasEpi && singleEpi) {
+  var stList = activeStItems(), si;
+  if (hasEpi && singleEpi && F.filter(function(x){return x.cat==='epi';}).length===1) {
     out.push(en ? 'However, the epileptiform discharge was recorded only once; correlation with clinical seizures is required.' : 'ただし、てんかん性放電は記録中1回のみで、発作の有無との相関の検討を要する。');
   }
   out = out.concat(evt);
@@ -1631,11 +1664,11 @@ function interpLines(L) {
   if (S.nt.phantom) {
     if (S.phType === 'wham') noteI.push(en ? 'The 6 Hz phantom spike-and-wave is a normal variant or a variant of uncertain significance, but the WHAM type (waking, high amplitude, anterior, male) is reported mainly in patients with seizures; clinical correlation is required.' : '6 Hz棘徐波（phantom spike-and-wave）は正常亜型または意義不明の亜型とされるが、WHAM型（覚醒時・高振幅・前方優位・男性）は主に発作のある例で報告されており、臨床的相関の検討を要する。');
     else if (S.phType === 'fold') noteI.push(en ? 'The FOLD type (female, occipital, low amplitude, drowsy) of 6 Hz phantom spike-and-wave is a normal variant, reported mainly in patients with autonomic or psychological complaints rather than seizures.' : 'FOLD型（女性・後頭部優位・低振幅・傾眠時）の6 Hz棘徐波（phantom spike-and-wave）は正常亜型で、発作よりも自律神経症状や心理的な訴えのある例に多いと報告されている。');
-    else noteI.push(en ? 'The 6 Hz phantom spike-and-wave fits neither the WHAM nor the FOLD type; clinical correlation is required.' : '6 Hz棘徐波（phantom spike-and-wave）はWHAM型・FOLD型のいずれとも判断しにくく、臨床的相関の検討を要する。');
+    else if (S.phType==='und') noteI.push(en ? 'The 6 Hz phantom spike-and-wave fits neither the WHAM nor the FOLD type; clinical correlation is required.' : '6 Hz棘徐波（phantom spike-and-wave）はWHAM型・FOLD型のいずれとも判断しにくく、臨床的相関の検討を要する。');
   }
   if (S.nt.beta) {
     if (S.betaEx === 'yes') noteI.push(en ? 'Excessive beta activity is present; a medication effect should be considered.' : '過剰な速波（excessive beta）を認め、服用中の薬剤の影響を考慮する。');
-    else noteI.push(en ? 'Beta activity is admixed but does not meet the criteria for excessive beta.' : '速波の混入を認めるが、過剰な速波（excessive beta）の基準は満たさない。');
+    else if (S.betaEx==='no') noteI.push(en ? 'Beta activity is admixed but does not meet the criteria for excessive beta.' : '速波の混入を認めるが、過剰な速波（excessive beta）の基準は満たさない。');
   }
   if (S.nt.sorem) noteI.push(en ? 'Sleep onset REM is present; as it can also occur with sleep deprivation or drug withdrawal, clinical correlation, including for narcolepsy and other sleep disorders, is required.' : '入眠時レム睡眠を認める。睡眠不足や薬剤の中止でもみられるため、ナルコレプシーなどの睡眠障害を含めて臨床的相関の検討を要する。');
   if (S.nt.arousal) noteI.push(en ? 'Frequent alternation between wakefulness and light sleep warrants clinical correlation for sleep apnea or related disorders.' : '覚醒と軽睡眠を頻回に繰り返しており、睡眠時無呼吸などについて臨床的相関の検討を要する。');
@@ -1673,6 +1706,8 @@ function buildParts() {
   var L = S.lang;
   var FL = (L === 'ja') ? 'ja' : 'en'; // 所見部の言語
   var IL = (L === 'en') ? 'en' : 'ja'; // 判読部の言語（mixは日本語）
+  var holds = reportHolds();
+  if (holds.length) return {FL:FL,IL:IL,head:[],fnd:[],noteBlock:[],act:'',interp:[],hold:holds};
   var head = [], fnd = [], i;
 
   // 臨床情報
@@ -1742,6 +1777,7 @@ function buildParts() {
 }
 function buildText(which, parts) {
   var p = parts || buildParts();
+  if (p.hold) return '';
   var fsec = [];
   fsec = fsec.concat(p.head);
   if (p.fnd.length) fsec = fsec.concat(p.fnd);
@@ -1759,7 +1795,7 @@ function buildText(which, parts) {
 
 // ===== 警告 =====
 function warnings() {
-  var w = [], i, sum = 0, any = false;
+  var w = reportHolds(), i, sum = 0, any = false;
   var keys = ['w', 's1', 's2', 's3', 's4', 'rem'];
   for (i = 0; i < keys.length; i++) {
     if (keys[i] === 's4' && S.term !== 'classic') continue;
@@ -1794,16 +1830,9 @@ function warnings() {
     if (isRDA(f) && hiHz > 4) w.push((i + 1) + ') ACNSのRDAは0.5〜4 Hzです。4 Hzを超える律動性活動は、10秒未満ならBIRDs、10秒以上なら脳波上の発作にあたる可能性があります。');
     if (isPD(f) && hiHz > 2.5) w.push((i + 1) + ') ACNSでは、2.5 Hzを超える周期性放電が10秒以上続けば脳波上の発作（ESz）にあたります。持続を確かめてください。');
     if (f.cat === 'seiz' && f.kind !== 'noeeg') {
-      // 持続は範囲で入力されることがあるので、長いほうで判定する
-      var dMax = parseFloat(trim(f.dur2) || trim(f.dur));
-      if (f.kind === 'eeg' && f.durU === 's' && dMax < 10) w.push((i + 1) + ') ACNSの脳波上の発作（ESz）は10秒以上です。10秒未満の律動性放電はBIRDsにあたる可能性があります。');
-      var dMin = f.durU === 'm' ? dMax : dMax / 60;
-      var btc = f.kind === 'clin' && (f.stype === 'gtc' || f.stype === 'fbtc');
-      var lim = btc ? 5 : 10;
-      var seName = f.kind === 'clin' ? '臨床症状を伴うてんかん重積状態（ECSE）' : '脳波上のてんかん重積状態（ESE）';
-      var seRule = '10分以上連続、または任意の60分間の20%以上' + (btc ? '。両側強直間代の運動症状は5分以上連続' : '');
-      if (f.kind && !f.ese && dMin >= lim) w.push((i + 1) + ') 持続が' + lim + '分以上です。ACNSの' + seName + '（' + seRule + '）にあたらないか確かめてください。');
-      if (f.ese && (trim(f.count) || '1') === '1' && dMin < lim) w.push((i + 1) + ') 1回で' + lim + '分未満の発作は、ACNSの' + seName + 'の基準（' + seRule + '）を満たしません。チェックを確かめてください。');
+      var dMin = Number(f.dur2 || f.dur) * (f.durU==='m' ? 1 : 1/60);
+      var btc = f.kind==='clin' && /^(gtc|fbtc)$/.test(f.stype);
+      if (f.kind && !f.ese && dMin >= (btc ? 5 : 10)) w.push((i+1)+') 重積の可能性を直ちに評価してください。両側強直間代運動そのものが5分以上、または発作が10分以上連続、あるいは任意の60分内に合計12分以上かを確認します。');
       if (f.kind === 'clin' && f.dist === 'generalized' && /^(fias|fas|fbtc|focal)$/.test(f.stype)) w.push((i + 1) + ') 起始の分布が全般性ですが、発作型は焦点起始の発作です。どちらかを確かめてください。');
       if (f.kind === 'clin' && (f.dist === 'regional' || f.dist === 'lateralized') && /^(gtc|abs|aabs)$/.test(f.stype)) w.push((i + 1) + ') 起始の分布が局在性・一側性ですが、発作型は全般起始の発作です。どちらかを確かめてください。');
     }
@@ -1834,10 +1863,11 @@ function txt(idx, key, val, label, cls, ph, mode) {
 function locBlock(i, f) {
   var h = '<div class="row">';
   h += sel(i, 'dist', blank(DISTS), f.dist, '分布', 1, 2, true);
-  h += sel(i, 'side', blank(SIDES), f.side, '左右', 1, null, false);
+  h += sel(i, 'side', blank(SIDES), f.side, '左右', 1, null, isPD(f) || isRDA(f));
   h += sel(i, 'loc', LOCS, f.loc, f.dist === 'generalized' ? '部位（全般性なら最大部位・任意）' : '部位', 1, null, false);
   h += txt(i, 'max', f.max, '最大電極（任意）', 'narrow', 'F8');
   h += '</div>';
+    if (lateralPair(f)) h += '<div class="row">'+sel(i, 'lateralBasis', [['','未確認'],['amp','優位側が明確かつ一貫して高振幅'],['lead','優位側が一貫して先行']], f.lateralBasis || '', '両側にみられるLの条件（原記録で確認）', 1, null, false)+'</div>';
   return h;
 }
 function prevBlock(i, f) {
@@ -1866,8 +1896,8 @@ function modBlock(i, f) {
   for (var m = 0; m < MODS.length; m++) {
     h += '<label class="chk"><input type="checkbox" data-f="' + i + '" data-k="mods.' + MODS[m][0] + '"' + (f.mods[MODS[m][0]] ? ' checked' : '') + '>' + esc(MODS[m][1]) + '</label>';
   }
-  h += '<label class="chk"><input type="checkbox" data-f="' + i + '" data-k="mods.runs"' + (f.mods.runs ? ' checked' : '') + '>短い連続（秒）</label>';
-  h += '<input type="text" style="width:90px;display:inline-block;" data-f="' + i + '" data-k="runs" value="' + esc(f.runs) + '" placeholder="3-5">';
+  if (f.type!=='birds') h += '<label class="chk"><input type="checkbox" data-f="' + i + '" data-k="mods.runs"' + (f.mods.runs ? ' checked' : '') + '>短い連続（秒）</label>';
+  if (f.type!=='birds') h += '<input type="text" style="width:90px;display:inline-block;" data-f="' + i + '" data-k="runs" value="' + esc(f.runs) + '" placeholder="3">';
   h += '</div>';
   return h;
 }
@@ -1882,19 +1912,20 @@ function cardHTML(i) {
   h += '<button class="btn small danger" type="button" onclick="delF(' + i + ')">削除</button></div>';
   if (f.cat === 'slow') {
     h += '<div class="row">' + ((isRDA(f) || isAcns()) ? '' : sel(i, 'cont', blank(CONTS), f.cont, '持続性', 1, 2)) + sel(i, 'morph', blank(MORPHS), f.morph, '波形', 1, 2, true) + sel(i, 'band', BANDS, f.band, '周波数帯', 1, 2, true) + (isRDA(f) ? sel(i, 'plus', PLUS_RDA, f.plus, 'Plus修飾子', 1, null) : '') + '</div>';
-    if (isRDA(f)) h += '<p class="hint">律動性デルタ（0.5〜4 Hz）は ACNS の RDA として出力します。出現率は「ACNSの区分」を選ぶと記録に占める割合で書けます。</p>';
+    if (isRDA(f)) h += '<p class="hint">律動性デルタ（0.5〜4 Hz、6周期以上）は ACNS の RDA として出力します。出現率は「ACNSの区分」を選ぶと記録に占める割合で書けます。</p>';
     h += '<div class="row">' + txt(i, 'f1', f.f1, '周波数（下限 Hz）', 'narrow', '2', 'decimal') + txt(i, 'f2', f.f2, '周波数（上限 Hz）', 'narrow', '3', 'decimal') + '</div>';
     h += locBlock(i, f) + prevBlock(i, f) + modBlock(i, f);
   } else if (f.cat === 'epi') {
     h += '<div class="row">' + sel(i, 'type', blank(EPIS), f.type, '種類', 1, 2, true) + '</div>';
     h += '<div class="row">' + txt(i, 'f1', f.f1, '周波数（任意・下限 Hz）', 'narrow', '', 'decimal') + txt(i, 'f2', f.f2, '周波数（上限 Hz）', 'narrow', '', 'decimal');
-    if (f.type === 'burst' || f.type === 'pfa') h += txt(i, 'd1', f.d1, '持続（下限 秒）', 'narrow', '3', 'decimal') + txt(i, 'd2', f.d2, '持続（上限 秒）', 'narrow', '7', 'decimal');
+    if (f.type === 'burst' || f.type === 'pfa' || f.type === 'birds') h += txt(i, 'd1', f.d1, '持続（下限 秒）', 'narrow', '3', 'decimal') + txt(i, 'd2', f.d2, '持続（上限 秒）', 'narrow', '7', 'decimal');
     if (isPD(f)) h += sel(i, 'plus', PLUS_PD, f.plus, 'Plus修飾子', 1, null);
     h += '</div>';
-    if (f.type === 'pfa' || f.type === 'birds') h += '<p class="hint">ACNSのBIRDsは、4 Hzを超える律動性活動が0.5秒以上10秒未満続き、正常パターン・良性亜型やburst-suppressionの一部でなく、明らかな臨床症状を伴わず、evolution・同じ患者の放電や発作と同じ形と部位・sharply contouredのいずれかを伴うものです。突発性速波もこれに含みます。10秒以上なら脳波上の発作（ESz）の定義に照らします。</p>';
+    if (f.type === 'pfa' || f.type === 'birds') h += '<p class="hint">ACNSのBIRDsは、4 Hzを超える規則的な6波以上の律動性活動が0.5秒以上10秒未満続き、正常パターン・良性亜型やburst-suppressionの一部でなく、明らかな臨床症状を伴わず、evolution・同じ患者の放電や発作と同じ形と部位・sharply contouredのいずれかを伴うものです。突発性速波もこれに含みます。10秒以上なら脳波上の発作（ESz）の定義に照らします。</p>';
+    if (f.type === 'birds') h += '<label class="chk"><input type="checkbox" data-f="' + i + '" data-k="birdChecked"' + (f.birdChecked?' checked':'') + '>6波以上・臨床相関の欠如・除外条件・形態や変化等の要件を原記録で確認</label>';
     h += locBlock(i, f) + prevBlock(i, f) + modBlock(i, f);
   } else if (f.cat === 'asym') {
-    h += '<div class="row">' + sel(i, 'what', blank(ASYMS), f.what, '内容', 1, 2) + sel(i, 'side', blank(SIDES.slice(0, 2)), f.side, '低下している側', 1, null) + sel(i, 'loc', LOCS, f.loc, '部位', 1, null) + sel(i, 'deg', [['', '記載しない'], ['mild', '軽度 mild（電位差50%未満、周波数差0.5〜1 Hz）'], ['marked', '高度 marked（電位差50%以上、周波数差1 Hz超）']], f.deg, '程度（ACNS）', 1, null) + '</div>';
+    h += '<div class="row">' + sel(i, 'what', blank(ASYMS), f.what, '内容', 1, 2) + sel(i, 'side', blank(SIDES.slice(0, 2)), f.side, '所見のある側（増高を含む）', 1, null) + sel(i, 'loc', LOCS, f.loc, '部位', 1, null) + sel(i, 'deg', [['', '記載しない'], ['mild', '軽度 mild（電位差50%未満、周波数差0.5〜1 Hz）'], ['marked', '高度 marked（電位差50%以上、周波数差1 Hz超）']], f.deg, '程度（ACNS）', 1, null) + '</div>';
   } else if (f.cat === 'seiz') {
     h += '<div class="row">' + sel(i, 'kind', blank(SKINDS), f.kind, '種類', 1, null, true) + txt(i, 'count', f.count, '回数', 'narrow', '1', 'numeric') + sel(i, 'state', SSTATES, f.state || '', '出現時の状態・賦活（任意）', 1, null) + '</div>';
     h += '<label class="chk"><input type="checkbox" data-f="' + i + '" data-k="video"' + (f.video ? ' checked' : '') + '>ビデオ脳波で記録</label>';
@@ -1904,9 +1935,10 @@ function cardHTML(i) {
       h += '</div>';
       h += '<div class="row">' + sel(i, 'pat', SPATS, f.pat, '起始時の発作パターン', 1, null) + txt(i, 'f1', f.f1, '周波数（任意・下限 Hz）', 'narrow', '5', 'decimal') + txt(i, 'f2', f.f2, '周波数（上限 Hz）', 'narrow', '7', 'decimal') + sel(i, 'prop', SPROPS, f.prop || '', '伝播（任意）', 1, null) + '</div>';
       h += '<div class="row">' + txt(i, 'dur', f.dur, '持続（複数回なら最短）', 'narrow', '60', 'decimal') + txt(i, 'dur2', f.dur2, '持続（最長・任意）', 'narrow', '90', 'decimal') + sel(i, 'durU', [['s', '秒'], ['m', '分']], f.durU, '単位', 1, null) + '</div>';
-      if (f.kind === 'clin') h += '<label class="chk"><input type="checkbox" data-f="' + i + '" data-k="ese"' + (f.ese ? ' checked' : '') + '>臨床症状を伴うてんかん重積状態（ECSE：10分以上連続、または任意の60分間の20%以上。両側強直間代の運動症状は5分以上連続）</label>';
-      else if (f.kind === 'eeg') h += '<label class="chk"><input type="checkbox" data-f="' + i + '" data-k="ese"' + (f.ese ? ' checked' : '') + '>脳波上のてんかん重積状態（ESE：10分以上連続、または任意の60分間の20%以上）</label>';
-      h += '<p class="hint">ACNSの脳波上の発作（ESz）は、平均2.5 Hzを超えるてんかん性放電が10秒以上続くか、明らかな変化（evolution）を伴うパターンが10秒以上続くものです。臨床症状がはっきり伴う発作は10秒未満でも electroclinical seizure にあたります。</p>';
+      if (f.kind === 'clin') h += '<label class="chk"><input type="checkbox" data-f="' + i + '" data-k="ese"' + (f.ese ? ' checked' : '') + '>臨床症状を伴うてんかん重積状態（ECSE：10分以上連続、または任意の60分間の20%以上。両側強直間代の運動症状は5分以上連続）を判読者が確認</label>';
+      else if (f.kind === 'eeg') h += '<label class="chk"><input type="checkbox" data-f="' + i + '" data-k="ese"' + (f.ese ? ' checked' : '') + '>脳波上のてんかん重積状態（ESE：10分以上連続、または任意の60分間の20%以上）を判読者が確認</label>';
+      if (f.kind==='clin'||f.kind==='eeg') h += '<div class="row">'+sel(i,'statusBasis',[['','10分未満なら選択'],['motor','両側強直間代運動自体が連続5分以上'],['burden','任意の60分内で合計12分以上を実測']], f.statusBasis||'', '重積とした根拠（最長10分未満時）', 1, null)+'</div>';
+      h += '<p class="hint">ACNSの脳波上の発作（ESz）は、平均2.5 Hzを超えるてんかん性放電が10秒以上続くか、明らかな変化（evolution）を伴うパターンが10秒以上続くものです。時間的に対応する明確な臨床症状がある発作は10秒未満でも electroclinical seizure にあたります。 時間だけでは発作は確定しません。けいれんが続く場合は記録の完成や10分の経過を待たず救急対応を優先します。</p>';
       h += '<div class="row">' + txt(i, 'evo_ja', f.evo_ja, '脳波の経過（日本語・任意）', 'wide', '例：10秒間の反復性棘波の後、律動性シータ活動に移行') + txt(i, 'evo_en', f.evo_en, '脳波の経過（英語・任意）', 'wide', 'e.g., evolving into rhythmic theta activity') + '</div>';
       h += '<div class="row">' + sel(i, 'post', SPOSTS, f.post || '', '発作後の脳波（任意）', 1, null) + txt(i, 'postDur', f.postDur, '発作後変化の持続（任意）', 'narrow', '30', 'decimal') + sel(i, 'postDurU', [['s', '秒'], ['m', '分']], f.postDurU || 's', '単位', 1, null) + '</div>';
     } else {
@@ -2002,13 +2034,14 @@ function update() {
   var parts = buildParts();
   var findings = buildText('findings', parts), interpretation = buildText('interp', parts);
   var all = buildText('all', parts).replace(/[～〜]/g, '-');
-  document.getElementById('output').textContent = all;
+  document.getElementById('output').textContent = parts.hold ? '転記保留\n' + parts.hold.join('\n') : all;
   document.getElementById('copy-all').disabled = !all;
   document.getElementById('copy-findings').disabled = !findings;
   document.getElementById('copy-interp').disabled = !interpretation;
   document.getElementById('copyState').textContent = '所見欄（臨床情報を含む）' + (findings ? 'あり' : '未入力') +
     ' ／ 判読欄' + (interpretation ? 'あり' : '未入力') +
     (!all ? '。入力するとコピーできます。' : !findings || !interpretation ? '。「すべてコピー」には内容のある欄だけを含めます。' : '');
+  if (parts.hold) document.getElementById('copyState').textContent='入力の確認が必要です。確認後にコピーできます。';
 
   for (var i = 0; i < S.findings.length; i++) {
     var pv = document.getElementById('pv' + i);
@@ -2095,6 +2128,23 @@ function onFinding(e) {
   var f = S.findings[parseInt(idx, 10)];
   if (!f) return;
   var v = el.type === 'checkbox' ? el.checked : el.value;
+  if (f[key] !== v) {
+      if (key==='prevT' && (v==='c' || f.prevT==='c')) { f.n=''; f.a=''; f.b=''; }
+      if (/^(dist|side|type|morph|band)$/.test(key)) f.lateralBasis='';
+    if (/^(kind|stype|dur|dur2|durU|count)$/.test(key)) {
+      f.ese=false; f.statusBasis='';
+      var se=document.querySelector('[data-f="'+idx+'"][data-k="ese"]');
+      var why=document.querySelector('[data-f="'+idx+'"][data-k="statusBasis"]');
+      if(se) se.checked=false;
+      if(why) why.value='';
+    }
+    if (key==='type') { f.mods.runs=false; f.runs=''; f.acat=''; f.d1=''; f.d2=''; f.plus=''; }
+    if (/^(type|f1|f2|d1|d2)$/.test(key)) {
+      f.birdChecked=false;
+      var bc=document.querySelector('[data-f="'+idx+'"][data-k="birdChecked"]');
+      if(bc) bc.checked=false;
+    }
+  }
   setPath(f, key, v);
   if (el.getAttribute('data-r') === '1' && e.type === 'change') rerenderCard(parseInt(idx, 10));
   update();
@@ -2142,6 +2192,7 @@ function copyText(which) {
   var done = function () { toast('コピーしました'); };
   var fallback = function () {
     var ta = document.createElement('textarea');
+    if (reportHolds().length || text!==buildText(which).replace(/[～〜]/g, '-')) return;
     ta.value = text; ta.setAttribute('readonly', '');
     ta.style.position = 'fixed'; ta.style.top = '-1000px';
     document.body.appendChild(ta); ta.select();
