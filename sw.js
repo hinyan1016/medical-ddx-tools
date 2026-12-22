@@ -1,5 +1,12 @@
-﻿const CACHE_NAME = 'ddx-tools-v771';
+﻿const CACHE_NAME = 'ddx-tools-v772';
 const ASSETS = [
+  './infographics/chilblains/bag.webp',
+  './infographics/chilblains/fig1.webp',
+  './infographics/chilblains/fig2.webp',
+  './infographics/chilblains/index.html',
+  './infographics/chilblains/infographic.webp',
+  './slides/chilblains/index.html',
+  './slides/chilblains/slide-01.png',
   './infographics/glucosamine-dementia-nature-metabolism-2026/index.html',
   './infographics/glucosamine-dementia-nature-metabolism-2026/overview.png',
   './infographics/headache-non-pharmacological-lifestyle/index.html',
