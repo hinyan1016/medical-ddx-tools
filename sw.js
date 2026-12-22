@@ -1,5 +1,7 @@
-﻿const CACHE_NAME = 'ddx-tools-v778';
+﻿const CACHE_NAME = 'ddx-tools-v779';
 const ASSETS = [
+  './slides/headache-lifestyle/index.html',
+  './slides/headache-lifestyle/slide-01.png',
   './infographics/chilblains/bag.webp',
   './infographics/chilblains/fig1.webp',
   './infographics/chilblains/fig2.webp',
@@ -15,7 +17,7 @@ const ASSETS = [
   './infographics/headache-non-pharmacological-lifestyle/sleep_rhythm_v2.png',
   './infographics/headache-non-pharmacological-lifestyle/weekend_letdown.png',
   './infographics/headache-non-pharmacological-lifestyle/desk_posture.png',
-  './infographics/headache-non-pharmacological-lifestyle/warm_or_cool.png',
+  './infographics/headache-non-pharmacological-lifestyle/warm_or_cool_v2.png',
   './infographics/headache-non-pharmacological-lifestyle/headache_diary.png',
   './infographics/headache-non-pharmacological-lifestyle/start_flow.png',
   './infographics/hemifacial-spasm-vs-eyelid-myokymia/index.html',
