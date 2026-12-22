@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'ddx-tools-v781';
+﻿const CACHE_NAME = 'ddx-tools-v782';
 const ASSETS = [
   './slides/headache-lifestyle/index.html',
   './slides/headache-lifestyle/slide-01.png',
@@ -428,6 +428,8 @@ const ASSETS = [
   './infographics/epilepsy-literature-2026-12-14/overview.png',
   './infographics/epilepsy-literature-2026-12-21/index.html',
   './infographics/epilepsy-literature-2026-12-21/overview.png',
+  './infographics/snoring-guide/index.html',
+  './infographics/snoring-guide/overview.png',
   './infographics/b206-myasthenia-gravis-immunotherapy/support.html',
   './infographics/b206-myasthenia-gravis-immunotherapy/support.png',
   './infographics/b206-medical-cannabis-evidence/support.html',
