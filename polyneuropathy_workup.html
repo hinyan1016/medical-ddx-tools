@@ -9,9 +9,9 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>ポリニューロパチー 鑑別・検査ツール</title>
-<meta name="description" content="発症様式、分布パターン、電気生理検査（軸索/脱髄）、障害モダリティ、随伴症状、背景・既往歴、検査所見から 糖尿病性・CIDP・GBS・血管炎性・POEMS・アミロイドーシスなど24疾患を鑑別し、推奨検査リストを自動生成します。">
+<meta name="description" content="経過・分布・検査所見から、末梢神経障害で見逃せない徴候と鑑別に必要な検査の例を確認します。">
 <meta property="og:title" content="ポリニューロパチー 鑑別・検査ツール">
-<meta property="og:description" content="発症様式、分布パターン、電気生理検査（軸索/脱髄）、障害モダリティ、随伴症状、背景・既往歴、検査所見から 糖尿病性・CIDP・GBS・血管炎性・POEMS・アミロイドーシスなど24疾患を鑑別し、推奨検査リストを自動生成します。">
+<meta property="og:description" content="経過・分布・検査所見から、末梢神経障害で見逃せない徴候と鑑別に必要な検査の例を確認します。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tools.ichisouzo-lab.com/polyneuropathy_workup.html">
 <meta property="og:image" content="https://tools.ichisouzo-lab.com/assets/og-tools.png">
@@ -360,529 +360,123 @@
 <div class="container" id="app"></div>
 
 <script>
-// ===== 疾患データ =====
-var DISEASES = {
-  diabetic: {
-    name: "糖尿病性ニューロパチー",
-    emoji: "🩸",
-    category: "代謝・内分泌性",
-    detail: "ポリニューロパチーの最多原因。長期高血糖による神経障害で、左右対称の手袋靴下型感覚障害が典型。しびれ・疼痛は夜間増悪する。自律神経障害（起立性低血圧・胃排泄遅延・発汗異常）を合併しうる。神経伝導検査では軸索障害パターン。有痛性では小径線維障害が主体のこともある。",
-    workup: "HbA1c・空腹時血糖・75gOGTT、神経伝導検査、自律神経機能検査"
-  },
-  uremic: {
-    name: "尿毒症性ニューロパチー",
-    emoji: "🫘",
-    category: "代謝・内分泌性",
-    detail: "慢性腎不全（特にeGFR 12mL/min以下）で出現。尿毒素の蓄積による神経障害で、左右対称・遠位優位の感覚運動ニューロパチー。下肢のしびれ・灼熱感・restless legsが初発症状。透析導入で改善しうるが不十分な場合もあり、腎移植が最も有効。",
-    workup: "BUN・Cr・eGFR、電解質、神経伝導検査"
-  },
-  thyroid: {
-    name: "甲状腺機能異常",
-    emoji: "🦋",
-    category: "代謝・内分泌性",
-    detail: "甲状腺機能低下症では神経伝導速度低下（脱髄型）や手根管症候群が多い。粘液水腫による神経内膜浮腫が原因。甲状腺機能亢進症では筋力低下が前面に出ることがある。甲状腺ホルモン補充/抗甲状腺薬で改善しうる。",
-    workup: "TSH・FT3・FT4、抗TPO抗体"
-  },
-  alcoholic: {
-    name: "アルコール性ニューロパチー",
-    emoji: "🍶",
-    category: "中毒性",
-    detail: "慢性大量飲酒者に発症。アルコールの直接的な神経毒性とビタミンB1欠乏の両方が関与する。下肢遠位優位の灼熱感・しびれが初発。有痛性が多い。軸索障害パターン。禁酒とビタミン補充が治療の基本。",
-    workup: "飲酒歴の詳細聴取、血清ビタミンB1、肝機能検査（AST/ALT/γGTP）、MCV、神経伝導検査"
-  },
-  drug_chemo: {
-    name: "薬剤性ニューロパチー（抗がん剤）",
-    emoji: "💉",
-    category: "中毒性",
-    detail: "白金製剤（シスプラチン・オキサリプラチン）、タキサン系（パクリタキセル・ドセタキセル）、ビンクリスチン、ボルテゾミブが代表的。感覚優位のしびれ・疼痛が主症状で累積投与量と相関。シスプラチンでは中止後も悪化するcoasting現象が特徴的。オキサリプラチンでは急性の寒冷誘発性異常感覚もある。",
-    workup: "投与薬剤と累積投与量の確認、神経伝導検査、投与スケジュールの見直し"
-  },
-  drug_other: {
-    name: "薬剤性ニューロパチー（その他）",
-    emoji: "💊",
-    category: "中毒性",
-    detail: "イソニアジド（B6欠乏を介する）、メトロニダゾール（長期使用）、リネゾリド、アミオダロン、フェニトイン、抗HIV薬（d4T/ddI等のNRTI）、免疫チェックポイント阻害薬が原因となる。PPI長期使用によるB12欠乏も間接的原因。詳細な薬剤歴聴取が最重要。",
-    workup: "詳細な服薬歴の確認、時間的関連の評価、原因薬剤の中止・変更"
-  },
-  toxic_exposure: {
-    name: "環境曝露・重金属中毒",
-    emoji: "⚠️",
-    category: "中毒性",
-    detail: "鉛・ヒ素・水銀・タリウムなどの重金属、有機溶剤（n-ヘキサン等）への職業曝露が原因。鉛中毒は運動優位（橈骨神経麻痺：下垂手）、ヒ素は感覚優位＋皮膚変化（Mees線）が特徴。職業歴・趣味・生活環境の詳細聴取が必要。",
-    workup: "職業曝露歴の詳細聴取、血中鉛・尿中ヒ素・尿中水銀、血算（鉛中毒では好塩基性斑点赤血球）、神経伝導検査"
-  },
-  b12_deficiency: {
-    name: "ビタミンB12欠乏症",
-    emoji: "🔴",
-    category: "栄養欠乏",
-    detail: "深部覚低下と感覚性失調が特徴で、脊髄後索障害（亜急性連合性脊髄変性症）を合併しうる。MCV上昇・巨赤芽球性貧血が手がかりだが神経症状が先行する場合もある。高齢者の萎縮性胃炎、菜食主義、メトホルミン長期使用、PPI長期使用、胃切除後が主なリスク因子。",
-    workup: "血清ビタミンB12、MCV、ホモシステイン・メチルマロン酸（早期検出）、抗内因子抗体、MRI脊髄（後索病変）"
-  },
-  b1_deficiency: {
-    name: "ビタミンB1欠乏症（脚気）",
-    emoji: "🍺",
-    category: "栄養欠乏",
-    detail: "アルコール多飲・偏食・長期絶食・不適切な輸液管理・胃切除後が原因。下肢遠位優位の感覚障害と筋力低下を呈する。重症例では心不全（湿性脚気）やWernicke脳症を合併。軸索障害パターン。",
-    workup: "血清ビタミンB1（全血チアミン）、血中乳酸・ピルビン酸"
-  },
-  folate_deficiency: {
-    name: "葉酸欠乏",
-    emoji: "🥬",
-    category: "栄養欠乏",
-    detail: "葉酸欠乏は巨赤芽球性貧血を合併する。アルコール多飲、妊娠、メトトレキサート等の薬剤使用がリスク因子。B12欠乏と類似した血液学的異常を呈するが、亜急性連合性脊髄変性症の合併はB12欠乏に特異的。",
-    workup: "血清葉酸、MCV、血清ビタミンB12（同時測定）"
-  },
-  copper_deficiency: {
-    name: "銅欠乏",
-    emoji: "🔶",
-    category: "栄養欠乏",
-    detail: "胃切除後・過剰な亜鉛摂取・長期経管栄養が原因。脊髄後索障害＋末梢神経障害を呈し、B12欠乏に類似した臨床像。汎血球減少を伴うことが鑑別の手がかり。亜鉛含有義歯接着剤の使用も報告されている。",
-    workup: "血清銅・セルロプラスミン、血清亜鉛、CBC（汎血球減少）、MRI脊髄"
-  },
-  cidp: {
-    name: "CIDP（慢性炎症性脱髄性多発根ニューロパチー）",
-    emoji: "🔄",
-    category: "免疫介在性",
-    detail: "2か月以上かけて進行する左右対称の四肢近位・遠位筋力低下と感覚障害。再発寛解型もある。神経伝導検査で脱髄所見（伝導速度低下・伝導ブロック・時間的分散）を認める。髄液蛋白細胞解離。IVIg・ステロイド・血漿交換が有効であり、治療可能な疾患として早期診断が重要。",
-    workup: "神経伝導検査（脱髄所見）、髄液検査（蛋白細胞解離）、MRI神経根（肥厚・造影増強）、抗NF155/CNTN1/Caspr1抗体"
-  },
-  gbs: {
-    name: "ギラン・バレー症候群（GBS）",
-    emoji: "⚡",
-    category: "免疫介在性",
-    detail: "先行感染後1-4週で急性発症する免疫介在性ニューロパチー。四肢の筋力低下が下肢から上行性に進展し、呼吸筋麻痺に至ることも。腱反射低下〜消失が特徴。Fisher症候群（眼筋麻痺・失調・腱反射消失）は亜型。髄液蛋白細胞解離は発症1週以降に出現。単相性経過。",
-    workup: "髄液検査（蛋白細胞解離）、神経伝導検査（脱髄/軸索型判定）、抗ガングリオシド抗体（GM1/GQ1b等）、呼吸機能モニタリング（FVC）"
-  },
-  vasculitic: {
-    name: "血管炎性ニューロパチー",
-    emoji: "🩹",
-    category: "免疫介在性",
-    detail: "多発単ニューロパチーの代表的原因。非対称で激しい神経痛を伴い、数日単位で新たな神経脱落が出現する。ANCA関連血管炎（GPA/MPA/EGPA）、結節性多発動脈炎が主な原因。全身症状（発熱・体重減少・皮疹・腎障害）を伴うことが多い。早期治療で進行防止が可能。",
-    workup: "ANCA（MPO/PR3）、CRP・ESR、補体（C3/C4）、腎機能・尿沈渣、神経生検（血管炎所見）"
-  },
-  poems: {
-    name: "POEMS症候群",
-    emoji: "🟣",
-    category: "腫瘍関連",
-    detail: "Polyneuropathy, Organomegaly, Endocrinopathy, M-protein, Skin changesの頭文字。形質細胞腫瘍に伴う多系統疾患。脱髄性の感覚運動ニューロパチーでCIDPとの鑑別が重要。皮膚変化（色素沈着・多毛）、臓器腫大、浮腫、血小板増多が手がかり。VEGF著増が診断的価値あり。",
-    workup: "血清蛋白分画・免疫電気泳動（M蛋白）、VEGF、全身CT/PET-CT（硬化性骨病変）、ホルモン検査"
-  },
-  amyloidosis: {
-    name: "アミロイドーシス",
-    emoji: "🧬",
-    category: "浸潤・沈着性",
-    detail: "ALアミロイドーシス（免疫グロブリン軽鎖由来）またはATTRアミロイドーシス（トランスサイレチン由来: 遺伝性ATTRv/野生型ATTRwt）。進行性の感覚障害＋早期からの自律神経障害（体位性低血圧・消化管症状・排尿障害）が特徴。心アミロイドーシス（心肥大・不整脈・心不全）の合併は予後を大きく左右するため、心症状＋ニューロパチーでは早期に専門施設紹介が必要。",
-    workup: "血清蛋白分画・遊離軽鎖（AL型）、TTR遺伝子検査（ATTRv）、組織生検（腹壁脂肪・唾液腺等でアミロイド沈着確認）、心エコー・BNP・トロポニン、自律神経機能検査"
-  },
-  paraneoplastic: {
-    name: "傍腫瘍性ニューロパチー",
-    emoji: "🎯",
-    category: "腫瘍関連",
-    detail: "後根神経節（DRG）障害による非長さ依存性の感覚性ニューロパチーが典型。亜急性に進行し重度の感覚性失調をきたす。抗Hu抗体（ANNA-1）・抗CV2抗体が代表的で、小細胞肺癌との関連が強い。原発腫瘍発見前にニューロパチーが先行することがあり、原因不明のニューロパチーでは腫瘍検索が重要。",
-    workup: "傍腫瘍抗体パネル（抗Hu/CV2/amphiphysin等）、全身CT/PET-CT（腫瘍検索）、神経伝導検査"
-  },
-  cmt: {
-    name: "Charcot-Marie-Tooth病（CMT）",
-    emoji: "🧬",
-    category: "遺伝性",
-    detail: "最も頻度の高い遺伝性ニューロパチー。10-20代で発症し緩徐に進行。逆シャンパンボトル型の下腿筋萎縮、鶏歩歩行、凹足（ハイアーチ）・槌趾変形が特徴。CMT1型（脱髄型: 伝導速度が均一に低下）とCMT2型（軸索型: 振幅低下）に大別。家族歴が重要だが孤発例もある。",
-    workup: "家族歴の詳細聴取、神経伝導検査（均一な伝導速度低下 vs 振幅低下）、遺伝子検査（PMP22重複:CMT1A等）"
-  },
-  attrv: {
-    name: "家族性アミロイドポリニューロパチー（ATTRv）",
-    emoji: "🔬",
-    category: "遺伝性",
-    detail: "トランスサイレチン（TTR）遺伝子変異によるアミロイドーシス。30-40代で足先のしびれ・疼痛で発症し、自律神経障害が早期から顕著。心アミロイドーシスを合併しうる。日本では熊本・長野に集積地域。タファミジス・パチシランによる疾患修飾療法が可能であり、早期診断が予後を左右する。",
-    workup: "TTR遺伝子検査、組織生検（アミロイド沈着確認）、心エコー・BNP、自律神経機能検査"
-  },
-  hiv: {
-    name: "HIV関連ニューロパチー",
-    emoji: "🦠",
-    category: "感染性",
-    detail: "HIV感染者の30-60%に末梢神経障害を認める。遠位対称性ポリニューロパチー（DSP）が最多で足底の灼熱感・しびれが主症状。進行期（CD4低値）で頻度増加。抗HIV薬（特にd4T/ddI等のNRTI）による薬剤性との鑑別が重要。",
-    workup: "HIV抗体・RNA、CD4数、抗HIV薬の確認"
-  },
-  hcv: {
-    name: "HCV関連ニューロパチー",
-    emoji: "🟡",
-    category: "感染性",
-    detail: "C型肝炎ウイルス感染に伴うクリオグロブリン血症を介して血管炎性ニューロパチーをきたす。多発単ニューロパチーまたは対称性ポリニューロパチー。紫斑・関節痛・腎障害を伴うことがある。HCV治療が根治につながる。",
-    workup: "HCV抗体・RNA、クリオグロブリン、補体（C4低下）"
-  },
-  sjogren: {
-    name: "Sjogren症候群関連ニューロパチー",
-    emoji: "💧",
-    category: "膠原病関連",
-    detail: "感覚性失調型ニューロパチー（後根神経節障害/ganglionopathy）が特徴的で非長さ依存性パターン。三叉神経障害もSjogren症候群に特異的。乾燥症状（ドライアイ・ドライマウス）が手がかりだが、神経症状先行のsicca-negative例もある。小径線維ニューロパチーの形態もとりうる。",
-    workup: "抗SS-A/SS-B抗体、Schirmer試験、唾液腺生検、抗核抗体、神経伝導検査"
-  },
-  sarcoidosis: {
-    name: "サルコイドーシス",
-    emoji: "🫁",
-    category: "全身性疾患",
-    detail: "非乾酪性肉芽腫による多臓器疾患。末梢神経障害は5-15%に認め、小径線維ニューロパチー（有痛性）が最多。顔面神経麻痺も特徴的。肺門リンパ節腫大・皮膚病変・ぶどう膜炎を伴うことが手がかり。",
-    workup: "ACE・sIL-2R・リゾチーム、胸部CT（BHL）、Gaシンチ/FDG-PET、組織生検"
-  },
-  idiopathic: {
-    name: "特発性ポリニューロパチー（CIAP）",
-    emoji: "❓",
-    category: "特発性",
-    detail: "全検索を行っても原因が特定できないポリニューロパチーで、全体の20-30%を占める。慢性特発性軸索型ポリニューロパチー（CIAP）として分類される。高齢者に多く、緩徐進行性・軸索型・感覚優位が典型。半年〜1年毎の再評価で新規原因の出現を確認することが重要。",
-    workup: "全基本検査陰性を確認後に診断。半年〜1年毎の再評価（新規検査異常・症候変化の確認）"
-  }
-};
-
-// ===== ステップ定義 =====
-var STEPS = [
-  {
-    id: "onset",
-    title: "発症様式・経過",
-    question: "症状の発症と進行速度は？",
-    hint: "急性（4週以内）はGBS、慢性（2か月以上）でCIDP診断基準に合致。緩徐進行は代謝性・遺伝性を示唆",
-    type: "single",
-    options: [
-      { label: "急性（数日〜4週以内に進行）", value: "acute", icon: "⚡" },
-      { label: "亜急性（4週〜2か月で進行）", value: "subacute", icon: "📈" },
-      { label: "慢性（2か月以上かけて緩徐進行）", value: "chronic", icon: "🐢" },
-      { label: "再発寛解型（増悪と改善を繰り返す）", value: "relapsing", icon: "🔄" }
-    ]
-  },
-  {
-    id: "pattern",
-    title: "分布パターン",
-    question: "末梢神経障害の分布パターンは？",
-    hint: "対称性遠位優位（手袋靴下型）が最多。非対称は血管炎を強く示唆。非長さ依存性はganglionopathyや傍腫瘍を考慮",
-    type: "single",
-    options: [
-      { label: "左右対称・遠位優位（手袋靴下型）", value: "symmetric_distal", icon: "🧤" },
-      { label: "左右対称・近位＋遠位（広範性）", value: "symmetric_diffuse", icon: "🔲" },
-      { label: "非対称・多発単ニューロパチー型", value: "asymmetric", icon: "🔀" },
-      { label: "非長さ依存性（近位も障害/上肢優位）", value: "non_length", icon: "📐" },
-      { label: "まだ判断できない", value: "uncertain", icon: "❓" }
-    ]
-  },
-  {
-    id: "ncs",
-    title: "神経伝導検査（NCS）所見",
-    question: "神経伝導検査の所見は？",
-    hint: "軸索障害 vs 脱髄障害の区別が鑑別の根幹。脱髄 → CIDP・GBS・CMT1を優先検索",
-    type: "single",
-    options: [
-      { label: "軸索障害パターン（振幅低下が主体）", value: "axonal", icon: "📉" },
-      { label: "脱髄障害パターン（伝導速度低下・伝導ブロック・時間的分散）", value: "demyelinating", icon: "🧠" },
-      { label: "混合型（軸索＋脱髄）", value: "mixed", icon: "🔀" },
-      { label: "正常（小径線維ニューロパチー疑い）", value: "normal", icon: "✅" },
-      { label: "未施行/不明", value: "unknown", icon: "❓" }
-    ]
-  },
-  {
-    id: "modality",
-    title: "障害様式",
-    question: "主たる障害様式は？",
-    hint: "感覚優位は代謝性・中毒性が多い。運動優位はCIDP・GBS・CMT・鉛中毒を考慮",
-    type: "single",
-    options: [
-      { label: "感覚優位（しびれ・疼痛・感覚低下が主体）", value: "sensory", icon: "✋" },
-      { label: "運動優位（筋力低下・筋萎縮が主体）", value: "motor", icon: "💪" },
-      { label: "感覚運動混合型", value: "sensorimotor", icon: "🔄" },
-      { label: "自律神経障害が顕著", value: "autonomic", icon: "🫀" }
-    ]
-  },
-  {
-    id: "symptoms",
-    title: "随伴症状・特徴（該当をすべて選択）",
-    question: "以下の症状・特徴で該当するものは？",
-    type: "multi",
-    options: [
-      { label: "有痛性（灼熱痛・刺すような痛み）", value: "pain" },
-      { label: "深部覚低下・感覚性失調", value: "sensory_ataxia" },
-      { label: "自律神経障害（起立性低血圧・発汗異常・消化管症状）", value: "autonomic" },
-      { label: "顔面神経麻痺・脳神経障害", value: "cranial" },
-      { label: "足変形（凹足・槌趾）・筋萎縮（逆シャンパンボトル）", value: "deformity" },
-      { label: "皮膚変化（色素沈着・多毛・紫斑・結節性紅斑）", value: "skin" },
-      { label: "臓器腫大（肝脾腫・リンパ節腫大）", value: "organomegaly" },
-      { label: "心症状（心肥大・不整脈・心不全）", value: "cardiac" },
-      { label: "夜間増悪するしびれ・疼痛", value: "nocturnal" },
-      { label: "該当なし", value: "none" }
-    ]
-  },
-  {
-    id: "history",
-    title: "背景・既往歴（該当をすべて選択）",
-    question: "以下の背景で該当するものは？",
-    type: "multi",
-    options: [
-      { label: "糖尿病またはHbA1c高値", value: "diabetes" },
-      { label: "アルコール多飲", value: "alcohol" },
-      { label: "抗がん剤使用中/既往", value: "chemotherapy" },
-      { label: "その他の神経毒性薬剤（イソニアジド・メトロニダゾール・リネゾリド等）", value: "neurotoxic_drug" },
-      { label: "PPI長期使用・メトホルミン長期使用", value: "ppi_metformin" },
-      { label: "先行感染（1-4週前の上気道炎・下痢等）", value: "preceding_infection" },
-      { label: "腎機能障害（透析含む）", value: "renal" },
-      { label: "栄養障害・偏食・胃切除後", value: "malnutrition" },
-      { label: "膠原病・自己免疫疾患", value: "autoimmune" },
-      { label: "悪性腫瘍の既往・合併", value: "malignancy" },
-      { label: "家族歴（ニューロパチー・足変形）", value: "family_history" },
-      { label: "HIV感染/感染リスク", value: "hiv_risk" },
-      { label: "職業曝露（有機溶剤・重金属）", value: "occupational" },
-      { label: "甘草含有漢方薬・亜鉛サプリメント使用", value: "supplement" },
-      { label: "該当なし", value: "none" }
-    ]
-  },
-  {
-    id: "labs",
-    title: "検査所見（該当をすべて選択）",
-    question: "以下の検査所見で該当するものは？（未施行なら最後の選択肢を選択）",
-    type: "multi",
-    options: [
-      { label: "HbA1c高値/耐糖能異常", value: "glucose_abnormal" },
-      { label: "ビタミンB12低値", value: "low_b12" },
-      { label: "ビタミンB1低値", value: "low_b1" },
-      { label: "腎機能障害（Cr上昇/eGFR低下）", value: "renal_impairment" },
-      { label: "TSH異常（甲状腺機能異常）", value: "tsh_abnormal" },
-      { label: "M蛋白陽性（免疫固定電気泳動）", value: "m_protein" },
-      { label: "ANCA陽性/炎症反応高値", value: "anca_inflammation" },
-      { label: "抗SS-A/SS-B抗体陽性", value: "ssa_ssb" },
-      { label: "髄液蛋白細胞解離", value: "csf_protein" },
-      { label: "HIV/HBV/HCV抗体陽性", value: "viral_positive" },
-      { label: "VEGF著増", value: "vegf" },
-      { label: "銅低値/亜鉛高値", value: "copper_low" },
-      { label: "ACE/sIL-2R上昇", value: "sarcoid_marker" },
-      { label: "傍腫瘍抗体（抗Hu/CV2等）陽性", value: "paraneoplastic_ab" },
-      { label: "MCV上昇（大球性貧血）", value: "high_mcv" },
-      { label: "検査未施行/不明", value: "unknown" }
-    ]
-  }
+// 所見と確認事項の対応例。並びは固定で、重み付けはしない。
+var DISEASES = [
+  {"name":"糖尿病性ニューロパチー","clues":["diabetes","glucose_abnormal","symmetric_distal"],"detail":"糖尿病があっても急速な脱力や左右差は別の原因も調べます。","work":"血糖・HbA1c、必要に応じ耐糖能評価"},
+  {"name":"尿毒症性ニューロパチー","clues":["renal","renal_impairment"],"detail":"腎機能の低下と症状の経過を比較します。単一のeGFR値で判定できません。","work":"腎機能、電解質、薬剤歴"},
+  {"name":"甲状腺機能異常","clues":["tsh_abnormal"],"detail":"甲状腺機能と症状の関係を確認します。","work":"TSH、遊離T4"},
+  {"name":"アルコール性ニューロパチー","clues":["alcohol"],"detail":"飲酒量・期間と低栄養の合併を調べます。","work":"食事歴、ビタミン欠乏"},
+  {"name":"薬剤性ニューロパチー（抗がん剤）","clues":["chemotherapy"],"detail":"抗がん薬の種類、投与時期と症状の対応を調べます。","work":"投与歴、累積量と経過を担当科と確認"},
+  {"name":"薬剤性ニューロパチー（その他）","clues":["neurotoxic_drug","supplement"],"detail":"市販薬・サプリメントを含めた薬歴を確認します。自己判断の休薬は避けます。","work":"薬剤変更、ビタミンB6過剰など"},
+  {"name":"環境曝露・重金属中毒","clues":["occupational"],"detail":"職業歴や生活環境が手がかりです。","work":"曝露が疑われる物質に応じて中毒専門家に相談"},
+  {"name":"ビタミンB12欠乏症","clues":["ppi_metformin","low_b12","sensory_ataxia","high_mcv","malnutrition"],"detail":"貧血や大球性変化がなくても神経症状が起こり得ます。","work":"血清B12、必要に応じ代謝物、深部感覚・脊髄徴候"},
+  {"name":"ビタミンB1欠乏症（脚気）","clues":["low_b1","malnutrition","alcohol"],"detail":"栄養不足と急性の脱力に注意します。意識変容・眼球運動障害・失調があれば緊急評価します。","work":"摂取歴、嘔吐、補給歴を確認し、緊急対応を検査結果待ちにしない"},
+  {"name":"葉酸欠乏","clues":["malnutrition","high_mcv"],"detail":"大球性変化の原因を調べ、神経症状を葉酸欠乏だけに帰さないでください。","work":"葉酸とB12の併測"},
+  {"name":"銅欠乏","clues":["copper_low","sensory_ataxia","supplement"],"detail":"胃切除や亜鉛の過剰摂取が手がかりです。","work":"血清銅・亜鉛、血算"},
+  {"name":"CIDP（慢性炎症性脱髄性多発根ニューロパチー）","clues":["demyelinating","relapsing","csf_protein","symmetric_diffuse"],"detail":"典型例では8週以上の経過で進行または再発します。期間や髄液蛋白だけでは診断できません。","work":"近位と遠位の筋力、腱反射、神経伝導検査と鑑別疾患"},
+  {"name":"ギラン・バレー症候群（GBS）","clues":["acute","preceding_infection","cranial","rapid","bulbar","breath","unstable"],"detail":"早期に神経伝導検査や髄液蛋白が正常でも否定できません。軸索型もあります。","work":"救急で呼吸筋・嚥下・自律神経を評価し監視。検査で対応を遅らせない"},
+  {"name":"血管炎性ニューロパチー","clues":["asymmetric","anca_inflammation","skin","autoimmune"],"detail":"有痛性で非対称に進む多発単神経障害では早急に専門科へ。","work":"皮膚、尿・腎機能、炎症、適応に応じ生検"},
+  {"name":"POEMS症候群","clues":["vegf","m_protein","organomegaly","skin"],"detail":"臓器腫大や皮膚変化を伴う場合に考えます。","work":"免疫固定、VEGF、血液内科への相談"},
+  {"name":"アミロイドーシス","clues":["cardiac","autonomic","m_protein"],"detail":"心・腎・自律神経の障害を調べます。M蛋白のみで病型は決まりません。","work":"血清・尿免疫固定、血清遊離軽鎖、専門科で病型評価"},
+  {"name":"傍腫瘍性ニューロパチー","clues":["paraneoplastic_ab","malignancy","non_length"],"detail":"非長さ依存性の感覚障害では腫瘍との関連も考慮します。","work":"神経所見と抗体の整合性、腫瘍の精査"},
+  {"name":"Charcot-Marie-Tooth病（CMT）","clues":["deformity","family_history"],"detail":"緩徐な経過や足の変形が手がかりです。家族歴が分からない場合もあります。","work":"発達歴、神経伝導検査、遺伝カウンセリング"},
+  {"name":"家族性アミロイドポリニューロパチー（ATTRv）","clues":["family_history","cardiac","autonomic"],"detail":"家族歴の他に自律神経障害、心筋症、手根管症候群にも注意します。","work":"専門施設で病型評価、説明・同意を伴う遺伝学的検査"},
+  {"name":"HIV関連ニューロパチー","clues":["hiv_risk","viral_positive"],"detail":"ウイルスの種類と治療歴を確認します。","work":"同意を得てHIV検査、薬歴"},
+  {"name":"HCV関連ニューロパチー","clues":["viral_positive","anca_inflammation"],"detail":"HCV感染に伴う血管炎も考慮します。","work":"ウイルスの同定、必要に応じクリオグロブリン"},
+  {"name":"Sjogren症候群関連ニューロパチー","clues":["ssa_ssb","non_length","sensory_ataxia","autoimmune"],"detail":"乾燥症状に先行して感覚障害が出現する場合もあります。","work":"口腔・眼症状、自己抗体、専門科での評価"},
+  {"name":"サルコイドーシス","clues":["sarcoid_marker","cranial"],"detail":"肺や眼の症状も確認します。単一のマーカーでは診断できません。","work":"胸部画像、眼科評価、必要に応じ組織診"},
+  {"name":"特発性ポリニューロパチー（CIAP）","clues":["chronic","axonal"],"detail":"原因未確認の段階で特発性とは判断しません。","work":"治療可能な疾患を検索し、新しい症状や進行があれば再評価"}
 ];
 
-// ===== スコアリングエンジン =====
-function calcScores(answers) {
-  var s = {};
-  Object.keys(DISEASES).forEach(function(k) { s[k] = 0; });
+var STEPS = [
+  {"id":"onset","title":"発症様式・経過","question":"症状の発症と進行速度は？","hint":"期間は今回の進行を指します。4週以内の進行性の脱力ではGBSを含め至急評価します。期間だけで病名は決まりません。","type":"single",
+   "options":[
+    {"label":"急性（数日〜4週以内に進行）","value":"acute","icon":"⚡"},
+    {"label":"亜急性（4週超〜8週未満で進行）","value":"subacute","icon":"📈"},
+    {"label":"慢性（8週以上かけて緩徐進行）","value":"chronic","icon":"🐢"},
+    {"label":"再発寛解型（増悪と改善を繰り返す）","value":"relapsing","icon":"🔄"},
+    {"label":"不明・判断できない","value":"unknown"}
+   ]},
+  {"id":"pattern","title":"分布パターン","question":"末梢神経障害の分布パターンは？","hint":"左右差、近位の脱力、体幹や顔面の症状を確認します。","type":"single",
+   "options":[
+    {"label":"左右対称・遠位優位（手袋靴下型）","value":"symmetric_distal","icon":"🧤"},
+    {"label":"左右対称・近位＋遠位（広範性）","value":"symmetric_diffuse","icon":"🔲"},
+    {"label":"非対称・多発単ニューロパチー型","value":"asymmetric","icon":"🔀"},
+    {"label":"非長さ依存性（近位も障害/上肢優位）","value":"non_length","icon":"📐"},
+    {"label":"不明・判断できない","value":"unknown"}
+   ]},
+  {"id":"ncs","title":"神経伝導検査（NCS）所見","question":"神経伝導検査の所見は？","hint":"脱髄や軸索の障害を調べます。正常所見だけでは病気を除外できません。","type":"single",
+   "options":[
+    {"label":"軸索障害パターン（振幅低下が主体）","value":"axonal","icon":"📉"},
+    {"label":"脱髄障害パターン（伝導速度低下・伝導ブロック・時間的分散）","value":"demyelinating","icon":"🧠"},
+    {"label":"混合型（軸索＋脱髄）","value":"mixed","icon":"🔀"},
+    {"label":"今回の検査では明らかな異常なし","value":"normal","icon":"📄"},
+    {"label":"未施行/不明","value":"unknown","icon":"❓"}
+   ]},
+  {"id":"modality","title":"障害様式","question":"主たる障害様式は？","hint":"感覚優位は代謝性・中毒性が多い。運動優位はCIDP・GBS・CMT・鉛中毒を考慮","type":"single",
+   "options":[
+    {"label":"感覚優位（しびれ・疼痛・感覚低下が主体）","value":"sensory","icon":"✋"},
+    {"label":"運動優位（筋力低下・筋萎縮が主体）","value":"motor","icon":"💪"},
+    {"label":"感覚運動混合型","value":"sensorimotor","icon":"🔄"},
+    {"label":"自律神経障害が顕著","value":"autonomic","icon":"🫀"},
+    {"label":"不明・判断できない","value":"unknown"}
+   ]},
+  {"id":"symptoms","title":"随伴症状・特徴（該当をすべて選択）","question":"以下の症状・特徴で該当するものは？","type":"multi",
+   "options":[
+    {"value":"rapid","label":"今回、筋力低下が急速に進行"},
+    {"value":"breath","label":"呼吸困難・咳が弱い"},
+    {"value":"bulbar","label":"新たな嚥下障害・構音障害"},
+    {"value":"unstable","label":"著しい血圧変動・不整脈"},
+    {"label":"有痛性（灼熱痛・刺すような痛み）","value":"pain"},
+    {"label":"深部覚低下・感覚性失調","value":"sensory_ataxia"},
+    {"label":"自律神経障害（起立性低血圧・発汗異常・消化管症状）","value":"autonomic"},
+    {"label":"顔面神経麻痺・脳神経障害","value":"cranial"},
+    {"label":"足変形（凹足・槌趾）・筋萎縮（逆シャンパンボトル）","value":"deformity"},
+    {"label":"皮膚変化（色素沈着・多毛・紫斑・結節性紅斑）","value":"skin"},
+    {"label":"臓器腫大（肝脾腫・リンパ節腫大）","value":"organomegaly"},
+    {"label":"心症状（心肥大・不整脈・心不全）","value":"cardiac"},
+    {"label":"夜間増悪するしびれ・疼痛","value":"nocturnal"},
+    {"label":"該当なし","value":"none"}
+   ]},
+  {"id":"history","title":"背景・既往歴（該当をすべて選択）","question":"以下の背景で該当するものは？","type":"multi",
+   "options":[
+    {"label":"糖尿病またはHbA1c高値","value":"diabetes"},
+    {"label":"アルコール多飲","value":"alcohol"},
+    {"label":"抗がん剤使用中/既往","value":"chemotherapy"},
+    {"label":"その他の神経毒性薬剤（イソニアジド・メトロニダゾール・リネゾリド等）","value":"neurotoxic_drug"},
+    {"label":"PPI長期使用・メトホルミン長期使用","value":"ppi_metformin"},
+    {"label":"先行感染（1-4週前の上気道炎・下痢等）","value":"preceding_infection"},
+    {"label":"腎機能障害（透析含む）","value":"renal"},
+    {"label":"栄養障害・偏食・胃切除後","value":"malnutrition"},
+    {"label":"膠原病・自己免疫疾患","value":"autoimmune"},
+    {"label":"悪性腫瘍の既往・合併","value":"malignancy"},
+    {"label":"家族歴（ニューロパチー・足変形）","value":"family_history"},
+    {"label":"HIV感染/感染リスク","value":"hiv_risk"},
+    {"label":"職業曝露（有機溶剤・重金属）","value":"occupational"},
+    {"label":"甘草含有漢方薬・亜鉛サプリメント使用","value":"supplement"},
+    {"label":"該当なし","value":"none"}
+   ]},
+  {"id":"labs","title":"検査所見（該当をすべて選択）","question":"以下の検査所見で該当するものは？（未施行なら最後の選択肢を選択）","type":"multi",
+   "options":[
+    {"label":"HbA1c高値/耐糖能異常","value":"glucose_abnormal"},
+    {"label":"ビタミンB12低値","value":"low_b12"},
+    {"label":"ビタミンB1低値","value":"low_b1"},
+    {"label":"腎機能障害（Cr上昇/eGFR低下）","value":"renal_impairment"},
+    {"label":"TSH異常（甲状腺機能異常）","value":"tsh_abnormal"},
+    {"label":"M蛋白陽性（免疫固定電気泳動）","value":"m_protein"},
+    {"label":"ANCA陽性/炎症反応高値","value":"anca_inflammation"},
+    {"label":"抗SS-A/SS-B抗体陽性","value":"ssa_ssb"},
+    {"label":"髄液蛋白細胞解離","value":"csf_protein"},
+    {"label":"HIV/HBV/HCV抗体陽性","value":"viral_positive"},
+    {"label":"VEGF著増","value":"vegf"},
+    {"label":"銅低値/亜鉛高値","value":"copper_low"},
+    {"label":"ACE/sIL-2R上昇","value":"sarcoid_marker"},
+    {"label":"傍腫瘍抗体（抗Hu/CV2等）陽性","value":"paraneoplastic_ab"},
+    {"label":"MCV上昇（大球性貧血）","value":"high_mcv"},
+    {"label":"検査未施行/不明","value":"unknown"}
+   ]}
+];
 
-  // --- Step 1: 発症様式 ---
-  var onset = answers.onset;
-  if (onset === "acute") {
-    s.gbs += 7; s.vasculitic += 3;
-  } else if (onset === "subacute") {
-    s.paraneoplastic += 4; s.cidp += 3; s.vasculitic += 3;
-    s.b12_deficiency += 2; s.drug_chemo += 2;
-  } else if (onset === "chronic") {
-    s.diabetic += 4; s.alcoholic += 3; s.cmt += 5; s.attrv += 3;
-    s.cidp += 2; s.uremic += 3; s.thyroid += 2;
-    s.poems += 2; s.amyloidosis += 3; s.idiopathic += 3;
-  } else if (onset === "relapsing") {
-    s.cidp += 6; s.gbs += 2;
-  }
-
-  // --- Step 2: 分布パターン ---
-  var pat = answers.pattern;
-  if (pat === "symmetric_distal") {
-    s.diabetic += 4; s.alcoholic += 3; s.b12_deficiency += 3; s.b1_deficiency += 3;
-    s.uremic += 3; s.drug_chemo += 3; s.drug_other += 3; s.cmt += 3;
-    s.hiv += 2; s.thyroid += 2; s.idiopathic += 3;
-  } else if (pat === "symmetric_diffuse") {
-    s.cidp += 4; s.gbs += 4; s.poems += 3;
-  } else if (pat === "asymmetric") {
-    s.vasculitic += 7; s.hcv += 3; s.toxic_exposure += 2;
-  } else if (pat === "non_length") {
-    s.paraneoplastic += 5; s.sjogren += 4; s.cidp += 3;
-  }
-
-  // --- Step 3: NCS所見 ---
-  var ncs = answers.ncs;
-  if (ncs === "axonal") {
-    s.diabetic += 4; s.alcoholic += 3; s.b12_deficiency += 3; s.b1_deficiency += 3;
-    s.uremic += 3; s.drug_chemo += 3; s.drug_other += 3; s.vasculitic += 3;
-    s.hiv += 2; s.paraneoplastic += 3; s.toxic_exposure += 3;
-    s.idiopathic += 2;
-  } else if (ncs === "demyelinating") {
-    s.cidp += 6; s.gbs += 5; s.cmt += 3; s.poems += 4;
-  } else if (ncs === "mixed") {
-    s.cidp += 3; s.vasculitic += 2; s.amyloidosis += 2; s.attrv += 2;
-  } else if (ncs === "normal") {
-    s.sarcoidosis += 3; s.sjogren += 2; s.attrv += 2; s.amyloidosis += 2;
-  }
-
-  // --- Step 4: 障害様式 ---
-  var mod = answers.modality;
-  if (mod === "sensory") {
-    s.diabetic += 3; s.b12_deficiency += 3; s.drug_chemo += 3;
-    s.paraneoplastic += 3; s.sjogren += 3; s.idiopathic += 2;
-  } else if (mod === "motor") {
-    s.cidp += 4; s.gbs += 4; s.cmt += 3; s.toxic_exposure += 2;
-  } else if (mod === "sensorimotor") {
-    s.cidp += 2; s.alcoholic += 2; s.vasculitic += 2; s.poems += 2;
-    s.cmt += 2; s.amyloidosis += 2;
-  } else if (mod === "autonomic") {
-    s.diabetic += 4; s.amyloidosis += 6; s.attrv += 6; s.gbs += 2;
-  }
-
-  // --- Step 5: 随伴症状 ---
-  var sx = answers.symptoms || [];
-  sx.forEach(function(v) {
-    if (v === "pain") {
-      s.diabetic += 3; s.alcoholic += 3; s.vasculitic += 3;
-      s.amyloidosis += 3; s.sarcoidosis += 2;
-    }
-    if (v === "sensory_ataxia") {
-      s.b12_deficiency += 5; s.paraneoplastic += 5; s.sjogren += 4;
-      s.copper_deficiency += 3; s.cidp += 2;
-    }
-    if (v === "autonomic") {
-      s.diabetic += 4; s.amyloidosis += 5; s.attrv += 5; s.gbs += 2;
-    }
-    if (v === "cranial") {
-      s.gbs += 4; s.sarcoidosis += 4;
-    }
-    if (v === "deformity") {
-      s.cmt += 7;
-    }
-    if (v === "skin") {
-      s.poems += 4; s.vasculitic += 3; s.sarcoidosis += 2;
-    }
-    if (v === "organomegaly") {
-      s.poems += 4; s.amyloidosis += 3; s.sarcoidosis += 2;
-    }
-    if (v === "cardiac") {
-      s.amyloidosis += 6; s.attrv += 5;
-    }
-    if (v === "nocturnal") {
-      s.diabetic += 3;
-    }
-  });
-
-  // --- Step 6: 背景・既往歴 ---
-  var hx = answers.history || [];
-  hx.forEach(function(v) {
-    if (v === "diabetes") { s.diabetic += 6; }
-    if (v === "alcohol") { s.alcoholic += 5; s.b1_deficiency += 3; }
-    if (v === "chemotherapy") { s.drug_chemo += 6; }
-    if (v === "neurotoxic_drug") { s.drug_other += 5; }
-    if (v === "ppi_metformin") { s.b12_deficiency += 3; }
-    if (v === "preceding_infection") { s.gbs += 6; }
-    if (v === "renal") { s.uremic += 6; }
-    if (v === "malnutrition") { s.b12_deficiency += 4; s.b1_deficiency += 4; s.copper_deficiency += 3; s.folate_deficiency += 3; }
-    if (v === "autoimmune") { s.sjogren += 3; s.vasculitic += 3; }
-    if (v === "malignancy") { s.paraneoplastic += 5; s.drug_chemo += 2; }
-    if (v === "family_history") { s.cmt += 6; s.attrv += 4; }
-    if (v === "hiv_risk") { s.hiv += 5; }
-    if (v === "occupational") { s.toxic_exposure += 6; }
-    if (v === "supplement") { s.copper_deficiency += 4; }
-  });
-
-  // --- Step 7: 検査所見 ---
-  var labs = answers.labs || [];
-  labs.forEach(function(v) {
-    if (v === "glucose_abnormal") { s.diabetic += 5; }
-    if (v === "low_b12") { s.b12_deficiency += 7; }
-    if (v === "low_b1") { s.b1_deficiency += 6; s.alcoholic += 3; }
-    if (v === "renal_impairment") { s.uremic += 5; }
-    if (v === "tsh_abnormal") { s.thyroid += 6; }
-    if (v === "m_protein") { s.poems += 5; s.amyloidosis += 4; }
-    if (v === "anca_inflammation") { s.vasculitic += 7; }
-    if (v === "ssa_ssb") { s.sjogren += 6; }
-    if (v === "csf_protein") { s.cidp += 5; s.gbs += 4; s.poems += 3; }
-    if (v === "viral_positive") { s.hiv += 4; s.hcv += 4; }
-    if (v === "vegf") { s.poems += 7; }
-    if (v === "copper_low") { s.copper_deficiency += 7; }
-    if (v === "sarcoid_marker") { s.sarcoidosis += 5; }
-    if (v === "paraneoplastic_ab") { s.paraneoplastic += 8; }
-    if (v === "high_mcv") { s.b12_deficiency += 4; s.folate_deficiency += 4; s.alcoholic += 2; }
-  });
-
-  return s;
-}
-
-function rankDiseases(scores) {
-  return Object.entries(scores)
-    .map(function(e) { return { key: e[0], score: e[1], name: DISEASES[e[0]].name, emoji: DISEASES[e[0]].emoji, category: DISEASES[e[0]].category, detail: DISEASES[e[0]].detail, workup: DISEASES[e[0]].workup }; })
-    .filter(function(d) { return d.score > 0; })
-    .sort(function(a, b) { return b.score - a.score; });
-}
-
-function getProbLevel(score, maxScore) {
-  var ratio = score / Math.max(maxScore, 1);
-  if (ratio >= 0.7) return { level: "high", label: "相対点 高" };
-  if (ratio >= 0.35) return { level: "medium", label: "相対点 中" };
-  return { level: "low", label: "相対点 低" };
-}
-
-// ===== 推奨検査リスト生成 =====
-function generateWorkupList(answers, ranked) {
-  var tests = [];
-  // 全例推奨
-  tests.push({ cat: "全例必須", icon: "🔬", text: "血糖・HbA1c（糖尿病スクリーニング）" });
-  tests.push({ cat: "全例必須", icon: "🔬", text: "BUN・Cr・eGFR（腎機能）" });
-  tests.push({ cat: "全例必須", icon: "🔬", text: "TSH・FT4（甲状腺機能）" });
-  tests.push({ cat: "全例必須", icon: "🔬", text: "ビタミンB1・B12・葉酸" });
-  tests.push({ cat: "全例必須", icon: "🔬", text: "血清免疫固定電気泳動（M蛋白スクリーニング）" });
-  tests.push({ cat: "全例必須", icon: "🔬", text: "HIV・HBV・HCV抗体" });
-  tests.push({ cat: "全例必須", icon: "🔬", text: "CBC・MCV、肝機能、電解質" });
-  tests.push({ cat: "全例必須", icon: "⚡", text: "神経伝導検査（NCS）・針筋電図（EMG）" });
-
-  // 条件に応じた追加検査
-  var topKeys = ranked.slice(0, 5).map(function(d) { return d.key; });
-  var allSx = answers.symptoms || [];
-  var allHx = answers.history || [];
-  var allLabs = answers.labs || [];
-
-  if (topKeys.indexOf("cidp") >= 0 || topKeys.indexOf("gbs") >= 0) {
-    tests.push({ cat: "免疫性疑い", icon: "💉", text: "髄液検査（蛋白細胞解離）" });
-  }
-  if (topKeys.indexOf("cidp") >= 0) {
-    tests.push({ cat: "CIDP疑い", icon: "🖼️", text: "MRI神経根（肥厚・造影増強）" });
-    tests.push({ cat: "CIDP疑い", icon: "🧪", text: "抗NF155/CNTN1/Caspr1抗体" });
-  }
-  if (topKeys.indexOf("gbs") >= 0) {
-    tests.push({ cat: "GBS疑い", icon: "🫁", text: "呼吸機能モニタリング（FVC）" });
-    tests.push({ cat: "GBS疑い", icon: "🧪", text: "抗ガングリオシド抗体（GM1/GQ1b等）" });
-  }
-  if (topKeys.indexOf("vasculitic") >= 0) {
-    tests.push({ cat: "血管炎疑い", icon: "🧪", text: "ANCA（MPO/PR3）、補体（C3/C4）" });
-    tests.push({ cat: "血管炎疑い", icon: "🩹", text: "神経生検（血管炎所見の確認）" });
-    tests.push({ cat: "血管炎疑い", icon: "🔬", text: "腎機能・尿沈渣、CRP・ESR" });
-  }
-  if (topKeys.indexOf("poems") >= 0) {
-    tests.push({ cat: "POEMS疑い", icon: "🧪", text: "VEGF測定" });
-    tests.push({ cat: "POEMS疑い", icon: "🖼️", text: "全身CT/PET-CT（硬化性骨病変）" });
-  }
-  if (topKeys.indexOf("amyloidosis") >= 0 || topKeys.indexOf("attrv") >= 0) {
-    tests.push({ cat: "アミロイドーシス疑い", icon: "🧬", text: "TTR遺伝子検査" });
-    tests.push({ cat: "アミロイドーシス疑い", icon: "🩹", text: "組織生検（腹壁脂肪・唾液腺等）" });
-    tests.push({ cat: "アミロイドーシス疑い", icon: "🫀", text: "心エコー・BNP・トロポニン" });
-    tests.push({ cat: "アミロイドーシス疑い", icon: "🧪", text: "血清遊離軽鎖（AL型鑑別）" });
-  }
-  if (topKeys.indexOf("paraneoplastic") >= 0) {
-    tests.push({ cat: "傍腫瘍疑い", icon: "🧪", text: "傍腫瘍抗体パネル（抗Hu/CV2等）" });
-    tests.push({ cat: "傍腫瘍疑い", icon: "🖼️", text: "全身CT/PET-CT（腫瘍検索）" });
-  }
-  if (topKeys.indexOf("sjogren") >= 0) {
-    tests.push({ cat: "Sjogren疑い", icon: "🧪", text: "抗SS-A/SS-B抗体、抗核抗体" });
-    tests.push({ cat: "Sjogren疑い", icon: "🔬", text: "Schirmer試験、唾液腺生検" });
-  }
-  if (topKeys.indexOf("sarcoidosis") >= 0) {
-    tests.push({ cat: "サルコイドーシス疑い", icon: "🧪", text: "ACE・sIL-2R・リゾチーム" });
-    tests.push({ cat: "サルコイドーシス疑い", icon: "🖼️", text: "胸部CT（BHL）、Gaシンチ/FDG-PET" });
-  }
-  if (topKeys.indexOf("cmt") >= 0) {
-    tests.push({ cat: "遺伝性疑い", icon: "🧬", text: "遺伝子検査（PMP22重複:CMT1A等）" });
-  }
-  if (topKeys.indexOf("copper_deficiency") >= 0) {
-    tests.push({ cat: "銅欠乏疑い", icon: "🧪", text: "血清銅・セルロプラスミン、血清亜鉛" });
-  }
-  if (topKeys.indexOf("toxic_exposure") >= 0 || allHx.indexOf("occupational") >= 0) {
-    tests.push({ cat: "中毒疑い", icon: "⚠️", text: "血中鉛・尿中ヒ素・尿中水銀" });
-  }
-  if (allSx.indexOf("autonomic") >= 0 || answers.modality === "autonomic") {
-    tests.push({ cat: "自律神経評価", icon: "🫀", text: "自律神経機能検査（心電図RR間隔変動・チルト試験・交感神経皮膚反応）" });
-  }
-  if (answers.ncs === "normal") {
-    tests.push({ cat: "小径線維評価", icon: "🔬", text: "皮膚生検（表皮内神経線維密度: IENFD）" });
-  }
-
-  return tests;
-}
 
 // ===== UIレンダリング =====
 var currentStep = 0;
@@ -911,8 +505,12 @@ function getSummary(step) {
 
 function clinicalMessages(a) {
   var notes = [];
-  function has(key,value) { return (a[key] || []).indexOf(value) !== -1; }
-  if (a.onset==='acute') notes.push("急速に進む筋力低下や、嚥下・呼吸・自律神経の障害がないか確認してください。ギラン・バレー症候群を疑う場合は、検査の完了を待たずに救急評価と入院監視につなげます。");
+  function has(key, value) { return Array.isArray(a[key]) && a[key].indexOf(value) !== -1; }
+  var s = function(v){return has('symptoms',v);};
+  if (a.onset==='acute' || s('rapid') || s('bulbar') || s('breath') || s('unstable') || s('cranial'))
+    notes.push('急速な脱力、新しい脳神経症状、嚥下・呼吸障害、脈拍・血圧の著しい変動は直ちに救急評価。GBSを疑えば検査完了を待たず入院下で呼吸・嚥下・循環を監視してください。突然の片麻痺や構音障害では脳卒中対応を優先します。');
+  if (a.ncs==='normal') notes.push('神経伝導検査が正常でも早期のGBSや小径線維障害は除外できません。');
+  if (a.pattern==='asymmetric' && s('pain')) notes.push('痛みを伴い左右非対称に進む場合は血管炎などを含め早急に評価してください。');
   return notes;
 }
 function updateClinicalNotice() {
@@ -925,18 +523,7 @@ function updateClinicalNotice() {
 function render(moveFocus) {
   var html = "";
 
-  html += '<div class="emergency-box">';
-  html += '<strong>\u26a0\ufe0f 治療可能な原因を最優先で除外：</strong>';
-  html += 'ビタミン欠乏（B1/B12）→ 補充で改善可。薬剤性 → 中止で改善可。';
-  html += '<strong>CIDP</strong> → 免疫療法反応性。<strong>血管炎</strong> → 早期治療で進行防止。';
-  html += '<strong>アミロイドーシス</strong>（心症状＋自律神経障害＋ニューロパチー）→ 早期専門施設紹介が予後を左右します。';
-  html += '</div>';
-
-  html += '<div class="algo-note">';
-  html += '<strong>\u{1f4a1} 診断アルゴリズム:</strong> ';
-  html += '発症様式 \u2192 分布パターン \u2192 NCS（軸索/脱髄） \u2192 障害様式 \u2192 随伴症状 \u2192 背景・既往歴 \u2192 検査所見 の7ステップで鑑別し、<strong>疾患候補に応じた必要検査リスト</strong>を自動生成します。<br>';
-  html += '全検索で原因不明の場合も20-30%あり（特発性CIAP）、<strong>半年〜1年毎の再評価</strong>が重要です。';
-  html += '</div>';
+  html += "<div class=\"algo-note\"><strong>初めに呼吸と嚥下を確認してください。</strong> 急速な筋力低下、呼吸困難、唾液を飲み込めない、血圧や脈拍が不安定な場合は、入力を待たず救急評価を優先します。突然の局所症状では脳卒中も考えます。</div>";
 
   var done = currentStep === STEPS.length;
   var editing = currentStep < resumeStep;
@@ -1008,13 +595,13 @@ function render(moveFocus) {
   if (done) {
     html += renderResults();
   }
-  if (resumeStep) {
+  if (resumeStep || currentStep) {
     html += '<button type="button" class="reset-btn" onclick="resetAll()">最初からやり直す</button>';
   }
   document.getElementById("app").innerHTML = html;
   updateClinicalNotice();
   if (moveFocus) {
-    jumpTo(done ? ".workup-section" : ".current");
+    jumpTo(done ? ".result-panel" : ".current");
   }
 }
 
@@ -1082,47 +669,32 @@ function resetAll() {
 
 
 function renderResults() {
-  var html = "";
-    var scores = calcScores(answers);
-    var ranked = rankDiseases(scores);
-    var maxScore = ranked.length > 0 ? ranked[0].score : 1;
-    var workupList = generateWorkupList(answers, ranked);
-
-    // 推奨検査リスト
-    html += '<div class="workup-section">';
-    html += '<h3>\u{1f4cb} この患者に推奨される検査リスト</h3>';
-    html += '<ul class="workup-list">';
-    workupList.forEach(function(t) {
-      html += '<li><span class="wk-icon">' + t.icon + '</span>';
-      html += '<span><span class="wk-cat">' + t.cat + '</span> ' + t.text + '</span>';
-      html += '</li>';
+  var html = '<section class="result-panel show"><h2 style="font-size:1.15rem;padding:12px">鑑別で確認すること</h2>';
+  html += '<div class="result-body"><div id="clinical-notice" role="alert"></div>';
+  var checked = new Map();
+  var missing = [];
+  STEPS.forEach(function(step) {
+    var a = answers[step.id];
+    if (!a || !a.length || a === 'unknown' || (Array.isArray(a) && a.includes('unknown')) || /^unsure/.test(String(a))) missing.push(step.title.split('（')[0]);
+    step.options.forEach(function(o) {
+      if (Array.isArray(a) ? a.includes(o.value) : a === o.value) checked.set(o.value,o.label);
     });
-    html += '</ul>';
-    html += '</div>';
-
-    // 鑑別診断結果
-    html += '<div class="result-panel show">';
-    html += '<div class="result-header">\u{1f4cb} 鑑別診断結果</div>';
-    html += '<div class="result-body"><div id="clinical-notice" role="alert"></div><p class="score-note">独自の加点で候補を並べています。順位や相対点は診断確率や緊急度を表しません。</p>';
-
-    if (ranked.length === 0) {
-      html += '<p>該当する疾患が見つかりませんでした。入力内容を確認してください。</p>';
-    } else {
-      ranked.forEach(function(d) {
-        var prob = getProbLevel(d.score, maxScore);
-        html += '<div class="dx-card ' + prob.level + '">';
-        html += '<div class="dx-name">' + d.emoji + ' ' + d.name;
-        html += ' <span class="prob-badge">' + prob.label + '</span>';
-        html += ' <span style="font-size:0.78em; color:var(--gray); font-weight:400;">(' + d.category + ')</span>';
-        html += '</div>';
-        html += '<div class="dx-detail">' + d.detail + '</div>';
-        html += '<div class="dx-workup">\u{1f50d} <strong>推奨検査:</strong> ' + d.workup + '</div>';
-        html += '</div>';
-      });
-    }
-
-    html += '</div></div>';
-  return html;
+  });
+  if (missing.length) html += '<p class="score-note">未確認項目　' + missing.join('・') + '。陰性とは判断できません。</p>';
+  html += '<section class="workup-section"><h3>検査を考える順序</h3><p>まず呼吸・嚥下・循環と筋力の経過を確認します。急速な悪化では緊急対応を優先します。</p><p>成人の遠位対称性障害では、血糖、B12（必要に応じ代謝物）、血清免疫固定が原因検索の手がかりです。分布と経過に応じて神経伝導検査、薬歴、栄養・腎機能などを確認します。</p></section>';
+  html += '<p class="score-note">入力に関連する例を順不同で示します。診断確率や緊急度は算出しません。表示されない病態や複数の原因も考慮してください。</p>';
+  var examples = '', others = '';
+  DISEASES.forEach(function(d) {
+    var clues = d.clues.filter(function(c){return checked.has(c);}).map(function(c){return checked.get(c);});
+    var item = '<div class="dx-card"><div class="dx-name"><strong>' + d.name + '</strong></div>';
+    if (clues.length) item += '<div class="dx-detail">関連する回答　' + clues.join('、') + '</div>';
+    item += '<div class="dx-detail">' + d.detail + '</div><div class="dx-workup"><b>確認例</b>　' + d.work + '</div></div>';
+    if (clues.length) examples += item;
+    else others += item;
+  });
+  html += examples || '<p>この対応表だけでは候補を絞れません。未確認の所見とほかの鑑別例を確認してください。</p>';
+  if (others) html += '<details><summary style="padding:14px;cursor:pointer;font-weight:700">ほかの鑑別例（クリック／タップで開閉）</summary>' + others + '</details>';
+  return html + '<p class="score-note">主な資料　<a href="https://www.neurology-jp.org/guidelinem/pdf/gbs_2024_01.pdf" target="_blank" rel="noopener">日本神経学会 GBS 2024</a> ／ <a href="https://www.neurology-jp.org/guidelinem/pdf/cidp_2024_01.pdf" target="_blank" rel="noopener">CIDP 2024</a> ／ <a href="https://pubmed.ncbi.nlm.nih.gov/19056666/" target="_blank" rel="noopener">AAN</a> ／ <a href="https://pubmed.ncbi.nlm.nih.gov/37814552/" target="_blank" rel="noopener">EAN/PNS</a> ／ <a href="https://www.nice.org.uk/guidance/ng127" target="_blank" rel="noopener">NICE NG127</a></p></div></section>';
 }
 
 render();

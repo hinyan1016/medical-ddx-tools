@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'ddx-tools-v777';
+﻿const CACHE_NAME = 'ddx-tools-v778';
 const ASSETS = [
   './infographics/chilblains/bag.webp',
   './infographics/chilblains/fig1.webp',

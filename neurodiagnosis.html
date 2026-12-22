@@ -10,9 +10,9 @@
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <title>多発脳神経障害 局在診断ツール</title>
-<meta name="description" content="症状チェックリストから障害脳神経を特定し、病変の解剖学的局在（海綿静脈洞・CPA・頸静脈孔など8部位）を カバレッジ率に基づくスコアリングで推測します。散在的パターンのRed Flag警告機能付き。">
+<meta name="description" content="選んだ症状に関係し得る神経と解剖学的部位を照合し、緊急評価が必要な症状を確認します。">
 <meta property="og:title" content="多発脳神経障害 局在診断ツール">
-<meta property="og:description" content="症状チェックリストから障害脳神経を特定し、病変の解剖学的局在（海綿静脈洞・CPA・頸静脈孔など8部位）を カバレッジ率に基づくスコアリングで推測します。散在的パターンのRed Flag警告機能付き。">
+<meta property="og:description" content="選んだ症状に関係し得る神経と解剖学的部位を照合し、緊急評価が必要な症状を確認します。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tools.ichisouzo-lab.com/neurodiagnosis.html">
 <meta property="og:image" content="https://tools.ichisouzo-lab.com/assets/og-tools.png">
@@ -432,7 +432,7 @@ body .app-header>a{background:#173d61!important}.main .empty p{color:#475569}.ma
 
 <!-- Nerve badge bar (shows selected nerves) -->
 <div class="nerve-bar" id="nerveBar">
-    <div class="label">障害神経</div>
+    <div class="label">症状に関連し得る神経・経路（障害の確定はできません）</div>
     <div class="nerve-badges" id="nerveBadges"></div>
 </div>
 
@@ -443,7 +443,10 @@ body .app-header>a{background:#173d61!important}.main .empty p{color:#475569}.ma
 </div>
 
 <div class="main">
-    <!-- Tab: Input -->
+<aside style="padding:12px;margin-bottom:12px;border-left:4px solid #994309;background:#fff4df;color:#682a06;line-height:1.65">
+  <strong>突然の複視・視力低下・顔面麻痺・嚥下障害や急速な悪化は、入力より救急評価を優先してください。</strong>
+  <div id="clinical-notice" role="alert" style="white-space:pre-line"></div>
+</aside>
     <div class="tab-page active" id="page-input">
 
         <div class="group open" data-group="eye">
@@ -464,13 +467,13 @@ body .app-header>a{background:#173d61!important}.main .empty p{color:#475569}.ma
                     <label class="item">
                         <input type="checkbox" class="symptom-cb" onchange="toggleItem(this.parentNode)" data-nerves="VI" data-group="eye">
                         <div class="toggle"><svg width="14" height="14" viewBox="0 0 14 14"><polyline points="2,7 6,11 12,3" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg></div>
-                        <span class="text">複視: 外側を見れない</span>
+<span class="text">外転制限・水平複視</span>
                         <span class="nerve-num">VI</span>
                     </label>
                     <label class="item">
                         <input type="checkbox" class="symptom-cb" onchange="toggleItem(this.parentNode)" data-nerves="III" data-group="eye">
                         <div class="toggle"><svg width="14" height="14" viewBox="0 0 14 14"><polyline points="2,7 6,11 12,3" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg></div>
-                        <span class="text">内・上・下障害 / 眼瞼下垂</span>
+<span class="text">内転・上転・下転の障害、眼瞼下垂など</span>
                         <span class="nerve-num">III</span>
                     </label>
                     <label class="item">
@@ -482,7 +485,7 @@ body .app-header>a{background:#173d61!important}.main .empty p{color:#475569}.ma
                     <label class="item">
                         <input type="checkbox" class="symptom-cb" onchange="toggleItem(this.parentNode)" data-nerves="Sympathetic" data-group="eye">
                         <div class="toggle"><svg width="14" height="14" viewBox="0 0 14 14"><polyline points="2,7 6,11 12,3" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg></div>
-                        <span class="text">瞳孔不同・縮瞳 (Horner)</span>
+<span class="text">縮瞳と軽い眼瞼下垂など（Horner症候群の疑い）</span>
                         <span class="nerve-num">交感</span>
                     </label>
                 </div>
@@ -582,24 +585,21 @@ body .app-header>a{background:#173d61!important}.main .empty p{color:#475569}.ma
         </div>
 
         <div id="resultContent" style="display:none;">
-            <div class="section-title">局在の候補</div>
-            <p>選択した神経のうち、その部位で説明できる本数を示します。複数の部位で全てが一致する場合もあります。診断確率や重症度を表す数字ではありません。</p>
+<div class="section-title">関係する解剖学的部位の例</div>
+<p>所見と関連し得る神経・枝・経路を太字で示します。一つの症状に複数の神経が関係します。障害本数、病変の確率や緊急度は判定できません。左右、発症経過と診察所見を照合してください。</p>
             <div id="diagnosisList"></div>
 
             <div class="warning-card" id="warningCard">
-                <div class="title">⚠️ Red Flag: 散在的な障害パターン</div>
-                <p style="font-size:0.85em;color:#6B5900;margin-bottom:6px;">単一局在では説明困難。以下を疑う：</p>
-                <ul>
-                    <li><strong>髄膜癌腫症</strong>（髄液細胞診×3回）</li>
-                    <li><strong>多発単ニューロパチー</strong>（血管炎、糖尿病）</li>
-                    <li><strong>GBS / Fisher症候群</strong>（抗GQ1b抗体）</li>
-                    <li><strong>サルコイドーシス</strong>（ACE、胸部CT）</li>
+<div class="title">複数の症状があるとき</div>
+<p>同じ部位の欄に並ぶ神経も、一つの病変では説明できないことがあります。脳幹では高さや左右も重要です。複数の病変、髄膜疾患、神経筋接合部の疾患も考慮します。</p>
+<ul><li>嚥下や発声の障害だけで、舌咽神経と迷走神経の両方の障害とは判断できません。</li>
+<li>急速に進む脱力や顔面麻痺があれば、GBSやFisher症候群なども評価します。</li>
                 </ul>
             </div>
         </div>
 
         <div class="app-footer">
-            実臨床では総合的な臨床判断が必要です。
+参考　<a href="https://pubmed.ncbi.nlm.nih.gov/31849556/">眼窩先端</a> ／ <a href="https://www.nature.com/articles/s41433-020-01349-1">動眼神経麻痺</a> ／ <a href="https://pubmed.ncbi.nlm.nih.gov/36589037/">眼球運動障害</a> ／ <a href="https://acsearch.acr.org/docs/69509/Narrative/">ACR 脳神経障害</a> ／ <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC13423539/">Villaret症候群</a>
         </div>
     </div>
 </div>
@@ -623,19 +623,19 @@ body .app-header>a{background:#173d61!important}.main .empty p{color:#475569}.ma
         { name:"海綿静脈洞", en:"Cavernous Sinus", nerves:["III","IV","VI","V1","V2","Sympathetic"],
           desc:"有痛性眼筋麻痺、Horner症候群。Tolosa-Hunt、動脈瘤、血栓症。", urgent:true },
         { name:"眼窩先端", en:"Orbital Apex", nerves:["II","III","IV","VI","V1"],
-          desc:"視力障害(II)を伴う点が海綿静脈洞との鑑別点。炎症、腫瘍、真菌感染。", urgent:true },
+desc:"視神経障害と眼球運動障害の合併が手がかりです。眼窩感染・浸潤性真菌症などに注意します。" },
         { name:"上眼窩裂", en:"Superior Orbital Fissure", nerves:["III","IV","VI","V1"],
-          desc:"視神経(II)は保たれる。眼窩先端症候群の亜型。", urgent:false },
+desc:"限局していれば視神経は通常保たれます。病変が周囲に広がる場合もあります。" },
         { name:"小脳橋角部", en:"CPA", nerves:["V1","V2","V3","VI","VII","VIII"],
           desc:"角膜反射消失(V)、難聴(VIII)、顔面麻痺(VII)。聴神経腫瘍、髄膜腫。", urgent:false },
         { name:"頸静脈孔", en:"Vernet症候群", nerves:["IX","X","XI"],
           desc:"嚥下障害、嗄声、僧帽筋・胸鎖乳突筋萎縮。グロムス腫瘍。", urgent:false },
         { name:"後頭窩・顆部", en:"Collet-Sicard", nerves:["IX","X","XI","XII"],
           desc:"Vernet＋舌下神経麻痺。頭蓋底転移、骨折。", urgent:true },
-        { name:"後咽頭隙", en:"Villaret", nerves:["IX","X","XI","XII","Sympathetic"],
+        { name:"茎突後区（頸動脈間隙）", en:"Villaret", nerves:["IX","X","XI","XII","Sympathetic"],
           desc:"Collet-Sicard＋Horner症候群。リンパ節転移、膿瘍。", urgent:true },
-        { name:"脳幹", en:"Brainstem", nerves:["III","IV","V1","V2","V3","VI","VII","VIII","IX","X","XII"],
-          desc:"通常、対側片麻痺や感覚障害（長経路徴候）を伴う。", urgent:true }
+{ name:"脳幹（中脳・橋・延髄）", en:"Brainstem", nerves:["III","IV","V1","V2","V3","VI","VII","VIII","IX","X","XII","Sympathetic"],
+ desc:"脳幹全体にわたる関連経路の一覧です。対側の麻痺や感覚障害がなくても脳卒中などは除外できません。" }
     ];
 
     var checkboxes = document.querySelectorAll('.symptom-cb');
@@ -693,7 +693,16 @@ body .app-header>a{background:#173d61!important}.main .empty p{color:#475569}.ma
         });
     }
 
-    // ===== Main analyze =====
+function clinicalMessages(d) {
+    var notes = [];
+    if (d.size) notes.push('突然の症状や激しい頭痛、ふらつき、麻痺は、症状が消えても脳卒中などの救急評価を優先します。');
+    if (d.has('III')) notes.push('新しい動眼神経麻痺では瞳孔が正常でも動脈瘤を除外できません。直ちに救急で血管画像を含む評価を行ってください。');
+    if (d.has('II')) notes.push('急な視力・視野の変化、とくに眼痛・発熱・眼球運動障害の合併は眼科と連携して緊急評価してください。');
+    if (d.has('Sympathetic')) notes.push('新たなHorner症候群と頭痛や頸部痛では、頸動脈解離などの救急評価が必要です。瞳孔不同だけでは局在を決められません。');
+    if (d.has('IX') || d.has('X') || d.has('XII')) notes.push('急な嚥下・発声障害、唾液を飲み込めない、息苦しい場合は直ちに気道・呼吸を救急評価。嚥下の安全確認まで経口摂取は避けてください。');
+    return notes;
+}
+
     function analyze() {
         var detected = new Set();
         var checkedCount = 0;
@@ -704,7 +713,7 @@ body .app-header>a{background:#173d61!important}.main .empty p{color:#475569}.ma
                 cb.getAttribute('data-nerves').split(',').forEach(function(n) { return detected.add(n); });
             }
         });
-
+    document.getElementById('clinical-notice').textContent = clinicalMessages(detected).join('\n');
         // Nerve bar
         var nerveBar = document.getElementById('nerveBar');
         var nerveBadges = document.getElementById('nerveBadges');
@@ -713,7 +722,8 @@ body .app-header>a{background:#173d61!important}.main .empty p{color:#475569}.ma
             nerveBadges.innerHTML = Array.from(detected).sort()
                 .map(function(n) { return '<span class="nerve-badge">' + n + '</span>'; }).join('');
         } else {
-            nerveBar.classList.remove('visible');
+        nerveBadges.replaceChildren();
+        nerveBar.classList.remove('visible');
         }
 
         // Result badge
@@ -722,61 +732,34 @@ body .app-header>a{background:#173d61!important}.main .empty p{color:#475569}.ma
         if (checkedCount === 0) {
             document.getElementById('resultEmpty').style.display = '';
             document.getElementById('resultContent').style.display = 'none';
-            resultBadge.classList.remove('visible');
+        document.getElementById('diagnosisList').replaceChildren();
+        document.getElementById('warningCard').classList.remove('visible');
+        resultBadge.textContent = '';
+        resultBadge.classList.remove('visible');
             return;
         }
 
-        // Score
-        var scores = locations.map(function(loc) {
-            var matched = loc.nerves.filter(function(n) { return detected.has(n); });
-            var coverage = detected.size > 0 ? matched.length / detected.size : 0;
-            return Object.assign({}, loc, { matchCount: matched.length, matchNerves: matched, coverage: coverage });
+    var list = document.getElementById('diagnosisList');
+    list.replaceChildren();
+    locations.forEach(function(loc) {
+        if (!loc.nerves.some(function(n){return detected.has(n);})) return;
+        var card = document.createElement('div');
+        card.className = 'result-card';
+        var labels = loc.nerves.map(function(n) {
+            var label = n === 'Sympathetic' ? '交感神経路' : n;
+            return detected.has(n) ? '<b>' + label + '</b>' : '<span>' + label + '</span>';
         });
-        scores.sort(function(a, b) { return b.matchCount !== a.matchCount ? b.matchCount - a.matchCount : b.coverage - a.coverage; });
-
-        // Render
-        var list = document.getElementById('diagnosisList');
-        list.innerHTML = '';
-        var highCount = 0;
-
-        scores.forEach(function(s) {
-            if (s.matchCount < 1) return;
-            var isHigh = (s.matchCount >= 2 && s.coverage >= 0.6) || (checkedCount === 1 && s.matchCount === 1);
-            if (isHigh) highCount++;
-
-            var level = isHigh ? 'high' : (s.matchCount >= 2 ? 'mid' : 'low');
-            var pct = Math.round(s.coverage * 100);
-
-            var nerveStr = s.nerves.map(function(n) {
-                return s.matchNerves.includes(n) ? '<b>' + n + '</b>' : '<span style="color:#ccc;">' + n + '</span>'; }
-            ).join(' ');
-
-            var barColor = isHigh ? 'var(--red)' : (s.matchCount >= 2 ? 'var(--blue)' : '#ccc');
-
-            var card = document.createElement('div');
-            card.className = 'result-card ' + level;
-            card.innerHTML =
-                '<div class="score-pill' + (isHigh ? ' high-score' : '') + '">' + s.matchCount + ' / ' + detected.size + ' 本</div>' +
-                '<div class="loc-name">' + (s.urgent ? '🔴 ' : '') + s.name + '</div>' +
-                '<div style="font-size:0.75em;color:#999;margin-bottom:6px;">' + s.en + '</div>' +
-                '<div class="nerves-line">' + nerveStr + '</div>' +
-                '<div class="desc-line">' + s.desc + '</div>' +
-                '<div class="coverage-bar"><div class="coverage-fill" style="width:' + pct + '%;background:' + barColor + ';"></div></div>';
-            list.appendChild(card);
-        });
-
-        // Warning
-        var top = scores[0];
-        var warn = document.getElementById('warningCard');
-        warn.classList.toggle('visible', checkedCount >= 2 && top.coverage < 0.7);
-
-        // Show result
-        document.getElementById('resultEmpty').style.display = 'none';
-        document.getElementById('resultContent').style.display = '';
-
-        // Badge
-        resultBadge.textContent = highCount || scores.filter(function(s) { return s.matchCount >= 1; }).length;
-        resultBadge.classList.add('visible');
+        card.innerHTML = '<div class="loc-name">' + loc.name + '</div>' +
+            '<div class="nerves-line">' + labels.join(' ') + '</div>' +
+            '<div class="desc-line">' + loc.desc + '</div>';
+        list.appendChild(card);
+    });
+    document.getElementById('warningCard').classList.toggle('visible', checkedCount >= 2 || detected.has('IX'));
+    document.getElementById('resultEmpty').style.display = 'none';
+    document.getElementById('resultContent').style.display = '';
+    resultBadge.textContent = list.childElementCount;
+    resultBadge.setAttribute('aria-label', '参照部位 ' + list.childElementCount + '件');
+    resultBadge.classList.add('visible');
     }
 
     // ===== Reset =====
