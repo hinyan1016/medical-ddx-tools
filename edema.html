@@ -403,6 +403,11 @@
 #clinical-notice:not(:empty){white-space:pre-line;line-height:1.7;padding:12px 14px;margin:0 0 12px;border-left:4px solid #994309;background:#fff4df;color:#682a06;font-weight:700}
 .score-note{font-size:1rem;line-height:1.7;margin:0 0 14px;color:#334155}
 </style>
+<style>
+.clinical-warning:not(:empty){padding:10px 12px;margin:8px 0;border-left:4px solid #9a2c2c;border-radius:6px;background:#fbecec;color:#822121;line-height:1.6;font-size:1rem;white-space:pre-line;overflow-wrap:anywhere;grid-column:1/-1}
+.clinical-source{font-size:.9rem;line-height:1.7;margin:12px 0;overflow-wrap:anywhere;color:#475569}
+.clinical-source a{color:#16587f;text-decoration:underline}
+</style>
 </head>
 <body>
 <nav id="ics-globalnav" style="background:#15324E;font-family:'Yu Gothic','游ゴシック','Segoe UI',sans-serif;font-size:14px;line-height:1.4;">
@@ -433,23 +438,23 @@ var DISEASES = {
     category: "心臓",
     keyFindings: ["頸静脈怒張", "起座呼吸・発作性夜間呼吸困難", "肺うっ血（ラ音）", "下腿浮腫（圧痕性）", "体重増加", "BNP/NT-proBNP上昇"],
     workup: "BNP/NT-proBNP、心エコー、胸部X線、心電図",
-    detail: "両側下腿の圧痕性浮腫＋頸静脈怒張＋肺うっ血が三徴。BNP≧100pg/mLまたはNT-proBNP≧300pg/mLで疑う。",
+    detail: "浮腫、頸静脈怒張や肺うっ血の有無を評価します。BNP 100 pg/mL未満、NT-proBNP 300 pg/mL未満は、急性心不全を初めて疑う成人で除外の参考にする値です（英国NICE）。これ以上でも確定できません。腎機能、年齢、心房細動や肥満の影響にも注意します。",
   },
   liver_cirrhosis: {
     name: "肝硬変",
     emoji: "🫁",
     category: "肝臓",
     keyFindings: ["腹水", "黄疸", "くも状血管腫・手掌紅斑", "肝腫大/肝萎縮", "脾腫", "低アルブミン血症"],
-    workup: "肝機能（AST/ALT/γ-GTP）、アルブミン、PT-INR、腹部エコー、腹水穿刺（SAAG）",
-    detail: "門脈圧亢進＋低アルブミン血症による。腹水＋黄疸＋くも状血管腫がそろえば強く疑う。SAAG≧1.1g/dLで門脈圧亢進性。",
+    workup: "肝機能、アルブミン、凝固検査、腹部エコー、必要時に腹水検査",
+    detail: "門脈圧亢進や低アルブミン血症などが関与します。腹水、黄疸、くも状血管腫、肝疾患の既往などを確認します。",
   },
   nephrotic: {
     name: "ネフローゼ症候群",
     emoji: "🔬",
     category: "腎臓",
-    keyFindings: ["高度蛋白尿（≧3.5g/日）", "低アルブミン血症（＜3.0g/dL）", "顔面浮腫（朝方優位）", "脂質異常症", "泡立つ尿"],
-    workup: "尿蛋白定量、血清アルブミン、脂質、腎生検",
-    detail: "大量蛋白尿→低アルブミン血症→膠質浸透圧低下が機序。顔面（特に眼瞼周囲）の浮腫が特徴的。",
+    keyFindings: ["高度蛋白尿（≧3.5g/日）", "低アルブミン血症（3.0g/dL以下）", "顔面浮腫（朝方優位）", "脂質異常症", "泡立つ尿"],
+    workup: "尿蛋白定量、血清アルブミン、脂質、腎機能。腎生検は専門医と適応を検討",
+    detail: "国内の成人基準では尿蛋白3.5 g/日以上の持続（随時尿蛋白/Cr比3.5 g/gCr以上もこれに準じる）と血清アルブミン3.0 g/dL以下の両方が必須です。浮腫だけでは診断できません。",
   },
   renal_failure: {
     name: "腎不全（体液過剰）",
@@ -464,8 +469,8 @@ var DISEASES = {
     emoji: "🦋",
     category: "内分泌",
     keyFindings: ["非圧痕性浮腫（粘液水腫）", "寒がり・低体温", "便秘", "体重増加", "嗄声", "徐脈"],
-    workup: "TSH、FT3、FT4（TSH高値＋FT4低値で確定）",
-    detail: "ヒアルロン酸などのムコ多糖蓄積による非圧痕性浮腫（粘液水腫）が特徴。圧痕を残さない点が他疾患と異なる。",
+    workup: "TSHとFT4、服薬歴、重症疾患・下垂体疾患や測定干渉の有無を確認",
+    detail: "非圧痕性の浮腫を生じることがあります。意識低下、低体温、低換気があれば粘液水腫性昏睡などを疑い、直ちに救急対応を優先します。",
   },
   malnutrition: {
     name: "低栄養・低Alb血症",
@@ -480,8 +485,8 @@ var DISEASES = {
     emoji: "💊",
     category: "薬剤",
     keyFindings: ["Ca拮抗薬（特にジヒドロピリジン系）", "NSAIDs", "ステロイド", "ピオグリタゾン", "プレガバリン/ガバペンチン"],
-    workup: "薬剤歴の確認、被疑薬の中止・変更後の経過観察",
-    detail: "Ca拮抗薬による末梢浮腫が最多。NSAIDsはNa貯留、ステロイドは鉱質コルチコイド作用による。薬剤開始・増量との時間的関連を確認。",
+    workup: "開始・増量との時間関係、心腎機能、被疑薬の禁忌と電子添文を確認",
+    detail: "Ca拮抗薬、NSAIDs、ピオグリタゾンなどが関連する場合があります。心不全や腎障害の併存も確認してください。",
   },
   venous_insuff: {
     name: "慢性静脈不全",
@@ -497,7 +502,7 @@ var DISEASES = {
     category: "その他",
     keyFindings: ["若年〜中年女性", "月経周期との関連", "起立性増悪", "日内変動あり", "他疾患の除外"],
     workup: "除外診断（心・肝・腎・甲状腺・薬剤を除外）",
-    detail: "20〜50歳代の女性に多い。立位で増悪し臥位で改善。利尿薬の乱用が悪化因子となることがある。除外診断が前提。",
+    detail: "心・肝・腎疾患や薬剤性などの評価後に検討する除外診断です。情報不足だけで特発性とは判断できません。",
   },
 };
 
@@ -507,7 +512,7 @@ var STEPS = [
     id: "pitting",
     title: "浮腫の性状",
     question: "浮腫は圧痕性（pitting）ですか？",
-    hint: "指で10秒圧迫後、くぼみが残るか確認します",
+    hint: "圧迫してくぼみが残るかを確認します。圧痕だけで原因は判断できません。",
     type: "single",
     options: [
       { label: "圧痕性（pitting）", value: "pitting", icon: "👆" },
@@ -532,7 +537,7 @@ var STEPS = [
     id: "jvd",
     title: "頸静脈怒張 (JVD)",
     question: "頸静脈怒張はありますか？",
-    hint: "45度挙上で内頸静脈拍動が胸骨角から4cm以上",
+    hint: "体位や観察条件による影響に注意し、判断できない場合は評価困難を選択します。",
     type: "single",
     options: [
       { label: "あり", value: "yes", icon: "✅" },
@@ -544,16 +549,18 @@ var STEPS = [
     id: "labs",
     title: "検査所見（該当するものをすべて選択）",
     question: "以下の検査所見で該当するものは？",
-    hint: "入手可能な検査結果をチェックしてください",
+    hint: "成人用。BNP等は急性心不全の除外に使う値を参考にした項目です。試験紙と尿蛋白定量を区別してください。",
     type: "multi",
     options: [
-      { label: "BNP≧100 pg/mL（またはNT-proBNP≧300）", value: "bnp_high", tag: "heart_failure" },
-      { label: "血清アルブミン ＜3.0 g/dL", value: "low_alb", tag: "low_alb" },
-      { label: "尿蛋白 ≧3.5 g/日（または3+以上）", value: "proteinuria", tag: "nephrotic" },
-      { label: "Cr上昇 / eGFR ＜30", value: "renal", tag: "renal_failure" },
+    { label: "急性心不全を疑う場面でBNP 100 pg/mL以上 または NT-proBNP 300 pg/mL以上", value: "bnp_high", tag: "heart_failure" },
+    { label: "血清アルブミン 3.0 g/dL以下", value: "low_alb", tag: "low_alb" },
+    { label: "尿蛋白の定量値が3.5 g/日以上 または 尿蛋白/Cr比が3.5 g/gCr以上", value: "proteinuria", tag: "nephrotic" },
+    { label: "尿試験紙で蛋白陽性（定量未確認）", value: "dipstick", tag: "renal_failure" },
+    { label: "Cr上昇 または 腎機能低下あり（基準時と比較）", value: "renal", tag: "renal_failure" },
       { label: "AST/ALT上昇 or PT-INR延長", value: "liver", tag: "liver_cirrhosis" },
       { label: "TSH高値", value: "tsh_high", tag: "hypothyroid" },
       { label: "脂質異常症（高LDL）", value: "dyslipidemia", tag: "nephrotic" },
+      { label: "検査済み・上記に該当なし", value: "none", tag: "none" },
       { label: "検査未施行 / 不明", value: "unknown", tag: "none" },
     ]
   },
@@ -563,6 +570,7 @@ var STEPS = [
     question: "以下の症状で該当するものは？",
     type: "multi",
     options: [
+      { label: "突然の呼吸困難・胸痛・失神", value: "chest_red", tag: "heart_failure" },
       { label: "起座呼吸 / 労作時呼吸困難", value: "dyspnea", tag: "heart_failure" },
       { label: "腹水", value: "ascites", tag: "liver_cirrhosis" },
       { label: "黄疸", value: "jaundice", tag: "liver_cirrhosis" },
@@ -571,6 +579,7 @@ var STEPS = [
       { label: "寒がり / 便秘 / 徐脈", value: "hypothyroid_sx", tag: "hypothyroid" },
       { label: "るい痩 / 食欲不振", value: "malnutrition_sx", tag: "malnutrition" },
       { label: "下肢の色素沈着 / 静脈瘤", value: "venous_sx", tag: "venous_insuff" },
+      { label: "未確認・不明", value: "unknown", tag: "none" },
       { label: "該当なし", value: "none", tag: "none" },
     ]
   },
@@ -586,128 +595,108 @@ var STEPS = [
       { label: "ステロイド（プレドニゾロン等）", value: "steroid", tag: "drug_induced" },
       { label: "ピオグリタゾン", value: "pio", tag: "drug_induced" },
       { label: "プレガバリン / ガバペンチン", value: "pregabalin", tag: "drug_induced" },
+      { label: "未確認・不明", value: "unknown", tag: "none" },
       { label: "該当薬剤なし", value: "none", tag: "none" },
     ]
   },
 ];
 
 // ===== スコアリングエンジン =====
-function calcScores(answers) {
-  var scores = {};
-  Object.keys(DISEASES).forEach(function(k) { return scores[k] = 0; });
-
-  // Step 1: 圧痕性
-  var pitting = answers.pitting;
-  if (pitting === "pitting") {
-    scores.heart_failure += 2;
-    scores.liver_cirrhosis += 2;
-    scores.nephrotic += 2;
-    scores.renal_failure += 2;
-    scores.malnutrition += 2;
-    scores.drug_induced += 2;
-    scores.venous_insuff += 1;
-  } else if (pitting === "non_pitting") {
-    scores.hypothyroid += 5;
-    // 他を下げる
-    scores.heart_failure -= 1;
-    scores.liver_cirrhosis -= 1;
-    scores.nephrotic -= 1;
-  } else {
-    // uncertain: 軽く加点
-    Object.keys(scores).forEach(function(k) { return scores[k] += 1; });
+// 警告欄が見えないときだけ、新たに該当した内容をチェック欄の直後にも示す。
+function showNewWarning(input, box, lines, old) {
+  var prior = document.getElementById('near-warning');
+  if (prior) prior.remove();
+  if (!input || !input.checked || !box) return;
+  var added = lines.filter(function(line) { return old.indexOf(line) < 0; });
+  if (!added.length) return;
+  var bar = document.querySelector('.review-nav,.progress-bar,.path-nav');
+  var top = bar ? Math.max(0,bar.getBoundingClientRect().bottom) : 0;
+  var r = box.getBoundingClientRect();
+  if (r.top >= top && r.bottom <= innerHeight && r.height > 0) return;
+  var echo = document.createElement('div');
+  echo.id = 'near-warning';
+  echo.className = 'clinical-warning';
+  echo.setAttribute('role','alert');
+  echo.textContent = added.join('\n');
+  input.closest('label').after(echo);
+  var end = echo.getBoundingClientRect().bottom;
+  if (end > innerHeight - 4) {
+    var free = input.getBoundingClientRect().top - top - 5;
+    window.scrollBy({top:Math.max(0,Math.min(free,end-innerHeight+8)),behavior:'instant'});
   }
-
-  // Step 2: 分布
-  var dist = answers.distribution;
-  if (dist === "legs") {
-    scores.heart_failure += 2;
-    scores.venous_insuff += 3;
-    scores.drug_induced += 2;
-  } else if (dist === "face") {
-    scores.nephrotic += 4;
-    scores.hypothyroid += 2;
-  } else if (dist === "abdomen") {
-    scores.liver_cirrhosis += 4;
-    scores.nephrotic += 1;
-  } else if (dist === "diffuse") {
-    scores.renal_failure += 2;
-    scores.malnutrition += 2;
-    scores.hypothyroid += 1;
-  }
-
-  // Step 3: JVD
-  var jvd = answers.jvd;
-  if (jvd === "yes") {
-    scores.heart_failure += 5;
-    // JVDがあれば肝・腎・ネフローゼは下がる
-    scores.liver_cirrhosis -= 1;
-    scores.nephrotic -= 2;
-  } else if (jvd === "no") {
-    scores.heart_failure -= 2;
-    scores.liver_cirrhosis += 1;
-    scores.nephrotic += 1;
-  }
-
-  // Step 4: 検査所見
-  var labs = answers.labs || [];
-  labs.forEach(function(v) {
-    if (v === "bnp_high") scores.heart_failure += 5;
-    if (v === "low_alb") {
-      scores.liver_cirrhosis += 3;
-      scores.nephrotic += 3;
-      scores.malnutrition += 4;
-    }
-    if (v === "proteinuria") scores.nephrotic += 5;
-    if (v === "renal") scores.renal_failure += 5;
-    if (v === "liver") scores.liver_cirrhosis += 4;
-    if (v === "tsh_high") scores.hypothyroid += 6;
-    if (v === "dyslipidemia") scores.nephrotic += 2;
-  });
-
-  // Step 5: 随伴症状
-  var sx = answers.symptoms || [];
-  sx.forEach(function(v) {
-    if (v === "dyspnea") scores.heart_failure += 3;
-    if (v === "ascites") scores.liver_cirrhosis += 3;
-    if (v === "jaundice") scores.liver_cirrhosis += 3;
-    if (v === "foamy_urine") scores.nephrotic += 3;
-    if (v === "oliguria") scores.renal_failure += 3;
-    if (v === "hypothyroid_sx") scores.hypothyroid += 3;
-    if (v === "malnutrition_sx") scores.malnutrition += 3;
-    if (v === "venous_sx") scores.venous_insuff += 3;
-  });
-
-  // Step 6: 薬剤
-  var drugs = answers.drugs || [];
-  var hasDrug = drugs.some(function(v) { return v !== "none"; });
-  if (hasDrug) {
-    scores.drug_induced += 4;
-    drugs.forEach(function(v) { if (v !== "none") scores.drug_induced += 1; });
-  }
-
-  // 特発性: 他がすべて低い場合に上がる
-  var otherMax = Math.max(
-    scores.heart_failure, scores.liver_cirrhosis, scores.nephrotic,
-    scores.renal_failure, scores.hypothyroid, scores.malnutrition,
-    scores.drug_induced, scores.venous_insuff
-  );
-  if (otherMax < 5) scores.idiopathic += 3;
-
-  return scores;
 }
-
-function rankDiseases(scores) {
-  return Object.entries(scores)
-    .map(function(_p1) { var key = _p1[0], score = _p1[1]; return (Object.assign({}, { key: key, score: score }, DISEASES[key])); })
-    .filter(function(d) { return d.score > 0; })
-    .sort(function(a, b) { return b.score - a.score; });
+function hasFinding(a,key,v) { return (a[key] || []).indexOf(v) !== -1; }
+function clinicalMessages(a) {
+  var notes = [];
+  function has(k,v){return hasFinding(a,k,v);}
+  var sx = a.systemic || a.symptoms || [];
+  if (sx.includes('airway') || has('local','lip_tongue') || (a.dist === 'face' && a.onset === 'acute'))
+    notes.push('舌・喉の腫れ、嗄声や呼吸障害があれば、直ちに気道を評価し救急対応を優先してください。');
+  if (has('drugs','acei') && (sx.includes('airway') || has('local','lip_tongue') || a.dist === 'face'))
+    notes.push('ACE阻害薬による血管性浮腫も疑い、直ちに処方を確認してください。エナラプリルで血管性浮腫が出現した場合は投与を中止し、気道確保などの緊急処置を行います。');
+  if (sx.includes('dyspnea') || sx.includes('chest_red'))
+    notes.push('呼吸困難の程度と経過を先に確認してください。突然の息苦しさ、安静時の強い呼吸困難、胸痛や失神があれば、肺塞栓や急性心不全などを念頭に直ちに救急対応を優先してください。');
+  if (has('labs','thrombus') || has('local','dvt_sign') || (a.dist === 'unilateral' && a.onset !== 'chronic') ||
+      (a.dist === 'unilateral' && has('labs','ddimer')))
+    notes.push('深部静脈血栓症を速やかに評価します。急な呼吸困難、胸痛、低酸素や失神があれば肺塞栓を疑い直ちに救急対応してください。');
+  if (has('local','inflamed'))
+    notes.push('強い痛みや急速な発赤の拡大、水疱、全身状態の悪化があれば壊死性軟部組織感染を疑い、直ちに救急・外科へ相談してください。');
+  if (has('local','collateral'))
+    notes.push('上大静脈症候群も考えます。呼吸・意識の異常や急速な悪化があれば直ちに救急評価を優先してください。');
+  if (sx.includes('oliguria'))
+    notes.push('乏尿・無尿では急性腎障害、尿路閉塞、循環不全を至急評価してください。無尿、呼吸困難、意識障害や循環不安定があれば直ちに救急対応を優先します。');
+  if (has('drugs','pio'))
+    notes.push('ピオグリタゾンは心不全またはその既往がある患者に国内禁忌です。服用中に浮腫、急激な体重増加、息切れなどがみられた場合は、電子添文に従い投与を中止し、心不全の発症・増悪を直ちに評価して適切に処置してください。');
+  return notes;
 }
-
-function getProbLevel(score, maxScore) {
-  var ratio = score / Math.max(maxScore, 1);
-  if (ratio >= 0.7) return { level: "high", label: "相対点 高" };
-  if (ratio >= 0.35) return { level: "medium", label: "相対点 中" };
-  return { level: "low", label: "相対点 低" };
+function updateClinicalNotice(input) {
+  var node = document.getElementById('clinical-notice');
+  if (!node) return;
+  var old = node.textContent.split('\n'), notes = clinicalMessages(answers);
+  if (node.textContent !== notes.join('\n')) node.textContent = notes.join('\n');
+  showNewWarning(input,node,notes,old);
+}
+function relatedFindings(a, d) {
+  var signals = [];
+  var key = Object.keys(DISEASES).find(function(k){return DISEASES[k] === d;});
+  if (a.jvd === 'yes' && key === 'heart_failure') signals.push('頸静脈怒張あり');
+  if (a.distribution === 'abdomen' && ['liver_cirrhosis','heart_failure'].includes(key)) signals.push('腹水優位');
+  if (a.distribution === 'legs' && ['venous_insuff','heart_failure','drug_induced'].includes(key)) signals.push('両下腿優位');
+  if (a.distribution === 'face' && ['nephrotic','hypothyroid'].includes(key)) signals.push('顔面・眼瞼優位');
+  if (a.pitting === 'non_pitting' && ['hypothyroid','lymphedema'].includes(key)) signals.push('非圧痕性');
+  if (a.dist === 'unilateral' && key === 'dvt') signals.push('片側優位');
+  STEPS.filter(function(step){return step.type === 'multi';}).forEach(function(step){
+    step.options.forEach(function(opt) {
+      if (!hasFinding(a,step.id,opt.value)) return;
+      if (opt.tag === key || (opt.value === 'pio' && key === 'heart_failure') ||
+          (opt.value === 'low_alb' && ['cirrhosis','liver_cirrhosis','malnutrition','nephrotic'].includes(key)))
+        signals.push(opt.label);
+    });
+  });
+  return signals;
+}
+function edemaCandidates(a) {
+  var keys = new Set();
+  function add(names){ names.split(' ').forEach(function(k){ keys.add(k); }); }
+  // 分布から考える病態に、別の部位・臓器を示唆する選択所見も加える。
+  var liver = DISEASES.cirrhosis ? 'cirrhosis' : 'liver_cirrhosis';
+  if (a.dist === 'bilateral' || a.distribution)
+    add('heart_failure nephrotic renal_failure hypothyroid malnutrition drug_induced venous_insuff idiopathic ' + liver);
+  if (a.dist === 'unilateral') add('dvt cellulitis lymphedema venous_insuff bakers_cyst');
+  if (a.dist === 'face') add('angioedema svc_syndrome nephrotic hypothyroid renal_failure');
+  if (a.pitting === 'non_pitting') add('hypothyroid lymphedema');
+  if (a.jvd === 'yes') add('heart_failure');
+  STEPS.forEach(function(step){
+    if (step.type !== 'multi') return;
+    step.options.forEach(function(opt){
+      if (!hasFinding(a,step.id,opt.value)) return;
+      if (opt.tag === 'low_alb') add('nephrotic malnutrition ' + liver);
+      else if (opt.tag && opt.tag !== 'none') add(opt.tag);
+      if (opt.value === 'pio') add('heart_failure');
+      if (opt.value === 'chest_red') add('heart_failure');
+    });
+  });
+  return Object.keys(DISEASES).filter(function(k){return keys.has(k);}).map(function(k){return DISEASES[k];});
 }
 
 // ===== UIレンダリング =====
@@ -735,21 +724,10 @@ function getSummary(step) {
   return labels.length ? labels.join("、") : choiceState(step);
 }
 
-function clinicalMessages(a) {
-  var notes = [];
-  function has(key,value) { return (a[key] || []).indexOf(value) !== -1; }
-  if (has('symptoms','dyspnea')) notes.push("呼吸困難の程度と経過を先に確認してください。突然の息苦しさ、安静時の強い呼吸困難や胸痛があれば、入力を中断して救急対応を優先してください。");
-  return notes;
-}
-function updateClinicalNotice() {
-  var node = document.getElementById('clinical-notice');
-  if (!node) return;
-  var content = clinicalMessages(answers).join('\n');
-  if (node.textContent !== content) node.textContent = content;
-}
+
 
 function render(moveFocus) {
-  var html = "";
+  var html = '<p class="clinical-warning">成人用。急な呼吸困難、胸痛、舌や喉の腫れ、無尿があれば直ちに救急対応を優先してください。片側の急な腫れでは深部静脈血栓症を至急評価してください。</p>';
 
   var done = currentStep === STEPS.length;
   var editing = currentStep < resumeStep;
@@ -854,14 +832,15 @@ function toggleCheck(input) {
   var removed = 0;
   for (var i = selected.length - 1; i >= 0; i--) {
     if (selected[i] === input.value) selected.splice(i, 1);
-    else if (input.checked && (isExclusive(input.value) || isExclusive(selected[i]))) {
+    else if (input.checked && (isExclusive(input.value) || isExclusive(selected[i]) ||
+        (step.id === 'labs' && [input.value,selected[i]].every(function(v){return v === 'dipstick' || v === 'proteinuria';})))) {
       selected.splice(i, 1);
       removed++;
     }
   }
   if (input.checked) selected.push(input.value);
   answers[step.id] = selected;
-  updateClinicalNotice();
+  updateClinicalNotice(input);
   document.querySelector(".current .next-btn").disabled = !selected.length;
   var boxes = document.querySelectorAll(".current .check-item input");
   for (var k = 0; k < boxes.length; k++) {
@@ -896,26 +875,27 @@ function resetAll() {
 
 function renderResults() {
   var html = "";
-    var scores = calcScores(answers);
-    var ranked = rankDiseases(scores);
-    var maxScore = ranked.length > 0 ? ranked[0].score : 1;
+
 
     html += '<div class="result-panel show">';
     html += '<div class="result-header">📊 鑑別診断結果</div>';
-    html += '<div class="result-body"><div id="clinical-notice" role="alert"></div><p class="score-note">独自の加点で候補を並べています。順位や相対点は診断確率や緊急度を表しません。</p>';
-    html += '<p style="margin-bottom:14px; color:#555; font-size:0.9em;">入力された臨床情報に基づく鑑別候補の相対点です。確定診断には追加検査が必要です。</p>';
-
-    ranked.forEach(function(d, idx) {
-      var prob = getProbLevel(d.score, maxScore);
-      html += '<div class="dx-card ' + prob.level + '">\n' +
-'        <div class="dx-name">\n' +
-'          ' + d.emoji + ' ' + d.name + '\n' +
-'          <span class="prob-badge">' + prob.label + '</span>\n' +
-'        </div>\n' +
-'        <div class="dx-detail">' + d.detail + '</div>\n' +
-'        <div class="dx-workup">🔍 <strong>追加検査:</strong> ' + d.workup + '</div>\n' +
-'      </div>';
-    });
+  html += '<div class="result-body"><div id="clinical-notice" role="alert"></div>';
+  html += '<p class="score-note">分布や所見から確認する病態を順不同で示します。未選択の所見や一覧にない原因も、検査前に除外できません。</p>';
+  if (hasFinding(answers,'labs','dipstick'))
+    html += '<p class="hint">尿試験紙の強陽性だけで1日蛋白排泄量は決められません。尿蛋白を定量してください。</p>';
+  if (hasFinding(answers,'labs','proteinuria'))
+    html += '<p class="hint">尿蛋白の持続と血清アルブミンを確認します。単回の定量値だけではネフローゼ症候群を確定できません。</p>';
+  if (hasFinding(answers,'labs','ddimer'))
+    html += '<p class="hint">D-ダイマー上昇だけでは血栓を確定できません。検査前確率に応じて画像検査へ進みます。</p>';
+  edemaCandidates(answers).forEach(function(d){
+    var tag = d.redFlag ? ' <span class="rf-tag">緊急性を確認</span>' : '';
+    html += '<div class="dx-card"><div class="dx-name">' + d.emoji + ' ' + d.name + tag + '</div>';
+    var related = relatedFindings(answers,d);
+    html += related.length ? '<div class="dx-workup"><strong>関連する入力</strong>　' + related.join('、') + '</div>' : '<div class="dx-cat">一般的な鑑別候補</div>';
+    html += '<div class="dx-detail">' + d.detail + '</div>';
+    html += '<div class="dx-workup"><strong>評価の例</strong>　' + d.workup + '</div></div>';
+  });
+  html += '<div class="clinical-source">主な根拠（2026年12月確認）　<a href="https://jsn.or.jp/academicinfo/report/evidence_nephrotic_guideline2020.pdf" target="_blank" rel="noopener noreferrer">日本腎臓学会・表1</a> ｜ <a href="https://kdigo.org/wp-content/uploads/2024/03/KDIGO-2024-CKD-Guideline.pdf" target="_blank" rel="noopener noreferrer">KDIGO 2024</a> ｜ <a href="https://www.j-circ.or.jp/cms/wp-content/uploads/2025/03/JCS2025_Kato.pdf" target="_blank" rel="noopener noreferrer">心不全診療2025</a> ｜ <a href="https://www.nice.org.uk/guidance/cg187/chapter/recommendations" target="_blank" rel="noopener noreferrer">NICE CG187</a> ｜ <a href="https://www.j-circ.or.jp/cms/wp-content/uploads/2025/03/JCS2025_Tamura.pdf" target="_blank" rel="noopener noreferrer">血栓塞栓症2025</a> ｜ <a href="https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/400061_3969007F1024_2_05" target="_blank" rel="noopener noreferrer">アクトス電子添文</a> ｜ <a href="https://www.nice.org.uk/guidance/ng148/chapter/Recommendations" target="_blank" rel="noopener noreferrer">急性腎障害</a></div>';
 
     html += '<div class="divider"></div>';
     html += '<p style="font-size:0.82em; color:#888; line-height:1.6;">\n' +
