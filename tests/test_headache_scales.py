@@ -324,14 +324,14 @@ def test_midas_sum_and_grades():
 def test_midas_ahs_2021_improvement():
     cases = [
         # (治療前, 今回, 判定キーワード)
-        (15, 10, "改善基準を満たします"),     # 11–20: 5点低下
-        (15, 11, "改善基準には届きません"),
-        (11, 6, "改善基準を満たします"),
-        (20, 16, "改善基準には届きません"),
-        (30, 21, "改善基準を満たします"),     # >20: 30%低下
-        (30, 22, "改善基準には届きません"),
-        (21, 15, "改善基準には届きません"),   # -28.6%
-        (21, 14, "改善基準を満たします"),     # -33.3%
+        (15, 10, "MIDAS変化量の目安に該当"),     # 11–20: 5点低下
+        (15, 11, "MIDAS変化量の目安に未達"),
+        (11, 6, "MIDAS変化量の目安に該当"),
+        (20, 16, "MIDAS変化量の目安に未達"),
+        (30, 21, "MIDAS変化量の目安に該当"),     # >20: 30%低下
+        (30, 22, "MIDAS変化量の目安に未達"),
+        (21, 15, "MIDAS変化量の目安に未達"),   # -28.6%
+        (21, 14, "MIDAS変化量の目安に該当"),     # -33.3%
         (10, 2, "当てはまりません"),          # 10以下は対象外
     ]
     with open_tool("midas_calculator.html") as page:
@@ -389,14 +389,14 @@ def test_midas_baseline_and_rounding():
         assert "AHS" not in text(page, "#warningArea")
         assert "前回" in text(page, "#summaryBox")
         page.check("#isBaseline")
-        assert "改善基準には届きません" in text(page, "#warningArea")
+        assert "MIDAS変化量の目安に未達" in text(page, "#warningArea")
         assert "治療前" in text(page, "#summaryBox")
         fill(page, "#in_q3", 74)
-        assert "改善基準を満たします" in text(page, "#warningArea")
+        assert "MIDAS変化量の目安に該当" in text(page, "#warningArea")
         fill(page, "#prevScore", 270)
         fill(page, "#in_q5", 45)
         assert "-30%" in text(page, "#deltaPct")
-        assert "改善基準を満たします" in text(page, "#warningArea")
+        assert "MIDAS変化量の目安に該当" in text(page, "#warningArea")
         for invalid in ("271", "1e2", "-1", "2.5"):
             fill(page, "#prevScore", invalid)
             assert text(page, "#deltaVal") == "—"
