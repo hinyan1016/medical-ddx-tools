@@ -5,9 +5,9 @@
 <script>if(location.protocol!=='file:'&&'serviceWorker'in navigator){navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(reg){reg.update()})});navigator.serviceWorker.addEventListener('message',function(e){if(e.data&&e.data.type==='SW_UPDATED')window.location.reload()})}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>神経障害部位推測ツール — MMTから髄節レベル・神経・束・幹を推定</title>
-<meta name="description" content="MMT（徒手筋力検査）の結果から、障害されている髄節レベル・末梢神経・神経束・神経幹を推測します。各筋の髄節ごとの重み付けに基づくスコアリングで、上肢(C5-T1)・下肢(L1-S2)・統合解析に対応。橈骨神経麻痺・手根管症候群・肘部管症候群・腓骨神経麻痺・坐骨神経障害など10種の神経障害とのパターン照合つき。">
+<meta name="description" content="MMT（徒手筋力検査）から、低下した筋に関わる髄節・末梢神経・神経束・神経幹を学ぶ教材です。各筋の髄節ごとの重み付けに基づくスコアリングで、上肢(C5-T1)と下肢(L1-S2)を別々に集計して比較できます。橈骨神経麻痺・手根管症候群・肘部管症候群・腓骨神経麻痺・坐骨神経障害など10種の神経障害とのパターン照合つき。">
 <meta property="og:title" content="神経障害部位推測ツール — MMTから髄節レベル・神経・束・幹を推定">
-<meta property="og:description" content="MMT（徒手筋力検査）の結果から、障害されている髄節レベル・末梢神経・神経束・神経幹を推測します。各筋の髄節ごとの重み付けに基づくスコアリングで、上肢(C5-T1)・下肢(L1-S2)・統合解析に対応。橈骨神経麻痺・手根管症候群・肘部管症候群・腓骨神経麻痺・坐骨神経障害など10種の神経障害とのパターン照合つき。">
+<meta property="og:description" content="MMT（徒手筋力検査）から、低下した筋に関わる髄節・末梢神経・神経束・神経幹を学ぶ教材です。各筋の髄節ごとの重み付けに基づくスコアリングで、上肢(C5-T1)と下肢(L1-S2)を別々に集計して比較できます。橈骨神経麻痺・手根管症候群・肘部管症候群・腓骨神経麻痺・坐骨神経障害など10種の神経障害とのパターン照合つき。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tools.ichisouzo-lab.com/nerve_localization.html">
 <meta property="og:image" content="https://tools.ichisouzo-lab.com/assets/og-tools.png">
@@ -82,6 +82,8 @@ th{background:#ebf3f8}td:first-child,th:first-child{width:26%}tr:last-child td{b
 <h1>神経障害部位推測ツール</h1><p>MMT（徒手筋力検査）の結果から、障害されている髄節レベル・末梢神経・神経束・神経幹を推測します。</p>
 </div></header>
 <main class="wrap">
+<section class="panel" aria-label="評価前の注意"><strong>手だけでも突然の脱力や言葉の異常があれば、改善しても直ちに119番へ。</strong> 急速に進む両側の脱力、呼吸・嚥下の異常、強い腰下肢痛に伴う新たな排尿・排便障害や会陰部のしびれも、入力より救急評価を優先してください。<br>同じ側の上肢・下肢を入力します。別の側や別の人に移る前に、両方の入力を確認してください。
+<button type="button" id="clearAll">上下肢をリセット</button></section>
 <section class="panel"><div class="row"><h2>症例で練習する</h2><small>架空の症例です。値を変えて比較できます。</small></div>
 <div class="cases" id="cases"></div>
 <div id="story" hidden class="note case"></div>
@@ -94,7 +96,7 @@ th{background:#ebf3f8}td:first-child,th:first-child{width:26%}tr:last-child td{b
 <details><summary>MMT 0〜5の目安<small>クリック／タップで開閉</small></summary>
 <p>5　重力に逆らって全可動域を動かし、正常な抵抗に耐えられる<br>4　重力に逆らって全可動域を動かせるが、抵抗に対する力は正常より弱い<br>3　重力に逆らって全可動域を動かせる<br>2　重力の影響を除くと全可動域を動かせる<br>1　筋収縮はあるが関節は動かない<br>0　筋収縮を確認できない</p>
 <p class="muted">各肢位の条件をそろえ、痛みや代償動作を確認します。4は正常の80％という意味ではありません。</p></details>
-<div class="tools"><input type="search" id="find" placeholder="筋名・動作・神経・C7など" aria-label="筋の絞り込み" oninput="filterRows()"><button onclick="fill()">未入力を5に</button><button onclick="clearRegion()">リセット</button></div>
+<div class="tools"><input type="search" id="find" placeholder="筋名・動作・神経・C7など" aria-label="筋の絞り込み" oninput="filterRows()"><button onclick="fill()">未入力を5に</button><button onclick="clearRegion()">この部位をリセット</button></div>
 <div class="row"><span id="matches" class="muted"></span><button class="main" onclick="jump('out')">結果を見る ↓</button></div>
 <div id="list"></div><button style="width:100%;margin-top:12px" class="main" onclick="jump('out')">結果を見る ↓</button>
 </section>
@@ -103,12 +105,17 @@ th{background:#ebf3f8}td:first-child,th:first-child{width:26%}tr:last-child td{b
 <section class="panel" id="guide"><h2>このツールで分かること</h2>
 <p>医療者・学生向けです。MMTを入力すると、髄節レベル別のスコアと、末梢神経・神経束・神経幹ごとの障害筋数を表示します。スコアは、各筋に髄節ごとの重み（0〜4）を決め、低下の程度（5−MMT）を掛けて合計した値です。未入力とNTの筋は計算に含めません。</p><p>橈骨神経麻痺、手根管症候群、前骨間神経障害、肘部管症候群、ギオン管症候群、後骨間神経障害、腓骨神経麻痺、坐骨神経障害、大腿神経障害、足根管症候群については、低下する筋と保たれる筋の組み合わせが合うかも照合します。保たれた筋（MMT 5）も入力すると、障害の高さを絞り込めます。</p><p>スコアと障害筋数は局在を考えるための目安で、診断確率ではありません。筋力が保たれていても不完全な障害は除外できません。</p>
 <p>神経根の表示は代表的な髄節の目安で、脊髄そのものの病変を示すものではありません。痛み、感覚、腱反射、上位運動ニューロン徴候を確認し、必要に応じて電気生理検査や画像と照らし合わせます。</p>
-<p><strong>突然、片側の手足に力が入らない、言葉が出にくいなどの症状があれば、入力を続けず119番に連絡してください。</strong></p>
+<p>髄節の重み、照合する筋の組み合わせと必要数は、この教材で設定したものです。筋力の段階は等間隔とは限りません。点数の差を障害の強さや病変の確率に換算しないでください。尺側手根屈筋にはC7からの寄与も報告されています。ここでは神経幹・神経束には標準的な尺骨神経の経路だけを表示します。</p>
 <details><summary>腕神経叢の経路と表の見方<small>クリック／タップで開閉</small></summary>
 <p>標準的な構成では、C5・C6が上幹、C7が中幹、C8・T1が下幹です。各幹の後区は後束へ、上幹・中幹の前区は外側束へ、下幹の前区は内側束へ進みます。表では代表的な神経根から経路をたどります。複数の経路に載る筋もあります。</p>
 <p>前鋸筋への長胸神経は幹より近位から、棘下筋への肩甲上神経は上幹から分かれます。両者は神経束の集計に含めません。正中神経には外側束と内側束の両方が関わります。神経の交通や個人差もあるため、典型的な分布が全員に当てはまるわけではありません。</p></details>
 <div id="weights"></div>
 <p class="source"><strong>参考資料</strong><br>
+<a href="https://www.nice.org.uk/guidance/ng127/chapter/recommendations-for-adults-aged-over-16#limb-or-facial-weakness-in-adults">成人の急な筋力低下（NICE 1.7）</a>
+<a href="https://www.jsa-web.org/citizen/87.html">日本脳卒中協会</a>
+<a href="https://pubmed.ncbi.nlm.nih.gov/20191047/">尺側手根屈筋とC7</a>
+<a href="https://pubmed.ncbi.nlm.nih.gov/25227217/">前腕筋のC8・T1支配</a>
+<a href="https://pubmed.ncbi.nlm.nih.gov/27099747/">後骨間神経と手関節伸展</a>
 <a href="https://asia-spinalinjury.org/wp-content/uploads/2019/10/ASIA-ISCOS-Worksheet_10.2019_PRINT-Page-1-2.pdf">ASIA・ISCoS 運動評価</a>
 <a href="https://www.ukri.org/publications/aids-to-the-examination-of-the-peripheral-nervous-system/">MRC 末梢神経系の診察の手引き（筋の神経根）</a>
 <a href="https://pubmed.ncbi.nlm.nih.gov/27468275/">神経根と単神経障害の鑑別</a>
@@ -151,7 +158,7 @@ upper:[
 ['短母指外転筋','母指を手のひらから垂直に離す','正中神経','C8 T1',[0,0,0,1,4]],
 ['深指屈筋（小指）','小指のDIP関節を屈曲','尺骨神経','C8 T1',[0,0,0,4,2]],
 ['小指外転筋','小指の外転','尺骨神経','C8 T1',[0,0,0,4,4]],
-['橈側手根伸筋','手関節の伸展・橈屈','橈骨神経','C5 C6',[1,4,0,0,0]],
+['長橈側手根伸筋','手関節の伸展・橈屈（短橈側手根伸筋との分離が難しければNT）','橈骨神経','C5 C6',[1,4,0,0,0]],
 ['尺側手根屈筋','手関節の屈曲・尺屈','尺骨神経','C7 C8 T1',[0,0,1,4,2]],
 ['第一背側骨間筋','示指の外転','尺骨神経','C8 T1',[0,0,0,4,2]],
 ['第一掌側骨間筋','示指の内転','尺骨神経','C8 T1',[0,0,0,3,2]],
@@ -186,6 +193,7 @@ function anatomy(m){
  var roots=m[3].split(' '),nerve=m[2],trunks=[],cords=[];
  if(paths[roots[0]] && nerve!=='長胸神経'){
   trunks=unique(roots.map(function(r){return paths[r];}));
+    if(nerve==='尺骨神経')trunks=['下幹'];
   if(nerve!=='肩甲上神経') cords=unique(trunks.map(function(t){
    if(['橈骨神経','腋窩神経','胸背神経'].indexOf(nerve)>=0)return '後束';
    if(nerve==='尺骨神経')return '内側束';
@@ -195,7 +203,7 @@ function anatomy(m){
  return {roots:roots,nerve:[nerve],cord:cords,trunk:trunks};
 }
 var examples=[
- ['下垂手','upper',{'橈側手根伸筋':2,'総指伸筋':2,'腕橈骨筋':3,'上腕三頭筋':5,'円回内筋':5,'橈側手根屈筋':5},'手首と指が伸ばしにくいとき、C7神経根と橈骨神経のどちらに注目しますか？','この例では腕橈骨筋も弱く、円回内筋と橈側手根屈筋が保たれます。橈骨神経の走行に注目し、手背の母指と示指の間の感覚や腕橈骨筋反射を確認します。'],
+ ['下垂手','upper',{'長橈側手根伸筋':2,'総指伸筋':2,'腕橈骨筋':3,'上腕三頭筋':5,'円回内筋':5,'橈側手根屈筋':5},'手首と指が伸ばしにくいとき、C7神経根と橈骨神経のどちらに注目しますか？','この例では腕橈骨筋も弱く、円回内筋と橈側手根屈筋が保たれます。橈骨神経の走行に注目し、手背の母指と示指の間の感覚や腕橈骨筋反射を確認します。'],
  ['後束と橈骨神経','upper',{'三角筋':3,'上腕三頭筋':3,'広背筋':4,'総指伸筋':3,'上腕二頭筋':5,'円回内筋':5,'小指外転筋':5},'三角筋と広背筋も弱い場合、橈骨神経の単独病変で説明できるでしょうか？','腋窩神経、胸背神経、橈骨神経は後束から分かれます。複数の枝を合わせて考え、肩甲上神経支配の棘下筋などと比較します。'],
  ['下垂足','lower',{'前脛骨筋':2,'長母趾伸筋':2,'腓骨筋群（長・短）':3,'後脛骨筋':5,'中殿筋':5,'下腿三頭筋':5},'背屈も外反も弱いのに、内反と股関節外転が保たれているのはなぜでしょうか？','深腓骨神経と浅腓骨神経に共通する総腓骨神経が候補です。後脛骨筋と中殿筋は別の神経を通ります。腓骨頭周囲の所見や感覚分布も確認します。'],
  ['L5との比較','lower',{'前脛骨筋':3,'長母趾伸筋':3,'腓骨筋群（長・短）':4,'後脛骨筋':3,'中殿筋':4,'下腿三頭筋':5},'後脛骨筋と中殿筋も弱いと、どこまで調べますか？','脛骨神経と上殿神経の領域にも低下があります。総腓骨神経だけでは説明しにくく、L5神経根や腰仙骨神経叢なども検討します。']
@@ -219,7 +227,7 @@ function story(){
  s.hidden=!ex;
  if(!ex){s.innerHTML='';return;}
  var current=values[ex[1]],keys=Object.keys(ex[2]);
- var changed=Object.keys(current).length!==keys.length||keys.some(function(k){return current[k]!==String(ex[2][k]);});
+ var changed=Object.keys(values[ex[1]==='upper'?'lower':'upper']).length>0||Object.keys(current).length!==keys.length||keys.some(function(k){return current[k]!==String(ex[2][k]);});
  s.innerHTML='<strong>練習中 ｜ '+ex[0]+'</strong><p>'+ex[3]+'</p>'+
  (changed?'<p>値を変更しました。元の症例に戻すと解説を確認できます。</p>':fold('解説を見る','<p>'+ex[4]+'</p>'))+
  '<button onclick="start(exercise)">元の症例に戻す</button> <button onclick="finish()">練習を終了して自分の入力に戻る</button>';
@@ -243,6 +251,7 @@ function changeRegion(r){
 }
 function record(i,v){
  var k=data[region][i][0];
+ if(['','0','1','2','3','4','5','NT'].indexOf(v)<0)v='';
  if(v)values[region][k]=v;else delete values[region][k];
  refresh();story();
 }
@@ -321,8 +330,8 @@ function mostOf(e){
 // 前骨間神経は Rodner 2013（PMID 23637145）、大腿神経は Santilli 2024（PMID 37941415）、坐骨神経は PMID 37958280 と Yuen 1999（PMID 10393756）、足根管は PMID 43090909。
 // 比較筋の一部は、神経の走行と MRC Memorandum No.45 の支配神経の表から選んだ。
 var syndromes=[
- {name:'橈骨神経麻痺',site:'上腕の橈骨神経',region:'upper',
-  core:['腕橈骨筋','橈側手根伸筋','総指伸筋','尺側手根伸筋','長母指伸筋','短母指伸筋'],vary:['上腕三頭筋'],
+ {name:'橈骨神経麻痺',site:'上腕の橈骨神経',region:'upper',proximal:true,
+  core:['腕橈骨筋','長橈側手根伸筋','総指伸筋','尺側手根伸筋','長母指伸筋','短母指伸筋'],vary:['上腕三頭筋'],
   keep:['三角筋','広背筋','円回内筋','橈側手根屈筋'],
   beyond:'三角筋や広背筋も低下していれば腕神経叢の後束、円回内筋や橈側手根屈筋も低下していればC7神経根などの障害を考えます。',
   varyWeak:'上腕三頭筋も低下しています。腋窩など、より近位の障害を考えます。ただし、橈骨神経溝での圧迫でも低下することがあります。',
@@ -337,7 +346,7 @@ var syndromes=[
   core:['長母指屈筋','深指屈筋（示指）','方形回内筋'],vary:[],
   keep:['短母指外転筋','円回内筋','橈側手根屈筋','浅指屈筋'],
   beyond:'近位の正中神経障害や、神経根・腕神経叢の障害を考えます。',
-  check:'運動だけの障害で、感覚は保たれます。母指と示指で丸い形（OKサイン）を作れるか確認します。感覚障害があれば、近位の正中神経障害を考えます。'},
+  check:'典型例では皮膚の感覚は保たれます。母指と示指で丸い形（OKサイン）を作れるか確認します。感覚障害があれば、近位の正中神経障害を考えます。'},
  {name:'肘部管症候群',site:'肘部の尺骨神経',region:'upper',
   core:['第一背側骨間筋','第一掌側骨間筋','母指内転筋','第3・4虫様筋','小指外転筋'],vary:['尺側手根屈筋','深指屈筋（小指）'],
   keep:['短母指外転筋','母指対立筋','第1・2虫様筋'],
@@ -348,16 +357,16 @@ var syndromes=[
   keep:['尺側手根屈筋','深指屈筋（小指）'],
   beyond:'手首より近位（肘部など）の尺骨神経障害を考えます。',
   check:'手背尺側の感覚を伝える枝は、手首より近位で分かれてギオン管を通りません。深枝だけの障害では感覚が保たれます。'},
- {name:'後骨間神経障害',site:'前腕の橈骨神経深枝',region:'upper',
+ {name:'後骨間神経障害',site:'前腕の橈骨神経深枝',region:'upper',must:['腕橈骨筋','長橈側手根伸筋'],
   core:['総指伸筋','尺側手根伸筋','長母指伸筋','短母指伸筋'],vary:[],
-  keep:['橈側手根伸筋','腕橈骨筋','上腕三頭筋'],
+  keep:['長橈側手根伸筋','腕橈骨筋','上腕三頭筋'],
   beyond:'橈骨神経の本幹（上腕など）の障害を考えます。',
-  check:'運動だけの障害で、感覚は保たれます。長橈側手根伸筋が保たれるため、手関節は橈屈しながら伸展できます。'},
+  check:'典型例では皮膚の感覚は保たれます。長橈側手根伸筋が保たれていれば、手関節を橈屈しながら伸展できることがあります。'},
  {name:'腓骨神経麻痺',site:'腓骨頭付近の総腓骨神経',region:'lower',
   core:['前脛骨筋','長趾伸筋','長母趾伸筋','腓骨筋群（長・短）'],vary:[],
   keep:['後脛骨筋','中殿筋','大腿屈筋群'],
   beyond:'L5神経根・腰仙骨神経叢・坐骨神経など、より近位の障害を考えます。',
-  check:'足の内反（後脛骨筋）が弱ければ、総腓骨神経だけの障害ではありません。L5神経根障害では股関節の外転や膝の屈曲も低下します。'},
+  check:'足の内反（後脛骨筋）が弱ければ、総腓骨神経だけの障害ではありません。L5神経根障害では股関節の外転や膝の屈曲も低下することがあります。'},
  {name:'坐骨神経障害',site:'殿部〜大腿の坐骨神経',region:'lower',needVary:true,
   core:['前脛骨筋','長趾伸筋','長母趾伸筋','腓骨筋群（長・短）'],
   vary:['大腿屈筋群','下腿三頭筋','後脛骨筋','長趾屈筋','長母趾屈筋','短趾屈筋','短母趾屈筋'],
@@ -371,7 +380,7 @@ var syndromes=[
   keep:['内転筋群（長内転筋など）','前脛骨筋'],
   beyond:'L2〜L4神経根や腰神経叢の障害を考えます。',
   varyWeak:'腸腰筋も低下しています。大腿神経障害では、膝の伸展に加えて股関節の屈曲も低下することがあります。',
-  varyNormal:'腸腰筋は保たれています。腸腰筋への枝より遠位の障害でも、このパターンになります。',
+  varyNormal:'腸腰筋は保たれています。股関節屈曲には大腰筋も関わり、これだけで障害の高さは決まりません。',
   check:'大腿前面から下腿内側の感覚と、膝蓋腱反射を確認します。'},
  {name:'足根管症候群',site:'足首内側の脛骨神経',region:'lower',
   core:['短趾屈筋','短母趾屈筋'],vary:[],
@@ -379,7 +388,7 @@ var syndromes=[
   beyond:'足首より近位の脛骨神経や坐骨神経、S1神経根などの障害を考えます。',
   check:'早期は足底の感覚症状が中心で、足の内在筋の萎縮は進行してからみられます。筋力が保たれていても否定できません。足首内側のTinel徴候を確認し、多発ニューロパチーとも区別します。'}
 ];
-var stateLabel={fit:'パターンに合う',open:'矛盾しない（入力不足）',part:'一部だけ合う'};
+var stateLabel={fit:'入力範囲で一致',open:'入力不足・判定保留',part:'一部の所見が異なる'};
 function matchSyndromes(rs){
  var found=[],rest=[],fits=[];
  syndromes.forEach(function(s){
@@ -393,16 +402,21 @@ function matchSyndromes(rs){
   var cw=weak(s.core),cn=normal(s.core),vw=weak(s.vary),vn=normal(s.vary),kw=weak(s.keep),kn=normal(s.keep);
   var inSet=s.core.concat(s.vary,s.keep);
   var ow=weak(data[r].map(function(m){return m[0];}).filter(function(k){return inSet.indexOf(k)<0;}));
-  if(!cw.length){rest.push(s.name+'（'+(cn.length?'合わない':'該当する筋が未入力')+'）');return;}
+ if(!cw.length){
+   rest.push(s.name+'（'+(blank(s.core).length?'未入力・NTあり、判定保留':'主な筋に低下なし、除外はできません')+'）');
+   return;
+ }
   var noVary=s.needVary&&!vw.length;
   var mustBlank=(s.must||[]).filter(function(k){return kn.indexOf(k)<0;});
   var state=((cn.length&&!s.anyCore)||kw.length||ow.length||(noVary&&vn.length))?'part':(cw.length>=(s.min||2)&&kn.length&&!noVary&&!mustBlank.length)?'fit':'open';
+ var missing=unique(blank(s.core).concat(blank(s.keep),noVary?blank(s.vary):[]));
+ if(state==='fit' && (cw.length+vw.length<2 || missing.length || (s.proximal && !weak(['腕橈骨筋','長橈側手根伸筋']).length)))state='open';
   if(state==='fit')fits.push(s.name);
   var p=['<strong>低下している筋</strong>　'+lab(cw.concat(vw))];
   if(kn.length)p.push('<strong>保たれている比較筋</strong>　'+lab(kn));
   if(cn.length)p.push(s.anyCore?cn.join('、')+'は正常です。この障害では、一部の筋だけが低下することもあります。':'このパターンで低下するはずの'+cn.join('、')+'が正常です。');
   if(kw.length)p.push('このパターンでは保たれるはずの'+lab(kw)+'も低下しています。'+s.beyond);
-  if(ow.length)p.push('この神経の領域にない'+lab(ow)+'も低下しています。別の神経や、より近位の障害が重なっていないか確認します。');
+  if(ow.length)p.push('このパターンの対象外の'+lab(ow)+'も低下しています。別の神経や、より近位の障害が重なっていないか確認します。');
   if(s.name==='肘部管症候群'&&!kw.length){
    if(vw.length)p.push('前腕の尺骨神経支配筋（'+vw.join('、')+'）の低下は、手首より近位の障害を支持します。');
    else if(vn.length)p.push('前腕の尺骨神経支配筋（'+vn.join('、')+'）は保たれています。肘部の障害でも尺側手根屈筋は保たれることがあり、筋力だけではギオン管症候群と区別できません。');
@@ -411,15 +425,15 @@ function matchSyndromes(rs){
   else if(s.varyNormal&&vn.length)p.push(s.varyNormal);
   if(s.name==='ギオン管症候群'&&vn.length)p.push('小指外転筋が保たれています。深枝の遠位だけの障害でみられることがあります。');
   if(state==='open'){
-   var need=blank(s.core).concat(noVary?blank(s.vary):[],kn.length?mustBlank:blank(s.keep));
-   p.push('<strong>確認に必要な入力</strong>　'+(need.length?need.join('、'):'低下している筋が1つだけです。ほかの筋の結果と合わせて判断します。'));
+   p.push('<strong>判定を保留します。</strong>　'+(missing.length?'未入力またはNTの比較項目　'+missing.join('、'):'低下した筋の組み合わせだけでは部位を決められません。'));
+   if(s.proximal||s.name==='後骨間神経障害')p.push('腕橈骨筋・長橈側手根伸筋の評価と感覚所見も照合し、上腕と前腕の障害を区別します。');
   }
   p.push('<span class="muted">'+s.check+'</span>');
   found.push({state:state,html:'<div class="syn '+state+'"><strong>'+s.name+'</strong>（'+s.site+'）<span class="tag">'+stateLabel[state]+'</span><p>'+p.join('</p><p>')+'</p></div>'});
  });
  var order=['fit','open','part'];
  found.sort(function(a,b){return order.indexOf(a.state)-order.indexOf(b.state);});
- var html='<h3>絞扼性・局所の神経障害との照合</h3><p class="muted">低下した筋と保たれた筋の組み合わせを、代表的な障害のパターンと照らし合わせます。筋力だけの照合で、診断ではありません。</p>'+
+ var html='<h3>絞扼性・局所の神経障害との照合</h3><p class="muted">低下した筋と保たれた筋の組み合わせを、代表的な障害のパターンと照らし合わせます。組み合わせと必要数は教材独自の目安で、一覧にない病変や複数の病変もあり得ます。</p>'+
   found.map(function(x){return x.html;}).join('')+
   (rest.length?'<p class="muted">'+(found.length?'ほかのパターン　':'')+rest.join('、')+'</p>':'');
  return {html:html,fits:fits};
@@ -430,7 +444,7 @@ function scoreBlock(rs){
  var lv=t.order.map(function(l){return [l,t.level[l]];});
  var ranked=lv.slice().sort(function(a,b){return b[1]-a[1];}).filter(function(x){return x[1]>0;});
  var nerves=counted(t.nerve),cords=counted(t.cord,['外側束','内側束','後束']),trunks=counted(t.trunk,['上幹','中幹','下幹']);
- var s='<h3>髄節レベル別スコア</h3><p class="muted">各筋の重み（0〜4）×低下の程度（5−MMT）の合計です。</p>'+
+ var s='<h3>髄節レベル別スコア</h3><p class="muted">本教材独自の重み（0〜4）×低下の程度（5−MMT）の合計です。</p>'+
   bars(lv.slice().sort(function(a,b){return b[1]-a[1];}),' pt','');
  if(t.unweighted.length)s+='<p class="muted">'+t.unweighted.join('、')+'は重みが未設定のため、このスコアに含めていません。障害筋数には数えています。</p>';
  s+='<h3>末梢神経別の障害筋数</h3>'+bars(nerves,' 筋','nv');
@@ -441,9 +455,9 @@ function scoreBlock(rs){
  function row(name,e){
   if(!e.length)return '';
   var b=mostOf(e);
-  return '<tr><th scope="row">'+name+'</th><td><strong>'+b[0]+'</strong>（'+b[1]+'筋）<br>'+(b[1]===n?'低下した'+n+'筋をすべて説明できます':'低下した'+n+'筋のうち'+b[1]+'筋を説明します')+'</td></tr>';
+  return '<tr><th scope="row">'+name+'</th><td><strong>'+b[0]+'</strong>（各'+b[1]+'筋）<br>筋力低下のある'+n+'筋に対する経路の重複数です。</td></tr>';
  }
- var top3=ranked.slice(0,3).map(function(x){return x[0]+'（'+x[1]+' pt）';});
+ var top3=ranked.map(function(x){return x[0]+'（'+x[1]+' pt）';});
  s+='<h3>階層ごとの局在のまとめ（障害筋 '+n+'筋）</h3><table><tbody>'+row('末梢神経',nerves)+row('神経束',cords)+row('神経幹',trunks)+
   (top3.length?'<tr><th scope="row">髄節レベル</th><td>スコアの高い順　<strong>'+top3.join('、')+'</strong></td></tr>':'')+'</tbody></table>';
 
@@ -452,33 +466,9 @@ function scoreBlock(rs){
 
  // 解釈の手引き
  var li=[];
- if(top3.length)li.push('<strong>最もスコアが高い髄節レベル</strong>　'+top3.join(' ＞ '));
- rs.forEach(function(r){
-  var hit=levels[r].filter(function(l){return t.level[l]>0;});
-  if(hit.length<2)return;
-  var idx=hit.map(function(l){return levels[r].indexOf(l);});
-  var joined=idx.every(function(v,i){return i===0||v===idx[i-1]+1;});
-  var head=rs.length>1?names[r]+'　':'';
-  li.push(head+(joined?'スコアのある髄節が <strong>'+hit[0]+'〜'+hit[hit.length-1]+'</strong> と連続しています。<strong>神経根・髄節レベルの障害</strong>を考えます。':'スコアのある髄節が連続していません。<strong>多発性の神経根障害</strong>や<strong>末梢神経障害の組み合わせ</strong>を考えます。'));
- });
- if(nerves.length){
-  var bn=mostOf(nerves);
-  li.push('<strong>最も障害筋が多い神経</strong>　'+bn[0]+'（'+bn[1]+'筋）');
-  if(nerves.length===1)li.push('低下は単一の神経の支配筋だけです。<strong>末梢神経の単独障害</strong>の可能性があります。');
-  else if(nerves.length>=3)li.push('低下が複数の神経にまたがっています。<strong>より近位（束・幹・神経根）の障害</strong>を考えます。');
- }
- if(cords.length===1)li.push('低下した筋が通る神経束は<strong>'+cords[0][0]+'</strong>だけです。'+cords[0][0]+'の単独障害の可能性があります。');
- else if(cords.length>=3)li.push('すべての神経束に低下があります。<strong>神経幹より近位の障害</strong>を考えます。');
- else if(cords.length===2)li.push('低下のある神経束　<strong>'+cords.map(function(x){return x[0];}).join('、')+'</strong>');
- if(trunks.length===1){
-  var tk=trunks[0][0];
-  li.push('低下した筋が通る神経幹は<strong>'+tk+'</strong>だけです。'+(tk==='上幹'?'Erb-Duchenne型（上位型）麻痺のパターン（C5・C6優位）です。':tk==='下幹'?'Klumpke型（下位型）麻痺のパターン（C8・T1優位）です。':'中幹の単独障害のパターンです。'));
- }else if(trunks.length>=3){
-  var one=nerves.length===1?nerves[0][0]:cords.length===1?cords[0][0]:'';
-  li.push(one?'低下した筋は3つの神経幹すべてを通りますが、'+one+'だけで説明できます。':'すべての神経幹に低下があります。<strong>広い範囲の腕神経叢障害</strong>を考えます。');
- }
- else if(trunks.length===2)li.push('低下のある神経幹　<strong>'+trunks.map(function(x){return x[0];}).join('、')+'</strong>');
- syn.fits.forEach(function(nm){li.push('筋力低下の組み合わせは<strong>'+nm+'</strong>のパターンに合います。');});
+ li.push('同じ点数の髄節は同順位です。1筋が複数の髄節・経路に関わることがあります。重複数は病変の数を示しません。');
+ li.push(n===1?'1筋の低下から神経根や神経叢の障害型を決めることはできません。':'複数の神経にまたがる低下では、中枢病変、神経根・神経叢、複数の末梢神経病変、筋疾患などを含めて考えます。');
+ li.push('左右差や経過、同じ神経根で別の末梢神経が支配する筋、感覚と反射も比べます。');
  s+='<h3>解釈の手引き</h3><div class="note"><ul><li>'+li.join('</li><li>')+'</li></ul></div>'+
   '<p class="muted">このツールは補助的な推測です。臨床所見・画像検査・電気生理学的検査と合わせて総合的に判断してください。</p>';
  return s;
@@ -515,10 +505,18 @@ function refresh(){
   document.querySelectorAll('#list select').forEach(function(s){s.parentNode.className='line '+(s.value==='5'?'good':s.value&&s.value!=='NT'?'low':'');});
   el('progress').textContent=Object.keys(values[region]).length+' / '+data[region].length+'筋 入力済み';
  }
- var both=region==='both'?scoreBlock(['upper','lower']):'';
- out.innerHTML=region==='both'?(both?'<h2>上下肢を合わせた結果</h2>'+both+'<hr>':'')+summary('upper',false)+'<hr>'+summary('lower',false):summary(region,true)+'<button id="return" onclick="jump(\'find\')">入力に戻る ↑</button>';
+ if(region==='both'){
+   out.innerHTML='<h2>上下肢の比較'+(exercise>=0?'（練習）':'')+'</h2><p>上肢と下肢を別々に集計します。同じ側の上下肢が弱い場合には、脳・脊髄の病変にも注意します。</p>'+summary('upper',true)+'<hr>'+summary('lower',true);
+ }else{
+   out.innerHTML=summary(region,true)+'<button id="return" onclick="jump(\'find\')">入力に戻る ↑</button>';
+ }
  out.scrollTop=0;
 }
+el('clearAll').onclick=function(){
+ if(confirm((exercise>=0?'練習中の':'')+'上肢・下肢の入力を両方消しますか？')){
+   values.upper={}; values.lower={}; changeRegion(region);
+ }
+};
 examples.forEach(function(ex,i){
  var b=document.createElement('button');b.textContent=(i+1)+'　'+ex[0];b.onclick=function(){start(i);};el('cases').appendChild(b);
 });
