@@ -88,7 +88,8 @@ def calculate(data, doses, supplement=False):
         ):
             supplemental += dose * drug["factor"]
     if supplement and doses.get("istradefylline") in (20, 40):
-        supplemental += levodopa_base * 0.2
+        # Jost 2023 表1 脚注d：レボドパ製剤のLEDとCOMT阻害薬寄与分の小計に0.2を掛ける
+        supplemental += (levodopa_base + comt) * 0.2
     return jns, supplemental, jns + supplemental
 
 
@@ -179,8 +180,8 @@ def main() -> None:
         {"levodopa_dci": 600, "opicapone": 25, "istradefylline": 20},
         supplement=True,
     )
-    assert_close(supplement, 420, "Opicapone plus istradefylline supplement")
-    assert_close(total, 1020, "Opicapone plus istradefylline total")
+    assert_close(supplement, 480, "Opicapone plus istradefylline supplement")
+    assert_close(total, 1080, "Opicapone plus istradefylline total")
     for dose in (50, 100):
         _, supplement, _ = calculate(drugs, {"safinamide": dose}, supplement=True)
         assert_close(supplement, 150, f"Safinamide {dose}")
@@ -256,22 +257,28 @@ def main() -> None:
     assert not over_limit(by_id["rotigotine"], 478.8 / by_id["rotigotine"]["factor"])
     assert over_limit(by_id["rotigotine"], 478.9 / by_id["rotigotine"]["factor"])
 
-    # --- Fix C: istradefylline follows Jost (no COMT contribution) ------
+    # --- イストラデフィリン：COMT阻害薬の寄与分を含む小計に0.2を掛ける ------
+    # 根拠：Jost 2023（PMID 37147135）表1 脚注d
+    # "The subtotal LED of levodopa-containing medications and COMT inhibitors
+    #  is multiplied by 0.2"。(400 + 200) × 0.2 = 120
     _, supplement, total = calculate(
         drugs,
         {"levodopa_dci": 400, "opicapone": 25, "istradefylline": 20},
         supplement=True,
     )
-    assert_close(supplement, 280, "L-dopa400+opicapone25+istradefylline20 supplement")
-    assert_close(supplement - 200, 80, "istradefylline contribution (not 120)")
-    assert_close(total, 680, "L-dopa400+opicapone25+istradefylline20 total")
+    assert_close(supplement, 320, "L-dopa400+opicapone25+istradefylline20 supplement")
+    assert_close(supplement - 200, 120, "istradefylline contribution (not 80)")
+    assert_close(total, 720, "L-dopa400+opicapone25+istradefylline20 total")
 
-    # --- Fix D: duodopa base uses raw dose (baseFactor), not ×1.11 ------
+    # --- デュオドーパ：オピカポンの0.5は生の用量でなく換算後LED（×1.11）に掛ける ---
+    # 根拠：同 表1 脚注a "First, the LED of levodopa-containing medications is
+    # calculated. Second, this LED ... is multiplied by ... 0.5"。1000 × 1.11 × 0.5 = 555
+    # 2026-08-25版は生の用量を元にしていた（500）が、2026-12-20にツール側を訂正済み。
     _, supplement, total = calculate(
         drugs, {"duodopa": 1000, "opicapone": 25}, supplement=True
     )
-    assert_close(supplement, 500, "duodopa1000+opicapone25 supplement (not 555)")
-    assert_close(total, 1610, "duodopa1000+opicapone25 total (not 1665)")
+    assert_close(supplement, 555, "duodopa1000+opicapone25 supplement (not 500)")
+    assert_close(total, 1665, "duodopa1000+opicapone25 total (not 1610)")
 
     # --- Regression: existing behaviour must not break -------------------
     _, supplement, total = calculate(

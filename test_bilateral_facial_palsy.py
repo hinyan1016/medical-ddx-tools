@@ -9,7 +9,9 @@ SHOT_DIR = (
     else None
 )
 
-EXPECTED_DISEASES = {
+# 疾患カードの固定順。2026-12-21 の安全性見直し（SW v762）で独自の点数と順位は廃止され、
+# 画面にも「鑑別は固定順」「順位や確率は示しません」と明記された。先頭＝最有力ではない。
+EXPECTED_DISEASE_ORDER = [
     "gbs",
     "lyme",
     "sarcoid",
@@ -21,7 +23,7 @@ EXPECTED_DISEASES = {
     "trauma",
     "congenital",
     "bell_bilateral",
-}
+]
 
 
 def launch_browser(p):
@@ -37,6 +39,18 @@ def assert_no_horizontal_overflow(page, label):
     )
     assert metrics["sw"] <= metrics["iw"], (
         f"[{label}] horizontal overflow detected: scrollWidth={metrics['sw']} > innerWidth={metrics['iw']}"
+    )
+
+
+def disease_order(page):
+    return page.evaluate(
+        "() => Array.from(document.querySelectorAll('.ddx-card')).map(el => el.getAttribute('data-disease-id'))"
+    )
+
+
+def matched_tag_counts(page):
+    return page.evaluate(
+        "() => { var r = {}; document.querySelectorAll('.ddx-card').forEach(function(el){ r[el.getAttribute('data-disease-id')] = el.querySelectorAll('.match-tag').length; }); return r; }"
     )
 
 
@@ -74,12 +88,9 @@ def test_bilateral_facial_palsy_tool():
             save_shot(page, "desktop_top_1280.png")
 
             # Verify all 11 disease IDs exist in DOM
-            dom_ids = set(
-                page.evaluate(
-                    "() => Array.from(document.querySelectorAll('.ddx-card')).map(el => el.getAttribute('data-disease-id'))"
-                )
-            )
-            assert dom_ids == EXPECTED_DISEASES, f"Disease IDs mismatch: {dom_ids}"
+            assert disease_order(page) == EXPECTED_DISEASE_ORDER
+            assert "鑑別は固定順で" in page.locator("body").inner_text()
+            assert "順位や確率は示しません" in page.locator("body").inner_text()
 
             # Verify <details> explicit text & toggle (click + Space)
             details = page.locator("details.anat-details")
@@ -101,21 +112,34 @@ def test_bilateral_facial_palsy_tool():
             assert details.evaluate("el => el.open")
             summary.click()  # close before preset tests
 
-            # Test all 6 presets and verify top ranked candidate & banners
+            # 6プリセット：順序が入力で変わらないこと、想定疾患に決め手の所見が付くこと、
+            # 個別の注意と危険警告（画面・サマリー）が出ることを確かめる。
+            # 順位は検査しない。例えばライム病の例でも、固定順のためGBSのカードが先に並ぶ。
             preset_expectations = [
-                ("gbs", "gbs", "気道・球麻痺・呼吸予備能のアラート"),
-                ("lyme", "lyme", "髄液細胞数 10〜50 /μL"),
-                ("sarcoid", "sarcoid", "髄液細胞数 10〜50 /μL"),
-                ("pontine", "pons", "緊急脳MRI（DWI含む）を優先"),
-                ("mg", "mg", "気道・球麻痺・呼吸予備能のアラート"),
-                ("meningeal", "meningeal_ca", "原因確定前の経験的全身ステロイド投与に関する注意"),
+                ("gbs", "gbs", "髄液の蛋白細胞解離", "気道・球麻痺・呼吸予備能のアラート", "至急、気道・嚥下と呼吸・換気を評価"),
+                ("lyme", "lyme", "血清ライム抗体/ペアCSF抗体指数陽性", "髄液細胞数 10〜50 /μL", "GBSや重症筋無力症なども考え"),
+                ("sarcoid", "sarcoid", "前部ぶどう膜炎・耳下腺腫脹・微熱", "髄液細胞数 10〜50 /μL", "感染性髄膜炎などを速やかに鑑別"),
+                ("pontine", "pons", "脳MRI 橋下部/脳幹病変", "脳幹病変を含む脳卒中の緊急評価", "直ちに脳卒中を含む救急評価へ"),
+                ("mg", "mg", "MG関連検査のいずれかが陽性・異常", "気道・球麻痺・呼吸予備能のアラート", "至急、気道・嚥下と呼吸・換気を評価"),
+                ("meningeal", "meningeal_ca", "悪性腫瘍既往・体重減少", "原因確定前の経験的全身ステロイド投与に関する注意", "感染性髄膜炎などを速やかに鑑別"),
             ]
-            for preset_key, top_id, expected_banner_substr in preset_expectations:
+            for preset_key, target_id, key_finding, expected_banner_substr, expected_warning in preset_expectations:
                 page.click(f'.preset-btn[data-preset="{preset_key}"]')
-                first_id = page.locator(".ddx-card").first.get_attribute("data-disease-id")
-                assert first_id == top_id, (
-                    f"Preset {preset_key}: expected top disease {top_id}, got {first_id}"
+                assert disease_order(page) == EXPECTED_DISEASE_ORDER, (
+                    f"Preset {preset_key}: 固定順が崩れています"
                 )
+                target_text = page.locator(f'.ddx-card[data-disease-id="{target_id}"]').inner_text()
+                assert "関連する所見あり" in target_text and key_finding in target_text, (
+                    f"Preset {preset_key}: {target_id} に所見 '{key_finding}' が付いていません"
+                )
+                # 想定疾患に付く所見数は最多（髄膜播種とPCNSLのような同数は可）
+                counts = matched_tag_counts(page)
+                assert counts[target_id] == max(counts.values()), f"Preset {preset_key}: {counts}"
+                assert expected_warning in page.locator("#step1-feedback").inner_text()
+                assert expected_warning in page.locator("#later75").inner_text()
+                preset_summary = page.locator("#summary-text").input_value()
+                assert "【優先評価】" in preset_summary and expected_warning in preset_summary
+                assert "固定順。優先度や確率を示さず" in preset_summary
                 body_text = page.locator("body").inner_text()
                 assert expected_banner_substr in body_text, (
                     f"Preset {preset_key}: missing banner '{expected_banner_substr}'"
