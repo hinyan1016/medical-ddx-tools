@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'ddx-tools-v788';
+﻿const CACHE_NAME = 'ddx-tools-v789';
 const ASSETS = [
   './slides/finger-drop/index.html',
   './slides/finger-drop/slide-01.png',

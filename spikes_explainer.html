@@ -9,9 +9,9 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>SPIKES 病状説明アシスタント</title>
-<meta name="description" content="疾患・場面・患者さんの理解度などを入力すると、SPIKESプロトコル（場の設定→認識確認→情報希望→情報提供→感情対応→方針）に沿った病状説明の流れと、症例別の言葉がけ例文を生成。さらに、ご契約中のAI（ChatGPT・Claude等）に貼るだけで病状説明と疾患説明書を完成できるプロンプトを出力します（患者名などの個人情報はAIに渡さない設計）。">
+<meta name="description" content="SPIKESを応用して、情報提供の希望に応じた面談の流れとAI用の指示文を作る医療者向けツール。匿名化は自動で行いません。">
 <meta property="og:title" content="SPIKES 病状説明アシスタント">
-<meta property="og:description" content="疾患・場面・患者さんの理解度などを入力すると、SPIKESプロトコル（場の設定→認識確認→情報希望→情報提供→感情対応→方針）に沿った病状説明の流れと、症例別の言葉がけ例文を生成。さらに、ご契約中のAI（ChatGPT・Claude等）に貼るだけで病状説明と疾患説明書を完成できるプロンプトを出力します（患者名などの個人情報はAIに渡さない設計）。">
+<meta property="og:description" content="SPIKESを応用して、情報提供の希望に応じた面談の流れとAI用の指示文を作る医療者向けツール。匿名化は自動で行いません。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tools.ichisouzo-lab.com/spikes_explainer.html">
 <meta property="og:image" content="https://tools.ichisouzo-lab.com/assets/og-tools.png">
@@ -221,7 +221,7 @@ header>a[style]{background:transparent!important;text-decoration:underline!impor
 
 <header>
   <h1>SPIKES 病状説明アシスタント</h1>
-  <p>簡単な病歴から、SPIKESプロトコルに沿った病状説明の流れと、説明書をAIで完成させるためのプロンプトを作成します</p>
+  <p>SPIKESを応用し、ご本人がどこまで知りたいかに合わせて、面談の流れとAI用の指示文を作成します。</p>
   <a class="back" href="index.html">← ツール一覧へ</a>
 </header>
 
@@ -235,7 +235,7 @@ header>a[style]{background:transparent!important;text-decoration:underline!impor
       <label for="family">同席されるご家族（続柄） <span class="hint">（お名前ではなく「奥様」「ご長女」など続柄で。空欄可）</span></label>
       <input type="text" id="family" placeholder="ご家族">
     </div>
-    <div class="privacy-note">🔒 患者さんのお名前などの個人情報は入力しません。出力は「○○さん」のままにし、<b>印刷後・AI生成後にご自身で実名を補ってください</b>（生成AIに個人情報を送らない運用です）。</div>
+      <div class="privacy-note"><b>氏名・施設名・住所・生年月日や、組み合わせで本人が分かる情報は入力しないでください。</b>続柄、病名、方針、配慮事項は自動で匿名化されません。</div>
 
     <div class="field">
       <label for="disease">疾患・病態 <span class="hint">（自由記載。例：脳梗塞、進行胃がん、パーキンソン病、ALSの疑い など）</span></label>
@@ -296,7 +296,7 @@ header>a[style]{background:transparent!important;text-decoration:underline!impor
       <textarea id="concern" placeholder="心理社会的な背景や配慮点があれば入力"></textarea>
     </div>
 
-    <div class="privacy-note">🔒 上の2つの自由記述欄には、<b>氏名・施設名・住所・生年月日など個人を特定できる情報は書かない</b>でください（一般化した表現で。例：「○○病院」→「回復期リハビリ病院」）。入力内容はAIプロンプトにそのまま含まれます。</div>
+      <div class="privacy-note">自由記述は生成文に含まれることがあります。詳細を望まない場合は面談の確認事項に絞ります。予後説明を見送る場合も、自由記述はAI用の指示文に入れません。</div>
 
     <div class="action-note" id="draftState" role="status"></div>
     <button class="btn btn-primary" id="generateBtn">説明の流れとAI用プロンプトを作成</button>
@@ -312,11 +312,11 @@ header>a[style]{background:transparent!important;text-decoration:underline!impor
 
     <div class="tabpane active" id="promptPane">
       <div class="panel">
-        <h2>🤖 説明書を完成させるAI用プロンプト</h2>
-        <p class="sub">下のプロンプトをコピーして、ご契約中のAI（ChatGPT・Claude など）に貼り付けると、この症例に即した<b>病状説明の流れと疾患説明書</b>をAIが作成します。<b>このツールから外部に情報は送信されません。プロンプトには患者さんの実名などの個人情報は含めていません</b>（呼称は「○○さん」のまま。実名は生成後にご記入ください）。</p>
+      <h2>AI用の指示文（担当医が確認する下書き）</h2>
+      <p class="sub">この画面からAIへの自動送信はありません。<b>外部サービスへの貼り付けは情報提供につながります。</b>所属施設の規程・契約に従い、個人を特定できる情報をすべて除いてください。編集すると再確認が必要です。</p><label><input type="checkbox" id="safeToCopy">指示文全体を読み、個人情報がなく利用条件に合うことを確認しました</label>
         <button class="btn btn-primary" id="copyPromptTop" style="margin-bottom:12px;">📋 プロンプトをコピー</button>
         <textarea aria-label="AI用プロンプト（編集可）" id="aiPrompt" style="min-height:340px; font-size:0.9em; line-height:1.7;"></textarea>
-        <p class="sub" style="margin-top:10px; margin-bottom:0;">※プロンプト内に「エビデンスのない数値は書かない」「下書き前提で担当医が確認」などの安全制約を含めています。生成結果も必ず担当医がご確認ください。</p>
+      <p class="sub">本人の希望と医学的な内容を担当医が確認し、未確認のまま患者さんやご家族に渡さないでください。</p>
       </div>
     </div>
 
@@ -335,7 +335,7 @@ header>a[style]{background:transparent!important;text-decoration:underline!impor
   </div>
 
   <footer>
-    出典：脳神経内科医が解説する病状説明とSPIKESプロトコル（医知創造ラボ）。<br>
+  <a href="https://pubmed.ncbi.nlm.nih.gov/10964998/">BaileらのSPIKES原著（がん診療）</a>を面談準備に応用しています。退院支援や生成AIの利用は本ツール独自の応用です。<a href="https://www.nice.org.uk/guidance/ng197/chapter/Recommendations">英国NICEの共同意思決定の推奨</a><br>
     本ツールは臨床コミュニケーションの補助を目的としており、説明内容の最終判断は担当医が行うものです。
   </footer>
 </div>
@@ -397,13 +397,14 @@ function sentenceP(inp){
 }
 
 function sentenceI(inp){
+  if (inp.invitation === "defer") return "今日はどこまでお聞きになりたいですか。詳しいお話は控えて、ご希望や今必要なことを確かめてもよろしいですか。";
   var m = {
     all: "これから検査の結果を詳しくお話ししますが、細かい点までお伝えして大丈夫でしょうか。",
     key: "結果について、まず要点をお話しし、ご希望に応じて詳しくご説明していきますね。",
-    family: "今日は△△と一緒にお聞きいただき、ご相談しながら進めていきましょう。",
+    family: "△△とご相談されますか。どなたにどこまでお伝えしてよいか、まずご希望を教えてください。",
     defer: "どこまで詳しくお伝えするか、○○さんのご希望に合わせます。お知りになりたい範囲を教えてください。"
   };
-  var base = (m[inp.invitation]||m.key).replace("△△", inp.family).replace("○○さん", inp.patient);
+  var base = (m[inp.invitation]||m.key).replace("△△", inp.prognosis==="hold" ? "ご家族" : inp.family).replace("○○さん", inp.patient);
   if (inp.prognosis==="explain") base += "\n先々の見通しについても、ご希望があればお話しします。";
   if (inp.prognosis==="hold") base += "\n先々のことは、今日は無理にお話しせず、ご質問があればその範囲でお答えします。";
   return base;
@@ -414,7 +415,7 @@ function warningShot(inp){
     new: "これからお伝えするのは、少し心構えをしてお聞きいただきたい内容です。",
     progress: "前回からの経過について、残念ながらよいお知らせばかりではありません。",
     change: "これまでの治療について、方針を見直す必要が出てきました。",
-    discharge: "経過はおおむね順調です。ここからの療養先について、一緒に考えたいことがあります。",
+    discharge: "これからの療養先について、一緒に考えてもよろしいですか。",
     palliative: "今の状態をふまえて、これからの治療の進め方について大切なお話があります。",
     eol: "これからの時間の過ごし方について、大切なお話をさせてください。"
   };
@@ -422,16 +423,15 @@ function warningShot(inp){
 }
 
 function sentenceK(inp){
+  if (inp.invitation === "defer") return "お伝えしてよいことと、今すぐ確認が必要なことだけを一緒に確認しましょう。";
+  if (inp.prognosis === "hold") return "今日は見通しには踏み込まず、今分かっていることと必要な対応を、ご希望に沿ってお話ししてよろしいですか。";
   var s = warningShot(inp) + "\n\n";
   if (inp.scene === "discharge") {
-    s += "【今の状態】\n" + inp.dname + "の治療は順調に進み、急性期の山は越えています。\n\n";
-    s += "【これからの療養先の選択肢】\n";
-    s += "① ご自宅へ退院：住み慣れた環境で生活を再開できます。必要に応じて外来や訪問サービスで支えます。\n";
-    s += "② 回復期リハビリ病院へ転院：集中的なリハビリで、もう一段の回復を目指せる場合があります。\n";
-    s += "（どちらが向いているかは、回復の見込み・ご自宅の環境・ご本人やご家族のご希望をふまえて、一緒に決めていきましょう）";
+    s += "【今の状態】\n" + inp.dname + "の経過と、これからどんな支援が必要かを一緒に確認しましょう。\n\n";
+    s += "【療養先の検討】\nご自宅での療養やリハビリのための転院など、実際に選べる方法を確認します。大切にしたいことや心配なことをお聞かせください。";
   } else {
     s += "【ご病気について】\n" + inp.dname + "について、専門用語を避けて、ゆっくり段階的にご説明します。";
-    s += "\n（この症例に合わせた具体的な説明は、AIの生成結果または担当医がここで補足してください）";
+    s += "\n（確認できた事実を担当医が補足し、まだ分からないことと区別します）";
     s += "\n\n【今の状態とこれからの経過】\n" + GENERIC.course;
   }
   return s;
@@ -439,15 +439,15 @@ function sentenceK(inp){
 
 function sentenceE(inp){
   var lines = [
-    "（少し沈黙をとり、ご本人・ご家族の反応を待つ）",
-    "突然のことで、驚かれたと思います。",
-    "おつらいですよね。今、どんなお気持ちですか。",
+    "（少し待ち、ご本人の反応を確かめる）",
+    "今、どんなお気持ちですか。",
     "ご心配なことを、よろしければ聞かせてください。"
   ];
   return lines.join("\n");
 }
 
 function sentenceS(inp){
+  if (inp.invitation === "defer" || inp.prognosis === "hold") return "今必要な対応と相談先を確認します。次にお話しする時期や、その時に聞きたいことをご相談しましょう。";
   var s = "【これからの方針】\n";
   if (inp.plan) {
     s += inp.plan;
@@ -467,10 +467,10 @@ function buildSteps(inp){
     {
       letter:"S", title:"Setting｜場の設定",
       sub:"環境を整え、落ち着いて話せる準備をする",
-      say:"本日はお時間をいただきありがとうございます。"+inp.patient+"の今のご病状について、検査結果をふまえてご説明したいと思います。\nご一緒にお聞きいただくのは"+inp.family+"でよろしいですか。ごゆっくりお話しできるよう、お席にどうぞ。",
+      say:"本日はお時間をいただきありがとうございます。お一人でお話しになりますか。同席を希望する方や、共有してよい内容を先に確認させてください。",
       checks:[
         "静かで中断の少ない個室を確保し、全員が座る",
-        "同席者（キーパーソン）と、本人の希望を事前に確認",
+        "本人に同席と共有範囲の同意を確認。家族への説明を自動的に進めない",
         "ポケベル・電話を預け、十分な時間を確保",
         "目線の高さを合わせ、適度な距離をとる"
       ],
@@ -500,7 +500,7 @@ function buildSteps(inp){
     },
     {
       letter:"K", title:"Knowledge｜情報の提供",
-      sub:"予告(warning shot)→専門用語を避け、段階的に",
+      sub:"本人が希望する範囲を守り、安全に必要な情報を確認",
       say:sentenceK(inp),
       checks:[
         "一度に大量に伝えず、区切って理解度を確認",
@@ -566,7 +566,7 @@ function renderSteps(inp){
 /* ===== コピー用テキスト ===== */
 function scriptToText(inp){
   var steps = buildSteps(inp);
-  var out = "■ 病状説明フロー（SPIKES）  患者："+inp.patient+" ／ "+inp.dname+" ／ 場面："+(SCENE_LABEL[inp.scene]||"")+"\n";
+  var out = "■ 病状説明フロー（SPIKES）" + (inp.invitation==="defer" || inp.prognosis==="hold" ? "　共有範囲の確認用" : "  患者："+inp.patient+" ／ "+inp.dname+" ／ 場面："+(SCENE_LABEL[inp.scene]||""))+"\n";
   for (var i=0;i<steps.length;i++){
     var st = steps[i];
     out += "\n──────────\n["+st.letter+"] "+st.title+"\n（"+st.sub+"）\n\n〔言葉がけ例〕\n"+st.say+"\n\n〔チェック〕\n";
@@ -579,14 +579,19 @@ function scriptToText(inp){
 
 /* ===== ご自身のAI（ChatGPT/Claude等）に貼るプロンプトを生成 ===== */
 function buildAIPrompt(inp){
+  if (inp.invitation === "defer" || inp.prognosis === "hold") {
+    return "医療者向けの面談準備用チェックリストだけを作成してください。患者向け文書は作成しないでください。\n" +
+      (inp.invitation === "defer" ? "本人は詳細説明を望んでいません。病名・病状の詳細や予後を示さないでください。" : "今回は予後の説明を見送ります。経過の予測や見通しを示さないでください。") +
+      "\n本人の希望、同席と共有範囲への同意、安全確保に必要な対応、次回の相談を確認します。症例や数値を創作せず、担当医の確認を前提とします。";
+  }
   var isDischarge = (inp.scene === "discharge");
   var L = [];
   L.push("あなたは経験豊富な脳神経内科医であり、患者さん・ご家族への病状説明や療養方針の相談（悪い知らせの伝え方や、退院先の協働意思決定を含む）の専門家です。");
   L.push("以下の症例について、SPIKESプロトコルに沿った「説明・面談の流れ」と、患者さんにお渡しする「説明書」の2つを日本語で作成してください。");
   L.push("");
   L.push("# 症例情報");
-  L.push("- 患者さんの呼称：○○さん（※個人情報保護のため実名は入力していません。出力でも「○○さん」のままにしてください。実名は後で担当者が記入します）");
-  L.push("- 同席されるご家族（続柄）：" + inp.family);
+  L.push("- 呼称は○○さんとし、個人の特定につながる情報は書かないでください。");
+  L.push("- 同席候補（本人の同意を確認した範囲のみ共有）：" + inp.family);
   L.push("- 疾患・病態：" + inp.dname);
   L.push("- 説明する場面：" + (SCENE_LABEL[inp.scene] || ""));
   L.push("- 患者さんの現状理解：" + (PERCEPTION_LABEL[inp.perception] || ""));
@@ -597,11 +602,7 @@ function buildAIPrompt(inp){
   L.push("");
   if (isDischarge) {
     L.push("# この面談の前提（重要）");
-    L.push("これは悪い知らせを伝える場面ではありません。経過は順調で、急性期を脱したうえで、退院後の療養先を一緒に決める協働意思決定（SDM）の面談です。");
-    L.push("次の2つの選択肢を、どちらかに誘導せず中立に提示し、患者さん・ご家族が納得して選べるよう支援してください。");
-    L.push("- ① ご自宅へ退院（外来・訪問サービスで支える）");
-    L.push("- ② 回復期リハビリテーション病院へ転院（集中的リハビリでさらなる回復を目指す）");
-    L.push("それぞれの利点・留意点、向いている人の目安、確認すべき点（自宅の環境・介護力・本人の意向・リハビリの必要度など）、決め方の進め方を整理してください。");
+    L.push("現在の状態と支援の必要性を担当医が確認する前提で、実際に選べる療養先をご本人と検討します。自宅療養や回復期リハビリ転院は例です。適応や利用可能性を断定せず、希望、利点、負担、必要な支援を整理してください。");
     L.push("");
   }
   L.push("# 作成してほしいもの");
@@ -612,7 +613,7 @@ function buildAIPrompt(inp){
   L.push("- この症例に即した具体的な「言葉がけ例（実際のセリフ）」");
   L.push("- 注意点・チェックポイント");
   if (isDischarge) {
-    L.push("Kでは、まず「経過は順調」であることを伝えて安心していただいたうえで、自宅退院と回復期リハビリ転院の2つの選択肢を中立に説明してください。最後のSでは、結論を急がず、患者さん・ご家族が選べるよう意思決定を支援してください。");
+    L.push("本人の希望と生活背景を確認し、結論を急がず意思決定を支援してください。");
   } else {
     L.push("Kでは、いきなり悪い知らせを伝えず予告（warning shot）を入れ、専門用語を避けて段階的に説明してください。");
   }
@@ -620,9 +621,7 @@ function buildAIPrompt(inp){
   L.push("## ② " + (isDischarge ? "説明書（患者さんにお渡しする文書）" : "疾患説明書（患者さんにお渡しする文書）"));
   L.push("見出し＋平易な本文の形式で、次の項目を作成してください。");
   if (isDischarge) {
-    L.push("- 今の状態（経過は順調であること）");
-    L.push("- 退院先の選択肢①：自宅退院（利点・留意点・必要な備え）");
-    L.push("- 退院先の選択肢②：回復期リハビリ病院への転院（利点・留意点・目安）");
+    L.push("- 現在の状態と選択肢（確認できたことに限定）");
     L.push("- 決めるときに考えること（チェックリスト）");
     L.push("- 利用できる相談先・サポート（地域連携室・ケアマネジャー等）");
   } else {
@@ -640,7 +639,7 @@ function buildAIPrompt(inp){
   L.push("- 不確実なことは正直に伝え、断定しすぎない。");
   L.push("- エビデンスのない具体的な数値（生存率○％・余命○年・再発率○％・○人中○人 など）は記載しない。一般的な経過は定性的に説明する（数値の捏造を避けるため）。");
   L.push("- これは下書きであり、最終的な内容・医学的妥当性は担当医が確認・修正することを前提とする。患者さん個別の検査結果が必要な箇所は［担当医が補足］と明示する。");
-  L.push("- 上記の「今後の方針・治療内容」に書かれた内容を踏まえて記述する。");
+  L.push("- 治療方針の提案と決定事項を区別してください。本人が望む範囲で伝え、家族への共有は本人の同意の範囲に限ります。個別の予後を推測しないでください。");
   return L.join("\n");
 }
 
@@ -655,14 +654,16 @@ var generateBtn = document.getElementById('generateBtn');
 var restoreBtn = document.getElementById('restoreDraft');
 var copyScriptBtn = document.getElementById('copyScript');
 var copyPromptBtn = document.getElementById('copyPromptTop');
-
+var safeToCopy = document.getElementById('safeToCopy');
 function editedPrompt(){
   return !!lastInput && promptField.value !== generatedText;
 }
 function currentDraft(){
   return lastInput && fields.every(function(el,i){ return el.value === lastFields[i]; });
 }
+var copyVersion = 0;
 function syncDraft(){
+  copyVersion++;
   var valid = currentDraft();
   [copyPromptBtn,copyScriptBtn].forEach(function(btn){
     if(btn.dataset.label){clearTimeout(btn.feedbackTimer);btn.textContent=btn.dataset.label;}
@@ -671,7 +672,7 @@ function syncDraft(){
   output.hidden = !valid;
   output.style.display = valid ? 'block' : 'none';
   copyScriptBtn.disabled = !valid;
-  copyPromptBtn.disabled = !valid || !promptField.value.trim();
+  copyPromptBtn.disabled = !safeToCopy.checked || !valid || !promptField.value.trim();
   restoreBtn.hidden = !(stale && editedPrompt());
   generateBtn.textContent = stale ? '変更を反映して再作成' : valid ? '作成した内容を見る' : '説明の流れとAI用プロンプトを作成';
   draftState.classList.toggle('warn',!!stale);
@@ -684,6 +685,7 @@ function generate(){
   if (!currentDraft()){
     if (editedPrompt() && !window.confirm('再作成すると、編集したプロンプトを置き換えます。続けますか？')) return;
     lastFields = fields.map(function(el){return el.value;});
+    safeToCopy.checked = false;
     lastInput = getInput();
     renderSteps(lastInput);
     promptField.value = buildAIPrompt(lastInput);
@@ -694,16 +696,21 @@ function generate(){
   output.scrollIntoView({block:'start'});
 }
 function copyText(text,btn){
+  var version = ++copyVersion;
+  function stillCurrent() {
+    return version === copyVersion && currentDraft() && !btn.disabled &&
+      (btn !== copyPromptBtn || (safeToCopy.checked && promptField.value.replace(/[～〜]/g,'-') === text));
+  }
   var original = btn.dataset.label || btn.textContent;
   btn.dataset.label = original;
   function done(ok){
-    if (!currentDraft()) return;
+    if (!stillCurrent()) return;
     clearTimeout(btn.feedbackTimer);
     btn.textContent = ok ? 'コピーしました' : 'コピーできませんでした。本文を選択してください';
     btn.feedbackTimer = setTimeout(function(){btn.textContent=original;},1800);
   }
   function fallback(){
-    if (!currentDraft() || (btn===copyPromptBtn && promptField.value.replace(/[～〜]/g,'-')!==text)) return;
+    if (!stillCurrent()) return;
     var ta=document.createElement('textarea'), ok=false;
     ta.value=text;
     ta.style.position='fixed';
@@ -716,15 +723,18 @@ function copyText(text,btn){
     done(ok);
   }
   text=text.replace(/[～〜]/g,'-');
-  if (navigator.clipboard && navigator.clipboard.writeText){
+  if (!stillCurrent()) return;
+  try { if (navigator.clipboard && navigator.clipboard.writeText){
     navigator.clipboard.writeText(text).then(function(){done(true);},fallback);
-  } else fallback();
+  } else fallback(); } catch(err) { fallback(); }
 }
+function editedInput(){ safeToCopy.checked = false; syncDraft(); }
 fields.forEach(function(field){
-  field.addEventListener('input',syncDraft);
-  field.addEventListener('change',syncDraft);
+  field.addEventListener('input',editedInput);
+  field.addEventListener('change',editedInput);
 });
-promptField.addEventListener('input',syncDraft);
+promptField.addEventListener('input',editedInput);
+safeToCopy.addEventListener('change',syncDraft);
 generateBtn.addEventListener('click',generate);
 restoreBtn.addEventListener('click',function(){
   if (!window.confirm('症例情報を前回作成時の入力に戻しますか？')) return;
@@ -740,7 +750,7 @@ copyScriptBtn.addEventListener('click',function(){
   if(syncDraft()) copyText(scriptToText(lastInput),this);
 });
 copyPromptBtn.addEventListener('click',function(){
-  if(syncDraft() && promptField.value.trim()) copyText(promptField.value,this);
+  if(safeToCopy.checked && syncDraft() && promptField.value.trim()) copyText(promptField.value,this);
 });
 document.querySelectorAll('.tab').forEach(function(btn){
   btn.addEventListener('click',function(){switchTab(btn.dataset.tab);});
