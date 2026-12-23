@@ -1,5 +1,7 @@
-﻿const CACHE_NAME = 'ddx-tools-v789';
+﻿const CACHE_NAME = 'ddx-tools-v790';
 const ASSETS = [
+  './slides/eeg-altered-consciousness/index.html',
+  './slides/eeg-altered-consciousness/slide-01.png',
   './slides/finger-drop/index.html',
   './slides/finger-drop/slide-01.png',
   './slides/snoring-guide/index.html',
