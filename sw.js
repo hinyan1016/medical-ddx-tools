@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'ddx-tools-v790';
+﻿const CACHE_NAME = 'ddx-tools-v791';
 const ASSETS = [
   './slides/eeg-altered-consciousness/index.html',
   './slides/eeg-altered-consciousness/slide-01.png',
@@ -436,6 +436,8 @@ const ASSETS = [
   './infographics/epilepsy-literature-2026-12-21/overview.png',
   './infographics/snoring-guide/index.html',
   './infographics/snoring-guide/overview.png',
+  './infographics/im-antibiotics/index.html',
+  './infographics/im-antibiotics/overview.png',
   './infographics/eeg-altered-consciousness/index.html',
   './infographics/eeg-altered-consciousness/infographic.png',
   './infographics/b206-myasthenia-gravis-immunotherapy/support.html',
