@@ -259,7 +259,7 @@
         <summary>レポートの組み立て方<span class="op">クリック／タップで開閉</span></summary>
         <div>
           <ol>
-            <li>判定（正常〜高度異常）と記録状態を書き、異常なら「EEG because of:」の後に背景活動を書きます。</li>
+            <li>判定（正常〜高度異常）と記録状態を書き、背景活動に異常があれば「EEG because of:」、なければ「Background:」の後に背景活動を書きます。</li>
             <li>異常所見は1行1所見で番号を付け、「持続性・波形・周波数帯 → 分布 → 部位 → 出現頻度 → 出現状況」の順に並べます。</li>
             <li>てんかん性放電と区別すべき良性亜型・睡眠所見や、確定的な鋭波・棘波としない sharp transients は「Note」に分けて書きます。</li>
             <li>「判読と推奨」では、所見が何を示唆するか（びまん性異常・局在性異常・てんかん原性）と、臨床的相関や再検の要否をまとめます。</li>
@@ -695,6 +695,12 @@ function entryProblem(f) {
   if (f.cat === 'seiz' && !validCount(f.count)) return '観察した回数を1以上の整数で入力してください。';
   if (f.cat === 'seiz' && f.kind === 'noeeg') return '';
   if (f.cat === 'other' || f.cat === 'asym') return '';
+  // 発作カードは全般性のとき左右・部位の欄が隠れるので、ここでは見ない
+  if (f.cat !== 'seiz' && /^(L|R)$/.test(f.side)) {
+    if (f.dist==='bilatind') return '両側独立性と片側指定を同時には選べません。';
+    if (f.dist==='generalized') return '全般性と片側指定を同時には選べません。左右差があるときは「両側（右優位・左優位）」を選んでください。';
+    if (f.dist==='multifocal' && !f.loc) return '多焦点性と片側指定を同時には選べません。片側だけの複数箇所なら「一側独立性」を選んでください。';
+  }
   if (invalidRange(f.f1,f.f2)) return '周波数を正の数で、小さい順に確認してください。';
     if (lateralPair(f)) {
       if (!/^(amp|lead)$/.test(f.lateralBasis)) return '両側にある場合、選択した側が一貫して高振幅または先行するかを確認してください。';
@@ -708,6 +714,8 @@ function entryProblem(f) {
     if (f.kind==='clin' && /^(gtc|abs|aabs)$/.test(f.stype) && !f.dist && (f.loc||f.side||trim(f.max))) return '起始部位の指定と全般起始の発作型を照合してください。';
     if ((f.dist==='generalized' || (f.kind==='clin' && /^(gtc|abs|aabs)$/.test(f.stype))) && /^(ipsi|contra)$/.test(f.prop)) return '全般起始と片側への伝播の指定を照合してください。';
     if ((trim(f.postDur) && !positiveNumber(f.postDur)) || (f.kind==='clin' && trim(f.leadSec) && !positiveNumber(f.leadSec))) return '経過の時間を確認してください。';
+    if (trim(f.postDur) && (!f.post || f.post==='none')) return '発作後変化の持続時間だけが入力されています。発作後の脳波の変化を選ぶか、時間を消してください。';
+    if (f.kind==='clin' && trim(f.leadSec) && (!f.lead || f.lead==='same')) return '脳波変化と臨床症状の時間差だけが入力されています。どちらが先行したかを選ぶか、時間を消してください。';
     if (f.kind==='clin' && ((f.dist==='generalized' && /^(fias|fas|fbtc|focal)$/.test(f.stype)) ||
        (/^(regional|lateralized)$/.test(f.dist) && /^(gtc|abs|aabs)$/.test(f.stype)))) return '発作型と起始の分布が矛盾します。';
     if (f.ese) {
@@ -722,7 +730,6 @@ function entryProblem(f) {
   }
   if (f.prevT==='c' && !validCount(f.n)) return '記録中の回数を1以上の整数で入力してください。';
   if (/^(p|s)$/.test(f.prevT) && (invalidRange(f.a,f.b) || (f.a && !validCount(f.n)))) return '頻度の分母と回数を確認してください。';
-  if (f.dist==='bilatind' && /^(L|R)$/.test(f.side)) return '両側独立性と片側指定を同時には選べません。';
   if (isRDA(f) && f.f1 && (Number(f.f1)<0.5 || Number(f.f2||f.f1)>4)) return 'RDAの周波数は0.5～4 Hzです。波形と周期数を確認してください。';
   if (f.mods && f.mods.runs && !positiveNumber(f.runs)) return '連続する時間を秒で確認してください。';
   if (isPD(f) && (Number(f.f2||f.f1)>4 || (Number(f.f1)>2.5 && f.mods.runs && Number(f.runs)>=10))) return '周期性放電の周波数と持続時間が定義と合いません。発作の可能性も含めて照合してください。';
@@ -980,6 +987,11 @@ function bgAbnormal() {
   if (isAcns()) return /^(discont|ba|bs|supp|atten)$/.test(S.ac.cont) || S.ac.volt === 'low' || S.ac.volt === 'supp';
   return S.pdrOrg === 'poor' || S.pdrOrg === 'disorg' || S.pdrOrg === 'absent' || S.special !== 'none';
 }
+// 背景活動の文が異常の理由になるか（正常な所見を含む文は「EEG because of:」に続けない）
+function bgIsReason() {
+  if (/^(mild|poor|disorg|absent|unclear)$/.test(S.pdrOrg) || S.pdrAsym !== 'none' || S.pdrReact === 'poor') return true;
+  return S.special !== 'none' && !S.pdrOrg && !range(S.pdrF1, S.pdrF2) && !S.pdrReact;
+}
 function getPath(obj, path) {
   var p = path.split('.'); var o = obj;
   for (var i = 0; i < p.length; i++) { if (o == null) return undefined; o = o[p[i]]; }
@@ -1056,20 +1068,22 @@ function distLoc(f, L) {
   var noDist = arguments[2] === true;
   // ACNS：全般性は前頭部優位・後頭部優位・正中優位を書く
   var gpred = { frontopolar: ['frontally predominant', '前頭部優位'], frontal: ['frontally predominant', '前頭部優位'], occipital: ['occipitally predominant', '後頭部優位'], vertex: ['midline predominant', '正中優位'], midline: ['midline predominant', '正中優位'] }[f.loc];
+  // 両側の左右差（右優位・左優位）
+  var domE = { RL: 'R>L', LR: 'L>R' }[f.side] || '', domJ = { RL: '右優位', LR: '左優位' }[f.side] || '';
   if (L === 'en') {
     if (f.dist === 'generalized') {
       var inner = [];
       if (f.loc && !gpred) inner.push(locWord(f, 'en'));
       if (mx) inner.push(mx);
-      var pr = (!f.loc && (f.side === 'RL' || f.side === 'LR')) ? (f.side === 'RL' ? ' (R>L)' : ' (L>R)') : '';
+      var pr = ((!f.loc || gpred) && domE) ? ' (' + domE + ')' : '';
       var gh = noDist ? '' : 'generalized';
-      var gp = gpred ? (gh ? ', ' : '') + gpred[0] : '';
+      var gp = gpred ? (gh || pr ? ', ' : '') + gpred[0] : '';
       var gm = inner.length ? ' (max. ' + inner.join(', ') + ')' : '';
       return trim(gh + pr + gp + gm);
     }
     var head = noDist ? '' : ({ bilatind: 'bilateral independent', unilatind: 'unilateral independent', multifocal: 'multifocal' }[f.dist] || d[2]);
-    if (f.dist === 'bilatind') return trim(head + (f.loc ? ' ' + (noDist ? 'bilateral ' : '') + look(LOCS, f.loc)[2] : '')) + (mx ? ' (max. ' + mx + ')' : '');
-    if (f.dist === 'multifocal') return (head ? head + (f.loc ? ' (' + locWord(f, 'en') + ')' : '') : (f.loc ? locWord(f, 'en') : '')) + (mx ? ' (max. ' + mx + ')' : '');
+    if (f.dist === 'bilatind') return trim(head + (f.loc ? ' ' + (noDist ? 'bilateral ' : '') + look(LOCS, f.loc)[2] : '') + (domE || mx ? ' (' + [domE, mx ? 'max. ' + mx : ''].filter(Boolean).join(', ') + ')' : ''));
+    if (f.dist === 'multifocal') return (head ? head + (f.loc ? ' (' + locWord(f, 'en') + ')' : domE ? ' (' + domE + ')' : '') : (f.loc ? locWord(f, 'en') : domE)) + (mx ? ' (max. ' + mx + ')' : '');
     var le = trim(head + ' ' + locWord(f, 'en'));
     return le ? le + (mx ? ' (max. ' + mx + ')' : '') : (mx ? 'max. ' + mx : '');
   }
@@ -1079,13 +1093,17 @@ function distLoc(f, L) {
     else if (f.loc && mx) inj = locWord(f, 'ja') + '、' + mx + '最大';
     else if (f.loc) inj = locWord(f, 'ja') + '最大';
     else if (mx) inj = mx + '最大';
-    if (!f.loc && (f.side === 'RL' || f.side === 'LR')) inj = (f.side === 'RL' ? '右優位' : '左優位') + (inj ? '、' + inj : '');
+    if ((!f.loc || gpred) && domJ) inj = domJ + (inj ? '、' + inj : '');
     if (noDist) return inj;
     return '全般性' + (inj ? '（' + inj + '）' : '');
   }
   var hj = noDist ? '' : d[1].replace(/（.*$/, '').replace(/ [A-Za-z]+$/, '');
-  if (f.dist === 'bilatind') return (noDist ? '' : '両側独立性') + (f.loc ? (noDist ? '' : '、') + '両側' + look(LOCS, f.loc)[1] : '') + (mx ? '（' + mx + '最大）' : '');
-  if (f.dist === 'multifocal') return (noDist ? '' : '多焦点性') + (f.loc ? (noDist ? locWord(f, 'ja') + 'など' : '（' + locWord(f, 'ja') + 'など）') : '') + (mx ? '（' + mx + '最大）' : '');
+  if (f.dist === 'bilatind') {
+    var bj = (noDist ? '' : '両側独立性') + (f.loc ? (noDist ? '' : '、') + '両側' + look(LOCS, f.loc)[1] : '');
+    var bx = [domJ, mx ? mx + '最大' : ''].filter(Boolean).join('、');
+    return bx ? (bj ? bj + '（' + bx + '）' : bx) : bj;
+  }
+  if (f.dist === 'multifocal') return (noDist ? '' : '多焦点性') + (f.loc ? (noDist ? locWord(f, 'ja') + 'など' : '（' + locWord(f, 'ja') + 'など）') : domJ ? (noDist ? domJ : '（' + domJ + '）') : '') + (mx ? '（' + mx + '最大）' : '');
   var lj = locWord(f, 'ja'), pj = [];
   if (hj) pj.push(hj);
   if (lj) pj.push(lj + (mx ? '（' + mx + '最大）' : ''));
@@ -1209,7 +1227,7 @@ function findingLine(f, L) {
         if (dur) seg.push('lasting ' + dur + (f.durU === 'm' ? ' min' : ' sec'));
         if (f.ese && f.kind) seg.push('reader confirmed ' + (f.kind === 'clin' ? 'electroclinical status epilepticus (ECSE)' : 'electrographic status epilepticus (ESE)'));
       } else if (art) {
-        seg.push('EEG during the event obscured by muscle and movement artifacts');
+        seg.push('EEG during the event obscured by artifacts');
       } else if (f.pdrKept) {
         seg.push('posterior dominant rhythm preserved during the event');
       }
@@ -1230,8 +1248,9 @@ function findingLine(f, L) {
       if (f.dist === 'generalized') onset = '全般性に起始';
       else if (f.dist === 'unclear') onset = '起始部位は特定できない';
       else {
-        var olj = locWord(f, 'ja');
-        onset = olj ? olj + (smx ? '（' + smx + '最大）' : '') + 'に起始' : (smx ? smx + '最大' : '');
+        // 分布（局在性・一側性など）と部位をまとめて書く
+        onset = distLoc(f, 'ja');
+        if (onset && (f.dist || locWord(f, 'ja'))) onset += 'に起始';
       }
       if (onset) seg.push(onset);
       if (p[1] && f.pat) seg.push((shz ? shz + ' Hzの' : '') + p[1]);
@@ -1240,7 +1259,7 @@ function findingLine(f, L) {
       if (dur) seg.push('持続' + dur + (f.durU === 'm' ? '分' : '秒'));
       if (f.ese && f.kind) seg.push(f.kind === 'clin' ? '臨床症状を伴うてんかん重積状態（ECSE）を判読者が確認' : '脳波上のてんかん重積状態（ESE）を判読者が確認');
     } else if (art) {
-      seg.push('イベント中の脳波は筋電図・体動によるアーチファクトのため評価困難');
+      seg.push('イベント中の脳波はアーチファクトのため評価困難');
     } else if (f.pdrKept) {
       seg.push('イベント中も後頭部優位律動が保たれている');
     }
@@ -1606,11 +1625,11 @@ function interpLines(L) {
       var fasW = S.term === 'classic' ? ['単純部分発作', 'Simple partial seizures'] : ['焦点意識保持発作', 'Focal aware seizures'];
       if (en) {
         var e1 = sc > 1 ? 'Clinical events (x' + sc + ') were recorded' : 'A clinical event was recorded';
-        if (f.evt === 'artifact') evt.push(e1 + ', but the EEG during the event' + (sc > 1 ? 's' : '') + ' was obscured by muscle and movement artifacts; clinical correlation is required.');
+        if (f.evt === 'artifact') evt.push(e1 + ', but the EEG during the event' + (sc > 1 ? 's' : '') + ' was obscured by artifacts; clinical correlation is required.');
         else evt.push(e1 + ' without an EEG change' + (f.pdrKept ? ', and the posterior dominant rhythm was preserved during the event' + (sc > 1 ? 's' : '') : '') + '. ' + (f.evt === 'plain' ? 'Clinical correlation is required.' : fasW[1] + ' often lack a scalp EEG correlate, so a seizure cannot be excluded; clinical correlation is required.'));
       } else {
         var j1 = '臨床的イベントを' + (sc > 1 ? sc + '回' : '') + '記録したが、';
-        if (f.evt === 'artifact') evt.push(j1 + 'イベント中の脳波は筋電図・体動によるアーチファクトのため評価が困難である。臨床的相関の検討を要する。');
+        if (f.evt === 'artifact') evt.push(j1 + 'イベント中の脳波はアーチファクトのため評価が困難である。臨床的相関の検討を要する。');
         else evt.push(j1 + (sc > 1 ? 'いずれも' : '') + (f.pdrKept ? 'イベント中の脳波変化を認めず、後頭部優位律動が保たれている。' : '脳波変化を認めない。') + (f.evt === 'plain' ? '' : fasW[0] + 'は頭皮脳波に変化が出ないことが多く、発作は否定できない。') + '臨床的相関の検討を要する。');
       }
       continue;
@@ -1620,7 +1639,8 @@ function interpLines(L) {
     var where;
     if (f.dist === 'unclear' || (f.dist === 'generalized' && genType)) where = '';
     else if (f.dist === 'generalized') where = en ? ' with generalized onset' : '全般性に出現する';
-    else where = lw(f) ? (en ? ' arising from ' + lw(f) : lw(f) + 'から出現する') : '';
+    else if (lw(f)) where = en ? ' arising from ' + lw(f) : lw(f) + 'から出現する';
+    else where = f.dist ? (en ? ' with ' + look(DISTS, f.dist)[2] + ' onset' : look(DISTS, f.dist)[1].replace(/（.*$/, '').replace(/ [A-Za-z]+$/, '') + 'に起始する') : '';
     if (f.kind !== 'eeg') {
       // 種類が未選択のときは stype() が「発作」とだけ返す
       var ste = stype(f, 'en');
@@ -1641,8 +1661,9 @@ function interpLines(L) {
     }
   }
   var stList = activeStItems(), si;
-  if (hasEpi && singleEpi && F.filter(function(x){return x.cat==='epi';}).length===1) {
-    out.push(en ? 'However, the epileptiform discharge was recorded only once; correlation with clinical seizures is required.' : 'ただし、てんかん性放電は記録中1回のみで、発作の有無との相関の検討を要する。');
+  // 周期性放電・BIRDsは数えない。併存するときは、どちらが1回かを区別して書く
+  if (hasEpi && singleEpi && F.filter(function(x){return x.cat==='epi' && !isPD(x) && x.type!=='birds';}).length===1) {
+    out.push(en ? 'However, the ' + (rppSeen ? 'sporadic ' : '') + 'epileptiform discharge was recorded only once; correlation with clinical seizures is required.' : 'ただし、' + (rppSeen ? '散発性の' : '') + 'てんかん性放電は記録中1回のみで、発作の有無との相関の検討を要する。');
   }
   out = out.concat(evt);
 
@@ -1740,7 +1761,7 @@ function buildParts() {
   // 背景活動（入力がなければ行ごと書かない）
   var bg = isAcns() ? acnsBgText(FL) : pdrText(FL);
   if (bg) {
-    if (FL === 'en') head.push(((S.cls === 'normal' || !S.cls || isAcns()) ? 'Background: ' : 'EEG because of: ') + bg + '.');
+    if (FL === 'en') head.push(((S.cls === 'normal' || !S.cls || isAcns() || !bgIsReason()) ? 'Background: ' : 'EEG because of: ') + bg + '.');
     else head.push('背景活動：' + bg + '。');
   }
   // 所見
@@ -1807,6 +1828,12 @@ function warnings() {
   for (i = 0; i < S.findings.length; i++) { if (isAbnormalFinding(S.findings[i])) abnormalFinding = true; }
   if (S.cls === 'normal' && (abnormalFinding || bgAbnormal())) w.push('判定が「正常」ですが、異常所見が入力されています。判定を見直してください。');
   if (S.cls && S.cls !== 'normal' && !abnormalFinding && (isAcns() ? !bgAbnormal() : ((S.pdrOrg === 'well' || !S.pdrOrg) && S.special === 'none'))) w.push('判定が異常ですが、異常の根拠となる所見がまだ入力されていません。');
+  if (S.cls === 'normal' && S.st.coma) w.push('記録状態が「昏睡」ですが、判定が「正常」です。どちらかを見直してください。');
+  // 異常と判定し所見もあるのに、判読の文が一つもできないとき
+  if (!reportHolds().length && S.cls && S.cls !== 'normal' && (abnormalFinding || bgAbnormal())) {
+    var ipw = interpLines('ja');
+    if (!ipw.main.length && !ipw.note.length && !ipw.cmt) w.push('判定は異常ですが、判読の文がありません。「びまん性異常の程度」を選ぶか、追加コメントに判読を入力してください。');
+  }
   if (S.st.coma && (S.st.awake || S.st.sleep || S.st.drowsy || S.st.stupor)) w.push('「昏睡」を選んだときは、記録状態は「Comatose」だけを出力します。');
   if (S.st.stupor && S.st.awake && !S.st.coma) w.push('「昏迷」と「覚醒」は併記しません。記録状態には「昏迷」を出力します。');
   // 自由記載が出力言語で未入力のとき
@@ -2231,7 +2258,7 @@ function loadSample(k) {
   } else if (k === 'diffuse') {
     S.age = '72'; S.sex = 'M'; S.clin_ja = '意識障害（代謝性脳症の疑い）'; S.clin_en = 'altered mental status, suspected metabolic encephalopathy';
     S.st = { awake: false, drowsy: false, sleep: false, coma: true };
-    S.cls = 'marked'; S.pdrOrg = 'absent';
+    S.cls = 'marked'; S.pdrOrg = 'absent'; S.diffDeg = 'marked';
     f = newFinding('slow'); f.cont = 'continuous'; f.morph = 'irregular'; f.band = 'dt'; f.f1 = '1'; f.f2 = '5'; f.dist = 'generalized'; f.side = 'B'; f.loc = 'frontal'; f.prevT = 'none';
     S.findings.push(f);
     S.prevDate = '2026/10/30'; S.prevChg = 'worse';

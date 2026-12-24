@@ -153,7 +153,7 @@ def main():
         page.evaluate("loadSample('ictal')")
         s = page.evaluate("(function(){ S.lang='ja'; return { t: buildText('all'), w: warnings(), cards: document.querySelectorAll('.finding').length }; })()")
         assert s['w'] == [] and s['cards'] == 2, s
-        assert '睡眠時に出現、左前側頭部（F7最大）に起始、5-7 Hzの律動性シータ活動、同側半球へ伝播、持続60-90秒。脳波変化は臨床症状に約10秒先行。' in s['t'], s
+        assert '睡眠時に出現、局在性、左前側頭部（F7最大）に起始、5-7 Hzの律動性シータ活動、同側半球へ伝播、持続60-90秒。脳波変化は臨床症状に約10秒先行。' in s['t'], s
         assert '発作後：左側優位の徐波化' in s['t'], s
         # ビデオ記録の注記は発作の記載に付き、発作後の脳波はその後に続く
         assert '右上肢のジストニア肢位（ビデオ脳波で記録）。発作後：左側優位の徐波化' in s['t'], s

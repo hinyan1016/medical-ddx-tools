@@ -25,12 +25,9 @@ def answer_dialog(page, selector, accept):
     return messages[0]
 
 
-def qsofa_two_items(rr, sbp):
-    """参照実装。Singer 2016（JAMA 315:801）：呼吸数22以上、収縮期血圧100以下に各1点。
-
-    意識変容（3つ目の項目）は、ツールが加算せず別途確認とするため、ここでも数えない。
-    """
-    return int(rr >= 22) + int(sbp <= 100)
+def qsofa(rr, sbp, altered=False):
+    """参照実装。Singer 2016（JAMA 315:801）：呼吸数22以上、収縮期血圧100以下、意識変容（GCS 15未満）に各1点。"""
+    return int(rr >= 22) + int(sbp <= 100) + int(altered)
 
 
 def news2_spo2_scale1(spo2):
@@ -173,7 +170,7 @@ def test_vital_assist_compact_output_and_safety():
 
         assist_text = page.locator("#vital-assist").inner_text()
         # 意識変容を評価しないまま「2/3」と表示せず、2項目の該当数と未評価を分けて示す
-        assert f"{qsofa_two_items(24, 92)}項目該当、未評価：意識変容" in assist_text
+        assert f"{qsofa(24, 92)}項目該当、未評価：意識変容" in assist_text
         assert "2/3" not in assist_text
         assert "単独で敗血症を診断・除外しません" in assist_text
         assert f"ショック指数 {110 / 92:.2f}" in assist_text
@@ -203,7 +200,7 @@ def test_vital_assist_compact_output_and_safety():
 
 
 def test_vital_alert_boundaries():
-    """qSOFA の2項目、NEWS2 の SpO₂ 区分、意識異常の注意を境界値で確かめる。"""
+    """qSOFA の3項目、NEWS2 の SpO₂ 区分、意識異常の注意を境界値で確かめる。"""
     with open_tool("general_exam_helper.html") as page:
         page.locator("#guide-nav").get_by_role("button", name="敗血症・菌血症").click()
         assist = page.locator("#vital-assist")
@@ -215,7 +212,7 @@ def test_vital_alert_boundaries():
         for rr, sbp in [(21, 101), (22, 101), (21, 100), (22, 100)]:
             page.locator("#value-rr").fill(str(rr))
             page.locator("#value-sbp").fill(str(sbp))
-            count = qsofa_two_items(rr, sbp)
+            count = qsofa(rr, sbp)
             assert f"：{count}項目該当、未評価：意識変容" in assist.inner_text(), (rr, sbp)
             pill = assist.locator(".danger", has_text="qSOFA")
             assert pill.count() == (1 if count >= 2 else 0), (rr, sbp)
@@ -232,6 +229,32 @@ def test_vital_alert_boundaries():
         page.locator("#tab-general").click()
         page.locator(".field-hl-primary", has_text="意識").get_by_role("button", name="呼びかけで開眼").click()
         expect(page.locator("#safety-now")).to_contain_text("意識・気道・呼吸に関する異常所見")
+
+        # 意識変容（GCS 15未満）を1項目として数える。0は「正常」、Noneは未入力
+        cases = [(None, None, False, True), (0, None, False, True), (None, 0, False, True), (0, 0, False, False),
+                 (0, 1, False, False), (1, None, True, False), (2, 3, True, False), (3, None, True, False),
+                 (0, 2, True, False), (None, 3, True, False)]
+        for eye, verbal, altered, pending in cases:
+            page.locator("#tab-general").click()
+            for group, want in (("general-1", eye), ("general-2", verbal)):
+                # 選択済みのボタンは押すと外れるので、いったん全部外してから選ぶ
+                chosen = page.locator(f"[id^='choice-{group}-'][aria-pressed='true']")
+                while chosen.count():
+                    chosen.first.click()
+                if want is not None:
+                    page.locator(f"#choice-{group}-{want}").click()
+            page.locator("#tab-vitals").click()
+            for rr, sbp in [(21, 101), (22, 101), (22, 100)]:
+                page.locator("#value-rr").fill(str(rr))
+                page.locator("#value-sbp").fill(str(sbp))
+                count = qsofa(rr, sbp, altered)
+                shown = assist.inner_text()
+                assert f"：{count}項目該当" in shown, (eye, verbal, rr, sbp, shown)
+                assert ("未評価：意識変容" in shown) == pending, (eye, verbal, shown)
+                assert ("（意識変容を含む）" in shown) == altered, (eye, verbal, shown)
+                assert "単独で敗血症を診断・除外しません" in shown
+                pill = assist.locator(".danger", has_text="qSOFA")
+                assert pill.count() == (1 if count >= 2 else 0), (eye, verbal, rr, sbp)
 
 
 def test_search_tier_filter_and_mobile_ux():

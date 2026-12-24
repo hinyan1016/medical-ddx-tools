@@ -150,6 +150,27 @@ def ckd_protein(height_cm):
     return [f"{factor * ideal:.1f}" for factor in (0.6, 0.7, 0.8)]
 
 
+def test_dialysis_protein_uses_ideal_weight():
+    """維持透析のタンパク質は、選んだ体重にかかわらず標準体重で計算する。
+
+    日本透析医学会「慢性透析患者の食事療法基準」（透析会誌47(5):287, 2014）：
+    0.9〜1.2 g/kg/日、体重は基本的に標準体重（BMI 22）。
+    """
+    with open_tool(TOOL) as page:
+        patient(page)
+        page.locator('#comorbGrid input[value="hd"]').evaluate("e => e.click()")
+        ideal = 22 * 1.65 ** 2
+        low, mid, high = [f"{factor * ideal:.1f}" for factor in (0.9, 1.05, 1.2)]
+        for weight in (42, 55, 95):
+            fill(page, "#weight", weight)
+            assert text(page, "#sr_protein") == f"{mid} g/日", weight
+            assert f"{low} - {high} g/日" in text(page, "#proteinRangeVal"), weight
+            assert "透析の標準体重 59.9 kg（BMI 22）" in text(page, "#proteinSubText")
+        assert "タンパク質は標準体重 59.9 kg による比較です" in page.inner_text("body")
+        # 比較用の値であり、記録の作成は保留のまま
+        assert page.is_disabled("#copyBtn") and page.is_disabled("#printBtn")
+
+
 def test_renal_auto_settings_and_reset():
     with open_tool(TOOL) as page:
         patient(page)

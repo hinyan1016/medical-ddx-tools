@@ -927,7 +927,7 @@ footer:not(#ics-footer),footer:not(#ics-footer) p{color:#475569}footer p a,foote
           <label class="check-pill"><input type="checkbox" value="copd">COPD・高CO2血症</label>
           <label class="check-pill"><input type="checkbox" value="lc">肝硬変（就寝前補食 LES）</label>
         </div>
-        <p class="hint">腎疾患ではタンパク質の初期係数を変更し、透析では水分設定も変更します。いずれも比較用で、補充量の記録は保留します。保存期G3b〜G5のタンパク質のみ、選択した体重にかかわらず標準体重（BMI 22）を使います。病期・栄養状態によっては制限を緩めます。<a href="https://cdn.jsn.or.jp/data/717-745_v3.pdf#page=9">日本腎臓学会2026年版 表3</a>は透析には適用しません。肝硬変では就寝前の補食を含む配分例を示します。脂質比率は手動設定です。</p>
+        <p class="hint">腎疾患ではタンパク質の初期係数を変更し、透析では水分設定も変更します。いずれも比較用で、補充量の記録は保留します。保存期G3b〜G5と維持透析のタンパク質は、選択した体重にかかわらず標準体重（BMI 22）を使います。病期・栄養状態によっては制限を緩めます。<a href="https://cdn.jsn.or.jp/data/717-745_v3.pdf#page=9">日本腎臓学会2026年版 表3</a>は透析には適用しません。肝硬変では就寝前の補食を含む配分例を示します。脂質比率は手動設定です。</p>
       </div>
 
       <div class="grid-2 param">
@@ -2639,7 +2639,7 @@ footer:not(#ics-footer),footer:not(#ics-footer) p{color:#475569}footer p a,foote
     document.getElementById('b_bmr_eq').textContent = m.eqName;
     document.getElementById('resultBasisLabel').textContent = m.basisLabel + ' ／ ' + m.eqName;
 
-    byId('genderActProtRef').textContent = 'タンパク質は選択した体重（保存期CKD選択時は標準体重）と係数による試算です。腎機能・透析・低栄養・フレイルの有無や活動量を確認して調整します。';
+    byId('genderActProtRef').textContent = 'タンパク質は選択した体重（保存期CKD・維持透析の選択時は標準体重）と係数による試算です。腎機能・透析・低栄養・フレイルの有無や活動量を確認して調整します。';
 
     var f = calcAllFormulas(m);
 
@@ -2716,7 +2716,7 @@ footer:not(#ics-footer),footer:not(#ics-footer) p{color:#475569}footer p a,foote
 
     // Protein calculations
     var renal = st.comorb.ckd || st.comorb.hd;
-    var protWeight = st.comorb.ckd ? m.ibw : m.calcW;
+    var protWeight = renal ? m.ibw : m.calcW;
     var pr = parseRange(st.protPreset);
     document.getElementById('b_prot_target').textContent = '蛋白 ' + pr.low.toFixed(1) + ' - ' + pr.high.toFixed(1) + ' g/kg/日';
     var protLow = round1(pr.low * protWeight);
@@ -2738,7 +2738,7 @@ footer:not(#ics-footer),footer:not(#ics-footer) p{color:#475569}footer p a,foote
     document.getElementById('proteinTitle').textContent = (renal?'タンパク質の比較値（':'タンパク質の維持量試算（') + pr.low.toFixed(1) + '〜' + pr.high.toFixed(1) + ' g/kg/日）';
     document.getElementById('proteinMainVal').textContent = protMid.toFixed(1) + ' g/日';
     document.getElementById('proteinRangeVal').textContent = '設定範囲　' + protLow.toFixed(1) + ' - ' + protHigh.toFixed(1) + ' g/日';
-    document.getElementById('proteinSubText').textContent = renal ? (st.comorb.ckd?'保存期の標準体重 '+m.ibw.toFixed(1)+' kg（BMI 22）':'透析の比較用 '+m.basisLabel)+'。個別指示を優先。' : '3食均等なら 1食あたり約 ' + protPerMeal.toFixed(1) + ' g';
+    document.getElementById('proteinSubText').textContent = renal ? (st.comorb.ckd?'保存期の':'透析の')+'標準体重 '+m.ibw.toFixed(1)+' kg（BMI 22）'+'。個別指示を優先。' : '3食均等なら 1食あたり約 ' + protPerMeal.toFixed(1) + ' g';
 
     // PFC Balance
     var effectiveFatPct = st.fatPct;
@@ -2977,7 +2977,7 @@ footer:not(#ics-footer),footer:not(#ics-footer) p{color:#475569}footer p a,foote
     // Comorbidity overlay alerts
     if (st.comorb.ckd || st.comorb.hd) alerts.push({
       cls:'red', head:st.comorb.hd?'維持透析の個別指示を優先':'保存期CKDの個別指示を優先',
-      body:(st.comorb.ckd?'タンパク質は標準体重 '+m.ibw.toFixed(1)+' kg':'タンパク質は '+m.basisLabel)+' による比較です。病期、透析方法、尿量、電解質、栄養状態で必要量は変わります。低栄養時は一律に制限せず、腎臓専門医・管理栄養士と確認してください。'
+      body:'タンパク質は標準体重 '+m.ibw.toFixed(1)+' kg による比較です。病期、透析方法、尿量、電解質、栄養状態で必要量は変わります。低栄養時は一律に制限せず、腎臓専門医・管理栄養士と確認してください。'
     });
     if (st.comorb.dm || st.comorb.copd) alerts.push({cls:'caution',head:'糖質・脂質配分を確認',body:'血糖・呼吸状態と総エネルギー量を確認し、配分を個別に調整してください。'});
     if (st.comorb.lc) alerts.push({cls:'caution',head:'肝硬変での配分例',body:'就寝前補食も1日の総量に含みます。腹水、肝性脳症、食事の状況などを考慮し主治医と調整してください。'});

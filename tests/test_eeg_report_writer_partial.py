@@ -200,6 +200,7 @@ def main():
         for k in ['normal', 'focal', 'diffuse', 'gen', 'ictal']:
             page.evaluate("loadSample('%s')" % k)
             assert page.evaluate("warnings()") == [], k
+            assert page.evaluate("buildText('interp')"), k
 
         # 13) 最大電極だけを入力した徐波は、その所見を書く。
         r = run([dict(cat='slow', max='T3')])
@@ -212,9 +213,83 @@ def main():
         r = run([dict(cat='slow')])
         assert r['findJa'] == '' and len(r['holds']) == 1, r
 
+        # 14) 発作の起始：分布だけの入力も、日英の所見と判読に書く
+        sz = dict(cat='seiz', kind='clin', count='1', dur='60')
+        head = '1) 臨床症状を伴う発作（electroclinical seizure）（1回）：'
+        r = run([dict(sz, dist='regional')])
+        assert r['findJa'] == head + '局在性に起始、持続60秒', r
+        assert r['interpJa'] == '記録中に、局在性に起始する臨床症状を伴う発作が記録されている。', r
+        assert r['interpEn'] == 'An electroclinical seizure with regional onset was recorded.', r
+        r = run([dict(sz, dist='regional', side='L', loc='temporal', max='T3')])
+        assert r['findJa'] == head + '局在性、左側頭部（T3最大）に起始、持続60秒', r
+        # 全般性・特定できないを選ぶと左右・部位の欄は隠れる。残った値は文にも保留にも使わない
+        for dist, ja in [('generalized', '全般性に起始'), ('unclear', '起始部位は特定できない')]:
+            r = run([dict(sz, dist=dist, side='L', loc='temporal', max='T3')])
+            assert r['findJa'] == head + ja + '、持続60秒' and r['holds'] == [], r
+        r = run([dict(sz, max='T3')])
+        assert r['findJa'] == head + 'T3最大、持続60秒', r
+
+        # 15) 左右：分布と矛盾する片側指定は保留し、両側の左右差は日英とも書く
+        for base in [dict(cat='epi', type='spike'), dict(cat='epi', type='pd'), dict(cat='slow')]:
+            for side in 'LR':
+                held(run([dict(base, dist='generalized', side=side, loc='frontal')]), '全般性と片側指定')
+                held(run([dict(base, dist='multifocal', side=side)]), '多焦点性と片側指定')
+                held(run([dict(base, dist='bilatind', side=side)]), '両側独立性と片側指定')
+        spike = dict(cat='epi', type='spike')
+        for f, ja, en in [
+            (dict(spike, dist='bilatind', side='RL', loc='temporal'), '棘波、両側独立性、両側側頭部（右優位）', 'Spike, bilateral independent temporal (R>L)'),
+            (dict(spike, dist='bilatind', side='LR', max='T3'), '棘波、両側独立性（左優位、T3最大）', 'Spike, bilateral independent (L>R, max. T3)'),
+            (dict(spike, dist='bilatind', side='B', loc='temporal'), '棘波、両側独立性、両側側頭部', 'Spike, bilateral independent temporal'),
+            (dict(spike, dist='multifocal', side='RL'), '棘波、多焦点性（右優位）', 'Spike, multifocal (R>L)'),
+            (dict(spike, dist='generalized', side='LR', loc='frontal'), '棘波、全般性（左優位、前頭部優位）', 'Spike, generalized (L>R), frontally predominant'),
+            (dict(cat='epi', type='pd', dist='bilatind', side='RL'), '両側独立性周期性放電（BIPDs）、右優位', 'Bilateral independent periodic discharges (BIPDs), (R>L)'),
+            (dict(cat='epi', type='pd', dist='generalized', side='RL', loc='frontal'), '全般性周期性放電（GPDs）、右優位、前頭部優位', 'Generalized periodic discharges (GPDs), (R>L), frontally predominant'),
+        ]:
+            r = run([f])
+            assert (r['findJa'], r['findEn']) == ('1) ' + ja, '1) ' + en), r
+
+        # 16) 「1回のみ」の注意は、周期性放電・BIRDsが併存しても消えない
+        once = dict(spike, prevT='c', n='1')
+        assert run([once])['interpJa'].endswith('ただし、てんかん性放電は記録中1回のみで、発作の有無との相関の検討を要する。')
+        r = run([once, dict(cat='epi', type='pd')])
+        assert 'ただし、散発性のてんかん性放電は記録中1回のみで' in r['interpJa'], r
+        assert 'the sporadic epileptiform discharge was recorded only once' in r['interpEn'], r
+        assert '1回のみで' not in run([once, dict(once)])['interpJa']
+        assert '1回のみで' not in run([dict(cat='epi', type='pd', prevT='c', n='1')])['interpJa']
+
+        # 17) 異常と判定したのに判読文ができないとき、正常判定と昏睡が重なるときは警告する
+        slow = dict(cat='slow', cont='continuous', band='delta', dist='generalized')
+        r = run([slow], cls='marked', pdrOrg='absent', **{'st.coma': True})
+        assert r['interpJa'] == '' and any('判読の文がありません' in w for w in r['warn']), r
+        r = run([slow], cls='marked', pdrOrg='absent', diffDeg='marked')
+        assert r['interpJa'] == '高度のびまん性脳症を示唆する。' and r['warn'] == [], r
+        r = run(cls='normal', **{'st.coma': True})
+        assert any('「昏睡」ですが、判定が「正常」' in w for w in r['warn']), r
+
+        # 18) 時間だけの入力は、黙って捨てずに保留する
+        for extra in [dict(postDur='40'), dict(postDur='40', post='none')]:
+            held(run([dict(sz, **extra)]), '発作後変化の持続時間だけ')
+        for extra in [dict(leadSec='10'), dict(leadSec='10', lead='same')]:
+            held(run([dict(sz, **extra)]), '時間差だけ')
+        r = run([dict(sz, postDur='40', post='gslow', leadSec='10', lead='eeg')])
+        assert '発作後：全般性の徐波化、約40秒持続' in r['findJa'] and '約10秒先行' in r['findJa'], r
+
+        # 19) アーチファクトの原因は、入力していないので書かない
+        r = run([dict(cat='seiz', kind='noeeg', evt='artifact', count='1')])
+        both = ''.join(r[k] for k in ['findJa', 'interpJa', 'findEn', 'interpEn'])
+        assert 'アーチファクトのため' in both and 'obscured by artifacts' in both, r
+        assert not any(w in both for w in ['筋電図', '体動', 'muscle', 'movement']), r
+
+        # 20) 正常な背景活動を「異常の理由（because of）」に入れない
+        for s, reason in [(dict(pdrOrg='well', pdrF1='10'), False), (dict(pdrF1='10'), False),
+                          (dict(pdrOrg='well', pdrF1='10', special='lowv'), False), (dict(special='lowv'), True),
+                          (dict(pdrOrg='mild', pdrF1='8'), True), (dict(pdrOrg='well', pdrAsym='poorR'), True)]:
+            r = run([spike], cls='mild', **s)
+            assert ('EEG because of: ' in r['findEn']) == reason and ('Background: ' in r['findEn']) != reason, (s, r)
+
         browser.close()
     assert errors == [], errors
-    print('OK: eeg_report_writer 部分入力 13項目')
+    print('OK: eeg_report_writer 部分入力 20項目')
 
 
 if __name__ == '__main__':

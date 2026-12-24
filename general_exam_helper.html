@@ -2123,12 +2123,16 @@ body input::placeholder,body textarea::placeholder{opacity:1;color:#526277}
     }
     var ctx = activeContextNames();
     if (ctx.indexOf('敗血症・菌血症') >= 0 || ctx.indexOf('急性腎盂腎炎') >= 0) {
-      var q = (vals.rr >= 22 ? 1 : 0) + (vals.sbp <= 100 ? 1 : 0);
+      // 意識変容は GCS 15未満（Singer 2016）。開眼・応答の異常を1項目として数える
+      var opened = record.choices['general-1'] || [], resp = record.choices['general-2'] || [];
+      var altered = opened.some(function(j){return j>0;}) || resp.some(function(j){return j>1;});
+      var q = (vals.rr >= 22 ? 1 : 0) + (vals.sbp <= 100 ? 1 : 0) + (altered ? 1 : 0);
        var pending = [];
        if (vals.rr === undefined) pending.push('呼吸数');
        if (vals.sbp === undefined) pending.push('収縮期血圧');
-       pending.push('意識変容（別途確認）');
-       alerts.push({level:q>=2?'danger':'warn',text:'成人のqSOFA参考所見（呼吸数・収縮期血圧のみ）：'+(pending.length===3?'いずれも未評価':q+'項目該当')+(pending.length?'、未評価：'+pending.join('・'):'（意識変容は別途確認）')+'。開眼反応だけでは意識変容を判断できません。単独で敗血症を診断・除外しません。'});
+       // 意識清明で、受け答えも確認済みのときだけ「評価済み・該当なし」とする
+       if (!altered && !(opened.indexOf(0) >= 0 && resp.length)) pending.push('意識変容');
+       alerts.push({level:q>=2?'danger':'warn',text:'成人のqSOFA参考所見：'+(pending.length===3?'いずれも未評価':q+'項目該当'+(altered?'（意識変容を含む）':''))+(pending.length?'、未評価：'+pending.join('・'):'')+'。意識変容（GCS 15未満）は「意識」「応答」の入力から数えます。普段の状態との違いも確認してください。単独で敗血症を診断・除外しません。'});
     }
     if (ctx.indexOf('市中肺炎') >= 0 || ctx.indexOf('感冒・急性上気道炎') >= 0) {
       var pCount = 0;
