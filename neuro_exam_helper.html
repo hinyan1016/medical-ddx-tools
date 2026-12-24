@@ -748,6 +748,31 @@ main {
   width: 54px;
 }
 
+.gcs-controls > label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+@media (max-width: 480px) {
+  #sub-row-consciousness .chip-list { flex-basis: 100%; min-width: 0; }
+  #sub-row-consciousness .chip { max-width: 100%; white-space: normal; }
+  .gcs-controls {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    min-width: 0;
+    padding-block: 8px;
+  }
+  .gcs-controls > label:first-child { grid-column: 1 / -1; }
+  .gcs-controls > label:not(:first-child) { flex-direction: column; min-width: 0; font-weight: 700; }
+  .gcs-controls select { width: 100%; min-width: 0; min-height: 44px; font-weight: 400; }
+}
+
+@media (max-width: 374px) {
+  #ics-globalnav > div { flex-wrap: wrap !important; justify-content: space-between; }
+  #ics-globalnav > div > a:first-child { flex-basis: 100%; }
+}
+
 /* Section Note Input */
 .sec-note-row {
   margin-top: 8px;
@@ -4679,7 +4704,7 @@ html.ics38-on,html.ics38-on body{overflow:hidden!important;overscroll-behavior:n
 
   function buildGcsWidget() {
     var wrap = document.createElement('span');
-    wrap.className = 'inline-input-group';
+    wrap.className = 'inline-input-group gcs-controls';
 
     var chk = document.createElement('input');
     chk.type = 'checkbox';
@@ -4696,7 +4721,7 @@ html.ics38-on,html.ics38-on body{overflow:hidden!important;overscroll-behavior:n
 
     var lbl = document.createElement('label');
     lbl.htmlFor = 'chk-gcs-custom';
-    lbl.textContent = 'GCS（NT＝評価不能） E';
+    lbl.textContent = 'GCS（NT＝評価不能）';
 
     var selE = createNumSelect(['','NT','4', '3', '2', '1'], state.gcsE, function (v) {
       state.gcsE = v;
@@ -4704,16 +4729,12 @@ html.ics38-on,html.ics38-on body{overflow:hidden!important;overscroll-behavior:n
       el('chk-gcs-custom').checked = true;
       syncToEditor();
     });
-    var txtV = document.createElement('span');
-    txtV.textContent = 'V';
     var selV = createNumSelect(['','NT','5', '4', '3', '2', '1'], state.gcsV, function (v) {
       state.gcsV = v;
       state.gcsCustomEnabled = true;
       el('chk-gcs-custom').checked = true;
       syncToEditor();
     });
-    var txtM = document.createElement('span');
-    txtM.textContent = 'M';
     var selM = createNumSelect(['','NT','6', '5', '4', '3', '2', '1'], state.gcsM, function (v) {
       state.gcsM = v;
       state.gcsCustomEnabled = true;
@@ -4721,15 +4742,20 @@ html.ics38-on,html.ics38-on body{overflow:hidden!important;overscroll-behavior:n
       syncToEditor();
     });
 
-    wrap.appendChild(chk);
+    lbl.insertBefore(chk, lbl.firstChild);
     wrap.appendChild(lbl);
-    wrap.appendChild(selE);
-    wrap.appendChild(txtV);
-    wrap.appendChild(selV);
-    wrap.appendChild(txtM);
-    wrap.appendChild(selM);
-    selE.id='gcs-e'; selV.id='gcs-v'; selM.id='gcs-m';
-     selE.setAttribute('aria-label','GCS 開眼'); selV.setAttribute('aria-label','GCS 言語'); selM.setAttribute('aria-label','GCS 運動');
+    function addPart(letter, name, select) {
+      var part = document.createElement('label');
+      select.id = 'gcs-' + letter.toLowerCase();
+      select.setAttribute('aria-label', 'GCS ' + name);
+      part.htmlFor = select.id;
+      part.textContent = letter;
+      part.appendChild(select);
+      wrap.appendChild(part);
+    }
+    addPart('E', '開眼', selE);
+    addPart('V', '言語', selV);
+    addPart('M', '運動', selM);
     return wrap;
   }
 

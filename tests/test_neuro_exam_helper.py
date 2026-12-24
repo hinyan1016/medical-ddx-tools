@@ -229,4 +229,15 @@ def test_neuro_search_and_mobile_ux():
         expect(page.locator("#btn-float-next-hl")).to_be_visible()
         page.locator("#btn-float-next-hl").click()
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+        page.set_viewport_size({"width": 320, "height": 760})
+        for part, score in zip("evm", ["4", "5", "6"]):
+            select = page.locator(f"#gcs-{part}")
+            assert select.evaluate("el => el.clientWidth >= 64")
+            select.select_option(score)
+        expect(page.locator("#chk-gcs-custom")).to_be_checked()
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+        assert page.locator("#sub-row-consciousness").evaluate(
+            "row => row.scrollWidth <= row.clientWidth"
+        )
         browser.close()
