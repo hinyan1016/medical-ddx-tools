@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="UTF-8">
+<script>if('serviceWorker' in navigator&&location.protocol!=='file:'){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(reg){reg.update().catch(function(){})})}).catch(function(){});navigator.serviceWorker.addEventListener('message',function(e){if(e.data&&e.data.type==='SW_UPDATED'){if((typeof demo!=='undefined'&&demo)||(typeof frame!=='undefined'&&frame)||(typeof cache!=='undefined'&&cache.some(function(x){return Object.keys(x).length}))||document.querySelector('#form :focus,#form input:checked')){var tip=document.getElementById('updateNotice');if(tip){tip.hidden=false;tip.setAttribute('aria-live','polite')}return}window.location.reload()}})}</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="theme-color" content="#15324e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>GCS｜意識レベル｜医知創造ラボ</title>
+<meta name="description" content="開眼・言語・運動の最良反応を選びます。評価不能（NT）は1点とせず、合計を保留します。">
+<meta property="og:title" content="GCS｜意識レベル"><meta property="og:description" content="開眼・言語・運動の最良反応を選びます。評価不能（NT）は1点とせず、合計を保留します。">
+<meta property="og:type" content="website"><meta property="og:url" content="https://tools.ichisouzo-lab.com/gcs_score">
+<meta property="og:image" content="https://tools.ichisouzo-lab.com/assets/og-tools.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:site_name" content="医知創造ラボ"><meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#18344b;--muted:#495e70;--teal:#086961;--line:#d5e0e9;--blue:#175580;--paper:#fff}
+html{scroll-padding-top:85px}
+body{margin:0;color:var(--ink);background:#f3f7fa;font:16px/1.65 system-ui,sans-serif;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+a{color:var(--blue);text-underline-offset:4px}
+main{max-width:1110px;margin:auto;padding:20px 26px 42px}
+header a{font-size:14px}
+h1,h2,p{margin:0}
+h1{margin:12px 0 5px;font-size:clamp(24px,3vw,32px);line-height:1.35;letter-spacing:.01em}
+h2,legend{font-size:19px;line-height:1.45;font-weight:700}
+header p{color:var(--muted);font-size:15px;max-width:56em}
+.scope{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.scope span{font-size:13px;color:var(--teal);font-weight:700}
+.layout{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(295px,1fr);gap:22px;align-items:start;margin-top:18px}
+.panel{border:1px solid var(--line);border-radius:13px;background:var(--paper);padding:20px;min-width:0}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend{padding:0}
+.part{padding:20px 0 24px;border-top:1px solid var(--line);scroll-margin-top:8px}
+.part:first-child{border-top:none;padding-top:0}
+.part:last-child{padding-bottom:0}
+.note{font-size:15px;color:var(--muted);margin:6px 0 10px}
+.choices{display:grid;gap:7px}
+.pick{position:relative;display:grid;grid-template-columns:38px 1fr 19px;gap:10px;align-items:center;min-height:52px;line-height:1.55;border:1px solid #8b9eae;border-radius:9px;padding:9px 12px;cursor:pointer;background:white}
+.pick b{display:grid;place-items:center;min-width:32px;min-height:32px;border-radius:7px;background:#eef4f9;color:#164f78;font-weight:700;font-size:17px}
+.pick input{margin:0;accent-color:var(--teal);width:19px;height:19px}
+.pick:focus-within{outline:3px solid #1f6fd1;outline-offset:1px}
+.pick.chosen{border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal);background:#eef9f5}
+.pick.chosen b{background:var(--teal);color:white}
+@media(hover:hover){.pick:hover,button:hover:not(:disabled){border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}}
+button,select{min-height:44px;font:inherit;font-size:15px;color:#164e73;font-weight:650;padding:8px 13px;border:1px solid #738ca0;border-radius:8px;background:white;max-width:100%;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+.actions,.bar,.switch{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.switch{justify-content:start;margin-bottom:14px}
+.switch button[aria-pressed=true],button.primary{background:#165681;color:#fff;border-color:#165681}
+.actions{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
+.actions .clear-one{border-color:transparent;text-decoration:underline;text-underline-offset:3px}
+.bar{background:#f3f7fa;padding:9px 0;position:sticky;top:0;z-index:5;border-bottom:1px solid #c4d6e4;justify-content:start}
+.bar strong{font-size:18px;color:var(--teal);line-height:1.25}
+.bar span{font-size:14px;color:var(--muted)}
+.bar a{margin-left:auto;font-size:14px;display:inline-flex;align-items:center;min-height:38px;font-weight:600}
+.rail{position:sticky;top:80px;min-width:0}
+.rail h2{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.rail h2 button{font-size:14px}
+#value{font-size:26px;font-weight:750;line-height:1.5;margin:12px 0 4px;color:var(--teal)}
+#explain{font-size:15px;color:var(--muted)}
+#progress{width:100%;display:block;height:8px;accent-color:var(--teal);margin:9px 0 14px}
+#summary{white-space:pre-line;margin:12px 0;font-size:15px;border-top:1px solid var(--line);padding-top:12px;max-height:28vh;overflow:auto}
+#copy{width:100%}
+#status{font-size:14px;color:var(--teal)}
+#jump{display:block;width:100%;margin:0 0 8px;font-size:17px;color:#153c59;background:#f1f6fa;border-color:#7a91a3}
+.one legend{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.one .part:has(.clear-one[hidden]){padding-bottom:0}
+.one .part{padding:0;border:0}
+.pick b{white-space:nowrap}
+#jump:focus{outline-offset:2px}
+@media(min-width:781px){.bar{display:none}.rail{top:18px}}
+aside a{display:block;padding:11px 0 0;font-weight:600}
+#sources{margin-top:18px;color:var(--muted);font-size:14px}
+#sources summary{font-weight:700;cursor:pointer}
+#sources a{display:block;margin:8px 0}
+#sources p{margin-top:12px}
+.notice{background:#fff5dd;border-left:4px solid #b97a19;color:#70430b;font-size:14px;padding:9px 12px;margin-top:12px}
+.check{display:flex;gap:9px;align-items:start;margin-bottom:18px;font-size:15px;cursor:pointer}
+.check input{flex:none;margin:3px 0 0}
+[hidden],.ics-copymode[hidden]{display:none!important}
+@media(max-width:780px){main{padding:13px 14px 30px}.layout{display:block;margin-top:12px}.rail{position:static;margin-top:14px}.panel{padding:14px}.scope{gap:6px}h1{margin:8px 0 6px}#summary{max-height:none}.bar{gap:7px;padding:4px 0}.bar strong{font-size:16px}.bar a{min-height:42px}.pick{padding:9px;grid-template-columns:32px 1fr 18px;gap:8px;font-size:15px}.pick input{width:18px;height:18px}.actions button{padding:7px 10px}h2,legend{font-size:18px}}
+@media(max-width:355px){main{padding-inline:10px}.panel{padding:11px}.scope span,.scope a,.bar a,.bar span{font-size:13px}.actions button{padding:7px;font-size:14px}}
+@media print{#ics-globalnav,.scope,.bar,#jump,.switch,.actions,#copy,.ics-copymode,button,#ics-footer,aside a{display:none!important}.rail{position:static}.layout{display:block}.pick:not(.chosen){display:none}#summary{max-height:none;overflow:visible}.part{break-inside:avoid}body{background:#fff}}
+</style>
+<style id="ics-copymode-style">.ics-copymode{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0;font-size:13px;line-height:1.5;color:#3d4b59}.ics-copymode .ics-cm-label{font-weight:700}.ics-copymode .ics-cm-seg{display:inline-flex;border:1px solid #9fb3c8;border-radius:8px;overflow:hidden;background:#fff}.ics-copymode .ics-cm-seg button{appearance:none;border:0;margin:0;padding:5px 14px;min-height:32px;background:#fff;color:#1a5276;font:inherit;font-weight:700;cursor:pointer;box-shadow:none;width:auto}.ics-copymode .ics-cm-seg button+button{border-left:1px solid #9fb3c8}.ics-copymode .ics-cm-seg button[aria-pressed="true"]{background:#1a5276;color:#fff}.ics-copymode .ics-cm-note{font-size:12px;color:#5b6b7b}@media print{.ics-copymode{display:none!important}}</style>
+<script id="ics-copymode">/* 全ツール共通：カルテ用コピー文の「詳細版／簡潔版」切り替え。
+   コピー文の各行のうち、行頭が \u0001 の行は詳細版だけ、\u0002 の行は簡潔版だけに出す。
+   ICSCopy.full(文字列) で詳細版だけの行、ICSCopy.brief(文字列) で簡潔版だけの行を作る。
+   ICSCopy.set(要素, 文字列) で表示し、切り替え時に自動で書き直す。ICSCopy.format(文字列) で現在の版に整形する。
+   切り替えボタンは <div class="ics-copymode"></div> に自動で入る。選択は localStorage（ics-copy-mode）に全ツール共通で保存。 */
+(function(){
+  var KEY='ics-copy-mode', F='\u0001', B='\u0002', mode='full', regs=[], subs=[];
+  try { if (localStorage.getItem(KEY) === 'brief') mode = 'brief'; } catch (e) {}
+  function mark(s, ch){ var a = String(s == null ? '' : s).split('\n'); for (var i = 0; i < a.length; i++) a[i] = ch + a[i]; return a.join('\n'); }
+  function format(raw, m){
+    m = m || mode;
+    var a = String(raw == null ? '' : raw).split('\n'), out = [], i, l, c;
+    for (i = 0; i < a.length; i++) {
+      l = a[i]; c = l.charAt(0);
+      if (c === F) { if (m === 'full') out.push(l.slice(1)); }
+      else if (c === B) { if (m === 'brief') out.push(l.slice(1)); }
+      else out.push(l);
+    }
+    var s = out.join('\n');
+    if (m === 'brief') s = s.replace(/\n[ \t　]*\n(?:[ \t　]*\n)+/g, '\n\n').replace(/^\s*\n/, '').replace(/\s+$/, '');
+    return s;
+  }
+  function cur(el){ return (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') ? el.value : el.textContent; }
+  function paint(el){
+    var t = format(el.__icsRaw);
+    if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') el.value = t; else el.textContent = t;
+    el.__icsLast = cur(el);
+    return t;
+  }
+  function set(el, raw){
+    if (!el) return format(raw);
+    el.__icsRaw = String(raw == null ? '' : raw);
+    if (regs.indexOf(el) < 0) regs.push(el);
+    return paint(el);
+  }
+  function syncToggles(){
+    var bs = document.querySelectorAll('.ics-copymode button[data-mode]');
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', bs[i].getAttribute('data-mode') === mode ? 'true' : 'false');
+  }
+  function setMode(m){
+    mode = (m === 'brief') ? 'brief' : 'full';
+    try { localStorage.setItem(KEY, mode); } catch (e) {}
+    /* 他の処理で書き換えられた・手で編集された欄は上書きしない */
+    for (var i = 0; i < regs.length; i++) if (cur(regs[i]) === regs[i].__icsLast) paint(regs[i]);
+    syncToggles();
+    for (var j = 0; j < subs.length; j++) { try { subs[j](mode); } catch (e) {} }
+  }
+  function mount(root){
+    var ps = (root || document).querySelectorAll('.ics-copymode:not([data-ready])');
+    for (var i = 0; i < ps.length; i++) {
+      var p = ps[i];
+      p.setAttribute('data-ready', '1');
+      p.innerHTML = '<span class="ics-cm-label">カルテ用の文面</span><span class="ics-cm-seg" role="group" aria-label="カルテ用の文面">' +
+        '<button type="button" data-mode="full">詳細版</button><button type="button" data-mode="brief">簡潔版</button></span>' +
+        '<span class="ics-cm-note">簡潔版は参考文献・出典・解説を省きます</span>';
+      p.addEventListener('click', function(e){ var b = e.target.closest ? e.target.closest('button[data-mode]') : null; if (b) setMode(b.getAttribute('data-mode')); });
+    }
+    syncToggles();
+  }
+  window.ICSCopy = {
+    full: function(s){ return mark(s, F); },
+    brief: function(s){ return mark(s, B); },
+    format: format, set: set, mount: mount, setMode: setMode,
+    mode: function(){ return mode; },
+    onChange: function(fn){ subs.push(fn); }
+  };
+  function start(){
+    mount();
+    if (window.MutationObserver) new MutationObserver(function(){ if (document.querySelector('.ics-copymode:not([data-ready])')) mount(); }).observe(document.body, {childList:true, subtree:true});
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();</script>
+<style id="ics-base">/* 全ツール共通の基本スタイル（:where で詳細度0にし、各ツール固有の指定を優先） */html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","游ゴシック","Meiryo",system-ui,sans-serif}:where(button,input,select,textarea){font-family:inherit}:where(img,svg,video,canvas){max-width:100%}:where(input[type=checkbox],input[type=radio]){width:18px;height:18px;accent-color:#1f6fd1;vertical-align:middle;cursor:pointer}:where(button,select,summary,label){cursor:pointer}:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid #1f6fd1;outline-offset:2px}@media (pointer:coarse){:where(button,select,input[type=text],input[type=number],input[type=search],input[type=date]):where(:not(table *)){min-height:40px}}#ics-footer{display:block;position:static;width:auto;max-width:none;margin:40px 0 0;padding:0;background:#fff;border:0;border-top:1px solid #e2e8ef;border-radius:0;box-shadow:none;color:#5b6b7b;font-size:12.5px;line-height:1.8;text-align:left}#ics-footer .ics-footer-in{max-width:1040px;margin:0 auto;padding:18px 16px 28px}#ics-footer nav{position:static;background:none;padding:0;border:0;justify-content:flex-start;display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:8px}#ics-footer nav a{color:#1a5276;text-decoration:none;font-weight:600}#ics-footer nav a:hover{text-decoration:underline}#ics-footer p{margin:0;padding:0;text-align:left}@media print{#ics-footer{display:none!important}}</style>
+<style id="ics-nav-fit" data-web-only="true">
+@media screen and (max-width:389px){
+  #ics-globalnav > div{flex-wrap:wrap!important;justify-content:space-between}
+  #ics-globalnav > div > a:first-child{flex-basis:100%}
+}
+</style>
+</head><body>
+<nav id="ics-globalnav" style="background:#15324E;font-family:'Yu Gothic','游ゴシック','Segoe UI',sans-serif;font-size:14px;line-height:1.4;">
+<div style="max-width:1040px;margin:0 auto;padding:8px 12px;display:flex;align-items:center;gap:2px;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;">
+<a href="https://ichisouzo-lab.com/" style="color:#fff;text-decoration:none;font-weight:700;letter-spacing:.04em;margin-right:auto;padding-right:8px;">医知創造ラボ</a>
+<a href="https://ichisouzo-lab.com/" style="color:#cfe0ee;text-decoration:none;padding:5px 7px;border-radius:6px;font-size:13px;">ホーム</a>
+<a href="https://blog.ichisouzo-lab.com/" style="color:#cfe0ee;text-decoration:none;padding:5px 7px;border-radius:6px;font-size:13px;">ブログ</a>
+<a href="https://tools.ichisouzo-lab.com/" style="color:#cfe0ee;text-decoration:none;padding:5px 7px;border-radius:6px;font-size:13px;">ツール</a>
+<a href="https://www.youtube.com/channel/UCmZ9m9j2T9isCuJpsoiY9qQ" style="color:#cfe0ee;text-decoration:none;padding:5px 7px;border-radius:6px;font-size:13px;">YouTube</a>
+</div>
+</nav>
+<main>
+<p id="updateNotice" class="notice" hidden>新版があります。入力内容を確認してから再読み込みしてください。</p>
+<header><div class="scope"><a href="index.html">← ツール一覧へ</a><span>医療者向け・学習用</span></div>
+<h1>GCS｜意識レベル</h1><p>開眼・言語・運動の最良反応を選びます。評価不能（NT）は1点とせず、合計を保留します。</p></header>
+<div class="bar"><strong id="short" aria-live="polite"></strong><span id="count"></span><a href="#result" id="resultLink">結果へ ↓</a></div>
+<noscript>採点にはJavaScriptが必要です。</noscript>
+<div class="layout">
+<section class="panel" id="form" aria-label="評価項目" tabindex="-1">
+<div class="switch" id="versions" role="group" aria-label="分類の版" hidden></div>
+<select id="jump" aria-label="評価項目を選ぶ" hidden></select>
+<div id="parts"></div>
+<div class="actions" hidden><button id="prev">前へ</button><button id="all">全項目を一覧表示</button><button class="primary" id="next">次の項目へ</button></div>
+</section>
+<aside class="rail"><section class="panel" id="result" tabindex="-1">
+<h2>評価結果<button id="reset">リセット</button></h2>
+<p id="value"></p><p id="explain"></p>
+<progress id="progress" aria-label="選択済みの項目"></progress>
+<button id="unfilled">未選択の項目へ</button>
+<div id="output" hidden><div class="ics-copymode"></div><div id="summary"></div><button class="primary" id="copy">表示中の結果をコピー</button><p id="status" role="status"></p></div>
+</section>
+<a href="neuro_exam_helper.html">神経診察の所見を記録する →</a>
+<p class="note">入力内容は移動先に引き継がれません。</p></aside>
+</div>
+<div id="sources"><details><summary>採点基準の出典と原票</summary><a href="https://www.glasgowcomascale.org/downloads/GCS-Assessment-Aid-English.pdf?v=3" target="_blank" rel="noopener noreferrer">University of Glasgow・GCS評価手引き ↗</a></details>
+<p>学習用に要約しています。正式な評価は原票と施設の手順で確認してください。この結果だけで診断や治療を決めることはできません。</p></div>
+</main>
+<footer id="ics-footer" role="contentinfo"><div class="ics-footer-in"><nav aria-label="フッターリンク"><a href="index.html">← ツール一覧へ</a><a href="https://blog.ichisouzo-lab.com/">解説ブログ</a><a href="https://ichisouzo-lab.com/">医知創造ラボ</a></nav><p>&copy; 医知創造ラボ</p></div></footer>
+<script id="config" type="application/json">{"short":"GCS","title":"GCS｜意識レベル","max":15,"desc":"開眼・言語・運動の最良反応を選びます。評価不能（NT）は1点とせず、合計を保留します。","complete":"E・V・Mの内訳と合わせて確認してください。","sets":[[{"title":"E　開眼","scores":{"4":"自発的に開眼","3":"音声で開眼","2":"圧刺激で開眼","1":"開眼なし","NT":"評価不能。妨げとなった要因を別途記録。"},"keys":["4","3","2","1","NT"],"note":"","weight":1},{"title":"V　言語反応","scores":{"5":"見当識あり","4":"混乱しつつも会話できる","3":"単語は出るが会話にならない","2":"発声だけで単語にならない","1":"発声なし","NT":"評価不能。妨げとなった要因を別途記録。"},"keys":["5","4","3","2","1","NT"],"note":"","weight":1},{"title":"M　運動反応","scores":{"6":"指示どおり動く","5":"刺激部位へ手を向ける","4":"刺激から速やかに腕を引く（正常屈曲）","3":"異常な屈曲反応","2":"伸展反応","1":"運動反応なし","NT":"評価不能。妨げとなった要因を別途記録。"},"keys":["6","5","4","3","2","1","NT"],"note":"","weight":1}]],"refs":[["University of Glasgow・GCS評価手引き","https://www.glasgowcomascale.org/downloads/GCS-Assessment-Aid-English.pdf?v=3"]],"parent":"neuro_exam_helper","link":"神経診察の所見を記録する"}</script>
+<script>
+(function(){
+'use strict';
+var cfg=JSON.parse(document.getElementById('config').textContent);
+var id=function(key){return document.getElementById(key)};
+var current=0,version=0,rows=[],answers=[],isLong=false,showAll=false;
+function make(tag,text,cls){
+  var e=document.createElement(tag);
+  if(text!=null)e.textContent=text;
+  if(cls)e.className=cls;
+  return e;
+}
+function setShown(index,focus){
+  current=index;
+  id('parts').classList.toggle('one',isLong&&!showAll);
+  id('jump').value=String(index);
+  rows.forEach(function(row,i){id('part'+i).hidden=isLong&&!showAll&&i!==index});
+  id('prev').disabled=index===0;
+  id('next').textContent=index===rows.length-1?'結果を見る':'次の項目へ';
+  id('prev').hidden=id('next').hidden=!isLong||showAll;
+  if(focus){
+    var dest=id('part'+index);
+    dest.focus({preventScroll:true});
+    dest.scrollIntoView({block:'start'});
+  }
+}
+function fill(){
+  rows=cfg.sets[version];
+  answers=rows.map(function(){return ''});
+  current=0;
+  isLong=rows.length>3;
+  id('jump').hidden=id('all').hidden=!isLong;
+  id('all').textContent=showAll?'項目ごとに表示':'全項目を一覧表示';
+  id('jump').textContent=id('parts').textContent='';
+  rows.forEach(function(row,i){
+    var block=make('div',null,'part'),field=make('fieldset');
+    block.id='part'+i;
+    block.tabIndex=-1;
+    field.appendChild(make('legend',row.title));
+    if(row.note)field.appendChild(make('p',row.note,'note'));
+    var opts=make('div',null,'choices');
+    row.keys.forEach(function(k){
+      var label=make('label',null,'pick'),radio=make('input');
+      radio.type='radio';radio.name='part-'+i;radio.value=k;
+      label.appendChild(make('b',k));
+      label.appendChild(make('span',row.scores[k]));
+      label.appendChild(radio);
+      opts.appendChild(label);
+      radio.addEventListener('change',function(){
+        answers[i]=k;
+        current=i;
+        update();
+      });
+    });
+    field.appendChild(opts);block.appendChild(field);
+    if(rows.length>1){
+      var undo=make('button','この項目を未選択に戻す','clear-one');
+      undo.type='button';undo.hidden=true;undo.style.marginTop='10px';
+      undo.addEventListener('click',function(){
+        answers[i]='';update();field.querySelector('input').focus();
+      });
+      block.appendChild(undo);
+    }
+    id('parts').appendChild(block);
+    id('jump').appendChild(new Option(row.title,String(i)));
+  });
+  if(id('eligible'))id('eligible').checked=false;
+  setShown(0,false);
+  update();
+}
+function update(){
+  var count=0,total=0,blocked=false,lines=[],missing=[],single=rows.length===1;
+  var ok=!id('eligible')||id('eligible').checked;
+  rows.forEach(function(row,i){
+    var val=answers[i],part=id('part'+i);
+    Array.prototype.forEach.call(part.querySelectorAll('input'),function(inp){
+      inp.checked=inp.value===val;
+      inp.parentNode.classList.toggle('chosen',inp.checked);
+    });
+    if(part.querySelector('.clear-one'))part.querySelector('.clear-one').hidden=!val;
+    id('jump').options[i].textContent=row.title+(val?'　［'+val+'］':'');
+    if(val===''){missing.push(i);return}
+    count++;
+    if(val==='UN'||val==='NT'||val==='保留')blocked=true;
+    else total+=Number(val)*(row.weight||1);
+    lines.push(row.title+' '+val);
+    lines.push(ICSCopy.full('　'+row.scores[val]));
+  });
+  var done=count===rows.length&&!blocked&&ok;
+  var name=cfg.short+(cfg.versions?'（'+cfg.versions[version]+'）':'');
+  var text=done?(cfg.short==='mRS'?'mRS '+total:cfg.versions?cfg.versions[version]+' '+total+'群':total+' / '+cfg.max+' 点'):
+    (blocked?'合計保留':!ok&&count===rows.length?'対象を確認':(count?'入力中':'未選択'));
+  var why=blocked?'評価できない項目を0点に置き換えず、合計を保留します。':
+    !ok?'対象と評価時点の確認が必要です。':
+    !count?(single?'選んだ段階と所見を表示します。':'すべての項目を選ぶと合計点と内訳を表示します。'):
+    missing.length?'未選択　'+rows[missing[0]].title+(missing.length>1?' ほか'+(missing.length-1)+'項目':''):
+    single?rows[0].scores[answers[0]]:cfg.complete;
+  id('short').textContent=done||blocked||!ok&&count===rows.length?text:single?'所見を選択':'入力状況';
+  id('value').textContent=done||blocked||!ok&&count===rows.length?text:single?'選択待ち':'— / '+cfg.max+' 点';
+  id('count').textContent=single?'':count+' / '+rows.length+' 項目';
+  id('explain').textContent=why;
+  id('progress').max=rows.length;id('progress').value=count;
+  id('unfilled').hidden=!missing.length||single||!count;
+  id('progress').hidden=single;
+  id('unfilled').onclick=function(){setShown(missing[0],true)};
+  id('reset').disabled=!count&&(!id('eligible')||!ok);
+  id('summary').hidden=id('output').hidden=!done;
+  id('copy').disabled=!done;
+  id('status').textContent='';
+  if(done){
+    var body=[(single?text:name+' '+text)+'（学習用）'];
+    if(cfg.versions)body[0]='Fisher分類 '+body[0];
+    if(single)body.push(why);else body=body.concat(lines);
+    if(cfg.warn)body.push(cfg.warn);
+    ICSCopy.set(id('summary'),body.join('\n').replace(/[～〜]/g,'-'));
+  }else ICSCopy.set(id('summary'),'');
+  id('resultLink').textContent=count&&missing.length&&!single?'未選択へ ↓':'結果へ ↓';
+  id('jump').value=String(current);
+}
+id('resultLink').onclick=function(e){
+  var m=answers.indexOf('');
+  if(m>=0&&rows.length>1&&answers.some(Boolean)){e.preventDefault();setShown(m,true)}
+};
+id('jump').onchange=function(){setShown(Number(this.value),true)};
+id('all').onclick=function(){showAll=!showAll;this.textContent=showAll?'項目ごとに表示':'全項目を一覧表示';setShown(current,true)};
+id('prev').onclick=function(){if(current>0)setShown(current-1,true)};
+id('next').onclick=function(){if(current<rows.length-1)setShown(current+1,true);else id('result').focus()};
+id('reset').onclick=function(){if(answers.filter(Boolean).length>1&&!confirm('選択した内容をすべてリセットしますか？'))return;fill();id('form').focus()};
+if(id('eligible'))id('eligible').onchange=update;
+if(cfg.versions)cfg.versions.forEach(function(v,i){
+  var btn=make('button',v);
+  btn.type='button';btn.setAttribute('aria-pressed',String(i===0));
+  btn.onclick=function(){
+    if(version===i)return;
+    version=i;
+    Array.prototype.forEach.call(id('versions').children,function(e){e.setAttribute('aria-pressed',String(e===btn))});
+    fill();
+  };
+  id('versions').appendChild(btn);
+});
+id('copy').onclick=function(){
+  if(this.disabled)return;
+  var text=id('summary').textContent.replace(/[～〜]/g,'-');
+  function finish(ok){if(text===id('summary').textContent.replace(/[～〜]/g,'-'))id('status').textContent=ok?'コピーしました。':'表示された結果を選択してコピーしてください。'}
+  function fallback(){
+    var temp=make('textarea');temp.value=text;temp.style.cssText='position:fixed;left:0;top:0;opacity:0';
+    document.body.appendChild(temp);temp.select();
+    try{finish(document.execCommand('copy'))}catch(e){finish(false)}
+    document.body.removeChild(temp);id('copy').focus();
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(function(){finish(true)},fallback);
+  else fallback();
+};
+fill();
+})();
+</script>
+</body></html>
