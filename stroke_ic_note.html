@@ -138,6 +138,41 @@ textarea{resize:vertical}
 button.clear{min-width:44px}#btn-reset:focus-visible,.clear:focus-visible{outline:3px solid #1f6fd1;outline-offset:2px}
 body input::placeholder,body textarea::placeholder{opacity:1;color:#526277}
 </style>
+<style id="scale-help-css">
+.scale-ref,.scale-ref *{box-sizing:border-box}
+.scale-ref{min-width:0;max-width:100%;font:normal 14px/1.6 "Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif;color:#1d3548;text-align:left;overflow-wrap:anywhere;letter-spacing:normal;grid-column:1/-1;white-space:normal}
+.scale-ref[hidden],.scale-toggle[hidden]{display:none!important}
+.scale-ref{margin:6px 0 12px;border:1px solid #c7d9e9;border-radius:9px;background:#f7fafd}
+.scale-ref>summary,.scale-ref .scale-sub>summary{display:flex;align-items:center;gap:8px;justify-content:space-between;color:#165779;font-weight:650;cursor:pointer;min-height:42px;padding:8px 11px;list-style:none;margin:0;font-size:14px;line-height:1.45}
+.scale-ref>summary::-webkit-details-marker,.scale-ref .scale-sub>summary::-webkit-details-marker{display:none}
+.scale-ref summary:after,.scale-toggle:after{content:"";display:inline-block;border:solid currentColor;border-width:0 2px 2px 0;width:7px;height:7px;transform:rotate(45deg);margin:0 3px 4px;flex:none}
+.scale-ref[open]>summary:after,.scale-ref .scale-sub[open]>summary:after,.scale-toggle[aria-expanded="true"]:after{transform:rotate(225deg);margin-top:5px;margin-bottom:0}
+.scale-ref summary:focus-visible,.scale-toggle:focus-visible,.scale-all:focus-visible{outline:3px solid #1f6fd1;outline-offset:2px}
+.scale-ref>summary:hover,.scale-ref .scale-sub>summary:hover{background:#e8f2fc}
+.scale-ref .scale-body{padding:0 11px 9px}
+.scale-ref .scale-info{font-size:13px;line-height:1.6;color:#405970;margin:4px 0 8px}
+.scale-ref .scale-row{display:grid;grid-template-columns:minmax(36px,auto) minmax(0,1fr);gap:9px;align-items:start;border-top:1px solid #dae5ef;padding:6px 4px;font-size:14px;line-height:1.55;color:#1e3548}
+.scale-ref .scale-key{color:#174f73;font-size:14px;font-weight:700;text-align:center;line-height:1.55;max-width:9em;font-variant-numeric:tabular-nums}
+.scale-ref .scale-row.is-score{background:#e1effe;border-left:3px solid #206395;padding-left:1px}
+.scale-ref .scale-mark{display:inline-block;color:#125382;font-weight:bold;font-size:12px;margin-inline-end:6px}
+.scale-ref .scale-link{color:#175880;font-size:13px;text-decoration:underline;text-underline-offset:3px;display:inline-block;padding:5px 0 1px}
+.scale-ref .scale-sub{border:0;border-radius:0;border-top:1px solid #d2e1ee;margin:0;padding:0;background:transparent}
+.scale-ref .scale-sub .scale-body{padding:0 3px 6px}
+.scale-ref .scale-sub>summary{padding-left:3px}
+#form .scale-toggle,#form .scale-all{display:flex;align-items:center;justify-content:space-between;gap:4px;margin:0;padding:6px 5px;color:#125681;line-height:1.45;text-align:left;font-weight:600;font-size:15px;border:none;background:transparent;box-shadow:none;cursor:pointer;white-space:normal;min-height:44px;width:100%;border-radius:6px}
+#form .scale-toggle[aria-expanded="true"],#form .scale-toggle:hover{background:#e7f1fb}
+#form .scale-all{display:inline-flex;width:auto;background:white;border:1px solid #96b5ce;font-size:14px;padding:7px 12px;margin-bottom:8px}
+#form .scale-all:hover{background:#edf4fd}
+#form .scale-how{font-size:14px;margin:0 0 5px;color:#415c71}
+#form .scale-nih{padding-top:7px}
+#form .scale-nih .scale-title{font-weight:bold;color:#174f73;margin:2px 0 4px}
+#form .scale-nih .scale-body{padding-bottom:7px}
+#form .score.scale-lined{border-bottom:none;padding-bottom:0}
+#form .scale-mrs .scale-row{grid-template-columns:32px minmax(0,1fr)}
+@media(max-width:520px){#form .scale-toggle{font-size:14px;padding:5px 2px}#form .scale-toggle:after{width:6px;height:6px}#form .scale-all{font-size:14px}.scale-ref .scale-row{gap:5px}.scale-ref .scale-body{padding-inline:8px}.scale-ref .scale-key{max-width:5em}}
+@media(max-width:600px){.dzbox .field:has(>.scale-ref){flex:1 1 100%;min-width:0}#afbox .row>div:has(>.scale-ref){grid-column:1/-1}}
+@media print{.scale-ref,.scale-all,.scale-how{display:none!important}}
+</style>
 </head>
 <body>
 <nav id="ics-globalnav" style="background:#15324E;font-family:'Yu Gothic','游ゴシック','Segoe UI',sans-serif;font-size:14px;line-height:1.4;">
@@ -818,6 +853,135 @@ if (new URLSearchParams(location.search).has('selftest')) {
  });
  window.addEventListener('hashchange',route);route();
 }());
+</script>
+<script id="scale-help-data">
+// 採点の参照表示。得点や原票値の読み取りだけを行い、計算・出力データには加えない。
+(function(){
+'use strict';
+var guides=[{"ids":["nihss","nowScore"],"anchor":"#page1 .row:has(#nihss)","title":"NIHSS","summary":"　15欄の採点基準","note":"11項目・計15欄の合計は0〜42点です。各項目を開いて確認してください。UNは評価不能を表し、点数には加えません。","sub":[{"module":1,"title":"1a　意識水準","note":"刺激に対する最も適切な反応を確認します。","scores":{"0":"覚醒しており、すぐに適切な反応を示す。","1":"軽い刺激で目を覚まし、応答や指示動作ができる。","2":"注意を保つには刺激を繰り返す必要がある、または強い刺激でようやく反射以外の動きが出る。","3":"強い刺激でも反射や自律神経反応だけ、または無反応。"},"source":"日本脳卒中学会・表5","url":"https://www.jsts.gr.jp/img/rt-PA02.pdf#page=20","order":["0","1","2","3"]},{"module":1,"title":"1b　月と年齢","note":"今の月と本人の年齢を尋ね、最初の答えで判定します。ヒントや近似値は使いません。","scores":{"0":"月・年齢ともに正答。","1":"どちらか一方が正答。挿管や重い構音障害、言語の違いなど、失語や意識障害以外の理由で答えられない場合を含む。","2":"両方とも正答できない。失語や意識障害で質問を理解できない場合を含む。"},"source":"日本脳卒中学会・表5","url":"https://www.jsts.gr.jp/img/rt-PA02.pdf#page=20","order":["0","1","2"]},{"module":1,"title":"1c　指示への反応","note":"開眼・閉眼と、麻痺のない手を握って開く動作を確認。口頭で反応がなければ身振りを示します。筋力低下で完遂できなくても明らかな試みは成功とします。","scores":{"0":"2つの指示を両方実行できる。","1":"実行できるのは一方だけ。","2":"どちらも実行できない。"},"source":"日本脳卒中学会・表5","url":"https://www.jsts.gr.jp/img/rt-PA02.pdf#page=20","order":["0","1","2"]},{"module":1,"title":"2　最良の注視","note":"水平方向の眼球運動を評価します。","scores":{"0":"左右への眼球運動が正常。","1":"部分的な注視麻痺。偏視を自力または反射で戻せる場合や、単独の眼球運動神経麻痺を含む。","2":"反射でも戻せない共同偏視、または完全な注視麻痺。"},"source":"日本脳卒中学会・表5","url":"https://www.jsts.gr.jp/img/rt-PA02.pdf#page=20","order":["0","1","2"]},{"module":1,"title":"3　視野","note":"左右の上下視野を対座法で調べます。片眼が見えない場合は、見える眼で評価します。","scores":{"0":"視野の欠損なし。","1":"部分的な半盲。四分盲などの明らかな左右差、両側同時刺激での視覚消去を含む。","2":"完全な半盲。","3":"両側の半盲。皮質盲など、全く見えない場合を含む。"},"source":"日本脳卒中学会・表5","url":"https://www.jsts.gr.jp/img/rt-PA02.pdf#page=20","order":["0","1","2","3"]},{"module":1,"title":"4　顔面麻痺","note":"眉を上げる、閉眼する、歯を見せるなどの動きで左右を比べます。反応が乏しい場合は、刺激に対して顔をしかめたときの左右差をみます。","scores":{"0":"左右対称に動く。","1":"鼻唇溝が浅い、笑うと左右差が出るなど軽い麻痺。","2":"顔の下半分がほとんど、または全く動かない。","3":"片側または両側で、額から口元まで全く動かない。"},"source":"日本脳卒中学会・表5","url":"https://www.jsts.gr.jp/img/rt-PA02.pdf#page=20","order":["0","1","2","3"]},{"module":1,"title":"5a　左上肢の運動","note":"座位90°または仰向け45°で10秒間保持できるかを患者の左側で確認します。声かけや身振りで促し、痛み刺激は使いません。","scores":{"0":"所定の高さを10秒間保てる。","1":"10秒以内に下がるが、ベッドなどの支持面にはつかない。","2":"重力に逆らう動きはあるが、所定の高さまで上がらない、または途中で支持面につく。","3":"重力に逆らえずすぐ落ちるが、何らかの動きはある。","4":"全く動かない。","UN":"切断または肩関節の固定・癒合のため評価できない。理由を記録。"},"source":"NIH Stroke Scale 原票（英語）","url":"https://captiva.neurosurgery.ufl.edu/wordpress/files/2025/03/NIH_Stroke_Scale_508C.pdf#page=2","order":["0","1","2","3","4","UN"]},{"module":1,"title":"5b　右上肢の運動","note":"座位90°または仰向け45°で10秒間保持できるかを患者の右側で確認します。声かけや身振りで促し、痛み刺激は使いません。","scores":{"0":"所定の高さを10秒間保てる。","1":"10秒以内に下がるが、ベッドなどの支持面にはつかない。","2":"重力に逆らう動きはあるが、所定の高さまで上がらない、または途中で支持面につく。","3":"重力に逆らえずすぐ落ちるが、何らかの動きはある。","4":"全く動かない。","UN":"切断または肩関節の固定・癒合のため評価できない。理由を記録。"},"source":"NIH Stroke Scale 原票（英語）","url":"https://captiva.neurosurgery.ufl.edu/wordpress/files/2025/03/NIH_Stroke_Scale_508C.pdf#page=2","order":["0","1","2","3","4","UN"]},{"module":1,"title":"6a　左下肢の運動","note":"仰向け30°で5秒間保持できるかを患者の左側で確認します。声かけや身振りで促し、痛み刺激は使いません。","scores":{"0":"所定の高さを5秒間保てる。","1":"5秒以内に下がるが、ベッドなどの支持面にはつかない。","2":"重力に逆らう動きはあるが、所定の高さまで上がらない、または途中で支持面につく。","3":"重力に逆らえずすぐ落ちるが、何らかの動きはある。","4":"全く動かない。","UN":"切断または股関節の固定・癒合のため評価できない。理由を記録。"},"source":"NIH Stroke Scale 原票（英語）","url":"https://captiva.neurosurgery.ufl.edu/wordpress/files/2025/03/NIH_Stroke_Scale_508C.pdf#page=2","order":["0","1","2","3","4","UN"]},{"module":1,"title":"6b　右下肢の運動","note":"仰向け30°で5秒間保持できるかを患者の右側で確認します。声かけや身振りで促し、痛み刺激は使いません。","scores":{"0":"所定の高さを5秒間保てる。","1":"5秒以内に下がるが、ベッドなどの支持面にはつかない。","2":"重力に逆らう動きはあるが、所定の高さまで上がらない、または途中で支持面につく。","3":"重力に逆らえずすぐ落ちるが、何らかの動きはある。","4":"全く動かない。","UN":"切断または股関節の固定・癒合のため評価できない。理由を記録。"},"source":"NIH Stroke Scale 原票（英語）","url":"https://captiva.neurosurgery.ufl.edu/wordpress/files/2025/03/NIH_Stroke_Scale_508C.pdf#page=2","order":["0","1","2","3","4","UN"]},{"module":1,"title":"7　四肢の運動失調","note":"指鼻指試験と踵膝試験で、筋力低下だけでは説明できない失調を評価。麻痺や理解困難で示せない場合は失調なしとして扱います。","scores":{"0":"明らかな運動失調なし。","1":"1肢で失調あり。","2":"2肢以上で失調あり。","UN":"切断・関節固定など原票で認められる理由に限り、理由を記録。"},"source":"NIH Stroke Scale 原票（英語）","url":"https://captiva.neurosurgery.ufl.edu/wordpress/files/2025/03/NIH_Stroke_Scale_508C.pdf#page=3","order":["0","1","2","UN"]},{"module":1,"title":"8　感覚","note":"脳卒中による感覚低下を顔・腕・体幹・脚で確認します。脳幹病変による両側の感覚脱失や、無反応かつ四肢麻痺の場合は2点です。","scores":{"0":"感覚低下なし。","1":"刺激を鈍く感じる。痛みが分からなくても触れられたことは分かる。","2":"触れられたことも分からないほどの重度の低下・消失。昏睡（1aが3点）も該当。"},"source":"日本脳卒中学会・表5","url":"https://www.jsts.gr.jp/img/rt-PA02.pdf#page=21","order":["0","1","2"]},{"module":1,"title":"9　最良の言語","note":"情景説明・呼称・音読に加え、指示の理解と表出も評価します。挿管中は筆談を試みます。","scores":{"0":"失語なし。","1":"軽度〜中等度の失語。会話に支障があっても、伝えたい内容を特定できる。","2":"重度の失語。発話が断片的で、聞き手の質問や推測が多く必要。","3":"意味のある発話がなく、簡単な1段階の指示にも全く従えない。昏睡を含む。"},"source":"NIH Stroke Scale 原票（英語）","url":"https://captiva.neurosurgery.ufl.edu/wordpress/files/2025/03/NIH_Stroke_Scale_508C.pdf#page=3","order":["0","1","2","3"]},{"module":1,"title":"10　構音障害","note":"言語の内容とは別に、発音の明瞭さを評価します。","scores":{"0":"発音が明瞭。","1":"一部の単語は不明瞭だが、聞き取れる。","2":"失語だけでは説明できないほど不明瞭で聞き取れない、または発語がない。","UN":"挿管など発声を物理的に妨げる要因がある。理由を記録。"},"source":"NIH Stroke Scale 原票（英語）","url":"https://captiva.neurosurgery.ufl.edu/wordpress/files/2025/03/NIH_Stroke_Scale_508C.pdf#page=3","order":["0","1","2","UN"]},{"module":1,"title":"11　消去現象・不注意","note":"左右同時刺激への反応と、視覚・触覚・聴覚・身体・空間への注意を合わせて評価します。","scores":{"0":"消去現象も不注意もない。失語でも両側へ注意を向けられれば該当。","1":"1つの感覚で両側同時刺激時に一側の刺激を認識できない、または一側への不注意がある。","2":"複数の感覚で消去現象がある、または自分の手を認識できないなど著しい半側無視がある。"},"source":"日本脳卒中学会・表5","url":"https://www.jsts.gr.jp/img/rt-PA02.pdf#page=21","order":["0","1","2"]}],"source":"NIHSS・mRSの経過比較を開く","url":"https://tools.ichisouzo-lab.com/stroke_followup"}],embedded=false, mounted=new Map(),serial=0;
+function node(tag,cls,text){
+ var x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x
+}
+function scoreText(v){return String(v)}
+function body(r,box){
+ var b=node('div','scale-body');
+ if(r.nih)b.appendChild(node('div','scale-title',r.title));
+ if(r.note)b.appendChild(node('p','scale-info',r.note));
+ (r.order||Object.keys(r.scores||{})).forEach(function(k){
+  var row=node('div','scale-row');row.dataset.points=k;
+  row.appendChild(node('span','scale-key',scoreText(k)));
+  var s=node('span');s.appendChild(node('span','scale-mark'));s.appendChild(document.createTextNode(r.scores[k]));
+  row.appendChild(s);b.appendChild(row)
+ });
+ if(r.sub)r.sub.forEach(function(item){
+  var d=node('details','scale-sub');d.appendChild(node('summary','',item.title));body(item,d);b.appendChild(d)
+ });
+ if(r.url&&/^https:\/\//.test(r.url)){
+  var a=node('a','scale-link',(r.source||'原資料')+' ↗');a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';b.appendChild(a)
+ }
+ box.appendChild(b)
+}
+function setOpen(unit,yes){
+ unit.box.hidden=!yes;unit.toggle.setAttribute('aria-expanded',String(yes));
+ unit.row.classList.toggle('scale-lined',yes)
+}
+function markAll(){
+ var b=document.querySelector('#form .scale-all');if(!b)return;
+ var every=!document.querySelector('#form .scale-toggle[aria-expanded="false"]');
+ b.textContent=every?'全項目の基準を閉じる':'全項目の基準を開く';
+ b.setAttribute('aria-expanded',String(every))
+}
+function insert(unit,r,el){
+ var anchor=el;
+ if(r.nih){
+  var row=el.closest('.score'),name=row.firstElementChild;
+  var toggle=node('button','scale-toggle',name.textContent);toggle.type='button';
+  toggle.setAttribute('aria-label',r.title+'の採点基準');
+  var panel=node('div','scale-ref scale-nih');panel.id='scale-ref-'+(++serial);panel.setAttribute('role','group');panel.setAttribute('aria-label',r.title);
+  toggle.setAttribute('aria-controls',panel.id);name.replaceChildren(toggle);
+  body(r,panel);row.after(panel);
+  unit.row=row;unit.toggle=toggle;unit.box=panel;setOpen(unit,false);
+  toggle.addEventListener('click',function(){setOpen(unit,panel.hidden);markAll()});
+  if(r.ids[0]==='na0'){
+   var header=row.previousElementSibling;
+   var tip=node('p','scale-how','点数と所見の対応は、項目名を押すと確認できます。');
+   var all=node('button','scale-all','全項目の基準を開く');all.type='button';all.setAttribute('aria-expanded','false');
+   all.addEventListener('click',function(){
+    var yes=all.getAttribute('aria-expanded')!=='true';
+    mounted.forEach(function(v){if(v.toggle)setOpen(v,yes)});markAll()
+   });
+   header.before(tip,all)
+  }
+  return
+ }
+ var d=node('details','scale-ref'+(r.mrs?' scale-mrs':''));
+ d.appendChild(node('summary','',r.title+(r.mrs?'　0〜6の基準':(r.summary||'　基準を見る'))));
+ body(r,d);
+ if(r.mrs)d.open=true;
+ if(embedded){
+  while(anchor.parentElement&&anchor.parentElement.id!=='form'&&anchor.parentElement!==document.body&&anchor.parentElement.tagName!=='DETAILS')anchor=anchor.parentElement;
+ }else{
+  if(r.anchor)anchor=document.querySelector(r.anchor)||el;
+  else if(el.closest('tr'))anchor=el.closest('table');
+  else anchor=el.closest('label')||el;
+ }
+ if(anchor.tagName==='DETAILS'||r.before)anchor.before(d);else anchor.after(d);
+ unit.box=d
+}
+function refresh(){
+ guides.forEach(function(r,i){
+  var fields=(r.ids||[]).map(function(k){return document.getElementById(k)}).filter(Boolean);
+  if(r.selector)fields=fields.concat(Array.from(document.querySelectorAll(r.selector)));
+  var el=fields[0],unit=mounted.get(i);
+  if(unit&&(!el||el!==unit.el||!unit.box.isConnected)){
+   unit.box.remove();mounted.delete(i);unit=null
+  }
+  if(!el)return;
+  if(embedded&&typeof active==='number'&&r.module!==active)return;
+  if(!unit){unit={el:el};insert(unit,r,el);mounted.set(i,unit)}
+  var box=unit.box;
+  if(!r.nih){
+   var cond=r.condition?document.getElementById(r.condition.id):null;
+   var hide=Boolean(cond&&cond.value&&cond.value!==r.condition.value);
+   if(!hide)hide=fields.every(function(f){return !!f.closest('[hidden]')});
+   if(box.hidden!==hide)box.hidden=hide
+  }
+  if(!r.scores||r.sub||fields.length>4)return;
+  var now=fields.filter(function(f){return !f.disabled&&!f.closest('[hidden]')&&f.value!==undefined&&f.value!==''});
+  box.querySelectorAll('.scale-row').forEach(function(line){
+   var hit=now.filter(function(f){return String(f.value)===line.dataset.points});
+   var info=hit.map(function(f){
+    if(r.nih)return f.id.slice(0,2)==='na'?'初回':'今回';
+    if(r.mrs&&embedded)return f.id==='pre'?'発症前':'現在';
+    if(fields.length<2)return '選択中';
+    var labels={'z_stage1':'前回','z_stage2':'今回','z_cand':'今回候補','z_goal':'目標','z_rass':'実測','z_mx0':'頸部','z_mx1':'右股関節','z_mx2':'左股関節'};
+    if(labels[f.id])return labels[f.id];
+    if(r.module===2)return /^ia/.test(f.id)?'治療前':'治療後';
+    if(r.module===24&&fields.length===4)return ['前回右','今回右','前回左','今回左'][fields.indexOf(f)];
+    return fields.indexOf(f)===0?'前回':'今回'
+   });
+   var tag=line.querySelector('.scale-mark'),s=Array.from(new Set(info)).join('・');
+   if(tag.textContent!==s)tag.textContent=s;
+   line.classList.toggle('is-score',!!hit.length)
+  })
+ })
+}
+var pending=false;
+function schedule(){
+ if(pending)return;pending=true;
+ requestAnimationFrame(function(){pending=false;refresh()})
+}
+var watch=embedded?document.getElementById('form'):document.body;
+if(!watch)return;
+new MutationObserver(function(records){
+ if(records.some(function(x){return !(x.target.closest&&x.target.closest('.scale-ref'))}))schedule()
+}).observe(watch,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
+document.addEventListener('change',schedule,true);
+document.addEventListener('input',schedule,true);
+document.addEventListener('reset',schedule,true);
+document.addEventListener('click',schedule,true);
+refresh()
+})();
 </script>
 </body>
 </html>
