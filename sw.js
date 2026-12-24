@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'ddx-tools-v802';
+﻿const CACHE_NAME = 'ddx-tools-v803';
 const ASSETS = [
   './infographics/epilepsy-driving-license-general-20261224/index.html',
   './infographics/epilepsy-driving-license-general-20261224/overview.webp',
@@ -1024,6 +1024,23 @@ const ASSETS = [
   './infographics/ich-initial-management/index.html',
   './infographics/dka-initial-assessment/index.html',
   './clinical_workbench.html',
+  './aneurysm_record.html',
+  './aria_followup.html',
+  './csf_igg_index.html',
+  './disability_certificate.html',
+  './doac_review.html',
+  './gbs_assessment.html',
+  './glucose_indices.html',
+  './hbv_monitoring.html',
+  './head_trauma_record.html',
+  './infusion_check.html',
+  './mg_followup.html',
+  './ms_followup.html',
+  './pd_followup.html',
+  './sah_initial.html',
+  './sofa_handoff.html',
+  './stroke_followup.html',
+  './wells_vte.html',
   './neuro_test_navigator.html',
   './cerebral_calcification.html',
   './infographics/asymptomatic-carotid-vertebral-stenosis/index.html',
@@ -1937,7 +1954,18 @@ self.addEventListener('fetch', e => {
           caches.open(CACHE_NAME).then(cache => cache.put(cacheKey, clone));
         }
         return response;
-      }).catch(() => caches.match(cacheKey))
+      }).catch(async () => {
+        // .html から転送された応答をそのままナビゲーションに返すとブラウザが拒否する。
+        const offlinePage = r => r && r.redirected && r.status === 200 &&
+          e.request.mode === 'navigate' && url.origin === self.location.origin &&
+          new URL(r.url).origin === self.location.origin
+          ? new Response(r.body, {status:r.status, statusText:r.statusText, headers:r.headers}) : r;
+        const saved = offlinePage(await caches.match(cacheKey));
+        if (saved || url.origin !== self.location.origin || e.request.mode !== 'navigate') return saved;
+        // 配信側が .html を省略する場合も、登録済みページだけをオフラインで開く。
+        const file = '.' + url.pathname + '.html';
+        if (ASSETS.includes(file)) return offlinePage(await caches.match(file));
+      })
     );
   } else {
     // Cache-first for static assets (icons, manifest, etc.)

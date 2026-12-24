@@ -1,0 +1,812 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="UTF-8">
+<script>if('serviceWorker' in navigator&&location.protocol!=='file:'){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(reg){reg.update().catch(function(){})})}).catch(function(){});navigator.serviceWorker.addEventListener('message',function(e){if(e.data&&e.data.type==='SW_UPDATED'){if((typeof demo!=='undefined'&&demo)||(typeof frame!=='undefined'&&frame)||(typeof cache!=='undefined'&&cache.some(function(x){return Object.keys(x).length}))||document.querySelector('#form :focus,#seek:focus')){var tip=document.getElementById('updateNotice');if(tip){tip.hidden=false;tip.setAttribute('aria-live','polite')}return}window.location.reload()}})}</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="theme-color" content="#15324e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>糖代謝検査の記録と計算（HOMA・CPI・IGI）｜医知創造ラボ</title>
+<meta name="description" content="空腹時と負荷後の時刻・単位を照合し、CPI、HOMA-IR、HOMA-β、IGIを個別に計算します。 医療者向けの学習・記録練習用。">
+<meta property="og:title" content="糖代謝検査の記録と計算（HOMA・CPI・IGI）｜医知創造ラボ"><meta property="og:description" content="空腹時と負荷後の時刻・単位を照合し、CPI、HOMA-IR、HOMA-β、IGIを個別に計算します。">
+<meta property="og:type" content="website"><meta property="og:url" content="https://tools.ichisouzo-lab.com/glucose_indices">
+<meta property="og:image" content="https://tools.ichisouzo-lab.com/assets/og-tools.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:site_name" content="医知創造ラボ"><meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f6fb;color:#1e293b;font:16px/1.6 "Hiragino Sans","Yu Gothic UI",sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}main{width:min(1190px,100%);margin:auto;padding:18px 24px 36px}h1,h2,h3,p{margin:0}h1{font-size:24px;line-height:1.4}h2{font-size:20px;color:#1a5276}h3{font-size:16px;margin:22px 0 8px;border-bottom:1px solid #d7e2ef;padding-bottom:7px}small,.hint,#feedback,summary{font-size:14px;line-height:1.6;color:#475569}a,summary{color:#185780;text-underline-offset:3px}a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #1f6fd1;outline-offset:2px}
+button,input,select,textarea{font:inherit;color:inherit;border:1px solid #64748b;border-radius:8px;background:#fff;padding:7px 10px;min-height:44px;min-width:0;max-width:100%}button,summary{cursor:pointer;font-weight:700}button{font-size:15px;color:#174e74;border-color:#8da6bc}button:hover{background:#edf4fd}button:disabled{opacity:.55;cursor:default}button.primary{color:white;background:#1f6391;border-color:#1f6391}.primary:hover{background:#1a5276}input,select,textarea{display:block;width:100%;margin-top:4px}textarea{resize:vertical}input[type=checkbox]{display:inline-block;width:20px;height:20px;min-height:20px;margin:3px 0 0;flex-shrink:0;accent-color:#1f6391}select{padding-right:4px}label{display:block;font-weight:600;font-size:15px}label input,label select,label textarea{font-weight:400;font-size:16px}
+.flex,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.flex{justify-content:space-between}.actions{gap:8px}.intro{margin-bottom:16px}.intro small{display:block;margin-top:4px}.tag{display:inline-block;background:#e1ecf9;color:#16496e;font-weight:700;font-size:13px;vertical-align:middle;margin-left:8px;padding:3px 8px;border-radius:5px}
+#tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:14px 0 18px}#tabs button{position:relative;text-align:left;border-color:#c1d1df;padding:11px 12px;font-size:16px;line-height:1.45}#tabs button small{display:block;color:inherit;font-size:13px;font-weight:400;margin-top:3px}#tabs button[aria-pressed=true]{background:#1a5276;color:white;border-color:#1a5276}#tabs button.has:after{content:"";width:7px;height:7px;position:absolute;top:6px;right:6px;border-radius:100%;background:#bf690a;border:1px solid white}
+.workspace{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(0,1fr);gap:18px;align-items:start}.sheet{background:white;border-radius:14px;padding:22px;border:1px solid #d7e2ef;min-width:0}.out{position:sticky;top:12px}.hint{margin:6px 0 12px}.two,.line,.score,.samples{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end;margin:10px 0}.two>*,.line>*,.score>*{min-width:0}.line{grid-template-columns:1fr 1fr;align-items:center;gap:8px;margin:8px 0}.score{grid-template-columns:1.45fr 1fr 1fr;gap:10px;margin:0;align-items:center;padding:6px 0;border-bottom:1px solid #e4ebf3;font-size:15px}.score select,.line select,.line input{margin:0}.score.head{position:sticky;top:0;background:#eaf2fa;font-weight:700;color:#1a5276;padding:8px 4px;z-index:1}.score.head span:not(:first-child){text-align:center}.choice{display:flex;gap:10px;align-items:flex-start;background:#edf4fd;padding:12px;border-radius:8px;margin:14px 0 5px}.choice:has(:checked){color:#1f6b45;background:#e8f4ed}.note{background:#fdf4e0;color:#794a07;border-radius:8px;padding:10px 12px;font-size:14px;margin:12px 0;white-space:pre-line}.note.bad{background:#fbecec;color:#912727}.note.ok{background:#e8f4ed;color:#1f6b45}.note:empty,[hidden]{display:none!important}.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:14px 0}.metric{border-top:3px solid #437da1;background:#edf4fd;padding:10px;font-size:14px}.metric strong{display:block;font-size:21px;color:#164d70;line-height:1.45}.metric.wait{border-color:#a8b8c6;background:#f2f6fb}.metric.wait strong{font-size:16px;color:#475569}#preview{white-space:pre-wrap;overflow:auto;max-height:42vh;min-height:105px;padding:13px;border:1px solid #c3d2e2;border-radius:8px;background:#fafcfe;line-height:1.7;margin:8px 0 12px;font-size:15px}#feedback{min-height:22px}.minor{display:flex;justify-content:space-between;align-items:center;margin-top:20px;gap:10px;flex-wrap:wrap}.minor button{border:0;text-decoration:underline;background:transparent}details{margin-top:15px;padding:12px 0 0;border-top:1px solid #d7e2ef}details p{margin-top:8px;font-size:14px}#refs a{display:block;padding:6px 0}#sandbox{position:fixed;inset:0;background:#f2f6fb;z-index:50;display:flex;flex-direction:column}#sandbox .flex{padding:8px 14px;background:#15324e;color:white;font-size:14px}#sandbox iframe{border:0;flex:1;width:100%;background:white}body.busy{overflow:hidden}.linkbutton{display:none}.help{margin:16px 0 0}.flag{color:#8a5a10;font-weight:bold}#demoBar{margin-bottom:12px}.screen-reader{position:absolute;clip:rect(0,0,0,0);width:1px;height:1px;overflow:hidden}#timing{padding:7px 0;color:#174e74;font-weight:600}.labblock{margin-top:12px}.labblock h3{margin:10px 0}.labblock label{margin-top:8px}.labblock .line{grid-template-columns:minmax(78px,1fr) minmax(80px,110px)}#form>.two:first-child{margin-top:14px}.split{padding:12px 0 4px}.pitch{margin:4px 0 14px;color:#475569;font-size:15px}
+@media(max-width:940px){#tabs{grid-template-columns:repeat(3,1fr)}.workspace{grid-template-columns:1fr}.out{position:static}.linkbutton{display:inline-block}#preview{max-height:none}.sheet{padding:18px}main{padding:16px}}
+@media(max-width:600px){main{padding:12px 10px 22px}h1{font-size:21px}h2{font-size:18px}.sheet{padding:15px 12px}.two{gap:8px}.two.dates,.two.stack{grid-template-columns:1fr}#tabs{gap:4px;margin:10px 0}#tabs button{font-size:14px;padding:9px 4px;text-align:center}#tabs button small{font-size:11px;letter-spacing:-.3px}#tabs button.has:after{width:5px;height:5px;top:2px;right:2px}.score{gap:5px;grid-template-columns:1.25fr 1fr 1fr;font-size:14px}.score select{padding-left:5px}.intro{margin-bottom:8px}.intro .actions{width:100%;justify-content:space-between}.line{grid-template-columns:1.4fr 1fr}.minor{margin-top:12px}input,select{padding:7px 6px}.workspace{gap:12px}input[type=date],input[type=datetime-local]{appearance:none;min-width:0;text-align:left}.navnote{display:none}.metrics{grid-template-columns:1fr 1fr}.metric strong{font-size:18px}#sandbox .flex{gap:4px}.tag{font-size:12px}}
+@media print{body,main,.sheet,#preview{background:white!important;margin:0;padding:0;max-height:none;border:0;overflow:visible}#ics-globalnav,#ics-footer,#tabs,.intro,.input,.actions,.minor,.ics-copymode,#refs,#feedback,button,.help,.screen-reader{display:none!important}.workspace{display:block}.out{position:static}.metric,.note{break-inside:avoid}#preview{font-size:12pt}.out:after{display:block;content:"記録練習用です。診療・投薬の指示には使用できません。";margin-top:1em;font-size:11pt}.sheet h2{margin-bottom:8px}}
+</style>
+<style id="ics-base">/* 全ツール共通の基本スタイル（:where で詳細度0にし、各ツール固有の指定を優先） */html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","游ゴシック","Meiryo",system-ui,sans-serif}:where(button,input,select,textarea){font-family:inherit}:where(img,svg,video,canvas){max-width:100%}:where(input[type=checkbox],input[type=radio]){width:18px;height:18px;accent-color:#1f6fd1;vertical-align:middle;cursor:pointer}:where(button,select,summary,label){cursor:pointer}:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid #1f6fd1;outline-offset:2px}@media (pointer:coarse){:where(button,select,input[type=text],input[type=number],input[type=search],input[type=date]):where(:not(table *)){min-height:40px}}#ics-footer{display:block;position:static;width:auto;max-width:none;margin:40px 0 0;padding:0;background:#fff;border:0;border-top:1px solid #e2e8ef;border-radius:0;box-shadow:none;color:#5b6b7b;font-size:12.5px;line-height:1.8;text-align:left}#ics-footer .ics-footer-in{max-width:1040px;margin:0 auto;padding:18px 16px 28px}#ics-footer nav{position:static;background:none;padding:0;border:0;justify-content:flex-start;display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:8px}#ics-footer nav a{color:#1a5276;text-decoration:none;font-weight:600}#ics-footer nav a:hover{text-decoration:underline}#ics-footer p{margin:0;padding:0;text-align:left}@media print{#ics-footer{display:none!important}}</style><style id="ics-copymode-style">.ics-copymode{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0;font-size:13px;line-height:1.5;color:#3d4b59}.ics-copymode .ics-cm-label{font-weight:700}.ics-copymode .ics-cm-seg{display:inline-flex;border:1px solid #9fb3c8;border-radius:8px;overflow:hidden;background:#fff}.ics-copymode .ics-cm-seg button{appearance:none;border:0;margin:0;padding:5px 14px;min-height:32px;background:#fff;color:#1a5276;font:inherit;font-weight:700;cursor:pointer;box-shadow:none;width:auto}.ics-copymode .ics-cm-seg button+button{border-left:1px solid #9fb3c8}.ics-copymode .ics-cm-seg button[aria-pressed="true"]{background:#1a5276;color:#fff}.ics-copymode .ics-cm-note{font-size:12px;color:#5b6b7b}@media print{.ics-copymode{display:none!important}}</style>
+<script id="ics-copymode">/* 全ツール共通：カルテ用コピー文の「詳細版／簡潔版」切り替え。
+   コピー文の各行のうち、行頭が \u0001 の行は詳細版だけ、\u0002 の行は簡潔版だけに出す。
+   ICSCopy.full(文字列) で詳細版だけの行、ICSCopy.brief(文字列) で簡潔版だけの行を作る。
+   ICSCopy.set(要素, 文字列) で表示し、切り替え時に自動で書き直す。ICSCopy.format(文字列) で現在の版に整形する。
+   切り替えボタンは <div class="ics-copymode"></div> に自動で入る。選択は localStorage（ics-copy-mode）に全ツール共通で保存。 */
+(function(){
+  var KEY='ics-copy-mode', F='\u0001', B='\u0002', mode='full', regs=[], subs=[];
+  try { if (localStorage.getItem(KEY) === 'brief') mode = 'brief'; } catch (e) {}
+  function mark(s, ch){ var a = String(s == null ? '' : s).split('\n'); for (var i = 0; i < a.length; i++) a[i] = ch + a[i]; return a.join('\n'); }
+  function format(raw, m){
+    m = m || mode;
+    var a = String(raw == null ? '' : raw).split('\n'), out = [], i, l, c;
+    for (i = 0; i < a.length; i++) {
+      l = a[i]; c = l.charAt(0);
+      if (c === F) { if (m === 'full') out.push(l.slice(1)); }
+      else if (c === B) { if (m === 'brief') out.push(l.slice(1)); }
+      else out.push(l);
+    }
+    var s = out.join('\n');
+    if (m === 'brief') s = s.replace(/\n[ \t　]*\n(?:[ \t　]*\n)+/g, '\n\n').replace(/^\s*\n/, '').replace(/\s+$/, '');
+    return s;
+  }
+  function cur(el){ return (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') ? el.value : el.textContent; }
+  function paint(el){
+    var t = format(el.__icsRaw);
+    if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') el.value = t; else el.textContent = t;
+    el.__icsLast = cur(el);
+    return t;
+  }
+  function set(el, raw){
+    if (!el) return format(raw);
+    el.__icsRaw = String(raw == null ? '' : raw);
+    if (regs.indexOf(el) < 0) regs.push(el);
+    return paint(el);
+  }
+  function syncToggles(){
+    var bs = document.querySelectorAll('.ics-copymode button[data-mode]');
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', bs[i].getAttribute('data-mode') === mode ? 'true' : 'false');
+  }
+  function setMode(m){
+    mode = (m === 'brief') ? 'brief' : 'full';
+    try { localStorage.setItem(KEY, mode); } catch (e) {}
+    /* 他の処理で書き換えられた・手で編集された欄は上書きしない */
+    for (var i = 0; i < regs.length; i++) if (cur(regs[i]) === regs[i].__icsLast) paint(regs[i]);
+    syncToggles();
+    for (var j = 0; j < subs.length; j++) { try { subs[j](mode); } catch (e) {} }
+  }
+  function mount(root){
+    var ps = (root || document).querySelectorAll('.ics-copymode:not([data-ready])');
+    for (var i = 0; i < ps.length; i++) {
+      var p = ps[i];
+      p.setAttribute('data-ready', '1');
+      p.innerHTML = '<span class="ics-cm-label">カルテ用の文面</span><span class="ics-cm-seg" role="group" aria-label="カルテ用の文面">' +
+        '<button type="button" data-mode="full">詳細版</button><button type="button" data-mode="brief">簡潔版</button></span>' +
+        '<span class="ics-cm-note">簡潔版は参考文献・出典・解説を省きます</span>';
+      p.addEventListener('click', function(e){ var b = e.target.closest ? e.target.closest('button[data-mode]') : null; if (b) setMode(b.getAttribute('data-mode')); });
+    }
+    syncToggles();
+  }
+  window.ICSCopy = {
+    full: function(s){ return mark(s, F); },
+    brief: function(s){ return mark(s, B); },
+    format: format, set: set, mount: mount, setMode: setMode,
+    mode: function(){ return mode; },
+    onChange: function(fn){ subs.push(fn); }
+  };
+  function start(){
+    mount();
+    if (window.MutationObserver) new MutationObserver(function(){ if (document.querySelector('.ics-copymode:not([data-ready])')) mount(); }).observe(document.body, {childList:true, subtree:true});
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();</script>
+<style>
+#tabs{display:none!important}#directory{background:white;border:1px solid #cbd9e7;padding:12px 16px;border-radius:12px;margin:12px 0 16px}#phases{display:flex;gap:6px;flex-wrap:wrap;align-items:center}#phases button{border:1px solid #b4cbe0;flex:1;padding:7px 5px;line-height:1.45;font-size:15px}#directory button[aria-pressed=true],#lookup button.now{background:#1a5276;color:white;border-color:#1a5276}#picker{display:grid;grid-template-columns:1.25fr 1fr;gap:12px;margin-top:8px;align-items:end}#picker label{font-size:14px;color:#475569}#picker select,#picker input{width:100%}#lookup{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding-top:8px}#lookup:empty{display:none}#lookup button{font-size:14px;text-align:left}#lookup small{display:block;font-weight:400;font-size:13px;color:inherit}#trail{font-size:14px;margin-top:6px;color:#475569}.fld{margin:10px 0;min-width:0}.groupx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px;align-items:end}.groupx label{min-width:0}#form .sectionX{font-size:16px;color:#174c70;border-bottom:1px solid #b8ccdf;margin:18px 0 10px;padding:0 0 6px}#form [aria-invalid=true]{border:2px solid #9a2c2c;background:#fbecec}.xhint{color:#475569;font-size:14px;margin:6px 0}.guard{color:#744703;font-size:14px;line-height:1.6;margin:8px 0 12px;background:#fff6e4;padding:10px 12px;border-radius:7px}.elect{max-width:390px;aspect-ratio:1;position:relative;margin:20px auto;border-radius:50%;border:2px solid #809eb2;background:radial-gradient(ellipse at center,#edf4fd 0 32%,#d4e2ed 32.5% 33%,#f6fafe 33.5% 62%,#d4e2ed 62.5% 63%,#f2f6fb 63.5%)}.elect button{position:absolute;transform:translate(-50%,-50%);width:14.4%;padding:0;min-height:39px;font-size:14px;border-radius:12px}.elect button[aria-pressed=true]{color:#fff;background:#1a5276}.elect:before{content:"鼻側";position:absolute;top:-12px;left:50%;transform:translateX(-50%);color:#164d70;background:white;font-size:14px}.elect:after{content:"後頭側";position:absolute;bottom:-12px;left:50%;transform:translateX(-50%);background:white;font-size:14px}#outTitle{font-size:19px}.out{max-height:calc(100vh - 24px);overflow:auto}#preview{max-height:40vh}.sheet{padding:20px}#form select{width:100%;text-overflow:ellipsis}.smallbtn{font-size:14px;font-weight:600}#hint38{font-size:14px}#warn38{font-size:14px}#xCopy{margin-bottom:10px}.flag38{font-size:14px;color:#8a5a10;background:#fff7de;padding:6px 10px}#directory .hint{margin-bottom:0}
+@media(max-width:940px){.out,#preview{max-height:none;overflow:visible}#lookup{grid-template-columns:1fr 1fr}}
+@media(max-width:650px){#directory{padding:10px;margin-top:8px}#phases{display:grid;grid-template-columns:1fr 1fr}#phases button{font-size:14px}#picker{grid-template-columns:1fr;gap:6px}#picker input,#picker select{font-size:16px}#lookup{grid-template-columns:1fr}#lookup:not(:empty){max-height:270px;overflow:auto}.sheet{padding:15px 12px}.groupx.datesX{grid-template-columns:1fr}#form .fld{margin:7px 0}.elect button{font-size:13px;min-height:36px}}
+@media(max-width:380px){.groupx{grid-template-columns:1fr}.elect button{font-size:12px;min-height:34px}}
+@media print{#directory,#trail,#demoBar,#bridgeHint,.guard,#hint38,#xCopy{display:none!important}.out,#preview{max-height:none;overflow:visible}#warning{color:black;white-space:pre-line}.sheet{padding:0}}
+
+#metrics:has(.metric:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}#metrics .metric{min-width:0}#form select{font-size:16px}#form input[type=checkbox]{height:21px;width:21px}#phases button{line-height:1.5}
+@media(max-width:650px){.intro small{font-size:13px}.intro h1{font-size:20px}#directory{padding:9px}#phases button{min-height:40px}#picker label{font-size:13px}#picker input,#picker select{margin-top:2px}#trail{font-size:13px}.out{overflow:visible}#phases button{padding:5px 2px}}
+#printHold{display:none}#bridgeTop{min-width:0;flex:1 1 240px;line-height:1.5}#sandbox iframe{min-height:0}
+@media print{
+ body.busy{overflow:visible!important}
+ body.busy>:not(#printHold){display:none!important}
+ body.busy #printHold{display:block!important;font-weight:bold}
+ body.demo-mode:not(.busy)::before{content:"架空例・診療使用不可";position:fixed;top:45%;left:10%;width:80%;text-align:center;transform:rotate(-27deg);font-size:32pt;color:#666;opacity:.18;z-index:1000}
+}
+</style>
+<style>
+#app{max-width:1200px;margin:auto}
+#app .intro>div:first-child{flex:1 1 530px;min-width:0}
+#app .intro h1{line-height:1.45;font-size:clamp(20px,2.1vw,26px);overflow-wrap:anywhere;margin:3px 0 5px}
+#app .intro small{display:block;font-size:14px;line-height:1.6;color:#4f6076}
+#app .purpose{font-size:14px;color:#1a5276;font-weight:bold;text-decoration:none}
+#app .purpose:hover{text-decoration:underline}
+#app #partNav{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 15px}
+#app #partNav button{flex:1 1 180px;border-color:#adc6dd;font-weight:bold}
+#app #partNav button[aria-pressed=true]{background:#1a5276;color:white}
+#app #partNav:empty{display:none}
+#electX button{min-height:40px;line-height:1.3}
+#app .sheet{min-width:0}
+#app #demo{border-color:#1f6391;color:#1a5276}
+#app #demo:disabled{opacity:.65}
+#app .intro .actions{gap:8px}
+#app .intro .actions button{font-size:14px}
+#app .input .minor{gap:12px;flex-wrap:wrap}
+#app .input .minor a{display:inline-block;padding:6px 0}
+#app #desc{overflow-wrap:anywhere}
+@media(max-width:600px){#app .intro .actions{width:100%}#app #demo{flex:1}#app .intro small{font-size:13px}#app #partNav button{flex-basis:130px;font-size:14px}}
+@media print{#partNav,#app #partNav{display:none!important}}
+</style></head><body>
+<p id="printHold">転記先の表示中は印刷できません。転記先の編集は転記元に反映されません。転記元の記録を印刷する場合は転記先を閉じて、元の内容を再確認してください。</p>
+<nav id="ics-globalnav" style="background:#15324E;font-family:'Yu Gothic','游ゴシック','Segoe UI',sans-serif;font-size:14px;line-height:1.4;">
+<div style="max-width:1040px;margin:0 auto;padding:8px 12px;display:flex;align-items:center;gap:2px;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;">
+<a href="https://ichisouzo-lab.com/" style="color:#fff;text-decoration:none;font-weight:700;letter-spacing:.04em;margin-right:auto;padding-right:8px;">医知創造ラボ</a>
+<a href="https://ichisouzo-lab.com/" style="color:#cfe0ee;text-decoration:none;padding:5px 7px;border-radius:6px;font-size:13px;">ホーム</a>
+<a href="https://blog.ichisouzo-lab.com/" style="color:#cfe0ee;text-decoration:none;padding:5px 7px;border-radius:6px;font-size:13px;">ブログ</a>
+<a href="https://tools.ichisouzo-lab.com/" style="color:#cfe0ee;text-decoration:none;padding:5px 7px;border-radius:6px;font-size:13px;">ツール</a>
+<a href="https://www.youtube.com/channel/UCmZ9m9j2T9isCuJpsoiY9qQ" style="color:#cfe0ee;text-decoration:none;padding:5px 7px;border-radius:6px;font-size:13px;">YouTube</a>
+</div>
+</nav>
+<main id="app">
+<div class="intro" id="updateNotice" role="status" hidden>新版があります。入力内容を確認してから再読み込みしてください。</div><div class="flex intro"><div><a class="purpose" href="./?kind=tool">診療ツール一覧へ</a>　<span class="purpose">医療者向け・記録練習</span><h1>糖代謝検査の記録と計算（HOMA・CPI・IGI）</h1><small>学習・記録練習用です。診断・治療や投薬の判断には使えません。個人を特定できる情報は入力しないでください。</small></div><div class="actions"><button id="demo">架空例で試す</button><button id="resetAll" hidden>全入力をクリア</button></div></div>
+<nav id="partNav" aria-label="記録項目"></nav>
+
+<div id="demoBar" class="note" hidden>架空例を編集中です。コピーと印刷にも「架空例」と表示します。 <button id="endDemo">元の入力に戻る</button></div>
+<div class="workspace"><section class="sheet input"><div class="flex"><h2 id="heading"></h2><a class="linkbutton" href="#out">結果へ ↓</a></div><p id="desc" class="pitch"></p>
+<form id="form" autocomplete="off"></form>
+<div class="minor"><button id="clear">この画面をクリア</button><a href="#out">結果を確認 ↓</a></div>
+</section>
+<section class="sheet out" id="out" tabindex="-1"><h2 id="outTitle">結果と記録案</h2><div id="metrics" class="metrics" aria-live="polite"></div>
+<div id="warning" role="status" class="note"></div>
+<div class="ics-copymode"></div>
+<div id="preview" tabindex="0" aria-label="コピー・印刷する文面"></div>
+<div class="actions"><button class="primary" id="copy">記録案をコピー</button><button id="print">印刷</button><button id="handoff" hidden></button></div><div role="status" id="feedback"></div>
+<div id="bridgeHint" class="hint"></div>
+<details id="refs"><summary>計算方法・出典と関連ツール</summary><div id="refbody"></div></details>
+<p class="hint help">正式な評価票と原資料で照合してください。診断・治療の決定には使えません。</p>
+</section></div>
+<p class="hint help">入力はこのページ内だけに一時保持します。ページを再読み込みすると消えます。個人を特定できる情報は入力しないでください。</p></main>
+<div id="sandbox" role="dialog" aria-modal="true" aria-label="既存ツールへの転記" hidden><div class="flex"><span id="bridgeTop"></span><button id="return">転記先を閉じて戻る</button></div></div>
+<footer id="ics-footer" role="contentinfo"><div class="ics-footer-in"><nav aria-label="フッターリンク"><a href="index.html">← ツール一覧へ</a><a href="https://blog.ichisouzo-lab.com/">解説ブログ</a><a href="https://ichisouzo-lab.com/">医知創造ラボ</a></nav><p>&copy; 医知創造ラボ</p></div></footer>
+<script id="modules" type="application/json">{}</script>
+<script>
+'use strict';
+
+var $=function(id){return document.getElementById(id)}, active=0, cache=[{},{},{},{},{},{}], demo=false, transfer=null;
+var pages=[
+null,
+null,
+null,
+null,
+null,
+null,
+];
+var nih=['1a 意識','1b 質問','1c 指示','2 注視','3 視野','4 顔面','5a 左上肢','5b 右上肢','6a 左下肢','6b 右下肢','7 四肢失調','8 感覚','9 言語','10 構音','11 消去・不注意'], mrc=[],inc=['上肢の生活動作','下肢の生活動作'];
+['肩外転','肘屈曲','手関節伸展','股屈曲','膝伸展','足関節背屈'].forEach(function(x){mrc.push('右 '+x,'左 '+x)});
+function totalPair(prefix,label,max){
+ var options=[];for(var i=0;i<=max;i++)options.push(String(i));
+ return pair('<label>前回 '+label+sel(prefix+'aTotal','前回 '+label,options,'未確認')+'</label>','<label>今回 '+label+sel(prefix+'bTotal','今回 '+label,options,'未確認')+'</label>')
+}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function v(k){return $(k).type==='checkbox'?$(k).checked:$(k).value.trim().replace(/[\x00-\x1f]/g,' ')}
+function field(k,label,type,attr){return '<label for="'+k+'">'+label+'</label><input id="'+k+'" type="'+(type||'text')+'" '+(attr||'')+'>'}
+function sel(k,label,options,empty){return '<select aria-label="'+label+'" id="'+k+'">'+(empty===false?'':'<option value="">'+(empty||'未評価')+'</option>')+options.map(function(o){return Array.isArray(o)?'<option value="'+o[0]+'">'+o[1]+'</option>':'<option>'+o+'</option>'}).join('')+'</select>'}
+function pair(a,b,cls){return '<div class="two '+(cls||'')+'"><div>'+a+'</div><div>'+b+'</div></div>'}
+function check(id,t){return '<label class="choice"><input type="checkbox" id="'+id+'"><span>'+t+'</span></label>'}
+function row(t,ctrl){return '<div class="line"><label for="'+ctrl.match(/id="([^"]+)"/)[1]+'">'+t+'</label>'+ctrl+'</div>'}
+function head(t){return '<h3>'+t+'</h3>'}
+function memo(k,t){return '<label class="split">'+t+'<textarea id="'+k+'" rows="2" maxlength="360" autocomplete="off" spellcheck="false"></textarea></label>'}
+function show(k){return v(k).replace('T',' ')}
+function metric(name,t,wait){return '<div class="metric'+(wait?' wait':'')+'">'+esc(name)+'<strong>'+esc(t)+'</strong></div>'}
+function num(s){var x=s.normalize('NFKC').trim();if(!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(x)||x.length>18)return null;var n=Number(x.replace(/,/g,''));return Number.isFinite(n)?n:null}
+function fmt(n){return String(Number(n.toPrecision(6)))}
+function finish(cards,warn,lines,error,ready){
+ $('metrics').innerHTML=cards;$('warning').textContent=warn;$('warning').className='note'+(error?' bad':ready?' ok':'');
+ var s=lines.filter(Boolean).join('\n').replace(/[～〜]/g,'-');
+ if(s)s=(demo?'【架空例・診療使用不可】\n':'【記録練習用・診療使用不可】\n')+'【'+pages[active][2]+'・記録案】\n'+s+'\n'+ICSCopy.full('参照　'+pages[active][7]+' ／ '+pages[active][9]);
+ ICSCopy.set($('preview'),s||'入力すると、ここに記録案が表示されます。');$('copy').disabled=$('print').disabled=!s;$('feedback').textContent='';
+ $('handoff').hidden=!transfer;if(transfer)$('handoff').textContent=(demo?'架空例を':'')+pages[active][6]+'へ転記';
+}
+var labs=['髄液 Alb','血清 Alb','髄液 IgG','血清 IgG'],units={'mg/L':1,'mg/dL':10,'g/L':1000,'g/dL':10000};
+function labForm(){
+ function box(i){return '<div class="labblock"><label for="l'+i+'">'+labs[i]+'</label><div class="line"><input type="text" id="l'+i+'" inputmode="decimal" maxlength="18">'+sel('u'+i,labs[i]+' の単位',[['mg/dL','mg/dL'],['mg/L','mg/L'],['g/L','g/L'],['g/dL','g/dL']],false)+'</div><small id="cv'+i+'"></small></div>'}
+ return head('1　検体の採取日時')+pair(field('c','髄液','datetime-local'),field('s','血清','datetime-local'),'dates')+'<div id="timing"></div>'+head('2　測定値と単位')+pair(box(0)+box(2),box(1)+box(3),'stack')+'<p class="hint">定量値のみ入力。検出限界未満を0に置き換えないでください。</p>'+check('paired','同一対象・対応する採取回・各単位を原票で確認した');
+}
+function labCalc(){
+ var z=[],w=[],bad=[],raw=[],times=v('c')&&v('s'),gap=times?Math.round(Math.abs($('c').valueAsNumber-$('s').valueAsNumber)/60000):0;
+ $('timing').textContent=times?'採取間隔　'+Math.floor(gap/60)+'時間'+gap%60+'分'+(v('c').slice(0,10)!==v('s').slice(0,10)?'（採取日が異なります）':''):'採取日時を両方入力してください。';
+ labs.forEach(function(t,i){var x=v('l'+i),n=num(x),u=v('u'+i);if(!x)w.push(t);else if(n===null||n<=0)bad.push(t);else{z[i]=n*units[u];raw.push(t+' '+x+' '+u+'（'+fmt(z[i])+' mg/L）')}$('cv'+i).textContent=z[i]?'換算 '+fmt(z[i])+' mg/L':x?'正の数値を確認':'未入力'});
+ $('paired').disabled=!!(bad.length||w.length||!times);if($('paired').disabled)$('paired').checked=false;
+ var ok=v('paired'),q=z[0]/z[1],g=z[2]/z[3],idx=g/q;
+ var msg=bad.length?bad.join('、')+' は0より大きい定量値を入力してください。':!times?'2検体の採取日時が必要です。':w.length?'未入力　'+w.join('、'):!ok?'原票と照合して確認欄にチェックしてください。':'検体の対応を手動確認済み。基準範囲は検査室の報告書で確認してください。';
+ finish(metric('QAlb',ok?fmt(q*1000)+' ×10⁻³':'照合待ち',!ok)+metric('IgG index',ok?fmt(idx):'照合待ち',!ok),msg,ok?['髄液 '+show('c')+' ／ 血清 '+show('s'),$('timing').textContent+'・検体の対応を確認済み',raw.join('\n'),'QAlb = '+fmt(z[0])+' / '+fmt(z[1])+' = '+fmt(q)+'（'+fmt(q*1000)+' ×10⁻³）','IgG index = ('+fmt(z[2])+' / '+fmt(z[3])+') / QAlb = '+fmt(idx)]:[],bad.length,ok);
+}
+
+function matrix(prefix,names,max,a,b){
+ var s='<div class="score head"><span>評価項目</span><span>'+a+'</span><span>'+b+'</span></div>';
+ names.forEach(function(n,i){var options=[],j;for(j=0;j<=(Array.isArray(max)?max[i]:max);j++)options.push(String(j));
+ if(prefix==='n'&&[6,7,8,9,10,13].indexOf(i)>=0)options.push(['UN','UN']);
+ if(prefix==='m')options.push('5-','4+','4-','NT');
+ s+='<div class="score"><span>'+n+'</span>'+sel(prefix+'a'+i,a+' '+n,options)+sel(prefix+'b'+i,b+' '+n,options)+'</div>'});return s
+}
+function compareForm(){
+ var st=active===1,muscle=active===2,a=st?'初回':muscle?'治療前':'前回',b=muscle?'治療後':'今回',type=st?'datetime-local':'date';
+ var s=pair(field('a',a+'の評価'+(st?'日時':'日'),type),field('b',b+'の評価'+(st?'日時':'日'),type),'dates')+check('same','同一対象で、尺度の版と評価条件をそろえて比較できる');
+ s+='<p class="hint">入力済みの評価'+(st?'日時':'日')+'を変更・削除すると、その列の得点'+(active===3?'・体重・第5項目の区分・呼吸管理':st?'（今回の変更時は現在のmRSも）':'')+'を消去します。'+(active===3?'':'自由記載は残るため、時点を再確認してください。')+'</p><div id="dateNotice" role="status"></div>';
+ if(st)return s+head('生活状況　mRS')+pair('<label>発症前'+sel('pre','発症前 mRS',[0,1,2,3,4,5])+'</label>','<label>現在'+sel('now','現在 mRS',[0,1,2,3,4,5,[6,'6 死亡']])+'</label>')+head('神経所見　NIHSS')+'<p class="hint">原票の値を記録。UN は評価不能です。現在のmRSが6の場合、今回のNIHSSと同時点の評価はできません。</p>'+matrix('n',nih,[3,2,2,2,3,3,4,4,4,4,2,2,3,2,2],a,b)+memo('reason','評価不能の理由・評価時の状況');
+ if(muscle)return s+mmtBox()+head('筋力　MRC sum score')+'<p class="hint">計60点法。左右は患者側です。5-、4+、4-、NTは合計に含めず、原票の再確認を促します。</p>'+matrix('m',mrc,5,a,b)+head('生活動作　INCAT 原版')+matrix('i',inc,5,a,b)+memo('reason','介助条件・補助具など');
+ if(active===3){var cond=[['a','5a 胃瘻なし'],['b','5b 胃瘻あり']],vent=[['none','人工換気なし'],['niv','NIV'],['tppv','TPPV']];return s+head('評価日の体重と条件')+pair(field('wa','前回体重（kg）','text','inputmode="decimal"'),field('wb','今回体重（kg）','text','inputmode="decimal"'))+pair('<label>前回の第5項目'+sel('fa','前回の第5項目',cond,'未確認')+'</label>','<label>今回の第5項目'+sel('fb','今回の第5項目',cond,'未確認')+'</label>')+pair('<label>前回の呼吸管理'+sel('va','前回の呼吸管理',vent,'未確認')+'</label>','<label>今回の呼吸管理'+sel('vb','今回の呼吸管理',vent,'未確認')+'</label>')+head('ALSFRS-R　原票との照合')+'<p class="hint">原票で採点済みの値を転記します。区分・嚥下・呼吸補助の変更後は、総点を再入力してください。</p>'+pair('<label>前回の嚥下'+sel('ra2','前回の嚥下',[0,1,2,3,4])+'</label>','<label>今回の嚥下'+sel('rb2','今回の嚥下',[0,1,2,3,4])+'</label>')+pair('<label>前回の呼吸補助'+sel('ra11','前回の呼吸補助',[0,1,2,3,4])+'</label>','<label>今回の呼吸補助'+sel('rb11','今回の呼吸補助',[0,1,2,3,4])+'</label>')+totalPair('r','確定総点（0–48）',48)+head('栄養計算に渡す今回の条件')+pair(field('age','年齢（歳）','number','min="18" max="115"'),field('height','身長（cm）','number','min="100" max="220" step="0.1"'))+row('計算に用いる性別',sel('sex','性別',[['male','男性'],['female','女性']],'未確認'))+check('nutOK','今回の体重・換気・嚥下点を原票と照合し、非換気例の計算条件を確認した')}
+ return s+head('MG-ADL　原票の確定総点')+'<p class="hint">使用権限のある原票で評価を終えた時点だけ入力してください。未評価や欠測は空欄にします。</p>'+totalPair('g','確定総点（0–24）',24)+memo('said','本人が話したこと')+memo('exam','診察者が確認した所見')+memo('ask','次回に尋ねたいこと')+check('only','問診だけを出力する（診察所見を除く）');
+}
+function score(p,names,t){
+ var values=names.map(function(n,i){return v(p+t+i)}),missing=[],filled=0,sum=0;
+ values.forEach(function(x,i){if(x!=='')filled++;if(!/^\d$/.test(x))missing.push(names[i]+(x?'（'+x+'）':''));else sum+=Number(x)});
+ return {sum:missing.length?null:sum,missing:missing,n:filled,values:values}
+}
+function compare(){
+ var guide=[];
+ var st=active===1,muscle=active===2,al=active===3,a=st?'初回':muscle?'治療前':'前回',b=muscle?'治療後':'今回',A=show('a'),B=show('b'),ok=A&&B&&A<B&&v('same'),warn=[],cards='',lines=[],any=false,wrong=A&&B&&A>=B;
+ if(wrong)warn.push('日時が同じか逆順です。'+a+'と'+b+'を確認してください。');
+ if(!v('same')&&A&&B)warn.push('同一対象・評価条件の照合前は差を表示しません。');
+ function collect(p,names,title,up){
+ var f=score(p,names,'a'),t=score(p,names,'b'),changed=[],q=[],met=[],details=[],can=ok;
+ if(st&&v('now')==='6'&&t.n){warn.push('死亡時点と今回のNIHSSが併存しています。評価時点を再確認してください。');wrong=true;can=false}
+ [[f,a,A,'a'],[t,b,B,'b']].forEach(function(r){
+ var x=r[0],when=r[1],date=r[2];
+ if(!date)x.sum=null;
+ if(x.n){any=true;if(!date)warn.push(when+'の評価日'+(st?'時':'')+'を入力してください。');if(x.missing.length)warn.push(when+' '+title+' 要確認　'+x.missing.join('、'))}
+ met.push(x.sum===null?(x.n?'保留':'未評価'):x.sum+'点');
+ if(x.n&&date){var d=names.map(function(n,i){return n+' '+(x.values[i]||'未評価')}).join('、');details.push(when+'内訳　'+d)}
+ });
+ cards+=metric(title,met.join(' → '),f.sum===null||t.sum===null);
+ if(f.n||t.n){q.push(title+'　'+a+' '+met[0]+' → '+b+' '+met[1]);
+ if(can&&f.n&&t.n){names.forEach(function(n,i){var x=f.values[i],y=t.values[i];if(x===y)return;if(!/^\d$/.test(x)||!/^\d$/.test(y)){changed.push(n+' '+(x||'未評価')+'→'+(y||'未評価')+'（比較不可）');return}
+ var label=(+y>+x)===up?'改善方向':'悪化方向';changed.push(n+' '+x+'→'+y+'（'+label+'）')});
+ if(f.sum!==null&&t.sum!==null)q.push('合計差 '+(t.sum>f.sum?'+':'')+(t.sum-f.sum)+'点'+(t.sum===f.sum&&changed.length?'。内訳に変化あり':''));
+ if(changed.length)q.push(changed.join('\n'));else if(f.sum!==null&&t.sum!==null)q.push('各項目の得点は同じです。');
+ }else if(f.n&&t.n)q.push('前後の比較は保留。');
+ if(details.length)q.push(ICSCopy.full(details.join('\n')));lines.push(q.join('\n'))}
+ return [f,t,changed]
+ }
+ function enteredTotals(prefix,title){
+ var points=['a','b'].map(function(side,i){
+  var raw=v(prefix+side+'Total'),date=i?B:A,when=i?b:a;
+  if(raw==='')return null;
+  any=true;
+  if(!date){warn.push(when+'の評価日を確認してください。');return null}
+  if(al){
+   var sw=v('r'+side+'2'),resp=v('r'+side+'11');
+   if(!v('f'+side)||sw===''||resp===''){warn.push(when+'の総点は区分・嚥下・呼吸補助の照合待ちです。');return null}
+   var subtotal=Number(sw)+Number(resp);
+   if(Number(raw)<subtotal||Number(raw)>40+subtotal){wrong=true;warn.push(when+'の総点と嚥下・呼吸補助の得点が整合しません。原票を確認してください。');return null}
+  }
+  return Number(raw)
+ });
+ var labels=points.map(function(x,i){return x!==null?x+'点':v(prefix+(i?'b':'a')+'Total')?'保留':'未確認'});
+ cards+=metric(title,labels.join(' → '),points.indexOf(null)>=0);
+ if(any){
+  lines.push(title+' 原票総点　'+a+' '+labels[0]+' → '+b+' '+labels[1]);
+  if(ok&&points.indexOf(null)<0){
+   var diff=points[1]-points[0];
+   if(al&&v('fa')!==v('fb'))lines.push('第5項目の区分が異なるため総点差は保留。');
+   else lines.push('総点差 '+(diff>0?'+':'')+diff+'点')
+  }
+ }
+ return points
+ }
+ if(st){
+ var N=collect('n',nih,'NIHSS',false);
+ cards+=metric('mRS　発症前 → 現在',(v('pre')||'未評価')+' → '+(v('now')||'未評価'),!v('pre')||!v('now'));
+ if(v('pre')||v('now')||any){any=true;lines.push('mRS　発症前 '+(v('pre')||'未評価')+' ／ 現在 '+(v('now')||'未評価'))}
+ if(ok&&N[2].length)lines.push('説明用　'+N[2].map(function(c){return c.replace(/^\d+[abc]? /,'').replace('左上肢','左腕の動き').replace('右上肢','右腕の動き').replace('左下肢','左脚の動き').replace('右下肢','右脚の動き').replace('言語','言葉の理解や表出').replace(/ [0-9]→[0-9]（改善方向）/,'の評価は前より良くなりました').replace(/ [0-9]→[0-9]（悪化方向）/,'の評価は前より悪くなりました')}).join('。')+'。');
+ if(N[0].values.concat(N[1].values).indexOf('UN')>=0&&!v('reason'))warn.push('UN の理由を記録してください。');
+ }else if(muscle){
+ var M=collect('m',mrc,'MRC sum score',true),I=collect('i',inc,'INCAT 原版',false);
+ if(ok&&[M[0],M[1],I[0],I[1]].every(function(x){return x.sum!==null})){
+ transfer={'cidp-tx-before-date':A,'cidp-tx-after-date':B,'cidp-disability-name':'INCAT','cidp-disability-direction':'lower','cidp-disability-before':I[0].sum,'cidp-disability-after':I[1].sum,'cidp-impairment-name':'MRC sum score','cidp-impairment-direction':'higher','cidp-impairment-before':M[0].sum,'cidp-impairment-after':M[1].sum};
+ lines.push('筋力は高得点、生活障害は低得点が改善方向。治療反応の判断は別途行う。')}
+ }else if(al){
+ var R=enteredTotals('r','ALSFRS-R'),wa=num(v('wa')),wb=num(v('wb')),validW=function(w){return w!==null&&w>=20&&w<=200&&Math.abs(w*10-Math.round(w*10))<1e-6};
+ var good=validW(wb),prev=validW(wa),sw=v('rb2'),vent=v('vb'),opt=function(k){return $(k).options[$(k).selectedIndex].text};
+ if(v('wa')&&!prev||v('wb')&&!good){warn.push('体重は既存計算の入力範囲20-200 kg、小数1桁までです。');wrong=true}
+ cards+=metric('今回の嚥下',sw?sw+'点':'未評価',!sw)+metric('今回の体重',good?fmt(wb)+' kg':'未確認',!good);
+ if(any||good||prev){any=true;lines.push(a+'　'+opt('fa')+' ／ '+opt('va')+' ／ '+(prev?fmt(wa)+' kg':'体重未確認'),b+'　'+opt('fb')+' ／ '+opt('vb')+' ／ '+(good?fmt(wb)+' kg':'体重未確認')+' ／ 嚥下 '+(sw?sw+'点':'未評価'));
+ if(ok&&good&&prev)lines.push('体重差 '+(wb>wa?'+':'')+fmt(wb-wa)+' kg')}
+ var missing=R[1]===null||!good||!sw||!B;
+ if(missing)guide.push('今回の評価日・区分・嚥下・呼吸補助・原票総点・体重を確認してください。');
+ var mismatch=false;
+ ['a','b'].forEach(function(side,i){
+  var mode=v('v'+side),resp=v('r'+side+'11');
+  if(!mode||resp==='')return;
+  if((mode==='none'&&resp!=='4')||(mode==='niv'&&(resp==='0'||resp==='4'))||(mode==='tppv'&&resp!=='0')){
+   mismatch=true;wrong=true;warn.push((i?b:a)+'の呼吸管理と第12項目（呼吸補助）の組合せは照合保留です。評価時点・換気方法・原票の得点を確認してください。')
+  }
+ });
+ if(vent!=='none')guide.push('換気条件が未確認、または人工換気中のため、清水式への転記を保留します。');
+ var body=v('age')&&v('height')&&v('sex')&&$('age').validity.valid&&$('height').validity.valid;
+ if(body&&!missing&&!mismatch&&vent==='none'&&!v('nutOK'))guide.push('確認欄にチェックすると栄養計算へ進めます。');if(!body)guide.push('転記には年齢18-115歳、身長100-220 cm、性別が必要です。');
+ $('nutOK').disabled=!!(wrong||missing||mismatch||vent!=='none'||!body);if($('nutOK').disabled)$('nutOK').checked=false;
+ if(v('nutOK')){transfer={age:v('age'),height:v('height'),weight:wb,alsfrsr:R[1],alsSwallow:sw,sex:v('sex')};lines.push('非換気例の栄養計算へ　'+B+' ／ '+v('age')+'歳 ／ '+opt('sex')+' ／ '+v('height')+' cm ／ '+fmt(wb)+' kg ／ ALSFRS-R '+R[1]+'点 ／ 嚥下 '+sw+'点')}
+ }else{
+ enteredTotals('g','MG-ADL');
+ if(v('said'))lines.push('本人の話　'+v('said'));if(!v('only')&&v('exam'))lines.push('診察所見　'+v('exam'));
+ if(v('ask'))lines.push('次回の確認　'+v('ask'));if(lines.length)any=true
+ }
+ if($('reason')&&v('reason')){lines.push('条件・補足　'+v('reason'));any=true}
+ if(any)lines.unshift(a+' '+(A||'日時未確認')+' ／ '+b+' '+(B||'日時未確認'));
+ if(wrong){lines=[];transfer=null}
+ if(!any&&!warn.length)warn.push('原票で確認した得点を選んでください。空欄は未評価として扱います。');
+ if(any&&warn.length&&!wrong)lines.push('確認事項　'+warn.join(' '));
+ finish(wrong?metric('入力の再確認','出力保留',true):cards,warn.concat(guide).join('\n'),lines,wrong,false)
+}
+
+function mmtBox(){return '<details><summary>神経診察の「詳細MMT」から取り込む</summary><p>全筋を列挙した出力の該当行だけを貼り付けます。左右が明記された6動作を選びます。確認後、空の列に反映します。簡略記載や欠測から値を推定しません。</p>'+memo('mmtsrc','詳細MMTの1行（識別情報は除く）')+row('反映先',sel('sideTo','反映先',[['a','治療前'],['b','治療後']],'列を選ぶ'))+'<button type="button" id="parseMmt">左右と対象筋を確認</button><div class="hint" role="status" id="importMessage"></div></details>'}
+function parseMmt(){
+ var s=$('mmtsrc').value.normalize('NFKC').trim(),to=v('sideTo'),note=$('importMessage'),a=[],summary=[],fail=false;
+ if(!to||! /^(詳細MMT|Detailed MMT):/.test(s)||/[\r\n]/.test(s)||/他の検査筋|other tested muscles|すべて5/.test(s)){note.textContent='反映先を選び、全筋列挙の詳細MMTを1行だけ貼り付けてください。';return}
+ var pieces=s.replace(/^[^:]+:/,'').split(/[,、]/).map(function(x){return x.trim().replace(/\([^()]*\)/g,'')});
+ ['三角筋|Deltoid','上腕二頭筋|Biceps','手関節背屈|Wrist ext','腸腰筋|Iliopsoas','大腿四頭筋|Quadriceps','前脛骨筋|TA'].forEach(function(n,i){
+ var rx=new RegExp('^(?:'+n+')\\s+(?:右|R)(5-|4[+-]|[0-5]|未|NT)\\s*/\\s*(?:左|L)(5-|4[+-]|[0-5]|未|NT)$','i'),entries=pieces.map(function(y){return y.match(rx)}).filter(Boolean);
+ if(entries.length!==1){fail=true;return}
+ var m=entries[0];[m[1],m[2]].forEach(function(z,j){var k=2*i+j;if(v('m'+to+k))fail=true;var grade=z==='未'?'NT':z.toUpperCase();a.push(grade);summary.push(mrc[k]+' '+grade)})
+ });
+ if(fail){note.textContent='6動作の左右を1組ずつ確認できないか、転記先の列に入力済みの値があります。変更していません。';return}
+ if(!confirm((to==='a'?'治療前':'治療後')+'に取り込みます。動作・左右・測定時点を照合しましたか？\n'+summary.join('\n')))return;
+ a.forEach(function(z,i){$('m'+to+i).value=z});$('same').checked=false;$('mmtsrc').value='';note.textContent='対象6動作を反映しました。評価日と比較条件を確認してください。';update()
+}
+
+var facts=[
+['hf','心不全の既往','CHADS₂の心不全'],['lv','心不全または左室機能不全','CHA₂DS₂-VAScの心不全・左室機能不全'],['ht','高血圧の既往・治療','高血圧'],['dm','糖尿病','糖尿病'],['is','脳梗塞の既往','脳梗塞'],['tia','TIAの既往','TIA'],['emb','全身性塞栓症の既往','全身性塞栓症'],['vas','血管疾患（心筋梗塞、末梢動脈疾患、大動脈プラークなど）','血管疾患'],
+['bp','コントロール不良の高血圧（収縮期血圧 >160 mmHg）','血圧管理不良'],['kid','腎障害（透析・腎移植または血清Cr >2.26 mg/dL）','腎障害'],['hep','肝障害（肝硬変、またはビリルビン >基準上限の2倍かつAST・ALT・ALPのいずれか >上限の3倍）','肝障害'],['hem','出血性脳卒中の既往','出血性脳卒中'],['bleed','出血歴または出血素因','出血歴・素因'],['inr','INR不安定（TTR <60%）','INR不安定'],['drug','抗血小板薬またはNSAIDsの併用','関連薬剤'],['alc','過量飲酒（週8単位以上の定義を確認）','過量飲酒']
+];
+function afForm(){var s=check('af','成人の心房細動例であることを確認した')+pair(field('age','年齢（歳）','number','min="18" max="120" step="1"'),'<label>スコア上の性別'+sel('sex','性別',[['M','男性'],['F','女性']],'未確認')+'</label>')+head('血栓塞栓症の評価')+'<p class="hint">心不全の定義は尺度別に確認。脳梗塞・TIA・全身性塞栓症は、該当が複数でも各尺度で1回だけ加点します。</p>';
+ facts.forEach(function(o,i){if(i===8)s+=head('出血リスクの評価')+'<p class="hint">HAS-BLEDは米国指針2023の65歳以上を採用。脳梗塞歴は上の入力を共有します。飲酒単位・検査基準は原資料と照合してください。</p>';
+ var opts=[['1','あり'],['0','なし']];if(o[0]==='inr')opts.push(['na','非該当・VKAなし']);s+=row(o[1],sel(o[0],o[2],opts,'未確認'))});return s+memo('msg','照会したい事項')}
+function afCalc(){
+ var age=v('age')&&$('age').validity.valid?+v('age'):null,sex=v('sex'),names={},lines=[],cards='',missing=[],scores=[],isAf=v('af'),reasons=[];
+ facts.forEach(function(o){names[o[0]]=o[2]});
+ function factor(k){return [names[k],v(k)===''?null:v(k)==='1'?1:0]}
+ function either(keys){var yes=keys.filter(function(k){return v(k)==='1'}),no=keys.filter(function(k){return v(k)===''});return [(yes.length?yes:no.length?no:keys).map(function(k){return names[k]}).join('・'),yes.length?1:no.length?null:0]}
+ function add(title,arr){var need=[],points=[],n=0;
+ arr.forEach(function(x){if(x[1]===null)need.push(x[0]);else if(x[1]){points.push(x[0]+' +'+x[1]);n+=x[1]}});
+ var pass=!need.length&&isAf;scores.push(pass?n:null);
+ cards+=metric(title,pass?n+'点':'保留',!pass);
+ if(!isAf)return;
+ if(!pass){missing.push(title+'　'+need.join('、'));lines.push(title+' は評価保留（未確認　'+need.join('、')+'）。')}else lines.push(title+' '+n+'点（'+(points.join('、')||'加点項目なし')+'）。')
+ }
+ function twice(x){return [x[0],x[1]===null?null:x[1]*2]}
+ var high=['年齢',age===null?null:age>=75?1:0],mid=['年齢',age===null?null:age>=65?1:0];
+ add('CHADS₂',[factor('hf'),factor('ht'),high,factor('dm'),twice(either(['is','tia']))]);
+ add('CHA₂DS₂-VASc',[factor('lv'),factor('ht'),age>=75?twice(high):mid,factor('dm'),twice(either(['is','tia','emb'])),factor('vas'),['女性',!sex?null:sex==='F'?1:0]]);
+ var strokeHistory=v('is')==='1'&&v('hem')===''?factor('hem'):either(['is','hem']);
+ add('HAS-BLED',[factor('bp'),factor('kid'),factor('hep'),strokeHistory,factor('bleed'),factor('inr'),mid,factor('drug'),factor('alc')]);
+ var conflicts=[];
+ if(v('hf')==='1'&&v('lv')==='0')conflicts.push('心不全の既往と心不全・左室機能不全');
+ if(v('hem')==='1'&&v('bleed')==='0')conflicts.push('出血性脳卒中と出血歴');
+ if(v('bp')==='1'&&v('ht')==='0')conflicts.push('高血圧の既往・治療と血圧管理不良');
+ if(conflicts.length||$('age').validity.badInput||v('age')&&!age){finish(metric('入力の確認','保留',true),conflicts.length?conflicts.join('、')+'の整合性を確認してください。':'年齢は18-120歳の整数です。',[],true);return}
+ if(isAf){
+ lines.unshift('心房細動を確認。'+(age?age+'歳':'年齢未確認')+'、'+(sex?sex==='F'?'女性':'男性':'性別未確認')+'。');
+ lines.push('HAS-BLEDの年齢項目は65歳以上。'+(v('inr')==='na'?'VKAなしでINR項目は非該当。':''),'休薬や再開はスコアだけで決定せず、術式、薬剤、腎機能などを別途確認します。');
+ if(v('msg'))lines.push('照会事項　'+v('msg'));
+ if(v("is")==="1"&&scores[0]!==null&&scores[1]!==null)transfer={age:age,sex:sex,chads2:scores[0],cha2ds2vasc:scores[1]};
+ }
+ finish(cards,!isAf?'対象を確認してから入力してください。':missing.length?'未確認の項目\n'+missing.join('\n'):'3尺度の項目を入力済み。加点理由を確認してください。',lines,false,isAf&&!missing.length)
+}
+
+function render(){
+ var p=pages[active];$('heading').textContent=p[2];$('desc').textContent=p[3];$('form').innerHTML=active===0?labForm():active===4?afForm():compareForm();
+ $('refbody').innerHTML='<p>'+p[4]+'</p>'+[[p[7],p[8]],[p[9],p[10]],[p[6]+'（公開版・入力は送信しません）','https://tools.ichisouzo-lab.com/'+p[5]+'.html']].map(function(r){return '<a target="_blank" rel="noopener noreferrer" href="'+r[1]+'">'+esc(r[0])+' ↗</a>'}).join('');
+ $('refs').open=false;$('demoBar').hidden=!demo;$('demo').disabled=demo;
+ $('bridgeHint').textContent=['','説明用の文を確認し、必要な箇所だけを説明記録に転記してください。','2尺度と日付がそろうと、神経伝導検査の治療前後欄へ転記できます。治療反応の採否は転記しません。','条件を満たすと、このファイルに内蔵した栄養計算を開けます。','脳梗塞既往例に限り、年齢・性別と血栓塞栓症の2尺度を既存の返書画面に渡せます。HAS-BLEDは上の文面で確認します。','「問診だけを出力する」で診察所見をコピー対象から外せます。'][active];
+ var state=demo?example(active):cache[active];Object.keys(state).forEach(function(k){if(!$(k))return;if($(k).type==='checkbox')$(k).checked=state[k];else $(k).value=state[k]});
+ if($('dateNotice'))['a','b'].forEach(function(k){$(k).priorDate=$(k).value});
+ if(active===2)$('parseMmt').onclick=parseMmt;update();window.scrollTo(0,0)
+}
+function update(){
+ transfer=null;
+ if(active===0)labCalc();else if(active===4)afCalc();else compare();
+ $('clear').textContent=demo?'架空例を終了':'この画面をクリア';if(!demo){var data={};Array.prototype.forEach.call($('form').elements,function(el){if(el.id&&el.id!=='mmtsrc'&&el.id!=='sideTo'&&(el.type==='checkbox'?el.checked:el.value!==''&&!/^u\d$/.test(el.id)))data[el.id]=el.type==='checkbox'?true:el.value});if(active===0&&(Object.keys(data).length||labs.some(function(x,i){return v('u'+i)!=='mg/dL'})))labs.forEach(function(_,i){data['u'+i]=v('u'+i)});cache[active]=data}
+
+}
+function example(i){
+ var o={a:'2026-10-10',b:'2026-11-09',same:true};
+ function set(k,arr){arr.forEach(function(x,i){o[k+i]=String(x)})}
+ if(!i)return {c:'2026-10-11T00:15',s:'2026-10-10T23:50',l0:'280',u0:'mg/L',l1:'4.0',u1:'g/dL',l2:'3.5',l3:'1,200',paired:true};
+ if(i===1){o.a+='T09:00';o.b='2026-10-10T10:30';o.pre='0';set('na',[0,0,0,0,0,1,2,0,0,0,0,0,0,1,0]);set('nb',[0,0,0,0,0,1,1,0,0,0,0,0,1,1,0])}
+ if(i===2){set('ma',[4,4,4,4,4,4,4,4,4,4,4,4]);set('mb',[4,4,4,4,4,4,5,5,5,5,5,5]);set('ia',[2,2]);set('ib',[1,2])}
+ if(i===3){Object.assign(o,{wa:52,wb:50.8,fa:'a',fb:'a',va:'none',vb:'none',age:62,height:163,sex:'female',nutOK:true});Object.assign(o,{raTotal:'40',rbTotal:'39',ra2:'3',rb2:'2',ra11:'4',rb11:'4'})}
+ if(i===4){o={af:true,age:76,sex:'F',msg:'出血歴の有無をご教示ください。'};facts.forEach(function(f){o[f[0]]='0'});o.ht='1';o.is='1';o.bleed='';o.inr='na'}
+ if(i===5){o.gaTotal='2';o.gbTotal='3';o.said='夕食の後半に噛むのを休むことが増えた。';o.exam='午前の診察時に眼瞼下垂を認めた。';o.ask='朝食と夕食で食事時間が違うか確認する。'}
+ return o
+}
+function editAssessmentDate(el){
+ var side=el.id;
+ $('same').checked=false;
+ if(el.priorDate&&el.value!==el.priorDate&&!el.heldFields){
+  var prefixes={1:['n'],2:['m','i'],3:[],5:[]}[active];
+  var ids=prefixes.reduce(function(all,p){
+   var i=0;while($(p+side+i)){all.push(p+side+i);i++}return all
+  },[]);
+  if(active===1&&side==='b')ids.push('now');
+  if(active===3)ids.push('w'+side,'f'+side,'v'+side,'r'+side+'2','r'+side+'11','r'+side+'Total');
+  if(active===5)ids.push('g'+side+'Total');
+  el.heldFields={};
+  ids.forEach(function(k){if($(k).value!==''){el.heldFields[k]=$(k).value;$(k).value=''}});
+  if(Object.keys(el.heldFields).length)$('dateNotice').textContent=el.labels[0].textContent+'を変更したため、この列の入力を消去しました。原票を再確認してください。'
+ }else if(el.heldFields&&el.value===el.priorDate){
+  Object.keys(el.heldFields).forEach(function(k){$(k).value=el.heldFields[k]});
+  el.heldFields=null;$('dateNotice').textContent=''
+ }
+ if(document.activeElement!==el){el.priorDate=el.value;el.heldFields=null}
+}
+$('form').addEventListener('focusout',function(e){
+ var el=e.target;
+ if(el.priorDate!==undefined){el.priorDate=el.value;el.heldFields=null}
+});
+function changed(e){
+ if(active>=6){editX(e);return}
+ if(e.target.id==="mmtsrc"||e.target.id==="sideTo")return;
+ if(active===0&&e.target.id!=='paired')$('paired').checked=false;
+ if(active===3){if(e.target.id!=='nutOK')$('nutOK').checked=false;if(/^(?:f[ab]|r[ab](?:2|11))$/.test(e.target.id))$('r'+e.target.id[1]+'Total').value=''}
+
+ if(e.target.priorDate!==undefined)editAssessmentDate(e.target);
+ update()
+}
+$('form').addEventListener('input',changed);$('form').addEventListener('change',function(e){if(e.target.tagName==='SELECT'||e.target.type==='checkbox'||e.target.type.indexOf('date')===0)changed(e)});$('form').onsubmit=function(e){e.preventDefault()};
+
+
+$('demo').onclick=function(){demo=true;render()};$('endDemo').onclick=function(){demo=false;render()};
+
+
+$('print').onclick=function(){if(!frame&&!this.disabled)window.print()};
+document.addEventListener('copy',function(e){
+ if(frame){e.preventDefault();return}
+ if(!demo)return;
+ var selected=String(window.getSelection()),a=document.activeElement;
+ if(a&&typeof a.selectionStart==='number'&&a.selectionEnd>a.selectionStart)selected=a.value.slice(a.selectionStart,a.selectionEnd);
+ e.preventDefault();
+ if(e.clipboardData&&selected)e.clipboardData.setData('text/plain',(/^【架空例・診療使用不可】/.test(selected)?'':'【架空例・診療使用不可】\n')+selected)
+},true);
+ICSCopy.onChange(function(){$('feedback').textContent=''});
+$('copy').onclick=function(){if(frame||this.disabled)return;var text=$('preview').textContent;text=text.replace(/[～〜]/g,'-');
+ function done(){if($('preview').textContent===text)$('feedback').textContent='コピーしました。'}
+ function fallback(){if($('preview').textContent!==text)return;var r=document.createRange(),s=window.getSelection();r.selectNodeContents($('preview'));s.removeAllRanges();s.addRange(r);try{if(document.execCommand('copy')){s.removeAllRanges();done();return}}catch(e){}$('feedback').textContent='選択した記録案を手動でコピーしてください。'}
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done,fallback);else fallback()
+};
+function populate(kind,params,mark){
+ function el(k){return document.getElementById(k)}
+ function put(k,x){var a=el(k);a.value=x;a.dispatchEvent(new Event('input',{bubbles:true}));a.dispatchEvent(new Event('change',{bubbles:true}))}
+ try{
+ if(kind===3){document.querySelector('.mode-tab[data-mode="als"]').click();document.querySelector('#segSex [data-val="'+params.sex+'"]').click();document.querySelector('#segAlsVent [data-val="none"]').click()}
+ if(kind===4&&!el('hasAf').checked)el('hasAf').click();
+ if(kind===2){el('advanced-criteria').open=true;if(!el('cidp-integrate').checked)el('cidp-integrate').click()}
+ Object.keys(params).forEach(function(k){if(kind!==3||k!=='sex')put(k,params[k])});
+ var all=Object.keys(params).every(function(k){return kind===3&&k==='sex'?!!document.querySelector('#segSex .active[data-val="'+params.sex+'"]'):el(k).value===String(params[k])});
+ if(!all)throw Error('value');
+ if(kind===2&&(el('cidp-tx-reviewed').checked||el('cidp-tx-status').value||el('cidp-clinical-fields').hidden))throw Error('check');
+ var tgt=el(kind===2?'cidp-tx-status':kind===3?'alsfrsr':'chads2');setTimeout(function(){tgt.scrollIntoView({block:'center',behavior:'instant'})},180);
+ if(mark){
+  var style=document.createElement('style');
+  style.textContent='button[id*="copy" i],button[id*="print" i],#mealPresetSave{display:none!important}@media print{body>*{display:none!important}body::before{display:block!important;content:"架空例の転記先は印刷できません。診療使用不可。"}}';
+  document.head.appendChild(style);
+  document.addEventListener('copy',function(e){e.preventDefault();e.stopImmediatePropagation()},true);
+  document.addEventListener('click',function(e){var b=e.target.closest('button');if(b&&(/コピー|印刷|PDF/.test(b.textContent)||b.id==='mealPresetSave')){e.preventDefault();e.stopImmediatePropagation()}},true);
+  window.print=function(){};
+ }
+ var edited=false;
+ function noteEdit(){if(!edited){edited=true;parent.postMessage({labStatus:'edited'},'*')}}
+ document.addEventListener('input',noteEdit,true);document.addEventListener('change',noteEdit,true);
+ document.addEventListener('click',function(e){if(e.target.closest('button[data-val],button[data-mode]'))noteEdit()},true);
+ parent.postMessage({labStatus:'passed'},'*')
+ }catch(e){parent.postMessage({labStatus:'failed'},'*')}
+}
+var frame=null,bridgeTimer=null,bridgeEdited=false;
+$('handoff').onclick=function(){
+ if(!transfer||frame)return;
+ var payload=JSON.parse($('modules').textContent)[active],src=new TextDecoder().decode(Uint8Array.from(atob(payload),function(c){return c.charCodeAt(0)}));
+ $('sandbox').hidden=false;$('app').inert=true;document.body.classList.add('busy');$('bridgeTop').textContent=(demo?'架空例 ／ ':'')+'転記中…';$('return').focus();frame=document.createElement('iframe');frame.setAttribute('sandbox',demo?'allow-scripts':'allow-scripts allow-modals');frame.title=pages[active][6];
+ bridgeEdited=false;frame.style.visibility='hidden';
+ if(demo)frame.setAttribute('allow',"clipboard-write 'none'; clipboard-read 'none'");
+ bridgeTimer=setTimeout(function(){closeFrame();$('feedback').textContent='転記先の照合が完了しなかったため閉じました。転記元の入力を確認してください。'},15000);
+ var hook='<script>window.addEventListener("load",function(){('+populate.toString()+')('+active+','+JSON.stringify(transfer).replace(/</g,'\\u003c')+','+demo+');});<\/script>';
+ frame.srcdoc=src.replace(/<\/body>\s*<\/html>\s*$/i,function(){return hook+'</body></html>'});$('sandbox').appendChild(frame)
+};
+function closeFrame(){
+ if(!frame)return;clearTimeout(bridgeTimer);frame.remove();frame=null;$('sandbox').hidden=true;$('app').inert=false;document.body.classList.remove('busy');
+ $('feedback').textContent=(demo?'架空例 ／ ':'')+'転記元に戻りました。'+(bridgeEdited?'転記先での編集は破棄されました。':'転記先の変更は反映されません。')+'コピー・印刷前に元の内容を確認してください。';$('handoff').focus()
+}
+window.addEventListener('message',function(e){if(!frame||e.source!==frame.contentWindow||!e.data)return;
+ if(e.data.labStatus==='passed'||e.data.labStatus==='edited'){
+  if(e.data.labStatus==='passed'){clearTimeout(bridgeTimer);frame.style.visibility='visible'}else bridgeEdited=true;
+  $('bridgeTop').textContent=(demo?'架空例・診療使用不可（転記先はコピー・印刷不可） ／ ':'')+pages[active][6]+'　転記済み。'+(bridgeEdited?'転記先を編集中。':'入力を照合してください。')+'編集は転記元に反映されず、閉じると消えます。'
+ }
+ if(e.data.labStatus==='failed'){closeFrame();$('feedback').textContent='転記先との照合に失敗しました。記録案を確認してください。'}});
+$('return').onclick=closeFrame;
+var passImageX=false;
+
+/* 新しい画面も既存の出力・印刷・入力クリアを共用する。 */
+var descriptions={"12":"空腹時と負荷後の時刻・単位を照合し、CPI、HOMA-IR、HOMA-β、IGIを個別に計算します。"};
+var data38={"12":{"title":"採血時点の取り違え防止","desc":"空腹時と糖負荷後の値を時刻別に配置し、検査条件が揃った指標だけ計算。欠けた採血と再確認が必要な単位を示す。","names":["CPI","HOMA-IR・HOMA-β","インスリン分泌指数（IGI）"],"phase":4,"targets":[]}}, defs={}, YN=['あり','なし'],doneX=['未実施','結果待ち','確認済み','対象外'],sexX=['男性','女性'], A='2026-10-07',B='2026-11-10',tm=B+'T10:00',tn=B+'T10:30';
+var Dr={},fields=[],cardsX=[],rowsX=[],warnings=[],errors=[],moreX=[],across={},checksX={},printedX=false;
+function range(a,b){var ar=[];for(var j=a;j<=b;j++)ar.push(String(j));return ar}
+function F(k,l,type,opts,lo,hi,step){return {k:k,l:l,t:type,o:opts,lo:lo,hi:hi,step:step}}
+function N(k,l,lo,hi,step){return F(k,l,'numeric',null,lo==null?0:lo,hi==null?1e7:hi,step)}
+function I(k,l,lo,hi){return N(k,l,lo,hi,1)}
+function S(k,l,options){return F(k,l,'select',typeof options==='string'?options.split('|'):options.map(String))}
+function Y(k,l){return S(k,l,YN)}
+function T(k,l){return F(k,l,'text')}
+function D(k,l){return F(k,l,'date')}
+function DT(k,l){return F(k,l,'datetime-local')}
+function C(k,l){return F(k,l,'check')}
+function H(t){return {h:t}}
+function tip(t){return {tip:t}}
+function pairX(a,b){return {pair:[a,b]}}
+function joinArrays(a){return [].concat.apply([],a)}
+function add(i,items,example,fn,note,refs){defs[i]={items:joinArrays(items),demo:example,calc:fn,note:note,refs:(refs||[]).concat(extraSources38[i]||[])}}
+function many(prefix,labels,options){return labels.map(function(l,j){return S(prefix+j,l,options||YN)})}
+function series(k,a){var q={};a.forEach(function(s,i){q[k+i]=s});return q}
+function repeatX(k,n,x){return series(k,Array(n).fill(x))}
+function raw(k){return $('z_'+k)}
+function val(k){var a=raw(k);if(!a)return '';return a.type==='checkbox'?(a.checked?'確認済み':''):a.value.trim().replace(/[\x00-\x1f]/g,' ')}
+function yes(k){return val(k)==='あり'}
+function has(k){return val(k)!==''}
+function all(){return Array.prototype.every.call(arguments,function(k){return has(k)})}
+function n(k){return has(k)?Number(val(k).normalize('NFKC')):null}
+function partX(k){return has(k)?(Dr[k]&&Dr[k].t==='numeric'?val(k).normalize('NFKC'):val(k)).replace(/(\d)T(\d)/,'$1 $2'):'未確認'}
+function mark(t,x){cardsX.push(metric(t,x==null?'保留':String(x),x==null))}
+function line(t){if(t)rowsX.push(t)}
+function caution(t){if(t&&warnings.indexOf(t)===-1)warnings.push(t)}
+function fail(t){if(t)errors.push(t)}
+function shown(x){return x===null?'保留':fmt(x)}
+function plusX(x){return (x>0?'+':'')+fmt(x)}
+function when(k){return raw(k).valueAsNumber}
+function minutes(a,b){return Math.round((when(b)-when(a))/60000)}
+function chronological(a,b,sameOK){if(!all(a,b))return false;if(val(a)>val(b)||!sameOK&&val(a)===val(b)){fail(Dr[a].l+'と'+Dr[b].l+'の順序を確認してください。');return false}return true}
+function totalX(keys){return keys.every(has)?keys.reduce(function(r,k){return r+n(k)},0):null}
+function groupScore(prefix,names,weights,title,enabled){
+ var no=[],yesList=[],sum=0;names.forEach(function(l,i){var k=prefix+i;if(!has(k))no.push(l);else if(yes(k)){sum+=weights[i];yesList.push(l+' '+plusX(weights[i]))}});
+ if(!enabled){mark(title,null);return null}if(no.length)caution(title+' 未確認　'+no.join('、'));
+ if(yesList.length)line(title+' 該当　'+yesList.join('、'));
+ var t=no.length?null:sum;mark(title,t==null?null:t+'点');line(title+'　'+(t==null?'保留':t+'点'));return t
+}
+function reviewList(prefix,names){var found=[],unknown=[];names.forEach(function(l,i){var k=prefix+i;if(!has(k))unknown.push(l);else if(yes(k))found.push(l)});return {found:found,unknown:unknown}}
+function detailX(obj){
+ if(obj.h)return '<h3 class="sectionX">'+esc(obj.h)+'</h3>';
+ if(obj.tip)return '<p class="xhint">'+esc(obj.tip)+'</p>';
+ if(obj.html)return obj.html;
+ if(obj.pair)return '<div class="groupx'+(obj.pair.some(function(f){return f.t==='datetime-local'})?' datesX':'')+'">'+obj.pair.map(detailX).join('')+'</div>';
+ var id='z_'+obj.k,l=esc(obj.l);fields.push(obj);Dr[obj.k]=obj;
+ if(obj.t==='check')return check(id,l);
+ var ctrl=obj.t==='select'?sel(id,l,obj.o,'未確認'):obj.t==='numeric'?'<input inputmode="'+(obj.step===1?'numeric':'decimal')+'" type="text" maxlength="15" id="'+id+'">':'<input type="'+obj.t+'" id="'+id+'" maxlength="240">';
+ return '<div class="fld"><label for="'+id+'">'+l+'</label>'+ctrl+'</div>'
+}
+function buildX(){
+ var d=defs[active];fields=[];Dr={};$('form').innerHTML='<p class="guard">'+esc(d.note)+'</p>'+d.items.map(detailX).join('');var o=demo?d.demo:cache[active];
+ Object.keys(o).forEach(function(k){var el=raw(k);if(el){if(el.type==='checkbox')el.checked=!!o[k];else el.value=String(o[k])}});
+ fields.forEach(function(f){
+  if(f.t.indexOf('date')!==0)return;
+  var el=raw(f.k),boundFields=fields,screen=active;el.dataset.previous=el.value;
+  if(o._incomplete&&o._incomplete.indexOf(f.k)>=0)el.dataset.pending='1';
+  var undo=document.createElement('button');undo.className='smallbtn';undo.hidden=true;undo.type='button';undo.textContent='この日時を未入力に戻す';
+  el.parentElement.appendChild(undo);
+  undo.onclick=function(){el.value='';delete el.dataset.pending;editX({target:el})};
+  el.addEventListener('keydown',function(){if(!el.dataset.previous)el.dataset.firstTyping='1'});
+  el.addEventListener('blur',function(){delete el.dataset.firstTyping;el.dataset.previous=el.value});
+  el.addEventListener('keyup',function(){if(el.validity.badInput||el.dataset.pending)calcX()});
+  el.addEventListener('blur',function(){if(el.isConnected&&fields===boundFields&&active===screen&&raw(f.k)===el&&(el.validity.badInput||el.dataset.pending))calcX()});
+ });
+ $('refbody').innerHTML='<p>'+esc(d.note)+'</p>'+d.refs.concat(data38[active].targets).map(function(r){return '<a target="_blank" rel="noopener noreferrer" href="'+esc(r[1])+'">'+esc(r[0])+' ↗</a>'}).join('');
+ $('refs').open=false;$('bridgeHint').textContent='';$('demoBar').hidden=!demo;$('demo').disabled=demo;$('clear').textContent=demo?'架空例を終了':'この画面をクリア';
+ var map=$('electX');if(map)map.onclick=function(e){var b=e.target.closest('button[data-el]');if(b){raw('el').value=b.dataset.el;raw('resolve').value='';calcX()}};
+ var jump=$('importX');if(jump)jump.onclick=function(){importX()};
+ calcX();window.scrollTo(0,0)
+}
+function calcX(){
+ passImageX=false;transfer=null;cardsX=[];rowsX=[];warnings=[];errors=[];moreX=[];printedX=false;var d=defs[active],state={},bad=[];
+ if(active===35)fields.forEach(function(f){if(f.k!=='red'&&f.k!=='visit')raw(f.k).disabled=val('red')!=='担当者が確認済み'});
+ if(active===11)camNames.forEach(function(_,i){raw('cam'+i).disabled=!has('rass')||n('rass')<-3});
+ if(active===19)fields.forEach(function(f){if(f.k==='view')return;var early=['rosc','assess','cohort','rc','rcnote'].includes(f.k);raw(f.k).parentElement.hidden=early?val('view')!==wardInitial:val('view')!==wardFollow});
+ if(active===7)raw('acd').parentElement.hidden=val('phase')!=='急性期終了後';
+ if(active===31)['chf','hct','ecg','dysp','bp'].forEach(function(k){raw(k).parentElement.hidden=val('decision')!=='失神と判断'});
+ if(active===27){wardDvt.forEach(function(_,i){raw('dv'+i).parentElement.hidden=val('target')==='PE'});wardPe.forEach(function(_,i){raw('pl'+i).parentElement.hidden=val('target')==='下肢DVT'})}
+ if(active===29)['mass','unit','vol'].forEach(function(k){raw(k).disabled=val('mode').indexOf('既存')===0});
+ if(active===22){raw('rcvs').disabled=val('image')!=='狭窄などの病変あり';raw('tch').disabled=!has('peak')||n('peak')>=1}
+ fields.forEach(function(f){var k=f.k,x=val(k),el=raw(k);el.removeAttribute('aria-invalid');if(f.t.indexOf('date')===0){
+  if(el.validity.badInput)el.dataset.pending='1';
+  if(x&&el.validity.valid)delete el.dataset.pending;
+  el.nextElementSibling.hidden=!el.dataset.pending;
+  if(el.dataset.pending){(state._incomplete||(state._incomplete=[])).push(k);
+   if(!el.disabled&&!el.closest('[hidden]')){el.setAttribute('aria-invalid','true');bad.push(f.l+'を最後まで入力するか、未入力に戻してください。')}return}
+ }if(!x)return;
+ state[k]=el.type==='checkbox'?true:el.value;if(el.disabled||el.closest('[hidden]'))return;if(f.t==='numeric'){var norm=x.normalize('NFKC'),q=Number(norm);if(!/^-?\d+(?:\.\d+)?$/.test(norm)||q<f.lo||q>f.hi||f.step&&Math.abs(q/f.step-Math.round(q/f.step))>0.000001){el.setAttribute('aria-invalid','true');bad.push(f.l+' は '+f.lo+' から '+f.hi+(f.step===1?' の整数':f.step?'、'+f.step+' 刻み':' の数値')+'で入力してください。')}}else if(f.t.indexOf('date')===0&&(!/^(19|20|21)\d\d-/.test(x)||!el.validity.valid)){el.setAttribute('aria-invalid','true');bad.push(f.l+'の日時を確認してください。')}
+ });
+ if(!demo)cache[active]=state;
+ var realDate=active===19&&val('view')===wardFollow?'outdate':active===37?'seen':active===13?'date':active===28?'time':'';
+ if(realDate&&has(realDate)){
+  var now=new Date(),today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
+  if(Math.floor(when(realDate)/86400000)*86400000>today){raw(realDate).setAttribute('aria-invalid','true');bad.push(Dr[realDate].l+'が未来の日付です。端末の今日の日付と原記録を確認してください。')}
+ }
+ if(active===20&&all('last1','last2')&&when('last2')<when('last1'))bad.push('今回の最終服薬が前回より前になっています。同じ薬剤と評価時点か確認してください。');
+ if(!bad.length)d.calc();else errors=bad;
+ if(active===9&&!demo){if(!errors.length&&passImageX&&has('okimg'))cache[9].validRead=true;linkHistory()}
+ if(errors.length){finish(metric('要修正','出力保留',true),errors.join('\n'),[],true);return}
+ if(!Object.keys(state).length){finish(metric('入力待ち','未入力',true),'確認した項目を入力してください。「架空例で試す」で出力例を確認できます。',[],false);return}
+ var rec=fields.filter(function(f){return !raw(f.k).disabled&&!raw(f.k).closest('[hidden]')&&has(f.k)&&f.t!=='check'&&!f.skip}).map(function(f){return f.l+'　'+partX(f.k)});
+ if(!printedX&&rec.length)rowsX.push(ICSCopy.full('［入力内訳］\n'+rec.join('\n')));
+ if(warnings.length)rowsX.push('［確認事項］\n'+warnings.join('\n'));
+ if(!printedX)rowsX.push('注意　'+d.note);
+ finish(cardsX.join('')||metric('記録案','下書き'),warnings.join('\n'),rowsX,false);
+}
+var dependent38={
+ 9:{drug:'ememo hmemo',p:'e1 h1 ememo hmemo',q:'e2 h2 ememo hmemo'},
+ 11:{at:'rass obs voice stim cam0 cam1 cam2 cam3 why'},
+ 13:{age:'cl',wt:'cl',cr:'cl',date:'cl'},
+ 14:{p:'stage1 aid1 fp0 fp1 fp2 fp3 fp4 fp5 fp6 fp7',q:'stage2 cand aid2 fq0 fq1 fq2 fq3 fq4 fq5 fq6 fq7'},
+ 16:{p:'h1 c1 fp0 fp1 fp2 fp3 fp4 fp5',q:'h2 c2 fq0 fq1 fq2 fq3 fq4 fq5'},
+ 24:{p:'aid1 sp0 sp1 sp2 sp3 sp4 sp5 sp6 sp7 sp8 sp9 sp10 sp11',q:'aid2 sq0 sq1 sq2 sq3 sq4 sq5 sq6 sq7 sq8 sq9 sq10 sq11'},
+ 15:{date:'face bul md mb mx0 mx1 mx2 target',day7:'walk7',md:'mb mx0 mx1 mx2 target'},
+ 18:{time:'state gcs motor find',ct:'grade image'},
+ 19:{rosc:'cohort rc rcnote',assess:'cohort rc rcnote',outdate:'occasion gos gose source'},
+ 20:{eval1:'stage1 state1',eval2:'stage2 state2'},
+ 21:{meas:'qmg',subject:'mgc',object:'mgc',date:'adl sym exam mgfa subject object mgc meas qmg missScale miss test0 test1 test2 test3'},
+ 22:{image:'rcvs',peak:'tch'},
+ 25:{exam:'rr sbp ams change',start:'labtime pending org0 org1 org2 org3 org4 org5',end:'labtime pending org0 org1 org2 org3 org4 org5'},
+ 27:{time:'dv0 dv1 dv2 dv3 dv4 dv5 dv6 dv7 pl0 pl1 pl2 pl3 pl4'},
+ 31:{event:'who0 who1 who2 obs0 obs1 obs2 gap decision chf hct ecg dysp bp'},
+ 28:{after:'mt',time:'aria ariaStatus reason'},
+ 30:{inj:'recheck r0',recheck:'r0'},
+ 33:{base:'hb0 hb1 hb2 hb3 hb4 hb5 note'},
+ 37:{area:'src rev seen c0 c1 c2 c3 c4 c5 c6 extra'}
+};
+function editX(e){
+ var k=e.target.id.slice(2);
+ var deps=dependent38[active]&&dependent38[active][k];
+ if(e.target.type.indexOf('date')===0){
+  var oldDate=e.target.dataset.previous;
+  e.target.dataset.previous=e.target.value;
+  if(oldDate===e.target.value){calcX();return}
+  if(!oldDate||e.target.dataset.firstTyping){
+   if(active===28&&k==='time')raw('review').value='';
+   fields.forEach(function(f){if(f.t==='check'&&f.k.indexOf('ok')===0&&!(active===28&&f.k==='okT'&&k==='after'))raw(f.k).checked=false});
+   if(raw('same'))raw('same').checked=false;
+   calcX();return
+  }
+ }
+ if(deps)deps.split(' ').forEach(function(key){var child=raw(key);if(child){child.value='';delete child.dataset.pending;delete child.dataset.previous}});
+
+
+ if(raw('same')&&k!=='same'&&(/^(p|q|eval[12]|state[12]|ver[12]|c[12]|last[12]|aid[12]|v[12]|cond|drug)$/.test(k)))raw('same').checked=false;
+ if(active===15&&['day7','date'].includes(k))raw('mrc7').value='';
+ if(active===15&&k==='date')raw('day7').value='';
+ if(active===18&&k==='version')raw('grade').value='';
+ if(active===19&&k==='version'){raw('gos').value='';raw('gose').value=''}
+ if(active===28&&!demo&&['aria','time'].includes(k)){if(imported[28]&&k==='time')raw('aria').value='';delete imported[28];delete clearReason[28]}
+ if(active===15||active===21){if(['date','mrc','adl'].includes(k)&&!demo){delete imported[active];delete clearReason[active];if($('impNotice'))$('impNotice').textContent=''}}
+ if(active===9){if(['p','q','e1','e2'].includes(k))raw('ec').value='';if(['p','q','h1','h2'].includes(k))raw('hc').value=''}
+ if(active===28&&k==='ariaStatus'&&val('ariaStatus')!=='投与中で治療前MRI所見と適応を担当医が確認済み'){raw('aria').value='';delete imported[28];delete clearReason[28];if($('impNotice'))$('impNotice').textContent=''}
+
+ fields.forEach(function(f){if(active===28&&f.k==='okT'&&['after','mt'].includes(k))return;if(f.t==='check'&&f.k!==k&&f.k.indexOf('ok')===0&&k.indexOf('ok')!==0)raw(f.k).checked=false});
+ if(active===6&&['el','side'].indexOf(k)>=0)raw('resolve').value='';
+ if(active===20&&/^ver[12]$/.test(k))raw('stage'+k.slice(-1)).value='';
+ if(active===9&&k==='drug')['e1','e2','h1','h2','ec','hc'].forEach(function(z){raw(z).value=''});
+ if(active===13&&(k==='drug'||k==='ind'))['dose','freq','refdose','reffreq','edition'].forEach(function(z){raw(z).value=''});
+ if(active===26&&/^([sdw]|loc|shape|scan)[123]$/.test(k))raw('risk'+k.slice(-1)).value='';
+ if(active===29&&k==='mode')['mass','vol','unit'].forEach(function(z){raw(z).value=''});
+ if(active===11&&k==='rass')for(var j=0;j<4;j++)raw('cam'+j).value='';
+ if(active===21&&k==='date')raw('adl').value='';
+ if(active===15&&k==='date'){raw('mrc').value='';raw('walk0').value='';raw('walk7').value='';raw('ventFree').value=''}
+ if(active===28&&['drug','aria','ariaStatus','time','weight'].includes(k))raw('review').value='';
+ if(active===13&&['age','cl','wt','cr','pg','gi','date'].includes(k)){raw('refdose').value='';raw('reffreq').value=''}
+ if(active===33&&k==='base'){raw('manual').value='';delete raw('manual').dataset.pending;delete raw('manual').dataset.previous}
+ if(active===18&&k==='time'){raw('hh').value='';raw('hk').value=''}
+ if(active===23&&/^t[0-3]$/.test(k))raw('final').value='';
+ calcX()
+}
+function pmc(id){return 'https://pmc.ncbi.nlm.nih.gov/articles/PMC'+id+'/'}
+function pmda(id){return 'https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/'+id}
+var extraSources38={
+ 14:[['Neurostatus・換算前の視覚機能と換算表','https://www.neurostatus.net/media/definitions/Definitions_0309.pdf#page=2'],['EDSS 原著',refX(6685237)]],
+ 21:[['MGFA・臨床研究の評価基準','https://myasthenia.org/wp-content/uploads/Portals/0/ClinicalResearchStandards.pdf'],['MG Composite 検証研究',refX(20439845)]],
+ 24:[['SARA 原著',refX(16769946)]],30:[['Canadian CT Head Rule 原著',refX(11356436)]]
+};
+function srcX(k){return data38[k].names.join(' ／ ')}
+function refX(n){return 'https://pubmed.ncbi.nlm.nih.gov/'+n+'/'}
+function sameX(a,b){return chronological(a,b)&&has('same')}
+function doubleX(names,prefix,options){return names.map(function(l,i){return pairX(S(prefix+'p'+i,'前回 '+l,options[i]),S(prefix+'q'+i,'今回 '+l,options[i]))})}
+function diffX(a,b,l){if(all(a,b)&&val(a)!==val(b))line(l+'　'+partX(a)+' → '+partX(b))}
+var visits=pairX(D('p','前回の評価日'),D('q','今回の評価日')),sameCheck=C('same','同じ対象・同じ版・同じ評価条件で比較できる');
+function comparable(){var ok=sameX('p','q');if(!ok)caution('前後の日付と比較条件を確認するまで差は表示しません。');return ok}
+function labBtn(s){return {html:'<button type="button" class="smallbtn" id="importX">'+s+'</button><div class="xhint" id="impNotice" role="status"></div>'}}
+
+
+
+/* 指標は独立して判定し、定量値を推定補完しない。 */
+function metResult(label, value, unit, digits) {
+ var display=value===null?null:(value!==0 && Math.abs(value)<Math.pow(10,-digits)?fmt(value):String(Number(value.toFixed(digits))))+(unit?' '+unit:'');
+ mark(label,display);
+ line(label+'　'+(display===null?'保留':display));
+}
+function metGlu(k,u){return all(k,u)?Number((n(k)*(val(u)==='mmol/L'?18:1)).toPrecision(12)):null}
+var metGlucoseUnits=['mg/dL','mmol/L'];
+add(12,[
+ H('空腹時・負荷前'),DT('fast','空腹時採血日時'),
+ pairX(N('g0','空腹時血糖',0.01,3000),S('gu0','空腹時血糖の単位',metGlucoseUnits)),
+ pairX(N('i0','空腹時 IRI（μU/mL）',0,100000),N('cp','空腹時 CPR（ng/mL）',0,1000)),
+ S('insulin','採血時にインスリン療法中','なし|あり|不明'),tip('空腹時血糖が140 mg/dLを超える場合やインスリン療法中は、HOMA-IRを正確に評価できません。'),
+ C('okFast','同一の空腹時採血で、単位・定量値・治療条件を照合した'),
+ H('糖負荷試験　IGIのみ'),tip('負荷開始から30分後の値を使います。負荷前検体は上の空腹時採血と共通です。'),
+ pairX(DT('load','糖負荷開始日時'),DT('post','負荷後採血日時')),
+ pairX(N('g30','負荷後血糖',0.01,3000),S('gu30','負荷後血糖の単位',metGlucoseUnits)),N('i30','負荷後 IRI（μU/mL）',0,100000),
+ C('okLoad','同一の糖負荷試験の0分・30分検体を原票で確認した'),
+ tip('血糖は mmol/L × 18 で mg/dL に換算。CPI = 100 × CPR / 血糖、HOMA-IR = IRI × 血糖 / 405、HOMA-β = 360 × IRI /（血糖 − 63）。IGI = IRIの増加量 / 血糖の増加量。')
+],{fast:tm,load:tm,post:tn,g0:5,gu0:'mmol/L',g30:135,gu30:'mg/dL',i0:9,cp:1.8,i30:36,insulin:'なし',okFast:true,okLoad:true},function(){
+ var g=metGlu('g0','gu0'),p=metGlu('g30','gu30'),i=n('i0'),ready=g!==null&&all('fast','okFast'),base=ready&&i!==null,igi=null;
+ if(!ready)caution('空腹時の日時・血糖・単位と確認欄をそろえてください。');
+ if(!has('cp'))caution('CPI　空腹時CPRが未入力です。');
+ if(i===null)caution('HOMA・IGI　空腹時IRIが未入力です。');
+ if(ready)line('空腹時 '+partX('fast')+'　血糖 '+fmt(g)+' mg/dL');
+ metResult('CPI',ready&&has('cp')?100*n('cp')/g:null,'',3);
+ var insulinFree=val('insulin')==='なし';
+ if(ready&&g>140)caution('空腹時血糖が140 mg/dLを超えているため、HOMA-IRの評価を保留します。');
+ if(base&&!insulinFree)caution('インスリン療法中または治療状況が未確認のため、HOMA-IRを保留します。外因性インスリンがIRIを用いる他の指標に及ぼす影響も確認してください。');
+ metResult('HOMA-IR',base&&g<=140&&insulinFree?i*g/405:null,'',3);
+ metResult('HOMA-β',base&&g>63?360*i/(g-63):null,'%',2);
+ if(ready&&g<=63)caution('空腹時血糖が63 mg/dL以下のため、HOMA-βの分母が正になりません。');
+ if(['load','post','g30','gu30','i30','okLoad'].some(has)){
+  if(!all('fast','load','post'))caution('IGI　負荷前採血、負荷開始、負荷後採血の日時を入力してください。');
+  else if(when('fast')!==when('load'))caution('IGI　0分検体と負荷開始の時刻が一致しません。');
+  else if(when('post')-when('load')!==1800000)caution('IGI　負荷後採血は負荷開始から'+fmt((when('post')-when('load'))/60000)+'分です。30分検体を確認してください。');
+  else if(!base||p===null||!all('i30','okLoad'))caution('IGI　0分・30分の値、単位、照合欄を確認してください。');
+  else if(p<=g)caution('IGI　負荷後の血糖増加が0以下です。割り算を保留します。');
+  else {igi=(n('i30')-i)/(p-g);line('負荷開始 '+partX('load')+' → '+partX('post')+'　血糖差 '+plusX(p-g)+' mg/dL、IRI差 '+plusX(n('i30')-i)+' μU/mL');if(igi<0)caution('負荷後IRIが低下しています。原票と検査条件を確認してください。')}
+ }
+ metResult('IGI',igi,'',3);
+},'HOMA1の近似式です。定量下限未満を0に置き換えず、外因性インスリンなど検査への影響を確認してください。',[
+ ['日本糖尿病学会・糖尿病診療ガイドライン2024 第1章（分泌指標・HOMA-IRの制限）','https://www.jds.or.jp/uploads/files/publications/gl2024/01.pdf#page=7'],
+ ['空腹時CPRと血糖による評価',pmc(5754521)],['HOMA-IR と HOMA-β',pmc(4666631)],['糖負荷時のIGI',pmc(8497920)]
+]);
+var oldRender=render,oldUpdate=update,oldFinish=finish,imported={},clearReason={},groupsX=['重点機能','神経・紹介状','脳卒中・頭痛・脳波','救急・検査・薬剤'];
+function wipeCache(){return Array.from({length:38},function(){return {}})}
+cache=wipeCache();
+function linkHistory(){
+ [15,21,28].forEach(function(i){var record=imported[i];if(!record)return;var z=cache[record.src];if(JSON.stringify(z)!==record.snap){
+ delete cache[i][record.key];if(i===28){delete cache[i].okT;delete cache[i].review}delete imported[i];clearReason[i]='取り込み元の記録が変わりました。前の値は消去しました。再照合してください。'
+ }})
+}
+
+var pageIds=[12], partNames={};
+function drawMenu(){
+ $('partNav').innerHTML=pageIds.length<2?'':pageIds.map(function(k){
+ return '<button type="button" data-part="'+k+'" aria-pressed="'+(k===active)+'">'+esc(partNames[k])+'</button>'
+ }).join('');
+}
+function setLabelsX(){}
+function goX(k){if(frame||!pageIds.includes(k)||k===active)return;active=k;demo=false;render()}
+$('partNav').onclick=function(e){
+ var b=e.target.closest('button[data-part]');if(!b||frame)return;
+ var k=Number(b.dataset.part);goX(k);
+ if(pageIds[0]===5&&location.protocol!=='about:')history.replaceState(null,'','#tool-'+k)
+};
+render=function(){
+ document.body.classList.toggle('demo-mode',demo);
+ $('copy').textContent=demo?'架空例の記録案をコピー':'記録案をコピー';$('print').textContent=demo?'架空例を印刷':'印刷';
+ linkHistory();drawMenu();$('outTitle').textContent='結果と記録案';$('form').setAttribute('novalidate','');$('heading').textContent=data38[active].title;
+ if(active<6){oldRender();setLabelsX();return}
+ $('desc').textContent=descriptions[active];
+ buildX();if(clearReason[active]&&!demo&&$('impNotice'))$('impNotice').textContent=clearReason[active];
+};
+update=function(){oldUpdate();if(!demo)linkHistory();setLabelsX()};
+finish=function(cards,warn,lines,error,ready){
+ if(active<6){oldFinish(cards,warn,lines,error,ready);return}
+ $('metrics').innerHTML=cards;$('warning').textContent=warn;$('warning').className='note'+(error?' bad':ready?' ok':'');
+ var d=defs[active],s=lines.filter(Boolean).join('\n').replace(/[～〜]/g,'-');
+ if(s){s=(demo?'【架空例・診療使用不可】\n':'【記録練習用・診療使用不可】\n')+'【'+data38[active].title+'・記録案】\n'+s;if(d.refs.length&&!printedX)s+='\n'+ICSCopy.full('参照　'+d.refs.map(function(a){return a[0]}).join(' ／ '))}
+ ICSCopy.set($('preview'),s||'確認した内容がここに表示されます。');$('copy').disabled=$('print').disabled=!s;$('feedback').textContent='';$('handoff').hidden=true;setLabelsX()
+};
+$('clear').onclick=function(){if(demo){demo=false;render();return}if(Object.keys(cache[active]).length&&!confirm('この画面の入力を消しますか？'))return;cache[active]={};delete imported[active];delete clearReason[active];render()};
+$('resetAll').onclick=function(){if(!confirm('このページ全体の入力を消しますか？'))return;cache=wipeCache();imported={};clearReason={};demo=false;render()};
+
+function fromHash(){var m=location.hash.match(/^#tool-(\d+)$/);return m&&pageIds[0]===5&&pageIds.includes(+m[1])?+m[1]:pageIds[0]}
+window.addEventListener('hashchange',function(){if(/^#tool-/.test(location.hash))goX(fromHash())});
+active=fromHash();render();
+</script></body></html>
