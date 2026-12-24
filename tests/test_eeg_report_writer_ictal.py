@@ -2,6 +2,9 @@
 
 2026-11-17：臨床症状を伴う発作・脳波上の発作の判読文に
 「臨床的イベントを記録したが、脳波変化を認めない」が必ず付く不具合の再発防止。
+
+2026-12-24：53ad90e0 の転記保留（種類・回数・持続・重積の根拠がそろうまで文を出さない）に合わせた。
+ESz・ESE・ECSE の境界は ACNS 2021（Hirsch ら、J Clin Neurophysiol 2021;38:1-29）の Section D による。
 """
 import sys
 from pathlib import Path
@@ -16,7 +19,7 @@ RUN = """(spec) => {
   // 2026-12-10: the tool's defaults became empty, so the former defaults are set here explicitly
   S.cls = spec.cls || 'normal'; S.st.awake = true; S.pdrOrg = 'well';
   if (spec.term) S.term = spec.term;
-  var base = { kind: 'clin', video: true, count: '1', dist: 'regional', side: 'R', loc: 'temporal', pat: 'delta', stype: 'fias', evt: 'fas' };
+  var base = { kind: 'clin', video: true, count: '1', dist: 'regional', side: 'R', loc: 'temporal', pat: 'delta', stype: 'fias', evt: 'fas', dur: '60' };
   for (var i = 0; i < spec.findings.length; i++) {
     var f = newFinding('seiz');
     for (var b in base) f[b] = base[b];
@@ -26,7 +29,7 @@ RUN = """(spec) => {
   var o = {};
   S.lang = 'ja'; o.ja = buildText('all'); o.interpJa = buildText('interp'); o.findJa = buildText('findings');
   S.lang = 'en'; o.en = buildText('all'); o.interpEn = buildText('interp');
-  S.lang = 'ja'; o.warn = warnings();
+  S.lang = 'ja'; o.warn = warnings(); o.holds = reportHolds();
   return o;
 }"""
 
@@ -42,6 +45,14 @@ def main():
 
         def run(findings, **kw):
             return page.evaluate(RUN, dict(findings=findings, **kw))
+
+        def held(r, *messages):
+            """転記保留：所見・判読とも一文字も出さず、理由を示す。"""
+            assert all(r[k] == '' for k in ['ja', 'findJa', 'interpJa', 'en', 'interpEn']), r
+            assert len(r['holds']) == len(messages), r
+            for got, want in zip(r['holds'], messages):
+                assert want in got, (want, r)
+            assert r['warn'][:len(messages)] == r['holds'], r
 
         # 1) 臨床症状を伴う発作：脳波変化なしの文が混ざらない
         r = run([dict(side='L', dur='90')], cls='moderate')
@@ -59,8 +70,10 @@ def main():
         # 3) 脳波変化を伴わない臨床的イベント：正常判定のまま警告が出ない
         r = run([dict(kind='noeeg')])
         assert r['warn'] == [], r
-        assert '正常脳波である。' in r['interpJa'] and '明らかなてんかん性放電を認めない' in r['interpJa'], r
-        assert '焦点意識保持発作は頭皮脳波に変化が出ないことが多く' in r['interpJa'], r
+        # 放電の有無は入力していないので「てんかん性放電を認めない」を補わない
+        assert r['interpJa'] == ('正常脳波である。\n臨床的イベントを記録したが、脳波変化を認めない。'
+                                 '焦点意識保持発作は頭皮脳波に変化が出ないことが多く、発作は否定できない。臨床的相関の検討を要する。'), r
+        assert 'epileptiform' not in r['interpEn'], r
         r = run([dict(kind='noeeg')], term='classic')
         assert '単純部分発作は頭皮脳波に変化が出ないことが多く' in r['interpJa'], r
 
@@ -72,21 +85,63 @@ def main():
         assert 'アーチファクトのため評価が困難である' in r['interpJa'] and NOEEG_JA not in r['ja'], r
 
         # 5) 重積：臨床症状を伴う発作は ECSE、脳波上の発作は ESE
-        r = run([dict(stype='gtc', dist='generalized', dur='6', durU='m', ese=True)], cls='marked')
+        gtc = dict(stype='gtc', dist='generalized', durU='m', ese=True)
+        r = run([dict(gtc, dur='6', statusBasis='motor')], cls='marked')
         assert 'ECSE' in r['interpJa'] and '5分以上連続' in r['interpJa'] and 'ESE：' not in r['interpJa'], r
+        assert '判読者が確認した。' in r['interpJa'] and '（ECSE）を判読者が確認' in r['findJa'], r
         assert r['warn'] == [], r
+        # 10分未満は、運動症状の持続か60分内の合計かを選ぶまで重積と書かない
+        held(run([dict(gtc, dur='6')], cls='marked'), '1) 重積を確認した根拠を選んでください。')
         r = run([dict(kind='eeg', dur='12', durU='m', ese=True)], cls='marked')
         assert 'ESE：10分以上連続' in r['interpJa'] and 'ECSE' not in r['interpJa'], r
+        assert '判読者が確認した。' in r['interpJa'] and r['warn'] == [], r
+
+        # 5b) 重積の境界（ACNS 2021）：10分以上連続、60分の20%＝12分以上、両側強直間代の運動症状は5分以上
+        for kind, stype, minutes, count, basis in [
+                ('eeg', '', 10, 1, ''), ('eeg', '', 9, 1, 'burden'), ('eeg', '', 3, 4, 'burden'), ('eeg', '', 3, 3, 'burden'),
+                ('eeg', '', 6, 1, 'motor'), ('clin', 'gtc', 5, 1, 'motor'), ('clin', 'gtc', 4, 1, 'motor'),
+                ('clin', 'gtc', 4, 3, 'burden'), ('clin', 'abs', 5, 1, 'motor'), ('clin', 'abs', 10, 1, '')]:
+            motor = kind == 'clin' and stype == 'gtc'
+            ok = (minutes >= 10 or (basis == 'motor' and motor and minutes >= 5)
+                  or (basis == 'burden' and minutes * count >= 60 * 0.20))
+            r = run([dict(kind=kind, stype=stype, dist='generalized', dur=str(minutes), durU='m', count=str(count),
+                          ese=True, statusBasis=basis)], cls='marked')
+            case = (kind, stype, minutes, count, basis, r)
+            if ok:
+                assert r['holds'] == [] and '判読者が確認した。' in r['interpJa'], case
+            else:
+                assert len(r['holds']) == 1 and '重積' in r['holds'][0] and r['ja'] == '' and r['en'] == '', case
 
         # 6) 警告：重積の基準と持続の食い違い、起始と発作型の食い違い
         r = run([dict(kind='eeg', dur='12', durU='m'), dict(kind='eeg', dur='3', durU='m', ese=True),
-                 dict(dist='generalized', stype='fias'), dict(stype='abs'), dict(kind='eeg', dur='5', dur2='8')], cls='marked')
+                 dict(dist='generalized', stype='fias'), dict(stype='abs'), dict(kind='eeg', count='2', dur='5', dur2='8')], cls='marked')
         w = '\n'.join(r['warn'])
-        assert '1) 持続が10分以上です' in w and '2) 1回で10分未満の発作' in w, r['warn']
+        held(r, '2) 記載された時間・回数では重積の条件を満たせません。', '3) 発作型と起始の分布が矛盾します。',
+             '4) 発作型と起始の分布が矛盾します。', '5) ESzは10秒以上です。')
+        assert '1) 重積の可能性を直ちに評価してください。' in w, r['warn']
         assert '3) 起始の分布が全般性ですが' in w and '4) 起始の分布が局在性・一側性ですが' in w, r['warn']
-        assert '5) ACNSの脳波上の発作（ESz）は10秒以上です' in w, r['warn']
-        r = run([dict(stype='fbtc', dur='5', durU='m')], cls='marked')
-        assert any('持続が5分以上です' in x for x in r['warn']), r['warn']
+        # 重積を選んでいない長い発作：両側強直間代は5分、それ以外は10分から知らせる（記載は止めない）
+        for f, urgent in [(dict(stype='fbtc', dur='5', durU='m'), True), (dict(stype='fbtc', dur='299'), False),
+                          (dict(stype='fias', dur='10', durU='m'), True), (dict(stype='fias', dur='9', durU='m'), False),
+                          (dict(kind='eeg', dur='600'), True), (dict(kind='eeg', dur='599'), False)]:
+            r = run([f], cls='marked')
+            assert r['holds'] == [] and r['interpJa'] != '', (f, r)
+            assert any('重積の可能性を直ちに評価してください。' in x for x in r['warn']) == urgent, (f, r['warn'])
+            assert '重積' not in r['ja'] and 'status epilepticus' not in r['en'], (f, r)
+
+        # 6b) 必要な項目がそろうまで保留する。ESz は10秒ちょうどから
+        held(run([dict(kind='')], cls='marked'), '1) イベントの種類を選んでください。')
+        for bad in ['', '0', '1.5', '-1']:
+            held(run([dict(count=bad)], cls='marked'), '1) 観察した回数を1以上の整数で入力してください。')
+        for bad in [dict(dur=''), dict(dur='0'), dict(count='2', dur='40', dur2='15'), dict(count='1', dur='15', dur2='40')]:
+            held(run([bad], cls='marked'), '1) 持続時間・単位・回数と最短から最長の順序を確認してください。')
+        held(run([dict(kind='eeg', dur='9')], cls='marked'), '1) ESzは10秒以上です。')
+        r = run([dict(kind='eeg', dur='10')], cls='marked')
+        assert r['holds'] == [] and '持続10秒' in r['findJa'], r
+        # 臨床症状を伴う発作（ECSz）には最短時間の定めがない
+        r = run([dict(dur='5')], cls='marked')
+        assert r['holds'] == [] and '持続5秒' in r['findJa'], r
+        held(run([dict(kind='eeg', sem_ja='右上肢の間代')], cls='marked'), '1) 臨床症状の記載があります。')
 
         # 7) 起始を特定できない発作
         r = run([dict(dist='unclear', count='2')], cls='moderate')
@@ -125,7 +180,7 @@ def main():
 
         browser.close()
     assert errors == [], errors
-    print('OK: eeg_report_writer 発作時記録 10項目')
+    print('OK: eeg_report_writer 発作時記録 12項目')
 
 
 if __name__ == '__main__':

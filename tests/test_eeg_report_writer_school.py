@@ -3,6 +3,8 @@
 2026-12-10：後頭部優位律動の組織化の段階と、持続的／間欠的徐波の読み分けは Lüders 門下の読み方で、
 ACNS 2021（PMC8135051）にはない。ACNS 2021 を選んだときは Section A の項目で背景活動を書き、
 組織化・徐波の持続性から脳症の程度や器質的異常を導く文を出さないことを確かめる。
+
+2026-12-24：53ad90e0 で、Lüders 門下でも脳症の程度・器質的異常・発作型を自動では書かなくなった。
 """
 import sys
 from pathlib import Path
@@ -43,13 +45,16 @@ def main():
         slow = dict(cat='slow', cont='continuous', morph='irregular', band='delta', dist='regional', side='L', loc='temporal')
         sharp = dict(cat='epi', type='sharp', dist='regional', side='L', loc='temporal')
 
-        # 1) 既定は Lüders 門下：組織化と持続的徐波の読み方がそのまま出る
+        # 1) 既定は Lüders 門下：組織化と持続性は所見に出る。判読は選んだ程度と、同じ部位の放電だけを書く
         r = run([slow, sharp], cls='moderate', pdrOrg='poor', pdrF1='8')
         assert '背景活動：後頭部優位律動 8 Hz、組織化軽度不良。' in r['findJa'], r
         assert '1) 持続的不規則デルタ波、局在性、左側頭部' in r['findJa'], r
-        assert '軽度のびまん性脳症を示唆する。' in r['interpJa'], r
-        assert '左側頭部の器質的異常と、同部位から出現する焦点発作を示唆する。' in r['interpJa'], r
+        focal = '左側頭部に局在性の機能異常の可能性がある。同部位にてんかん性放電を認める。'
+        assert r['interpJa'] == focal, r
+        assert r['interpEn'] == 'Focal dysfunction is possible over the left temporal region, with epileptiform discharges in this region.', r
         assert 'EEG because of: poorly organized posterior dominant rhythm (8 Hz).' in r['findEn'], r
+        r = run([slow, sharp], cls='moderate', pdrOrg='poor', pdrF1='8', diffDeg='mild')
+        assert r['interpJa'] == '軽度のびまん性脳症を示唆する。\n' + focal, r
 
         # 2) 同じ入力で ACNS 2021：組織化・持続性・程度・器質的異常・発作型を書かない
         r = run([slow, sharp], school='acns', cls='moderate', pdrOrg='poor', pdrF1='8')
@@ -88,7 +93,7 @@ def main():
 
         # 5) 周期性放電・発作の文は体系によらず同じ
         pd = dict(cat='epi', type='pd', dist='lateralized', side='R', loc='hemisphere', f1='1')
-        sz = dict(cat='seiz', kind='eeg', dist='generalized', dur='20')
+        sz = dict(cat='seiz', kind='eeg', dist='generalized', dur='20', count='1')
         a = run([pd, sz], cls='marked')
         b = run([pd, sz], cls='marked', school='acns')
         assert a['interpJa'] == b['interpJa'] and '周期性放電（LPDs）は' in a['interpJa'], (a, b)
@@ -107,9 +112,13 @@ def main():
         assert page.input_value('#fc0 select[data-k="prevT"]') == 'acns'
         assert page.locator('#fc0 select[data-k="prevT"] option[value="p"]').count() == 0
         assert page.input_value('#fc0 select[data-k="acat"]') == ''
-        assert page.text_content('#pv0') == '徐波'
+        # 空のカードは転記を保留し、所見を選ぶと書く
+        assert page.text_content('#pv0') == '確認待ち'
+        assert page.text_content('#output').startswith('転記保留\n') and page.is_disabled('#copy-all')
+        page.select_option('#fc0 select[data-k="morph"]', 'irregular')
+        assert page.text_content('#pv0') == '不規則徐波'
         page.select_option('#fc0 select[data-k="acat"]', 'abundant')
-        assert page.text_content('#pv0') == '徐波、多発（abundant）'
+        assert page.text_content('#pv0') == '不規則徐波、多発（abundant）'
         page.select_option('#ac_pdr', 'present')
         page.fill('#ac_f1', '9')
         page.check('input[data-s="ac.alpha"]')
@@ -126,9 +135,16 @@ def main():
         assert page.input_value('#s_school') == 'luders' and page.is_visible('#bgLuders')
         assert '組織化軽度不良' in page.text_content('#output')
 
+        # 8) 出現率だけを選んだ徐波は、その所見を書く。
+        page.evaluate("(function(){ S = defaults(); syncStatic(); renderFindings(); update(); })()")
+        page.select_option('#s_school', 'acns')
+        page.click("button:has-text('＋ 徐波')")
+        page.select_option('#fc0 select[data-k="acat"]', 'abundant')
+        assert page.text_content('#pv0') == '徐波、多発（abundant）', page.text_content('#output')
+
         browser.close()
     assert errors == [], errors
-    print('OK: eeg_report_writer 判読の体系 7項目')
+    print('OK: eeg_report_writer 判読の体系 8項目')
 
 
 if __name__ == '__main__':

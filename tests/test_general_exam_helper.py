@@ -8,6 +8,42 @@ from playwright.sync_api import expect, sync_playwright
 from calc_browser import ROOT, open_tool
 
 
+def answer_dialog(page, selector, accept):
+    """確認ダイアログを1回だけ受諾または取消し、表示された文面を返す。"""
+    messages = []
+
+    def handle(dialog):
+        messages.append(dialog.message)
+        if accept:
+            dialog.accept()
+        else:
+            dialog.dismiss()
+
+    page.once("dialog", handle)
+    page.locator(selector).click()
+    assert len(messages) == 1, f"{selector}: 確認ダイアログが出ていない"
+    return messages[0]
+
+
+def qsofa_two_items(rr, sbp):
+    """参照実装。Singer 2016（JAMA 315:801）：呼吸数22以上、収縮期血圧100以下に各1点。
+
+    意識変容（3つ目の項目）は、ツールが加算せず別途確認とするため、ここでも数えない。
+    """
+    return int(rr >= 22) + int(sbp <= 100)
+
+
+def news2_spo2_scale1(spo2):
+    """参照実装。NEWS2 Chart 1 の SpO₂ スケール1（RCP 2017）。"""
+    if spo2 <= 91:
+        return 3
+    if spo2 <= 93:
+        return 2
+    if spo2 <= 95:
+        return 1
+    return 0
+
+
 def test_es5_syntax_compatibility():
     html = (ROOT / "general_exam_helper.html").read_text(encoding="utf-8")
     scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
@@ -85,8 +121,16 @@ def test_bulk_normal_fill_and_undo():
         cva = page.locator(".field-hl-primary", has_text="肋骨脊柱角")
         cva.get_by_role("button", name="肋骨脊柱角叩打痛あり").click()
 
+        # 診察済みかの確認を取り消せば、何も記録しない（未診察の正常化を防ぐ）
+        message = answer_dialog(page, "#fill-hl-normal", accept=False)
+        assert "診察して確認しましたか" in message
+        assert "脊椎叩打痛なし" in message
+        assert "肋骨脊柱角" not in message  # 記録済みの項目は対象にしない
+        assert "脊椎叩打痛なし" not in page.locator("#preview").inner_text()
+        expect(page.locator("#undo-bulk")).to_be_hidden()
+
         # Bulk fill highlighted unrecorded items (should fill 脊椎の叩打痛, NOT overwrite CVA)
-        page.locator("#fill-hl-normal").click()
+        answer_dialog(page, "#fill-hl-normal", accept=True)
         expect(page.locator("#undo-bulk")).to_be_visible()
         preview = page.locator("#preview").inner_text()
         assert "肋骨脊柱角叩打痛あり" in preview
@@ -99,8 +143,17 @@ def test_bulk_normal_fill_and_undo():
         assert "脊椎叩打痛なし" not in preview_after
 
         # Bulk fill all unrecorded in limbs
-        page.locator("#fill-sys-normal").click()
+        answer_dialog(page, "#fill-sys-normal", accept=True)
         expect(page.locator("#fill-sys-normal")).to_be_disabled()
+        assert "肋骨脊柱角叩打痛あり" in page.locator("#preview").inner_text()
+
+        # 問診で確かめる項目（悪寒戦慄など）は、診察の一括入力では「なし」にしない
+        page.locator("#tab-general").click()
+        rigor = page.locator(".field", has_text="悪寒戦慄（問診）")
+        assert rigor.count() == 1
+        message = answer_dialog(page, "#fill-sys-normal", accept=True)
+        assert "悪寒戦慄" not in message
+        assert "悪寒戦慄" not in page.locator("#preview").inner_text()
 
 
 def test_vital_assist_compact_output_and_safety():
@@ -119,9 +172,12 @@ def test_vital_assist_compact_output_and_safety():
         page.locator("#oxygen-0").click()
 
         assist_text = page.locator("#vital-assist").inner_text()
-        assert "qSOFA 2/3 該当" in assist_text
-        assert "ショック指数" in assist_text
-        assert "SpO₂低下" in assist_text
+        # 意識変容を評価しないまま「2/3」と表示せず、2項目の該当数と未評価を分けて示す
+        assert f"{qsofa_two_items(24, 92)}項目該当、未評価：意識変容" in assist_text
+        assert "2/3" not in assist_text
+        assert "単独で敗血症を診断・除外しません" in assist_text
+        assert f"ショック指数 {110 / 92:.2f}" in assist_text
+        assert "SpO₂・個別目標を確認（93%）" in assist_text
 
         # Ensure neither disease name nor alert strings leak into chart preview
         preview = page.locator("#preview").inner_text()
@@ -144,6 +200,38 @@ def test_vital_assist_compact_output_and_safety():
         assert "VS: BP 92/60" in compact_line
         assert " / Gen: 呼びかけで開眼" in compact_line
         assert "qSOFA" not in compact_line
+
+
+def test_vital_alert_boundaries():
+    """qSOFA の2項目、NEWS2 の SpO₂ 区分、意識異常の注意を境界値で確かめる。"""
+    with open_tool("general_exam_helper.html") as page:
+        page.locator("#guide-nav").get_by_role("button", name="敗血症・菌血症").click()
+        assist = page.locator("#vital-assist")
+
+        # 未入力を0点として数えない
+        page.locator("#value-rr").fill("22")
+        assert "1項目該当、未評価：収縮期血圧・意識変容" in assist.inner_text()
+
+        for rr, sbp in [(21, 101), (22, 101), (21, 100), (22, 100)]:
+            page.locator("#value-rr").fill(str(rr))
+            page.locator("#value-sbp").fill(str(sbp))
+            count = qsofa_two_items(rr, sbp)
+            assert f"：{count}項目該当、未評価：意識変容" in assist.inner_text(), (rr, sbp)
+            pill = assist.locator(".danger", has_text="qSOFA")
+            assert pill.count() == (1 if count >= 2 else 0), (rr, sbp)
+
+        for spo2 in (91, 92, 95, 96):
+            page.locator("#value-spo2").fill(str(spo2))
+            text = assist.inner_text()
+            points = news2_spo2_scale1(spo2)
+            assert ("SpO₂低値・直ちに" in text) == (points == 3), spo2
+            assert ("SpO₂・個別目標を確認" in text) == (points in (1, 2)), spo2
+
+        # 意識の異常は、qSOFA の該当数とは別に緊急の注意を出す
+        assert "意識・気道・呼吸に関する異常所見" not in assist.inner_text()
+        page.locator("#tab-general").click()
+        page.locator(".field-hl-primary", has_text="意識").get_by_role("button", name="呼びかけで開眼").click()
+        expect(page.locator("#safety-now")).to_contain_text("意識・気道・呼吸に関する異常所見")
 
 
 def test_search_tier_filter_and_mobile_ux():
@@ -179,7 +267,7 @@ def test_search_tier_filter_and_mobile_ux():
 
         # Reset clears everything cleanly
         page.locator("#mobile-system").select_option("5")
-        page.locator("#fill-sys-normal").click()
+        answer_dialog(page, "#fill-sys-normal", accept=True)
         page.once("dialog", lambda d: d.accept())
         page.locator("#clear").click()
         expect(page.locator("#focus-bar")).to_be_hidden()

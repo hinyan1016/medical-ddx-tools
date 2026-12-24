@@ -5,8 +5,15 @@
   MCA 領域10区域（C, L, IC, I, M1–M6）から、早期虚血変化のある区域ごとに1点減点。
 - pc-ASPECTS: Puetz V, et al. Stroke 2008;39:2485-90.
   中脳・橋 各2点、左右の視床・小脳・PCA 領域 各1点を減点（10点満点）。
-区分の境界（ASPECTS 6以上 / 3–5 / 3未満、pc-ASPECTS 8以上 / 6–7 / 6未満）は
-ページが引用する国内ガイドライン・原著の区切りに合わせている。
+区分の境界（ASPECTS 6以上 / 3–5 / 3未満、pc-ASPECTS 6以上 / 6未満）は
+ページが引用する国内ガイドラインの区切りに合わせている。
+
+2026-12-24 改訂箇所の照合（画面は 2026-12-21 の 29c42764 で変更。配点・減点は変更なし）
+- 変化のある領域を選んだだけでは点数を出さず、「全領域を確認し、所見を確定」で確定する。
+- pc-ASPECTS は使用画像を選ぶまで確定できない。評価の種類を変えると使用画像は未指定に戻る。
+- 点数の横の区分名（6点以上など）はなくなった。区分の境界は、点数ごとに変わる指針の説明で照合する。
+  pc-ASPECTS 8点の区切り（原著の転帰の比較）は画面で使われなくなったため、照合の対象から外した。
+- 減点の配点と、単純CTの感度がCTA元画像より低いこと（46% 対 65%）は PMID 18617663 の抄録で再確認。
 """
 from __future__ import annotations
 
@@ -20,8 +27,9 @@ P_WEIGHTS = {"mid": 2, "pons": 2, "thR": 1, "thL": 1, "cbR": 1, "cbL": 1, "pcaR"
 
 
 def score(page):
+    """確定した点数。確定前（「—」）は None。"""
     m = re.match(r"(-?\d+)", text(page, "#scoreBig"))
-    return int(m.group(1))
+    return int(m.group(1)) if m else None
 
 
 def select(page, box, wanted, current):
@@ -33,8 +41,51 @@ def a_band(s):
     return "6点以上" if s >= 6 else ("3〜5点" if s >= 3 else "3点未満")
 
 
-def p_band(s):
-    return "8点以上" if s >= 8 else ("6〜7点" if s >= 6 else "6点未満")
+# 区分ごとの説明にだけ出る語。3点未満はDWIに限った推奨なので、CTでは適用できない旨を出す。
+A_NOTES = {
+    "6点以上": "ASPECTS 6 点以上をすべて満たせば",
+    "3〜5点": "ASPECTS 3〜5 点は「広範囲虚血領域」",
+    "3点未満": "ASPECTS 3 点未満かつ発症から 6.5 時間以内",
+}
+CT_ONLY = "CTの点数に直接適用できません"
+P_LOW = "現在の点数は 6 点未満です"
+
+
+def assert_final(page):
+    assert text(page, "#scoreBand") == "全領域確認済み"
+    assert page.is_enabled("#copyBtn")
+    assert "点数だけで再灌流療法の適応や除外は決まりません" in text(page, "#notes")
+    summary = text(page, "#summaryBox")
+    assert f" {score(page)}/10（" in summary
+    assert "全領域確認済み" in summary
+    assert "点数だけで治療適応を判断しない" in summary
+
+
+def check_a_notes(page, mode, s):
+    notes = text(page, "#notes")
+    for band, phrase in A_NOTES.items():
+        assert (phrase in notes) == (band == a_band(s)), (mode, s, band, notes)
+    assert (CT_ONLY in notes) == (mode == "ct" and s < 3), (mode, s, notes)
+
+
+def assert_unconfirmed(page, band="未確定"):
+    """領域を選んだだけの状態。点数・説明・所見文を出さず、コピーもできない。"""
+    assert score(page) is None
+    assert text(page, "#scoreBand") == band
+    assert not text(page, "#notes")
+    assert not text(page, "#summaryBox")
+    assert page.is_disabled("#copyBtn")
+    assert page.is_hidden("#noChanges")
+    assert page.is_visible("#reviewAll")
+
+
+def confirm(page):
+    """全領域の確認を済ませて点数を確定する。確定前に点数が出ていないことも確かめる。"""
+    if page.get_attribute("#reviewAll", "aria-pressed") == "true":
+        return   # 直前と同じ所見で、確定したまま
+    assert_unconfirmed(page)
+    page.click("#reviewAll")
+    assert page.get_attribute("#reviewAll", "aria-pressed") == "true"
 
 
 def test_aspects_anterior():
@@ -52,11 +103,14 @@ def test_aspects_anterior():
             for wanted in cases:
                 select(page, "chipsA", wanted, current)
                 current = set(wanted)
-                if not wanted and page.is_disabled("#copyBtn"):
+                if wanted:
+                    confirm(page)
+                elif page.is_disabled("#copyBtn"):
                     page.click("#noChanges")
                 expected = 10 - len(wanted)
                 assert score(page) == expected, (mode, sorted(wanted))
-                assert a_band(expected) in text(page, "#scoreBand"), (mode, expected, text(page, "#scoreBand"))
+                assert_final(page)
+                check_a_notes(page, mode, expected)
 
 
 def test_pc_aspects():
@@ -65,6 +119,8 @@ def test_pc_aspects():
     with open_tool("aspects_calculator.html") as page:
         seg_click(page, "modeSeg", "pc", attr="data-v")
         current: set[str] = set()
+        assert_image_required(page)
+        seg_click(page, "pcImageSeg", "cta", attr="data-v")
         assert_pending(page)
         page.click("#noChanges")
         assert score(page) == 10
@@ -73,24 +129,37 @@ def test_pc_aspects():
         for wanted in cases:
             select(page, "chipsP", wanted, current)
             current = set(wanted)
-            if not wanted and page.is_disabled("#copyBtn"):
+            if wanted:
+                confirm(page)
+            elif page.is_disabled("#copyBtn"):
                 page.click("#noChanges")
             expected = 10 - sum(P_WEIGHTS[r] for r in wanted)
             assert score(page) == expected, sorted(wanted)
-            assert p_band(expected) in text(page, "#scoreBand"), (expected, text(page, "#scoreBand"))
+            assert_final(page)
+            assert (P_LOW in text(page, "#notes")) == (expected < 6), (expected, text(page, "#notes"))
         assert score(page) == expected
         # 全区域で 0 点
         select(page, "chipsP", set(regions), current)
+        confirm(page)
         assert score(page) == 0
 
 
-def assert_pending(page):
+def assert_pending(page, band="未評価"):
     assert text(page, "#scoreBig").startswith("—")
-    assert "未評価" in text(page, "#scoreBand")
+    assert text(page, "#scoreBand") == band
     assert page.is_visible("#noChanges")
+    assert page.is_hidden("#reviewAll")
     assert not text(page, "#notes")
     assert "早期虚血変化なし" not in text(page, "#summaryBox")
     assert page.is_disabled("#copyBtn")
+
+
+def assert_image_required(page):
+    """pc-ASPECTS で使用画像が未指定の状態。所見の有無にかかわらず確定できない。"""
+    assert page.get_attribute('#pcImageSeg [data-v="unknown"]', "aria-pressed") == "true"
+    assert_pending(page, band="画像種別未指定")
+    assert page.is_disabled("#noChanges")
+    assert "先に使用画像を選択" in text(page, "#deducted")
 
 
 def test_aspects_pending_and_context_switch():
@@ -101,26 +170,51 @@ def test_aspects_pending_and_context_switch():
         assert "早期虚血変化なし" in text(page, "#summaryBox")
         assert "24 時間" in text(page, "#notes")
         page.click('#chipsA [data-id="M2"]')
+        assert_unconfirmed(page)
+        assert "M2" in text(page, "#deducted")
+        confirm(page)
+        assert score(page) == 9
+        # 確認を取り消すと保留に戻り、確定後に領域を足しても保留に戻る
+        page.click("#reviewAll")
+        assert_unconfirmed(page)
+        confirm(page)
+        page.click('#chipsA [data-id="M3"]')
+        assert_unconfirmed(page)
+        page.click('#chipsA [data-id="M3"]')
+        confirm(page)
         assert score(page) == 9
         assert "右中大脳動脈領域" in text(page, "#summaryBox")
         assert "変化なし" not in text(page, "#summaryBox")
         seg_click(page, "sideSeg", "L", attr="data-v")
         assert_pending(page)
         page.click('#chipsA [data-id="I"]')
+        assert "左中大脳動脈領域" in text(page, "#reviewAll")
+        confirm(page)
         assert "左中大脳動脈領域" in text(page, "#summaryBox")
         seg_click(page, "modeSeg", "dwi", attr="data-v")
         assert_pending(page)
         page.click('#chipsA [data-id="IC"]')
+        confirm(page)
         seg_click(page, "modeSeg", "dwi", attr="data-v")
         assert "DWI-ASPECTS 9/10" in text(page, "#summaryBox")
         page.click('#chipsA [data-id="IC"]')
         assert_pending(page)
         seg_click(page, "modeSeg", "pc", attr="data-v")
-        assert_pending(page)
+        assert_image_required(page)
+        page.click('#chipsP [data-id="mid"]')
+        assert_unconfirmed(page, band="画像種別未指定")
+        assert page.is_disabled("#reviewAll")
+        # 使用画像を選ぶと、先に選んだ所見は解除される
         seg_click(page, "pcImageSeg", "cta", attr="data-v")
+        assert_pending(page)
+        assert page.locator('#chipsP [aria-pressed="true"]').count() == 0
         page.click('#chipsP [data-id="pons"]')
+        confirm(page)
+        assert score(page) == 8
         assert "CTA元画像" in text(page, "#summaryBox")
-        assert "23 例中 12 例" in text(page, "#notes")
+        # 転帰の症例数（23例中12例）は 29c42764 で画面から外れ、画像法の違いと陰性時の注意に替わった
+        assert "単純CTは早期虚血変化の検出感度が低い" in text(page, "#notes")
+        assert "陰性でも脳底動脈閉塞を除外しません" in text(page, "#notes")
         assert "橋（−2）" in text(page, "#summaryBox")
         seg_click(page, "pcImageSeg", "ct", attr="data-v")
         assert_pending(page)
@@ -129,6 +223,9 @@ def test_aspects_pending_and_context_switch():
         assert score(page) == 10
         seg_click(page, "modeSeg", "ct", attr="data-v")
         assert_pending(page)
+        # 評価の種類を変えて戻ると、使用画像は選び直しになる
+        seg_click(page, "modeSeg", "pc", attr="data-v")
+        assert_image_required(page)
 
 
 def test_aspects_keyboard_and_copy():
@@ -144,6 +241,8 @@ def test_aspects_keyboard_and_copy():
         chip = page.locator('#chipsA [data-id="M5"]')
         chip.press("Enter")
         assert chip.evaluate("e => e === document.activeElement")
+        assert_unconfirmed(page)
+        page.locator("#reviewAll").press("Enter")
         assert score(page) == 9
         page.evaluate("""Object.defineProperty(navigator, 'clipboard', {value:{
             writeText: async t => {window.lastCopy = t}
@@ -166,16 +265,26 @@ def test_all_region_combinations():
         for mode in ("ct", "dwi", "pc"):
             seg_click(page, "modeSeg", mode, attr="data-v")
             weights = P_WEIGHTS if mode == "pc" else dict.fromkeys(A_REGIONS, 1)
-            values = page.evaluate("""ids => {
+            if mode == "pc":
+                seg_click(page, "pcImageSeg", "ct", attr="data-v")
+            before, values = page.evaluate("""ids => {
                 const buttons = ids.map(id => document.querySelector('.chip[data-id="' + id + '"]'));
-                const result = [];
+                const big = document.querySelector('#scoreBig');
+                const before = [], result = [];
                 document.querySelector('#noChanges').click();
                 for (let i = 0; i < 2 ** ids.length; i++) {
-                    if (i) buttons[Math.log2(i & -i)].click();
-                    result.push(parseInt(document.querySelector('#scoreBig').textContent));
+                    if (i) {
+                        buttons[Math.log2(i & -i)].click();
+                        before.push(big.textContent.trim()[0]);
+                        document.querySelector('#reviewAll').click();
+                    }
+                    result.push(parseInt(big.textContent));
                 }
-                return result;
+                return [before, result];
             }""", list(weights))
+            # どの組み合わせでも、確定するまでは点数を出さない
+            assert len(before) == 2 ** len(weights) - 1 and set(before) == {"—"}, mode
+            assert len(values) == 2 ** len(weights)
             for i, value in enumerate(values):
                 mask = i ^ (i >> 1)
                 expected = 10 - sum(w for bit, w in enumerate(weights.values()) if mask & (1 << bit))

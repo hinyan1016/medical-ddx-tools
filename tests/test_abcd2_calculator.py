@@ -7,6 +7,13 @@
 - pubmed_verify.py --file abcd2_calculator.html で12件のPMIDの実在を確認。
 - 血圧の入力範囲と上下の整合性チェックは画面上の入力規則。ABCDとABCD2の閾値は従来どおり。
 
+2026-12-24 改訂箇所の照合（画面は 2026-12-21 の 29c42764 で変更。配点・閾値は変更なし）
+- 患者の点数に「低・中・高リスク」の区分を付けなくなった（NICE NG128：スコアで緊急度を判断しない）。
+  区分は研究集団の成績表としてだけ残るので、区分の境界はその表で照合する。
+- 点数の横には、点数にかかわらず直ちに紹介する案内と、急性期梗塞・同側狭窄・反復の注意が出る。
+- 脳画像に「判定が不明・読影待ち」が加わった。画像を使う ABCD2-I と ABCD3-I は計算しない。
+- 配点と区分の成績は PubMed の抄録で再確認（PMID 15993230、17258668、20634480、20934388）。
+
 原典:
 - ABCD: Rothwell PM, et al. Lancet 2005;366:29-36.
   年齢60以上1、血圧（収縮期>140 または 拡張期≥90）1、片側脱力2／脱力なしの言語障害1、
@@ -31,8 +38,8 @@ CLIN = {"weakness": 0, "speech": 1, "other": 2}
 DUR = {"ge60": 0, "10to59": 1, "lt10": 2}
 DM = {False: 0, True: 1}
 DUAL = {False: 0, True: 1}
-IMG = {"dwi_pos": 0, "dwi_neg": 1, "ct_pos": 2, "ct_neg": 3, "none": 4}
-CAR = {False: 0, True: 1, "none": 2}
+IMG = {"dwi_pos": 0, "dwi_neg": 1, "ct_pos": 2, "ct_neg": 3, "none": 4, "unknown": 5}
+CAR = {False: 0, True: 1, "none": 2, "unknown": 3}
 
 
 def ref_scores(f):
@@ -49,7 +56,7 @@ def ref_scores(f):
     abcd2i = None if infarct is None else abcd2 + infarct
     abcd3 = abcd2 + (2 if f["dual"] else 0)
     dwi = {"dwi_pos": 2, "dwi_neg": 0}.get(f["img"])
-    car = None if f["car"] == "none" else (2 if f["car"] else 0)
+    car = None if f["car"] in ("none", "unknown") else (2 if f["car"] else 0)
     abcd3i = None if (dwi is None or car is None) else abcd3 + dwi + car
     return dict(abcd=abcd, abcd2=abcd2, abcd2i=abcd2i, abcd3=abcd3, abcd3i=abcd3i)
 
@@ -58,6 +65,25 @@ def ref_band(abcd2):
     if abcd2 <= 3: return "低リスク"
     if abcd2 <= 5: return "中リスク"
     return "高リスク"
+
+
+# 原著の抄録にある成績。ABCD2：2日以内（Johnston 2007）、ABCD：7日以内（Rothwell 2005）
+ABCD2_RISK = {"低リスク": ("1.0%", "34%"), "中リスク": ("4.1%", "45%"), "高リスク": ("8.1%", "21%")}
+ABCD_RISK = [["5点未満", "0.4%", "274人（73%）"], ["5点", "12.1%", "66人（18%）"], ["6点", "31.4%", "35人（9%）"]]
+
+REFER = "点数にかかわらず直ちに専門医に紹介"
+
+
+def check_guidance(page, f, where):
+    """点数の高低によらない紹介の案内と、所見に応じた注意が過不足なく出ることを確かめる。"""
+    shown = text(page, where)
+    assert "持続・再発したら直ちに脳卒中の救急対応" in shown, (where, shown)
+    assert REFER in shown, (where, shown)
+    assert ("急性期梗塞あり。脳梗塞として直ちに専門評価" in shown) == (f["img"] == "dwi_pos"), (f, shown)
+    assert ("同側内頸動脈の50%以上の狭窄を確認" in shown) == (f["car"] is True), (f, shown)
+    assert ("7日以内の反復あり" in shown) == f["dual"], (f, shown)
+    for band in ABCD2_RISK:
+        assert band not in shown, (where, shown)
 
 
 def click(page, item, idx):
@@ -97,7 +123,12 @@ def check(page, f):
     got = read_table(page)
     assert got == exp, f"{f}: expected {exp}, got {got}"
     assert text(page, "#heroScore") == str(exp["abcd2"])
-    assert ref_band(exp["abcd2"]) in text(page, "#heroPill")
+    # 区分名は患者の点数に付けない（29c42764）。代わりに出る案内を照合する。
+    check_guidance(page, f, "#heroPill")
+    check_guidance(page, f, "#summaryBox")
+    assert f"ABCD2: {exp['abcd2']}/7" in text(page, "#summaryBox")
+    done = sum(v is not None for v in exp.values())
+    assert text(page, "#abc-done") == f"5種類のうち{done}種類を算出済み"
 
 
 def test_abcd_family_boundaries():
@@ -119,9 +150,41 @@ def test_abcd_family_boundaries():
         # 画像なし・頸動脈未評価
         check(page, dict(worst, img="none"))
         check(page, dict(worst, car="none"))
+        # 脳画像・頸動脈の判定保留：画像を使うスコアだけを止め、未施行とは書き分ける
+        check(page, dict(worst, img="unknown"))
+        assert read_table(page) == dict(abcd=6, abcd2=7, abcd2i=None, abcd3=9, abcd3i=None)
+        assert "脳画像（判定保留）" in text(page, "#scoreBody")
+        assert "DWI（判定保留）" in text(page, "#scoreBody")
+        assert "未施行" not in text(page, "#scoreBody")
+        check(page, dict(worst, car="unknown"))
         # 区分の境界 3/4 と 5/6
         for clin, dur, dm in (("speech", "10to59", False), ("speech", "10to59", True), ("weakness", "10to59", True), ("weakness", "ge60", True)):
             check(page, dict(base, age="ge60", clin=clin, dur=dur, dm=dm))
+
+
+def test_published_risk_tables():
+    """研究集団の成績表。区分の境界と値を原著の抄録と照合し、患者の点数で行を強調しないことも確かめる。"""
+    with open_tool("abcd2_calculator.html") as page:
+        def rows(body):
+            return [r.locator("td").all_inner_texts() for r in page.locator(f"{body} tr").all()]
+
+        def check_tables():
+            table = rows("#abcd2Body")
+            assert [r[0] for r in table] == list(ABCD2_RISK)
+            covered = []
+            for name, points, risk, share in table:
+                lo, hi = map(int, re.fullmatch(r"(\d)〜(\d)点", points).groups())
+                for s in range(lo, hi + 1):
+                    assert ref_band(s) == name, (s, name)
+                    covered.append(s)
+                assert (risk, share) == ABCD2_RISK[name]
+            assert covered == list(range(8))
+            assert rows("#abcdBody") == ABCD_RISK
+            assert page.locator("tr.current").count() == 0
+
+        check_tables()
+        apply(page, dict(age="ge60", clin="weakness", dur="ge60", dm=True, dual=True, img="dwi_pos", car=True, bp=(160, 95)))
+        check_tables()
 
 
 def test_abcd_family_random_combinations():
@@ -150,6 +213,9 @@ def test_bp_input_safety():
             assert text(page, "#bpError")
             assert page.is_disabled("#copyBtn")
             assert "要確認" in text(page, "#summaryBox")
+            assert text(page, "#heroScore") == "—"
+            assert "血圧を確認してください" in text(page, "#heroPill")
+            assert REFER in text(page, "#heroPill")
             assert not page.locator("tr.current").count()
         fill(page, "#sbp", 140)
         fill(page, "#dbp", 89)
@@ -183,11 +249,14 @@ def test_carotid_territory_and_record():
         click(page, "car", 0)
         assert read_table(page)["abcd3i"] == 0
         assert not text(page, "#copyStatus")
-        assert "緊急度" in text(page, "#summaryBox")
+        # 「点数で緊急度を判断しない」は、記録文では紹介の案内に、画面では注意欄に移った（29c42764）
+        assert REFER in text(page, "#summaryBox")
+        assert "点数だけで緊急度を決めない" in text(page, "#warningArea")
 
 
 if __name__ == "__main__":
     test_abcd_family_boundaries()
+    test_published_risk_tables()
     test_abcd_family_random_combinations()
     test_bp_input_safety()
     test_carotid_territory_and_record()

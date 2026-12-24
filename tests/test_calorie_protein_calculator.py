@@ -61,15 +61,47 @@ def test_als_score_and_modes():
         assert "ALSFRS-R 38" in text(page, "#summaryBox")
         fill(page, "#alsFvc", 151)
         check_blocked(page)
-        seg_click(page, "segAlsVent", "tppv")
+        # TPPV は一律の必要量を出さず保留する（2026-12-22 の見直しまでは 800〜1000 kcal を自動計算していた）
+        fill(page, "#alsFvc", None)
         assert page.is_enabled("#copyBtn")
+        seg_click(page, "segAlsVent", "tppv")
+        check_blocked(page)
+        assert "自動算出を保留" in text(page, "#assessmentState")
+        # NIV は 25〜30 kcal/kg の中点：27.5 × 55 = 1512.5
         seg_click(page, "segAlsVent", "niv")
+        assert text(page, "#sr_energy") == "1,513 kcal/日"
+        fill(page, "#alsFvc", 151)
         check_blocked(page)
         for name in ("general", "pd", "stroke", "dementia"):
             mode(page, name)
+            if name == "pd":
+                # 1,853 kcal を 1 kcal/mL の製剤 5 パックでとると、製剤中の水分 1,695 mL だけで
+                # 目標 1,650 mL を超える。白湯 0 mL とはせず、内服水 60 mL を含む超過分を示して保留する
+                assert page.is_disabled("#copyBtn")
+                assert "超過 105 mL" in text(page, "#summaryBox")
+                page.locator('#tubeProdSelectorWrap [data-prod-id="inoras"]').evaluate("e => e.click()")
             assert page.is_enabled("#copyBtn")
             assert "NaN" not in text(page, "#summaryBox")
             assert "ALSFRS-R 38" not in text(page, "#summaryBox")
+            page.locator('#tubeProdSelectorWrap [data-prod-id="ma_lacfia"]').evaluate("e => e.click()")
+
+
+def test_unsafe_values_are_held_not_clamped():
+    """下限値での置き換えや「白湯 0 mL」の表示をせず、保留にする。"""
+    with open_tool(TOOL) as page:
+        # 40 kg：目標 1,200 mL − 製剤 1,017 mL（3 パック）− 内服水 60 mL ＝ 123 mL。
+        # フラッシュ水 60 mL×3 回に足りない
+        patient(page, weight=40)
+        assert text(page, "#sr_water") == "1,200 mL/日"
+        assert "180 mL/日を確保できません" in text(page, "#summaryBox")
+        assert text(page, "#sm_water") == "保留"
+        assert page.is_disabled("#copyBtn") and page.is_disabled("#printBtn")
+        # 基礎代謝の比較値が 400 kcal/日 を下回る：Mifflin 女性 10×20 + 6.25×100 − 5×110 − 161 = 114
+        seg_click(page, "segSex", "female")
+        for field, value in (("age", 110), ("height", 100), ("weight", 20)):
+            fill(page, "#" + field, value)
+        check_blocked(page)
+        assert "計算範囲外" in text(page, "#assessmentState")
 
 
 def test_low_bmi_and_refeeding():
@@ -82,15 +114,40 @@ def test_low_bmi_and_refeeding():
         page.click("#rampDetails summary")
         assert "未評価" in text(page, "#rampTableBody")
         seg_click(page, "segRampRisk", "high")
+        # 開始前の評価（K・P・Mg に低値がないことなど）を確認するまで開始量を出さない
+        for box in ("#rampTableBody", "#summaryBox"):
+            assert "開始量は保留です" in text(page, box)
+            assert "512 kcal" not in text(page, box)
+        page.check("#rampReady")
         assert "512 kcal" in text(page, "#rampTableBody")
         assert "512 kcal" in text(page, "#summaryBox")
         fill(page, "#weight", 35.8)
+        # 体重を変えると、リスク区分も確認のチェックも外れる
         assert "未評価" in text(page, "#rampTableBody")
-        seg_click(page, "segRampRisk", "low")
-        assert "保留" in text(page, "#rampTableBody")
+        assert not page.is_checked("#rampReady")
+        # BMI 13.98：確認済みでも「通常」「高リスク」の区分では出さない
+        page.check("#rampReady")
+        for risk in ("low", "high"):
+            seg_click(page, "segRampRisk", risk)
+            assert "保留" in text(page, "#rampTableBody")
+            assert "14未満" in text(page, "#rampTableBody")
+            assert "kcal" not in text(page, "#rampTableBody")
+        page.uncheck("#rampReady")
         seg_click(page, "segRampRisk", "extreme")
+        assert "179 kcal" not in text(page, "#rampTableBody")
+        page.check("#rampReady")
         assert "179 kcal" in text(page, "#rampTableBody")
         assert "179 kcal" in text(page, "#summaryBox")
+
+
+def ckd_protein(height_cm):
+    """保存期CKDのタンパク質（下限・中央・上限）。
+
+    日本腎臓学会「慢性腎臓病に対する食事療法基準」2026年版 表3：G3b〜G5 は 0.6〜0.8 g/kg体重/日、
+    体重は標準体重（BMI 22）を用いる。実体重では計算しない。
+    """
+    ideal = 22 * (height_cm / 100) ** 2
+    return [f"{factor * ideal:.1f}" for factor in (0.6, 0.7, 0.8)]
 
 
 def test_renal_auto_settings_and_reset():
@@ -99,11 +156,25 @@ def test_renal_auto_settings_and_reset():
         seg_click(page, "segProtPreset", "1.0-1.2")
         page.locator('#comorbGrid input[value="hd"]').evaluate("e => e.click()")
         assert "1,100" in text(page, "#sr_water")
+        # 透析・CKD では個別の制限を優先し、白湯・製剤の試算と記録の作成を保留する
+        assert page.is_disabled("#copyBtn") and page.is_disabled("#printBtn")
+        assert text(page, "#sm_water") == "保留"
+        assert "記録の作成を保留" in text(page, "#summaryBox")
         page.locator('#comorbGrid input[value="ckd"]').evaluate("e => e.click()")
         assert "1,650" in text(page, "#sr_water")
-        assert "38.5" in text(page, "#sr_protein")
+        # 165 cm の標準体重 59.9 kg で計算する。実体重が変わっても同じ値になる
+        low, mid, high = ckd_protein(165)
+        for weight in (55, 42, 95):
+            fill(page, "#weight", weight)
+            assert text(page, "#sr_protein") == f"{mid} g/日", weight
+            assert f"{low} - {high} g/日" in text(page, "#proteinRangeVal"), weight
+            assert "標準体重 59.9 kg" in text(page, "#proteinSubText")
+        fill(page, "#weight", 55)
+        assert page.is_disabled("#copyBtn") and page.is_disabled("#printBtn")
+        assert text(page, "#sm_water") == "保留"
         page.locator('#comorbGrid input[value="ckd"]').evaluate("e => e.click()")
         assert "60.5" in text(page, "#sr_protein")
+        assert page.is_enabled("#copyBtn")
         mode(page, "pd")
         page.click("#resetBtn")
         check_blocked(page)
@@ -140,10 +211,10 @@ def test_pfc_and_tube_water_source():
         page.locator("#comboSimBox").evaluate('e => e.closest("details").open=true')
         fill(page, "#comboQty1", 3)
         seg_click(page, "segWaterPlanSrc", "combo")
-        assert text(page, "#sm_water") == "約 1,074 mL"
+        assert text(page, "#sm_water") == "計 1,074 mL"
         summary = text(page, "#summaryBox")
-        assert "組み合わせ時の追加白湯：計 1074 mL" in summary
-        assert "単剤" not in summary and "実処方目安" not in summary
+        assert "組み合わせ時の追加白湯　計 1074 mL/日" in summary
+        assert "単剤" not in summary
         for qty in [None, 0, -1, 0.1, 21]:
             fill(page, "#comboQty1", qty)
             assert page.is_disabled("#copyBtn")
@@ -160,14 +231,32 @@ def test_pfc_and_tube_water_source():
         assert "保留" not in text(page, "#waterSubText")
         assert page.is_enabled("#copyBtn")
         seg_click(page, "segWaterPlanSrc", "single")
-        assert "実処方目安" in text(page, "#summaryBox")
+        assert "維持期の単剤換算例" in text(page, "#summaryBox")
         assert "組み合わせ時の追加白湯" not in text(page, "#summaryBox")
-        mode(page, "als")
-        seg_click(page, "segAlsVent", "tppv")
-        fill(page, "#weight", 90)
+
+
+def test_pfc_over_100_percent_is_blocked():
+    """タンパク質と脂質だけで目標エネルギーに達する設定は、保留にする。
+
+    以前は TPPV の低い必要量で確かめていた。TPPV は自動算出しなくなったので、
+    低体重・標準体重基準・減量の組み合わせで同じ境界を確かめる。
+    """
+    # 90歳男性 160 cm・30 kg。Harris-Benedict × 活動 1.2 − 250 kcal
+    energy = round((66.47 + 13.75 * 30 + 5.0 * 160 - 6.76 * 90) * 1.2 - 250)
+    protein = round(1.75 * 22 * 1.6 ** 2, 1)     # 標準体重あたり 1.5〜2.0 g の中央
+    share = protein * 4 * 100 / energy
+    assert share + 25 < 100 < share + 30
+    with open_tool(TOOL) as page:
+        patient(page, 90, 160, 30)
+        page.locator("#segWtBasis").evaluate('e => e.closest("details").open=true')
+        page.locator("#segFatPct").evaluate('e => e.closest("details").open=true')
+        seg_click(page, "segWtBasis", "ibw")
+        seg_click(page, "segWtGoal", "-250")
         seg_click(page, "segProtPreset", "1.5-2.0")
-        assert "157.5g (63.0%E)" in text(page, "#summaryBox")
-        fill(page, "#weight", 120)
+        assert text(page, "#sr_energy") == f"{energy} kcal/日"
+        assert f"{protein}g ({share:.1f}%E)" in text(page, "#summaryBox")
+        assert "炭水化物の比率が低い" in text(page, "#planStatus")
+        seg_click(page, "segFatPct", "30")
         check_blocked(page)
         assert "タンパク質と脂質" in text(page, "#planStatus")
 
@@ -231,11 +320,17 @@ def test_mobile_selects_mirror_buttons():
         page.locator('#comorbGrid input[value="hd"]').evaluate("e => e.click()")
         assert page.input_value("#segProtPresetSelect") == "0.9-1.2"
         assert page.input_value("#segWaterBasisSelect") == "restrict"
-        # 製剤を替えると白湯の試算が変わる
+        # 透析のあいだは製剤を替えても白湯の試算を出さない
+        page.select_option("#tubeProdSelect", "inoras")
+        assert text(page, "#b_tube_sayu_badge") == "追加白湯は保留"
+        page.select_option("#tubeProdSelect", "ma_lacfia")
+        page.locator('#comorbGrid input[value="hd"]').evaluate("e => e.click()")
+        # 透析を外せば、製剤を替えると白湯の試算が変わる
         before = text(page, "#b_tube_sayu_badge")
         assert page.input_value("#tubeProdSelect") == "ma_lacfia"
         page.select_option("#tubeProdSelect", "inoras")
         assert text(page, "#b_tube_sayu_badge") != before
+        assert "保留" not in before + text(page, "#b_tube_sayu_badge")
         assert "イノラス" in text(page, "#summaryBox")
         # リセットでプルダウンも初期値に戻る
         page.click("#resetBtn")
@@ -243,6 +338,16 @@ def test_mobile_selects_mirror_buttons():
         assert page.input_value("#segProtPresetSelect") == "1.2-1.5"
         assert page.evaluate(
             "document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+
+
+def check_meal_pending(page):
+    """食事の入力が途中・範囲外のとき、全量を補う値を出さずに保留する。"""
+    hint = text(page, "#supplementTargetHint")
+    assert "補充計画を保留" in hint and "kcal" not in hint
+    assert text(page, "#sm_water") == "保留"
+    assert "記録の作成を保留" in text(page, "#summaryBox")
+    assert "経管栄養：" not in text(page, "#summaryBox")
+    assert page.is_disabled("#copyBtn") and page.is_disabled("#printBtn")
 
 
 def test_meal_entry_gives_remaining_need():
@@ -254,10 +359,9 @@ def test_meal_entry_gives_remaining_need():
         seg_click(page, "segOralMode", "meal")
         assert page.is_visible("#mealEntry")
         assert not page.is_visible("#segOralShare")
-        # 入力がそろうまでは全量を補う場合の値
+        # 入力がそろうまでは補充量も白湯も出さず、記録も作らない
         assert "未入力" in text(page, "#b_oral_intake")
-        assert "1,426 kcal/日" in text(page, "#supplementTargetHint")
-        assert page.is_visible("#tubeWaterSection")
+        check_meal_pending(page)
 
         fill(page, "#mealKcal", 1600)
         fill(page, "#mealProt", 65)
@@ -293,6 +397,7 @@ def test_meal_entry_gives_remaining_need():
         fill(page, "#mealKcal", 9000)
         assert "確認" in text(page, "#b_oral_intake")
         assert page.get_attribute("#mealKcal", "aria-invalid") == "true"
+        check_meal_pending(page)
 
         # 割合で選ぶ方式に戻せば従来の計算
         seg_click(page, "segOralMode", "share")
@@ -406,6 +511,12 @@ def test_meal_presets_saved_on_device():
             "document.documentElement.scrollWidth <= document.documentElement.clientWidth")
 
 
+# 簡易出力の先頭2行。維持期の値を開始量と取り違えないための断りが付く
+SIMPLE_RAMP = "栄養再開時　リフィーディングリスク未評価。開始量は未算出です。"
+SIMPLE_NEED = ("維持期の試算（開始量・処方指示には使えません）　"
+               "エネルギー 1426 kcal/日、タンパク質 74.3 g/日、水分 1650 mL/日")
+
+
 def test_meal_water_split_and_simple_summary():
     """食事の水分、主食・副食別の入力、簡易出力。"""
     with open_tool(TOOL) as page:
@@ -455,10 +566,11 @@ def test_meal_water_split_and_simple_summary():
         # 簡易出力：結論だけの数行になる
         seg_click(page, "segSummaryMode", "simple")
         assert text(page, "#summaryBox").split("\n") == [
-            "必要量：エネルギー 1426 kcal/日、タンパク質 74.3 g/日、水分 1650 mL/日",
+            SIMPLE_RAMP,
+            SIMPLE_NEED,
             "現在の摂取（主食10割・副食4割）：エネルギー 991 kcal、タンパク質 31.9 g、水分 928 mL",
             "不足：エネルギー 435 kcal、タンパク質 42.4 g",
-            "食事以外でとる水分：722 mL/日（飲水を含む）",
+            "食事以外の総水分（飲水を含む） 722 mL/日",
         ]
 
         # 主食を数値で入れる。主食の水分が空なら、水分は計算しない
@@ -469,7 +581,8 @@ def test_meal_water_split_and_simple_summary():
         fill(page, "#stapleProt", 10)
         assert "水分は計算していません" in text(page, "#supplementTargetHint")
         assert text(page, "#summaryBox").split("\n") == [
-            "必要量：エネルギー 1426 kcal/日、タンパク質 74.3 g/日、水分 1650 mL/日",
+            SIMPLE_RAMP,
+            SIMPLE_NEED,
             "現在の摂取（主食10割・副食4割）：エネルギー 1000 kcal、タンパク質 32.0 g",
             "不足：エネルギー 426 kcal、タンパク質 42.3 g",
         ]
@@ -481,10 +594,11 @@ def test_meal_water_split_and_simple_summary():
         page.reload(wait_until="load")
         patient(page)
         lines = text(page, "#summaryBox").split("\n")
-        assert len(lines) == 3
-        assert lines[0].startswith("必要量：エネルギー 1426 kcal/日")
-        assert lines[1].startswith("経管栄養：")
-        assert lines[2].startswith("追加の白湯：計 ")
+        assert len(lines) == 5
+        assert lines[:2] == [SIMPLE_RAMP, SIMPLE_NEED]
+        assert lines[2].startswith("経管栄養：")
+        assert lines[3].startswith("製剤中水分 ") and "製剤以外の水分　計 " in lines[3]
+        assert "禁忌" in lines[4]
         assert page.is_visible("#mealWholeBox") is False   # 割合で選ぶ方式に戻っている
         seg_click(page, "segSummaryMode", "full")
         assert text(page, "#summaryBox").startswith("【必要エネルギー")

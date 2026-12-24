@@ -83,25 +83,35 @@ def test_neuro_syndrome_overlap_focus_filter_and_bulk_fill():
         page.locator("#chip-mot_barre_r").click()
         expect(page.locator("#sub-row-mot_barre")).to_have_class(re.compile(r"row-hl-done"))
 
+        # 診察済みかの確認を取り消せば、何も追加しない（未診察の正常化を防ぐ）
+        messages = []
+        before_fill = page.locator("#editor-textarea").input_value()
+        page.once("dialog", lambda d: (messages.append(d.message), d.dismiss()))
+        page.locator("#focus-fill-hl").click()
+        assert len(messages) == 1 and "診察して確認しましたか" in messages[0]
+        assert page.locator("#editor-textarea").input_value() == before_fill
+
         # Bulk fill highlighted unrecorded items (should NOT overwrite mot_barre_r)
+        page.once("dialog", lambda d: d.accept())
         page.locator("#focus-fill-hl").click()
         txt = page.locator("#editor-textarea").input_value()
         assert "上肢Barre・回内偏位 右陽性" in txt
         assert "上肢Barre・回内偏位(pronator drift) (-/-)" not in txt
-        assert "顔面麻痺(-)" in txt
+        # 左右差の有無だけを記録する表記に変わった（両側麻痺まで否定しない）
+        assert "顔面筋左右差なし" in txt
 
         # Undo reverts bulk normal fill while restoring previous state
         page.locator("#btn-undo").click()
         txt_undo = page.locator("#editor-textarea").input_value()
         assert "上肢Barre・回内偏位 右陽性" in txt_undo
-        assert "顔面麻痺(-)" not in txt_undo
+        assert "顔面筋左右差なし" not in txt_undo
 
 
 def test_neuro_assist_contradictions_and_export_safety():
     with open_tool("neuro_exam_helper.html") as page:
         page.locator("#guide-nav").get_by_role("button", name="頸髄症（脊髄圧迫）").click()
 
-        # Trigger Cook myelopathy physical findings + HINTS / pupil / GCS alerts
+        # Record myelopathy signs + pupil / consciousness findings
         page.locator("#chip-ref_hoff_bil").click()
         page.locator("#chip-ref_inv_sup_pos").click()
         page.locator("#chip-ref_bab_r").click()
@@ -114,20 +124,37 @@ def test_neuro_assist_contradictions_and_export_safety():
         pup_selects.nth(1).select_option("2.5")
 
         assist = page.locator("#neuro-assist").inner_text()
-        assert "Cook頸髄症" in assist
-        assert "瞳孔不同 3.0 mm" in assist
+        # Cook 5項目（歩容異常・Hoffmann・逆橈骨反射・Babinski・45歳超）の自動集計は廃止された。
+        # 歩容と年齢が未評価のまま「n/4」と数えると、未評価を陰性として扱うため。
+        # 集計が復活していないことと、参照用の説明（3項目以上で LR+ 30.9、Cook 2010）が残ることを見る。
+        assert "Cook" not in assist
+        guide = page.locator("#guide-body").inner_text()
+        assert "3項目以上陽性 LR+ 30.9" in guide
+        assert "45歳超" in guide
+        assert "瞳孔径の左右差または対光反射異常" in assist
+        assert "意識や反応の異常" in assist
         expect(page.locator("#focus-neuro-alerts")).to_be_visible()
 
         # Contradiction box appears for JCS II-30 + orientation normal
         expect(page.locator("#contradiction-box")).to_be_visible()
+        # 競合が残る間は転記できない
+        expect(page.locator("#record-problem")).to_contain_text("競合する所見")
+        expect(page.locator("#btn-copy-main")).to_be_disabled()
+        expect(page.locator("#btn-download-txt")).to_be_disabled()
         page.locator("#btn-resolve-contradictions").click()
         expect(page.locator("#contradiction-box")).to_be_hidden()
 
         # Verify zero leakage of disease names or assist alerts into chart text
         editor_val = page.locator("#editor-textarea").input_value()
         assert "頸髄症" not in editor_val
-        assert "Cook頸髄症" not in editor_val
-        assert "瞳孔不同 3.0 mm" not in editor_val
+        assert "Cook" not in editor_val
+        assert "救急評価" not in editor_val
+        # 左右の瞳孔径は、診察した値として本文に残る
+        assert "瞳孔径 R5.5 mm / L2.5 mm" in editor_val
+        # 左右を選んでいない「○」が残る間は転記できない
+        assert "○" in editor_val
+        expect(page.locator("#record-problem")).to_contain_text("○の部分は未入力")
+        expect(page.locator("#btn-copy-main")).to_be_disabled()
         assert "脳ヘルニア" not in editor_val
 
         # Preset click should push only 1 undo step (no duplicate undo bug)
@@ -138,10 +165,9 @@ def test_neuro_assist_contradictions_and_export_safety():
         }""")
         assert undo_len == 1
         # Verify undo returns right back to the pre-preset editor content on 1 click
-        pre_preset_has_bab = "Babinski徴候 (+/-)" in editor_val
+        assert "Babinski徴候 (+)（右陽性）" in editor_val
         page.locator("#btn-undo").click()
-        if pre_preset_has_bab:
-            assert "Babinski徴候 (+/-)" in page.locator("#editor-textarea").input_value()
+        assert page.locator("#editor-textarea").input_value() == editor_val
 
         # Export standalone HTML strips web-only links and keeps standalone clean
         with page.expect_download() as dl_info:
@@ -153,6 +179,26 @@ def test_neuro_assist_contradictions_and_export_safety():
         assert 'data-web-only="true"' not in exported_dom
         assert 'id="ics-globalnav"' not in exported_dom
         assert 'href="general_exam_helper.html"' not in exported_dom
+
+
+def test_neuro_urgent_alerts_do_not_overcall():
+    """瞳孔・脊髄圧迫の緊急の注意が、該当する所見だけで出ることを確かめる。"""
+    with open_tool("neuro_exam_helper.html") as page:
+        assist = page.locator("#neuro-assist")
+        pup_selects = page.locator("#sub-row-cn_pupil .inline-input-group select")
+        pup_selects.nth(0).select_option("2.5")
+        expect(assist).to_be_hidden()  # 片側だけでは左右差を推定しない
+        pup_selects.nth(1).select_option("2.5")
+        expect(assist).to_be_hidden()
+        pup_selects.nth(1).select_option("3.0")
+        expect(assist).to_contain_text("瞳孔径の左右差")
+        pup_selects.nth(1).select_option("2.5")
+        expect(assist).to_be_hidden()
+
+        page.locator("#chip-aut_blad").click()
+        assert "脊髄・馬尾圧迫" not in (assist.text_content() or "")
+        page.locator("#chip-mot_para").click()
+        expect(assist).to_contain_text("脊髄・馬尾圧迫を疑い緊急評価")
 
 
 def test_neuro_search_and_mobile_ux():

@@ -44,11 +44,13 @@ def main():
         out_ja = page.text_content('#output')
         assert 'Note：\n1) 鋭一過性波（sharp transients）' in out_ja, out_ja
         assert '鋭一過性波（sharp transients）は、現時点では確定的な鋭波・棘波とは判断しないが、再現性があれば鋭波と解釈しうる。' in out_ja, out_ja
+        # 放電の有無は入力していないので「てんかん性放電を認めない」を補わない（53ad90e0）
+        assert '正常脳波である。' in out_ja and 'てんかん性放電' not in out_ja, out_ja
 
         page.click('#lang_en')
         out_en = page.text_content('#output')
         assert 'Note:\n1) Sharp transients' in out_en, out_en
-        assert 'No definite epileptiform discharges were recorded.' in out_en, out_en
+        assert 'This is a normal EEG.' in out_en and 'epileptiform' not in out_en, out_en
         assert 'The sharp transients are not considered definite sharp waves or spikes, but may be interpreted as sharp waves if reproducible.' in out_en, out_en
 
         page.click('#lang_mix')
@@ -71,6 +73,12 @@ def main():
         assert '1) 鋭一過性波（sharp transients）、左側頭部（F7最大）、記録中2回、睡眠期' in ja_a, ja_a
         assert '睡眠期に左側頭部でみられた鋭一過性波（sharp transients）は、現時点では確定的な鋭波・棘波とは判断しないが、再現性があれば鋭波と解釈しうる。' in ja_a, ja_a
         assert 'のの' not in ja_a, ja_a
+        # 回数が1以上の整数でなければ転記を保留し、直せば元の文に戻る
+        page.fill('#st_0_count', '0')
+        assert page.text_content('#output') == '転記保留\n鋭一過性波の回数を確認してください。', page.text_content('#output')
+        assert all(page.is_disabled(b) for b in ['#copy-all', '#copy-findings', '#copy-interp'])
+        page.fill('#st_0_count', '2')
+        assert page.text_content('#output') == ja_a and not page.is_disabled('#copy-all')
 
         page.click('#lang_en')
         en_a = page.text_content('#output')

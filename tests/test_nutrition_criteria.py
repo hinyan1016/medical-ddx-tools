@@ -10,7 +10,8 @@
   高リスク＝大基準（BMI<16、3–6か月で>15%の体重減少、摂取ほぼ無し>10日、投与前の K/P/Mg 低値）1つ以上、
   または小基準（BMI<18.5、>10%の体重減少、摂取ほぼ無し>5日、アルコール多飲・該当薬剤）2つ以上。
   開始量は最大 10 kcal/kg/日、極端な例（BMI<14 または摂取ほぼ無し>15日）は 5 kcal/kg/日。
-  補充: K 2–4、P 0.3–0.6、Mg 静注0.2・経口0.4 mmol/kg/日。
+  2026-12の見直し（aa2f25f9）で、開始前の K/P/Mg に低値・異常値があるときや再開後の値が入ったときは、
+  開始量を計算せず保留にした。体重から出す K/P/Mg の必要量（mmol/日）の表示もなくなった。
 - ASPEN 2020: da Silva JSV, et al. Nutr Clin Pract 2020;35:178-95.
   栄養再開5日以内に P・K・Mg のいずれかが 10–20%低下＝軽症、20–30%＝中等症、>30% または臓器障害＝重症。
 """
@@ -93,9 +94,20 @@ def test_glim_partial_and_screening():
         assert "満たしません" not in text(page, "#resultValue")
         seg_click(page, "segWL", "mod")
         seg_click(page, "segIntake", "yes")
+        # 年齢（成人の確認）が先。入れるとスクリーニング未確認の案内に進む
+        assert "年齢を入力" in text(page, "#warningArea")
+        fill(page, "#age", 70)
         assert "スクリーニング" in text(page, "#resultValue")
         assert page.is_disabled("#copyBtn")
         seg_click(page, "segScreen", "risk")
+        fill(page, "#age", "")
+        # 表現型と病因がそろっても、年齢が未入力なら判定も記録も保留する
+        assert "判定保留" in text(page, "#resultValue")
+        assert "年齢を入力" in text(page, "#warningArea")
+        assert "GLIM基準を満たす" not in text(page, "#summaryBox")
+        assert page.is_disabled("#copyBtn")
+        fill(page, "#age", 70)
+        assert page.is_enabled("#copyBtn")
         assert "GLIM基準を満たす" in text(page, "#resultValue")
         assert "保留" in text(page, "#severityPill")
         assert "未評価" in text(page, "#summaryBox")
@@ -167,6 +179,23 @@ def test_glim_invalid_and_reset():
         fill(page, "#bmiVal", 51)
         assert page.is_disabled("#copyBtn")
         fill(page, "#bmiVal", "")
+        # 誤りを直しても、年齢が空のままなら記録は作らない
+        assert page.is_disabled("#copyBtn")
+        fill(page, "#age", 70)
+        assert page.is_enabled("#copyBtn")
+        # BMI は 8〜50 だけを受け付ける（身長・体重から出した値も同じ）
+        for bmi, ok in ((7.9, False), (8, True), (50, True), (50.1, False)):
+            fill(page, "#bmiVal", bmi)
+            assert page.is_enabled("#copyBtn") == ok, bmi
+        fill(page, "#bmiVal", "")
+        seg_click(page, "segBmiMode", "hw")
+        fill(page, "#height", 200)
+        fill(page, "#weight", 25)       # 25 / 2.0^2 = 6.25
+        assert page.is_disabled("#copyBtn")
+        assert "GLIM基準を満たす" not in text(page, "#summaryBox")
+        fill(page, "#height", "")
+        fill(page, "#weight", "")
+        seg_click(page, "segBmiMode", "direct")
         assert page.is_enabled("#copyBtn")
         page.evaluate("""Object.defineProperty(navigator, 'clipboard', {value:{
             writeText: async t => {window.lastCopy=t}
@@ -185,7 +214,10 @@ def test_glim_invalid_and_reset():
         assert page.is_disabled("#copyBtn")
         assert page.is_visible("#bmiHW")
         assert "未評価" in text(page, "#b_wl")
-        assert "スクリーニング" in text(page, "#resultValue")
+        assert not page.input_value("#age")
+        assert "判定保留" in text(page, "#resultValue")
+        fill(page, "#age", 70)
+        assert "スクリーニング未確認" in text(page, "#resultValue")   # スクリーニングの回答も消えている
 
 
 # ---------------- リフィーディング ----------------
@@ -236,18 +268,89 @@ def test_refeeding_nice_high_risk_and_start_rate():
             high, rate = nice_ref(**case)
             summary = text(page, "#summaryBox")
             assert ("判定: 高リスク" in summary) == high, (case, summary)
-            if high:
+            if case.get("lyte"):
+                # 投与前の低値があるときは、高リスクと示したうえで開始量を出さない
+                assert "開始量の計算は保留です" in summary, (case, summary)
+                assert "kcal" not in summary, (case, summary)
+            elif high:
                 assert f"最大 {rate} kcal/kg/日（約 {40 * rate} kcal/日）" in summary, (case, summary)
-                # 40 kg: K 80–160、P 12–24、Mg 静注8・経口16 mmol/日
-                assert "K 約80〜160 ／ P 約12〜24 ／ Mg 静注約8・経口約16 mmol/日" in summary, summary
+                # 以前は K/P/Mg の必要量（mmol/日）を体重から計算して出していた。静注量と取り違える
+                # おそれがあるため画面からなくなったので、計算値の照合を注意文と非表示の検査に置き換えた。
+                assert "電解質の必要量をそのまま静注量にしないでください" in summary, summary
+                assert "mmol" not in summary, summary
+            else:
+                assert "最大" not in summary, (case, summary)
 
 
-def aspen_ref(max_drop, organ):
+def test_refeeding_start_rate_held_by_lab_values():
+    """低値・異常値の入力や再開後の情報があれば、高リスクでも開始量を出さない。"""
+    with open_tool("refeeding_risk.html") as page:
+        seg_click(page, "segBmiMode", "direct")
+        set_refeeding(page, bmi=15, weight=40)
+        assert "最大 10 kcal/kg/日（約 400 kcal/日）" in text(page, "#summaryBox")
+        # 開始前の値が範囲内なら計算はそのまま
+        for field, value in (("pBase", 3.5), ("kBase", 4.2), ("mgBase", 2.0)):
+            fill(page, "#" + field, value)
+            assert "最大 10 kcal/kg/日" in text(page, "#summaryBox"), field
+            assert page.is_hidden("#urgentValues")
+        # (欄, 値, 緊急の表示が出るか)
+        for field, value, urgent, normal in (
+            ("pBase", 2.4, False, 3.5), ("pBase", 0.9, True, 3.5), ("kBase", 3.4, False, 4.2),
+            ("kBase", 2.5, True, 4.2), ("kBase", 6.0, True, 4.2), ("mgBase", 1.7, False, 2.0),
+            ("mgBase", 1.2, True, 2.0), ("mgBase", 6.0, True, 2.0),
+        ):
+            fill(page, "#" + field, value)
+            summary = text(page, "#summaryBox")
+            assert "開始量の計算は保留です" in summary, (field, value, summary)
+            assert "kcal" not in summary, (field, value, summary)
+            assert ("緊急評価を優先" in text(page, "#urgentValues")) == urgent, (field, value)
+            fill(page, "#" + field, normal)
+            assert "最大 10 kcal/kg/日" in text(page, "#summaryBox"), (field, normal)
+        # 電解質の回答が未確認、または再開後の値・時期が入っているとき
+        seg_click(page, "segLyte", "unknown")
+        assert "kcal" not in text(page, "#planBody")
+        seg_click(page, "segLyte", "no")
+        fill(page, "#pCur", 3.4)
+        assert "kcal" not in text(page, "#planBody")
+        fill(page, "#pCur", None)
+        assert "最大 10 kcal/kg/日" in text(page, "#planBody")
+        seg_click(page, "segWindow", "yes")
+        assert "kcal" not in text(page, "#planBody")
+
+
+def test_refeeding_low_baseline_conflicts_with_answer():
+    """「低値なし」と答えても、開始前の値が低ければ「該当せず」とは出さない。"""
+    with open_tool("refeeding_risk.html") as page:
+        seg_click(page, "segBmiMode", "direct")
+        set_refeeding(page, bmi=22, weight=45)
+        assert "該当せず" in text(page, "#verdictBox")
+        fill(page, "#pBase", 2.0)
+        assert "判定保留" in text(page, "#verdictBox")
+        assert "該当せず" not in text(page, "#verdictBox")
+        assert page.is_disabled("#copyBtn")
+        seg_click(page, "segLyte", "yes")
+        assert "判定: 高リスク" in text(page, "#summaryBox")
+
+
+# 絶対値の注意（mg/dL、K は mEq/L）。範囲の外は注意、critical は緊急の表示になる。
+NORMAL = ((2.5, 4.5), (3.5, 5.0), (1.8, 2.6))
+CRITICAL = (lambda v: v < 1, lambda v: v <= 2.5 or v >= 6, lambda v: v < 1.25 or v >= 6)
+
+
+def lab_ref(pairs):
+    """(範囲外の値があるか, 緊急域の値があるか)"""
+    values = [(i, v) for i, pair in enumerate(pairs) if pair for v in pair]
+    return (any(not NORMAL[i][0] <= v <= NORMAL[i][1] for i, v in values),
+            any(CRITICAL[i](v) for i, v in values))
+
+
+def aspen_ref(max_drop, organ, abnormal=False):
     if organ: return "重症"
     if max_drop > 30: return "重症"
     if max_drop >= 20: return "中等症"
     if max_drop >= 10: return "軽症"
-    return "基準未満"
+    # 低下率が10%未満でも、値そのものが異常なら「基準未満」とだけは出さない
+    return "低下率10%未満（測定項目のみ）。絶対値に注意" if abnormal else "基準未満"
 
 
 ASPEN_IDS = (("pBase", "pCur"), ("kBase", "kCur"), ("mgBase", "mgCur"))
@@ -259,10 +362,13 @@ def check_aspen(page, p, k, mg, organ, drop):
         fill(page, "#" + c_id, None if pair is None else pair[1])
     seg_click(page, "segWindow", "yes")
     seg_click(page, "segOrgan", "yes" if organ else "no")
-    expected = aspen_ref(drop, organ)
+    abnormal, critical = lab_ref((p, k, mg))
+    expected = aspen_ref(drop, organ, abnormal)
     summary = text(page, "#summaryBox")
     assert f"−{drop:.1f}%" in summary, (drop, summary)
     assert ("→ " + expected) in summary, (p, k, mg, organ, summary.splitlines()[-1])
+    assert page.is_visible("#urgentValues") == (abnormal or organ), (p, k, mg, organ)
+    assert ("緊急評価を優先" in summary) == (critical or organ), (p, k, mg, organ, summary)
 
 
 def test_refeeding_aspen_severity():
@@ -276,6 +382,12 @@ def test_refeeding_aspen_severity():
         (None, None, (2.0, 1.38), False, 31),
         ((1.0, 0.88), None, None, True, 12),          # 臓器障害ありは重症
         ((1.0, 0.95), None, None, True, 5),           # 原因の確認された臓器障害は低下率10%未満でも重症
+        # 値が基準範囲の中にあるとき：絶対値の注意は付かず、低下率だけで区分する
+        ((4.0, 3.8), None, None, False, 5),
+        ((4.0, 3.52), None, None, False, 12),
+        ((4.0, 3.4), (4.0, 3.9), None, False, 15),
+        ((4.4, 3.3), None, None, False, 25),
+        ((4.0, 3.8), None, None, True, 5),
     ]
     with open_tool("refeeding_risk.html") as page:
         for case in cases:
@@ -375,7 +487,8 @@ def test_refeeding_aspen_timing_and_precision():
             assert text(page, "#b_p") == expected
             assert expected in text(page, "#aspenResult")
             assert expected in text(page, "#summaryBox")
-            assert "→ 基準未満" in text(page, "#summaryBox")
+            abnormal, _ = lab_ref(((start, current), None, None))
+            assert "→ " + aspen_ref(0, False, abnormal) in text(page, "#summaryBox")
         fill(page, "#pCur", None)
         fill(page, "#pBase", None)
         seg_click(page, "segOrgan", "yes")
@@ -393,6 +506,8 @@ if __name__ == "__main__":
     test_glim_precision_and_local_severity()
     test_glim_invalid_and_reset()
     test_refeeding_nice_high_risk_and_start_rate()
+    test_refeeding_start_rate_held_by_lab_values()
+    test_refeeding_low_baseline_conflicts_with_answer()
     test_refeeding_aspen_severity()
     test_refeeding_aspen_exact_boundaries()
     print("PASS: GLIM / refeeding")
