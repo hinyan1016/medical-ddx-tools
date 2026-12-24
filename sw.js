@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'ddx-tools-v800';
+﻿const CACHE_NAME = 'ddx-tools-v801';
 const ASSETS = [
   './infographics/epilepsy-driving-license-general-20261224/index.html',
   './infographics/epilepsy-driving-license-general-20261224/overview.webp',
@@ -1023,6 +1023,7 @@ const ASSETS = [
   './infographics/special-unit-daily-documentation/index.html',
   './infographics/ich-initial-management/index.html',
   './infographics/dka-initial-assessment/index.html',
+  './clinical_workbench.html',
   './neuro_test_navigator.html',
   './cerebral_calcification.html',
   './infographics/asymptomatic-carotid-vertebral-stenosis/index.html',
