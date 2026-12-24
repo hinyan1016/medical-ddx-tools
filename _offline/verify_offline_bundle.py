@@ -89,6 +89,11 @@ RE_SW_PROTOCOL_GUARDED = re.compile(
 # localStorage の ics-copy-mode に保存する。入力内容は保存しない。トップ・README に明記。
 RE_COPYMODE = re.compile(r'<script id="ics-copymode">.*?</script>', re.S)
 
+# スコア・計算ページ共通の採点処理（_src/scales/engine.js、2026-12〜）。表示方法（基準を読みながら／点数だけ）だけを
+# localStorage の ics-scale-mode に保存する。入力した値や点数は保存しない。トップ・README に明記。
+# 次の2つの呼び出しだけを除くので、同じ処理に別の保存が加わったときは今までどおり検出される。
+RE_SCALE_MODE = re.compile(r"\blocalStorage\.(?:setItem\('ics-scale-mode',|getItem\('ics-scale-mode'\))")
+
 
 def strip_noise(text):
     """検査対象を「ブラウザが実際に解釈する実体」だけにする。
@@ -100,6 +105,7 @@ def strip_noise(text):
     text = RE_COMMENT.sub("", text)
     text = RE_SW_PROTOCOL_GUARDED.sub("", text)
     text = RE_COPYMODE.sub("", text)
+    text = RE_SCALE_MODE.sub("", text)
     return text
 
 

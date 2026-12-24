@@ -5,6 +5,10 @@ import re
 import sys
 from html import escape
 
+# このスクリプトは使わない。採点ページは _src/scales/build.js が作る（作り方は _src/scales/README.md）。
+# 動かすと新しいページを古い版で上書きするため、ここで止める。
+sys.exit('このスクリプトは使いません。採点ページは node _src/scales/build.js で作ります。')
+
 SRC = Path(__file__).resolve().parent
 ROOT = Path(sys.argv[1]) if len(sys.argv) > 1 else SRC.parents[1]
 
