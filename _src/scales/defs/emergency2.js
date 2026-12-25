@@ -461,7 +461,7 @@ const cct = {
   items: [
     { id: 'base', g: '使ってよい人か', label: '年齢と、来院時のGCS', how: '65歳以上は、それだけで高リスクの条件に入ります。',
       f: [{ id: 'age', key: 'age', label: '年齢', unit: '歳', min: 0, max: 110, int: true }, { id: 'gcs', key: 'gcs', label: 'GCS', unit: '点', min: 3, max: 15, int: true }], },
-    { id: 'loc', label: '目撃された意識消失・見当識障害、はっきりした健忘のどれかがあった', seg: true, nosheet: true, opts: [[1, 'あった'], [0, 'なかった']] },
+    { id: 'loc', label: '目撃された意識消失・見当識障害、または、はっきりした健忘', how: '意識消失か健忘があれば、見当識障害があっても一番上を選びます。', seg: true, v: true, nosheet: true, opts: [[1, '意識消失か健忘があった'], [2, '見当識障害だけがあった'], [0, 'どれもなかった']] },
     { id: 'h24', label: '受傷から24時間以内', seg: true, nosheet: true, opts: [[1, 'はい'], [0, 'いいえ']] },
     { id: 'x1', g: 'このルールを使えない条件', label: '抗凝固薬を飲んでいる', opts: YN, yn: true, nopt: true, nosheet: true },
     { id: 'x2', label: '出血しやすい病気がある', opts: YN, yn: true, nopt: true, nosheet: true },
@@ -475,7 +475,7 @@ const cct = {
     { id: 'h2', label: '開放骨折か陥没骨折の疑い', opts: YN, yn: true, nopt: true, nosheet: true },
     { id: 'h3', label: '頭蓋底骨折のサイン', how: '鼓室内の出血、パンダの目、耳や鼻からの髄液漏、耳の後ろの皮下出血（Battle徴候）', opts: YN, yn: true, nopt: true, nosheet: true },
     { id: 'h4', label: '嘔吐が2回以上', opts: YN, yn: true, nopt: true, nosheet: true },
-    { id: 'm1', g: '中リスクの条件', label: '受傷前の30分以上を思い出せない', opts: YN, yn: true, nopt: true, nosheet: true },
+    { id: 'm1', g: '中リスクの条件', label: '受傷前の出来事を思い出せない長さ', how: 'カナダは30分以上、NICEは30分を超えるときに当てはまります。', seg: true, v: true, nopt: true, nosheet: true, opts: [[0, 'なし・30分未満'], [2, 'ちょうど30分'], [1, '30分を超える']] },
     { id: 'm2', label: '危険な受傷機転', how: '車にはねられた歩行者、車外への放出、約1m（3フィート）か階段5段を超える高さからの転落。自転車で車にはねられた人は、カナダの条件にはないが、NICEでは当てはまる。', seg: true, v: true, nopt: true, nosheet: true, opts: [[0, 'なし'], [1, 'あり（歩行者・車外放出・転落）'], [2, '自転車で車にはねられた（NICEのみ）']] }
   ],
   compute: function (C) {
@@ -486,14 +486,17 @@ const cct = {
     var xDone = true, hDone = h1 !== null, mDone = true;
     if (a !== null && a < 16) no.push('16歳未満');
     if (g !== null && g < 13) no.push('GCS 13点未満');
-    if (C.s('loc') === 0) no.push('意識消失・健忘・見当識障害がない');
+    /* 受傷前の健忘があれば、最初の問いの答えにかかわらず「健忘があった人」として扱う */
+    var am = C.s('m1') === 1 || C.s('m1') === 2, lost = C.s('loc') === 1 || am;
+    if (C.s('loc') === 0 && !am) no.push('意識消失・健忘・見当識障害がない');
+    if (am && (C.s('loc') === 0 || C.s('loc') === 2)) warn.push(['c', '受傷前の健忘があるので、**意識消失か健忘があった人として判定しています。** 上の「意識消失・見当識障害・健忘」の答えを確かめてください。']);
     if (C.s('h24') === 0) no.push('受傷から24時間を過ぎている');
     for (i = 0; i < X.length; i++) { if (C.s(X[i][0]) === null) xDone = false; if (C.s(X[i][0]) === 1) no.push(X[i][1]); }
     if (a !== null && a >= 65) hi.push('65歳以上');
     if (h1 === 1) hi.push('2時間後のGCSが15点未満');
     for (i = 0; i < H.length; i++) { if (C.s(H[i][0]) === null) hDone = false; if (C.s(H[i][0]) === 1) hi.push(H[i][1]); }
-    for (i = 0; i < M.length; i++) { if (C.s(M[i][0]) === null) mDone = false; if (C.s(M[i][0]) === 1) md.push(M[i][1]); }
-    var elig = !no.length && a !== null && g !== null && C.s('loc') === 1 && C.s('h24') === 1 && xDone;
+    for (i = 0; i < M.length; i++) { if (C.s(M[i][0]) === null) mDone = false; if (C.s(M[i][0]) === 1 || (M[i][0] === 'm1' && am)) md.push(M[i][1]); }
+    var elig = !no.length && a !== null && g !== null && (C.s('loc') === 2 || lost) && C.s('h24') === 1 && xDone;
     var all = a !== null && g !== null && C.s('loc') !== null && C.s('h24') !== null && xDone && hDone && mDone;
     var v = null, lb = '', tone = 0, mean = '', jp = '';
     if (no.length) {
@@ -531,7 +534,7 @@ const cct = {
     if (C.s('x3') === 1) n1.push('けいれん');
     if (C.s('x4') === 1) n1.push('局所神経症状');
     if (C.s('h4') === 1) n1.push('嘔吐2回以上');
-    if (C.s('loc') === 1) {
+    if (lost) {
       if (a !== null && a >= 65) n8.push('65歳以上');
       if (C.s('x2') === 1) n8.push('出血しやすい病気');
       if (C.s('m2') === 1) n8.push('危険な受傷機転');
@@ -540,9 +543,9 @@ const cct = {
     }
     if (a === null || a < 16) { nv = a === null ? '年齢を入れると出ます' : '16歳未満は別の基準'; }
     else if (n1.length) { nv = '1時間以内にCT'; nn = n1.join('、'); }
-    else if (n8.length) { nv = '8時間以内にCT'; nn = n8.join('、') + '。NICEでは意識消失か健忘があった人（見当識障害だけは含まない）。時間は受傷から数え、8時間を過ぎて受診したときは1時間以内'; }
+    else if (n8.length) { nv = '8時間以内にCT'; nn = n8.join('、') + '。意識消失か健忘があった人の条件。時間は受傷から数え、8時間を過ぎて受診したときは1時間以内'; }
     else if (C.s('x1') === 1) { nv = '8時間以内のCTを検討'; nn = '抗凝固薬の内服。時間は受傷から数え、8時間を過ぎて受診したときは1時間以内'; }
-    else if (all) { nv = '当てはまる項目なし'; nn = 'アスピリン単独を除く抗血小板薬を飲んでいるときは、CTを検討'; }
+    else if (all) { nv = '当てはまる項目なし'; nn = (C.s('loc') === 2 && !lost ? '見当識障害だけの人は、NICEの8時間以内の条件（意識消失か健忘があった人）に入らない。' : '') + (C.s('m1') === 2 ? '健忘がちょうど30分のときは、NICEの「30分を超える」に当たらない。' : '') + 'アスピリン単独を除く抗血小板薬を飲んでいるときは、CTを検討'; }
     else { nv = '残りを確かめると出ます'; }
     if (!all && (n1.length || n8.length || C.s('x1') === 1) && a !== null && a >= 16 && !n1.length) nn += '。残りの項目で、早まることがあります';
     var hv = hi.length ? hi.join('、') : (hDone && a !== null ? (h1 === 2 ? '今のところなし（2時間後のGCSはこれから）' : 'なし') : '確認中');
@@ -567,7 +570,15 @@ const cct = {
     [Object.assign({}, CCT0, { gcs: 12 }), { v: '対象外', rows: { 'NICE NG232（英国）': '1時間以内にCT' } }, 'GCS 12は対象外'],
     [Object.assign({}, CCT0, { gcs: 13 }), { v: '当てはまる条件なし', band: '国内のJATECでは中等症・CT必須', warn: 'CTは必ず撮ります', full: '国内の目安（JATEC）：中等症で、CTは必ず撮る', brief: '国内のJATECでは中等症で、CTは必ず撮る' }, 'GCS 13は対象に入るが、国内JATECでは中等症・CT必須'],
     [Object.assign({}, CCT0, { age: 15 }), { v: '対象外', mean: '16歳未満', rows: { 'NICE NG232（英国）': '16歳未満は別の基準' } }, '15歳は対象外'],
-    [Object.assign({}, CCT0, { loc: 0 }), { v: '対象外', mean: '意識消失・健忘・見当識障害がない' }, '意識消失も健忘もない']
+    [Object.assign({}, CCT0, { loc: 0 }), { v: '対象外', mean: '意識消失・健忘・見当識障害がない' }, '意識消失も健忘もない'],
+    [Object.assign({}, CCT0, { age: 65, loc: 2 }), { v: '高リスク', band: 'CTの適応', rows: { 'NICE NG232（英国）': '当てはまる項目なし' }, full: '見当識障害だけの人は、NICEの8時間以内の条件' }, '65歳、見当識障害だけ：NICEの8時間以内には入らない'],
+    [Object.assign({}, CCT0, { age: 65 }), { v: '高リスク', rows: { 'NICE NG232（英国）': '8時間以内にCT' } }, '65歳、意識消失か健忘あり'],
+    [Object.assign({}, CCT0, { m1: 2 }), { v: '中リスク', band: 'CTの適応', rows: { '中リスクの条件': '1項目', 'NICE NG232（英国）': '当てはまる項目なし' }, full: '30分を超える' }, '健忘がちょうど30分：カナダだけ当てはまる'],
+    [Object.assign({}, CCT0, { m1: 1 }), { v: '中リスク', rows: { 'NICE NG232（英国）': '8時間以内にCT' }, full: '受傷前30分を超える健忘' }, '健忘が30分を超える：両方に当てはまる'],
+    [Object.assign({}, CCT0, { loc: 2, m2: 1 }), { v: '中リスク', rows: { 'NICE NG232（英国）': '当てはまる項目なし' } }, '見当識障害だけで危険な受傷機転'],
+    [Object.assign({}, CCT0, { age: 65, loc: 2, x1: 1 }), { v: '対象外', rows: { 'NICE NG232（英国）': '8時間以内のCTを検討' } }, '見当識障害だけで抗凝固薬'],
+    [Object.assign({}, CCT0, { loc: 2, h4: 1 }), { v: '高リスク', rows: { 'NICE NG232（英国）': '1時間以内にCT' } }, '見当識障害だけでも嘔吐2回以上は1時間以内'],
+    [Object.assign({}, CCT0, { age: 65, loc: 0, m1: 2 }), { v: '高リスク', warn: '意識消失か健忘があった人として', rows: { 'NICE NG232（英国）': '8時間以内にCT' } }, '答えの食い違い：健忘ありとして扱う']
   ],
   about: [
     '頭をけがした人のうち、GCS 13-15点の成人で、頭部CTを撮るかどうかを決めるルールです。カナダの10病院、3,121人のデータから作られました[[1]]。',
@@ -578,7 +589,8 @@ const cct = {
     ['抗血小板薬を飲んでいる', 'このルールが外しているのは、経口の抗凝固薬と出血性の病気です[[2]]。抗血小板薬は、外す条件に書かれていません。NICE NG232 は、アスピリン単独を除く抗血小板薬でも、受傷8時間以内のCTを検討するとしています[[3]]。米国のACEP 2023（Level C）も、抗凝固薬やアスピリン以外の抗血小板薬を飲んでいる人では、臨床判断ルールだけでCTは要らないと決めないよう勧めています[[2]]。'],
     ['来院時のGCSが14点', '対象に入ります。受傷2時間後に15点へ戻れば、高リスクには数えません。'],
     ['意識消失も健忘もない', '研究の対象に入っていない人です。当てはまる条件がなくても、CTを省く根拠にはなりません。'],
-    ['健忘の長さ', '受傷より前の出来事を、30分以上さかのぼって思い出せないことを指します。受傷後の健忘の長さではありません。'],
+    ['見当識障害だけだった', 'カナダのルールでは対象に入ります[[2]]。NICEの8時間以内の条件は、意識消失か健忘があった人が対象で、見当識障害だけの人は入りません[[3]]。このツールは、両者を分けて判定します。'],
+    ['健忘の長さ', '受傷より前の出来事を、30分以上さかのぼって思い出せないことを指します。受傷後の健忘の長さではありません。NICEの条件は「30分を超える」で、ちょうど30分は当てはまりません[[3]]。'],
     ['年齢だけが当てはまる', '65歳以上は、ほかに所見がなくても高リスクです。高齢者の多くがCTの適応になります。']
   ],
   read: [
