@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'ddx-tools-v811';
+﻿const CACHE_NAME = 'ddx-tools-v812';
 const ASSETS = [
   './infographics/epilepsy-driving-license-general-20261224/index.html',
   './infographics/epilepsy-driving-license-general-20261224/overview.webp',
