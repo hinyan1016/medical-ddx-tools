@@ -42,6 +42,10 @@ def open_list(page, query=""):
 def test_directory(catalog):
     p = catalog
     open_list(p)
+    # 先頭はテーマの入口。「すべて」から全件の一覧へ進む
+    assert p.locator("#tileGrid [data-theme]").count() == 13
+    assert p.locator("#catalog .card a[data-id]").count() == 0
+    p.locator('[data-kind="all"]:visible').first.click()
     links = p.locator("#catalog .card a[data-id]").evaluate_all(
         "links => links.map(el => el.dataset.id)"
     )
@@ -87,7 +91,10 @@ def test_japanese_input(catalog):
     field.dispatch_event("compositionend")
     assert "めまい" in p.locator("#chips").inner_text()
     field.press("Enter")
-    assert p.locator("#count").evaluate("el => document.activeElement === el")
+    # Enterのあとは結果の見出しへ移る
+    heading = p.locator("#catalog .section-head h2").first
+    assert "めまい" in heading.inner_text()
+    assert heading.evaluate("el => document.activeElement === el")
 
 
 def test_retry(catalog):
@@ -107,10 +114,21 @@ def test_retry(catalog):
 def test_find_again(catalog, width):
     p = catalog
     p.set_viewport_size({"width": width, "height": 800})
-    open_list(p)
-    assert p.locator("#findAgain").is_hidden()
+    open_list(p, "?sort=name")
+    assert p.locator("#jumpSearch").is_hidden()
     p.evaluate("window.scrollTo(0, 2000)")
-    p.click("#findAgain")
+    p.wait_for_function("window.scrollY > 1000")
+    if width <= 640:
+        # スマホ幅では検索欄が上に残るので、移動ボタンは出さない
+        assert p.locator("#jumpSearch").is_hidden()
+        assert p.locator("#searchInput").evaluate("""el => {
+            const r = el.getBoundingClientRect();
+            return r.top >= 0 && r.bottom <= innerHeight &&
+                document.elementFromPoint(r.left + r.width / 3, r.top + r.height / 2) === el;
+        }""")
+        p.click("#searchInput")
+    else:
+        p.click("#jumpSearch")
     assert p.locator("#searchInput").evaluate("el => el === document.activeElement")
     p.fill("#searchInput", "頭痛　低Na")
     assert p.locator("#empty").is_visible()
@@ -120,8 +138,9 @@ def test_find_again(catalog, width):
     assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
     if width < 640:
         p.click("#filterToggle")
+        assert p.locator("#purposeFilter").is_visible()
         p.keyboard.press("Escape")
-        assert p.locator("#tbRight").is_hidden()
+        assert p.locator("#purposeFilter").is_hidden()
 
 
 def test_filters_and_pins(catalog):
@@ -132,11 +151,12 @@ def test_filters_and_pins(catalog):
     pin.click()
     p.click("#clearQ")
     assert p.locator('#pinGrid [data-id="abcd2_calculator.html"]').is_visible()
+    p.locator('[data-kind="all"]:visible').first.click()
     p.click('[data-view="compact"]')
     p.reload(wait_until="networkidle")
     assert pin.get_attribute("aria-pressed") == "true"
     assert p.locator("#catalog.compact").count() == 1
-    p.click('[data-kind="handout"]')
+    p.locator('[data-kind="handout"]:visible').first.click()
     p.fill("#searchInput", "ＡＢＣＤ２")
     p.click("#searchEverywhere")
     assert pin.is_visible()

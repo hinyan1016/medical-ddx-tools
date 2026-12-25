@@ -13,27 +13,47 @@ def check_catalog(page, url, mobile):
     page.goto(url)
     expect(page.locator("#leadCounts")).to_contain_text("・資料")
     expect(page.locator("#loadStatus")).to_be_hidden()
-    total = int(page.locator("#count b").inner_text())
-    sections = page.locator("#catalog .section")
-    groups = {
-        section.get_attribute("id").removeprefix("sec-"):
-        section.locator("a[data-id]").evaluate_all("links => links.map(a => a.dataset.id)")
-        for section in sections.all()
+    # 先頭のタイルにある件数
+    tiles = {
+        tile.get_attribute("data-theme"): int(re.search(r"\d+", tile.locator(".tile-count").inner_text()).group())
+        for tile in page.locator("#tileGrid [data-theme]").all()
     }
-    assert len({item for group in groups.values() for item in group}) == total
+    assert len(tiles) == 13
+    page.goto(url + "?sort=name")
+    expect(page.locator("#loadStatus")).to_be_hidden()
+    everything = page.locator("#catalog h3 a").evaluate_all("links => links.map(a => a.dataset.id)")
+    assert len(everything) == len(set(everything)) == int(page.locator("#count b").inner_text())
+    # 種類ごとのテーマ別一覧を合わせると、テーマの全件になる
+    groups = {theme: [] for theme in tiles}
+    for kind in ["tool", "scale", "handout"]:
+        page.goto(url + "?kind=" + kind)
+        expect(page.locator("#loadStatus")).to_be_hidden()
+        for section in page.locator("#catalog .section").all():
+            groups[section.get_attribute("id").removeprefix("sec-")] += section.locator("a[data-id]").evaluate_all(
+                "links => links.map(a => a.dataset.id)")
+    assert {item for group in groups.values() for item in group} == set(everything)
+    assert {theme: len(members) for theme, members in groups.items()} == tiles
     assert PERIOP in groups["stroke"] and PERIOP in groups["medication"]
     assert "select_score.html" in groups["stroke"] and "select_score.html" in groups["epilepsy"]
     assert "handouts/heatstroke-hydration-guidance/" not in groups["stroke"]
 
+    page.goto(url)
+    expect(page.locator("#loadStatus")).to_be_hidden()
     for theme, members in groups.items():
-        if mobile:
-            page.locator("#themeSelect").select_option(theme)
-        else:
-            page.locator('#themeList [data-theme="' + theme + '"]').click()
+        # 入口のタイルと、一覧のテーマ選択のどちらからも同じ一覧になる
+        page.locator('#tileGrid [data-theme="' + theme + '"]').click()
         cards = page.locator("#catalog h3 a").evaluate_all("links => links.map(a => a.dataset.id)")
-        assert len(cards) == len(set(cards)) == int(page.locator("#count b").inner_text())
+        assert len(cards) == len(set(cards)) == tiles[theme]
+        other = next(t for t in tiles if t != theme)
+        for choice in [other, theme]:
+            if mobile:
+                page.locator("#filterToggle").click()
+            page.locator("#themeSelect").select_option(choice)
+        assert page.locator("#catalog h3 a").evaluate_all("links => links.map(a => a.dataset.id)") == cards
         assert sorted(cards) == sorted(members), theme
         assert page.evaluate("document.documentElement.scrollWidth === innerWidth"), theme
+        page.locator("[data-reset]:visible").first.click()
+        expect(page.locator("#tileGrid")).to_be_visible()
 
     page.goto(url)
     page.locator("#quick").get_by_role("button", name="脳梗塞 休薬").click()
