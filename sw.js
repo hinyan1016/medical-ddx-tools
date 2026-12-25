@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'ddx-tools-v814';
+﻿const CACHE_NAME = 'ddx-tools-v815';
 const ASSETS = [
   './slides/pfo-rope-pascal/index.html',
   './slides/pfo-rope-pascal/slide-01.png',
@@ -1218,6 +1218,12 @@ const ASSETS = [
   './infographics/osa-japan-epidemiology-review/index.html',
   './infographics/score-tools-renewal-202612/index.html',
   './infographics/pfo-rope-pascal/index.html',
+  './infographics/gcs-jcs-scoring/index.html',
+  './infographics/nihss-scoring/index.html',
+  './infographics/doac-dose-reduction/index.html',
+  './infographics/sah-grading-ucas/index.html',
+  './infographics/canadian-ct-head-rule/index.html',
+  './infographics/wells-d-dimer/index.html',
   './infographics/mmt-bppv-tools-intro/index.html',
   './infographics/abcd2-tia-risk-score/index.html',
   './infographics/moca-j-v81/index.html',
