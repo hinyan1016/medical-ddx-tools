@@ -1,5 +1,7 @@
-﻿const CACHE_NAME = 'ddx-tools-v813';
+﻿const CACHE_NAME = 'ddx-tools-v814';
 const ASSETS = [
+  './slides/pfo-rope-pascal/index.html',
+  './slides/pfo-rope-pascal/slide-01.png',
   './infographics/epilepsy-driving-license-general-20261224/index.html',
   './infographics/epilepsy-driving-license-general-20261224/overview.webp',
   './slides/eeg-altered-consciousness/index.html',
