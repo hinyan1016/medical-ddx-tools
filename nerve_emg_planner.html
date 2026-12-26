@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<script>if(location.protocol!=='file:'&&'serviceWorker'in navigator){navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(reg){reg.update()})});navigator.serviceWorker.addEventListener('message',function(e){if(e.data&&e.data.type==='SW_UPDATED')window.location.reload()})}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1A5276">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>神経局在診断 × EMG検査筋プランナー</title>
+<meta name="description" content="MMT（徒手筋力検査）と針筋電図（EMG）の所見を統合し、髄節・末梢神経・神経束・神経幹の局在推測と、鑑別に有用な推奨検査筋（本命筋・境界筋・対照筋・傍脊柱筋）を整理する医療者・学生向けツールです。">
+<meta property="og:title" content="神経局在診断 × EMG検査筋プランナー">
+<meta property="og:description" content="MMT（徒手筋力検査）と針筋電図（EMG）の所見を統合し、髄節・末梢神経・神経束・神経幹の局在推測と、鑑別に有用な推奨検査筋（本命筋・境界筋・対照筋・傍脊柱筋）を整理する医療者・学生向けツールです。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tools.ichisouzo-lab.com/nerve_emg_planner.html">
+<meta property="og:image" content="https://tools.ichisouzo-lab.com/assets/og-tools.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:site_name" content="医知創造ラボ">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{
+  --navy:#15324e;--primary:#1a5276;--accent:#15695c;--amber:#9a5b13;--red:#a33025;--purple:#5b3b8c;
+  --bg:#eef4f7;--card:#ffffff;--ink:#17364d;--muted:#486379;--line:#cfdce6;
+  --pale:#eaf2f8;--teal-pale:#e8f6f3;--amber-pale:#fff8ea;--red-pale:#fdf0ef;--radius:12px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.68}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:#145e8f;text-underline-offset:3px}
+[hidden]{display:none!important}
+
+header.hero{background:linear-gradient(110deg,#123955,#1a5276 70%,#18686e);color:#fff}
+header.hero .wrap{padding-block:18px 20px}
+header.hero a{color:#def6fd;font-size:13.5px}
+.hero-links{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:8px}
+header.hero h1{margin:0 0 6px;font-size:clamp(20px,2.7vw,29px);line-height:1.3;letter-spacing:.02em}
+header.hero p{margin:0;font-size:14px;color:#e6f4fa}
+.hero-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:12px}
+.seg{display:inline-flex;background:rgba(255,255,255,.14);border-radius:8px;padding:3px;gap:2px}
+.seg button{border:none;background:transparent;color:#dff0f8;padding:6px 12px;border-radius:6px;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;min-height:36px}
+.seg button[aria-pressed="true"]{background:#fff;color:var(--navy)}
+.seg button:hover:not([aria-pressed="true"]){background:rgba(255,255,255,.2)}
+
+.wrap{max-width:1360px;margin:0 auto;padding:16px}
+.safety-banner{background:#fff;border:1px solid #d5e2ec;border-left:5px solid #b94a3c;border-radius:10px;padding:12px 15px;font-size:13.3px;margin-bottom:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.safety-banner p{margin:0;flex:1 1 520px}
+
+.controls-bar{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:14px;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between}
+.ctrl-group{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ctrl-lbl{font-size:12.5px;font-weight:700;color:var(--muted)}
+.pill-btn{border:1px solid #b4cad9;background:#f7fbfe;color:var(--navy);border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:700;cursor:pointer;min-height:38px}
+.pill-btn:hover{background:var(--pale);border-color:var(--primary)}
+.pill-btn.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.pill-btn.danger{border-color:#e5bab4;background:#fff6f5;color:var(--red)}
+.pill-btn.danger:hover{background:var(--red-pale)}
+.pill-btn.accent{border-color:#94cdc0;background:var(--teal-pale);color:#0f5247}
+.pill-btn.accent:hover{background:#d4efe8}
+
+.story-box{background:#e7f5f2;border:1px solid #9fd0c5;border-left:4px solid var(--accent);border-radius:9px;padding:11px 14px;margin-bottom:14px;font-size:13.5px}
+.story-box p{margin:4px 0}
+
+.grid{display:grid;grid-template-columns:minmax(380px,480px) minmax(0,1fr);gap:16px;align-items:start}
+.panel,.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:15px 17px;min-width:0}
+.panel-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding-bottom:9px;border-bottom:2px solid var(--pale);margin-bottom:11px}
+.panel-head h2{margin:0;font-size:17.5px;color:var(--navy)}
+
+.tabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{border:1px solid #b4cad9;background:#f7fbfe;color:var(--navy);padding:7px 11px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;min-height:40px}
+.tabs button[aria-pressed="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}
+
+.entry-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
+.find-input{flex:1 1 180px;padding:7px 10px;border:1px solid #b4cad9;border-radius:8px;font-size:13.5px;min-height:40px}
+.sec-divider{font-size:12px;font-weight:700;color:var(--accent);background:var(--teal-pale);border:1px solid #b4dcd2;border-radius:7px;padding:5px 10px;margin:10px 0 6px;display:flex;justify-content:space-between;align-items:center}
+.muscle-list{display:flex;flex-direction:column;gap:5px;max-height:calc(100vh - 280px);overflow-y:auto;padding-right:3px}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:6px;align-items:center;padding:7px 9px;border:1px solid #dfeaf2;border-radius:8px;background:#fbfdff}
+.mrow.is-weak{background:#fff5f4;border-color:#ebb8b2}
+.mrow.is-emg-abn{background:#fff3ec;border-color:#e8aa7b;box-shadow:inset 3px 0 0 #d95d22}
+.mrow.is-good{background:#f2faf7;border-color:#b8dfd3}
+.minfo{min-width:0}
+.minfo strong{display:block;font-size:13.5px;color:var(--navy);line-height:1.25}
+.minfo .mact{display:block;font-size:11.8px;color:#485d70;line-height:1.25;margin-top:1px}
+.minfo .mpath{display:block;font-size:11px;color:var(--muted);line-height:1.25;margin-top:1px}
+.sel-mmt,.sel-emg{padding:4px 5px;border:1px solid #b6cad8;border-radius:6px;background:#fff;font-size:12.5px;font-weight:700;cursor:pointer;min-height:36px}
+.sel-mmt{width:54px}
+.sel-emg{width:70px}
+.sel-emg.emg-abn{background:#fdecea;border-color:#d87a70;color:#93241a}
+.sel-emg.emg-nml{background:#ebf7f2;border-color:#7ec2b0;color:#0f5547}
+.info-btn{border:1px solid #b6cde0;background:#eef5fb;color:var(--primary);border-radius:6px;padding:4px 8px;font-size:11.5px;font-weight:700;cursor:pointer;min-height:36px;white-space:nowrap}
+.info-btn:hover{background:var(--primary);color:#fff}
+
+.right-col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.card h3{margin:0 0 8px;font-size:16.5px;color:var(--navy);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.card h4{margin:13px 0 6px;font-size:14.2px;color:var(--primary)}
+.muted{color:var(--muted);font-size:12.8px}
+
+.counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0 12px}
+.cnt-box{background:#f5f9fc;border:1px solid #dce7f0;border-radius:8px;padding:8px 10px;text-align:center}
+.cnt-box span{display:block;font-size:11.5px;color:var(--muted)}
+.cnt-box b{display:block;font-size:21px;line-height:1.2;margin-top:2px;font-variant-numeric:tabular-nums}
+.c-red{color:var(--red)}
+.c-orange{color:#c24b13}
+.c-green{color:var(--accent)}
+
+.alert-red{background:var(--red-pale);border:1px solid #e7b5af;border-left:4px solid var(--red);border-radius:8px;padding:9px 12px;font-size:13.2px;color:#6e1e17;margin:8px 0}
+.alert-teal{background:var(--teal-pale);border:1px solid #a9d6cb;border-left:4px solid var(--accent);border-radius:8px;padding:9px 12px;font-size:13.2px;color:#0e4f43;margin:8px 0}
+
+.planner-card{border:2px solid #8fc7b9;background:linear-gradient(180deg,#f5fcfa 0%,#ffffff 68px)}
+.plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:8px}
+.plan-col{background:#fff;border:1px solid #d5e4ee;border-radius:9px;padding:10px 12px}
+.plan-col.p1{border-top:3px solid var(--red)}
+.plan-col.p2{border-top:3px solid var(--primary)}
+.plan-col.p3{border-top:3px solid var(--purple)}
+.plan-col.p4{border-top:3px solid var(--accent)}
+.plan-col h5{margin:0 0 4px;font-size:13.2px;color:var(--navy)}
+.plan-col .pdesc{font-size:11.8px;color:var(--muted);margin:0 0 8px;line-height:1.45}
+.plan-item{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;border:1px solid #e2ecf3;border-radius:7px;margin-bottom:5px;background:#fafdff}
+.plan-item.done-abn{background:#fff3ec;border-color:#eab38a}
+.plan-item.done-nml{background:#effaf5;border-color:#a3d6c5}
+.plan-item-left{min-width:0}
+.plan-item-left b{font-size:12.8px;color:var(--navy);display:block;line-height:1.25}
+.plan-item-left small{font-size:11px;color:var(--muted);display:block;line-height:1.25}
+.plan-item-acts{display:flex;gap:4px;align-items:center;flex:0 0 auto}
+.mini-emg{padding:2px 4px;font-size:11.5px;border:1px solid #bfd0dd;border-radius:5px;background:#fff;font-weight:700;min-height:32px}
+
+.bars{display:grid;grid-template-columns:128px minmax(0,1fr) 56px;gap:5px 8px;align-items:center;margin:6px 0 10px;font-size:13px}
+.bl{font-weight:700;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bt{height:12px;background:#e6eff5;border-radius:999px;overflow:hidden}
+.bf{display:block;height:100%;border-radius:999px;background:var(--primary)}
+.bf.nv{background:var(--accent)}
+.bf.cd{background:#7b52ab}
+.bf.tk{background:#b86b14}
+.bv{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted);font-weight:700}
+
+.syn{border:1px solid #d5e3ee;border-radius:9px;padding:10px 13px;margin:8px 0;background:#fbfdff}
+.syn.fit{background:#eefaf5;border-color:#8ecdb9;border-left:4px solid var(--accent)}
+.syn.open{background:#fffbf1;border-color:#e5cc97;border-left:4px solid var(--amber)}
+.syn.part{background:#fdf6f5;border-color:#e7c0bb;border-left:4px solid #b5594f}
+.syn-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px}
+.syn-tag{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:#e6eff7;color:var(--navy)}
+.syn.fit .syn-tag{background:var(--accent);color:#fff}
+.syn.open .syn-tag{background:var(--amber);color:#fff}
+.syn.part .syn-tag{background:#b5594f;color:#fff}
+.syn p{margin:4px 0;font-size:13.2px;line-height:1.6}
+
+table.cmp{width:100%;border-collapse:collapse;font-size:12.8px;margin:6px 0}
+table.cmp th,table.cmp td{border:1px solid #cfdde8;padding:6px 8px;text-align:left;vertical-align:top}
+table.cmp thead th{background:#edf4f9;color:var(--navy)}
+table.cmp tbody th{background:#f8fbfd;color:var(--navy);white-space:nowrap}
+table.wt td,table.wt th{text-align:center;padding:5px 4px;font-size:12.5px}
+table.wt td:first-child,table.wt th:first-child{text-align:left}
+table.wt .w0{color:#98a8b5}
+table.wt .w3,table.wt .w4{font-weight:700;background:#e3f0f8}
+details.fold{border:1px solid #dce7f0;border-radius:8px;padding:8px 12px;margin:8px 0;background:#fafdff}
+details.fold summary{cursor:pointer;font-weight:700;font-size:13.2px;color:var(--navy);user-select:none}
+
+.mtx-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.mtx-cell-btn{border:none;background:transparent;color:var(--primary);font-weight:700;cursor:pointer;text-decoration:underline;padding:0;text-align:left;font-size:12.8px}
+.mtx-abn{background:#fdecea;color:#93241a;font-weight:700;text-align:center!important}
+.mtx-nml{background:#ebf7f2;color:#115c4e;font-weight:700;text-align:center!important}
+.mtx-var{background:#fff8ea;color:#8a500d;font-weight:700;text-align:center!important}
+
+.report-box textarea{width:100%;min-height:165px;padding:10px;border:1px solid #bfd0dd;border-radius:8px;background:#f9fcfe;font-family:"BIZ UDPGothic","Yu Gothic",Consolas,monospace;font-size:12.8px;line-height:1.6;resize:vertical}
+.copy-toast{font-size:12.5px;color:var(--accent);font-weight:700;margin-left:8px}
+.guide-section{margin-top:16px}
+.source-links a{display:inline-block;margin:3px 12px 3px 0;font-size:13px}
+
+.modal{position:fixed;inset:0;z-index:100;background:rgba(15,28,42,.74);display:flex;align-items:center;justify-content:center;padding:14px}
+.modal-box{background:#fff;border-radius:12px;width:min(620px,95vw);max-height:90vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 16px 46px rgba(0,0,0,.35)}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 16px;background:var(--navy);color:#fff}
+.modal-head strong{font-size:15.5px}
+.modal-close{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff;padding:4px 12px;border-radius:6px;cursor:pointer;font-weight:700}
+.modal-body{overflow:auto;padding:15px 16px}
+.prof-row{padding:9px 12px;border-radius:8px;background:#f7fafd;border:1px solid #dfeaf2;margin-bottom:8px}
+.prof-row h5{margin:0 0 3px;font-size:12.5px;color:var(--primary)}
+.prof-row p{margin:0;font-size:13.5px;line-height:1.6}
+.prof-row.key{background:var(--teal-pale);border-color:#a8d5cb;border-left:4px solid var(--accent)}
+.prof-row.key h5{color:#0f5247}
+
+@media(max-width:940px){
+  .grid{grid-template-columns:1fr}
+  .muscle-list{max-height:none}
+  .counts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wrap{padding:12px}
+}
+@media print{
+  #ics-globalnav,#ics-footer,.controls-bar,.safety-banner,.modal,.info-btn,.mini-emg,.hero-links,.hero-bar{display:none!important}
+  .grid{grid-template-columns:1fr}
+}
+</style>
+<style id="ics-base">/* 全ツール共通の基本スタイル（:where で詳細度0にし、各ツール固有の指定を優先） */html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","游ゴシック","Meiryo",system-ui,sans-serif}:where(button,input,select,textarea){font-family:inherit}:where(img,svg,video,canvas){max-width:100%}:where(input[type=checkbox],input[type=radio]){width:18px;height:18px;accent-color:#1f6fd1;vertical-align:middle;cursor:pointer}:where(button,select,summary,label){cursor:pointer}:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid #1f6fd1;outline-offset:2px}@media (pointer:coarse){:where(button,select,input[type=text],input[type=number],input[type=search],input[type=date]):where(:not(table *)){min-height:40px}}#ics-footer{display:block;position:static;width:auto;max-width:none;margin:40px 0 0;padding:0;background:#fff;border:0;border-top:1px solid #e2e8ef;border-radius:0;box-shadow:none;color:#5b6b7b;font-size:12.5px;line-height:1.8;text-align:left}#ics-footer .ics-footer-in{max-width:1040px;margin:0 auto;padding:18px 16px 28px}#ics-footer nav{position:static;background:none;padding:0;border:0;justify-content:flex-start;display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:8px}#ics-footer nav a{color:#1a5276;text-decoration:none;font-weight:600}#ics-footer nav a:hover{text-decoration:underline}#ics-footer p{margin:0;padding:0;text-align:left}@media print{#ics-footer{display:none!important}}</style>
+<style id="ics-nav-fit" data-web-only="true">
+@media screen and (max-width:389px){
+  #ics-globalnav > div{flex-wrap:wrap!important;justify-content:space-between}
+  #ics-globalnav > div > a:first-child{flex-basis:100%}
+}
+</style>
+<style id="ics-copymode-style">.ics-copymode{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0;font-size:13px;line-height:1.5;color:#3d4b59}.ics-copymode .ics-cm-label{font-weight:700}.ics-copymode .ics-cm-seg{display:inline-flex;border:1px solid #9fb3c8;border-radius:8px;overflow:hidden;background:#fff}.ics-copymode .ics-cm-seg button{appearance:none;border:0;margin:0;padding:5px 14px;min-height:32px;background:#fff;color:#1a5276;font:inherit;font-weight:700;cursor:pointer;box-shadow:none;width:auto}.ics-copymode .ics-cm-seg button+button{border-left:1px solid #9fb3c8}.ics-copymode .ics-cm-seg button[aria-pressed="true"]{background:#1a5276;color:#fff}.ics-copymode .ics-cm-note{font-size:12px;color:#5b6b7b}@media print{.ics-copymode{display:none!important}}</style>
+<script id="ics-copymode">/* 全ツール共通：カルテ用コピー文の「詳細版／簡潔版」切り替え。
+   コピー文の各行のうち、行頭が \u0001 の行は詳細版だけ、\u0002 の行は簡潔版だけに出す。
+   ICSCopy.full(文字列) で詳細版だけの行、ICSCopy.brief(文字列) で簡潔版だけの行を作る。
+   ICSCopy.set(要素, 文字列) で表示し、切り替え時に自動で書き直す。ICSCopy.format(文字列) で現在の版に整形する。
+   切り替えボタンは <div class="ics-copymode"></div> に自動で入る。選択は localStorage（ics-copy-mode）に全ツール共通で保存。 */
+(function(){
+  var KEY='ics-copy-mode', F='\u0001', B='\u0002', mode='full', regs=[], subs=[];
+  try { if (localStorage.getItem(KEY) === 'brief') mode = 'brief'; } catch (e) {}
+  function mark(s, ch){ var a = String(s == null ? '' : s).split('\n'); for (var i = 0; i < a.length; i++) a[i] = ch + a[i]; return a.join('\n'); }
+  function format(raw, m){
+    m = m || mode;
+    var a = String(raw == null ? '' : raw).split('\n'), out = [], i, l, c;
+    for (i = 0; i < a.length; i++) {
+      l = a[i]; c = l.charAt(0);
+      if (c === F) { if (m === 'full') out.push(l.slice(1)); }
+      else if (c === B) { if (m === 'brief') out.push(l.slice(1)); }
+      else out.push(l);
+    }
+    var s = out.join('\n');
+    if (m === 'brief') s = s.replace(/\n[ \t　]*\n(?:[ \t　]*\n)+/g, '\n\n').replace(/^\s*\n/, '').replace(/\s+$/, '');
+    return s;
+  }
+  function cur(el){ return (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') ? el.value : el.textContent; }
+  function paint(el){
+    var t = format(el.__icsRaw);
+    if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') el.value = t; else el.textContent = t;
+    el.__icsLast = cur(el);
+    return t;
+  }
+  function set(el, raw){
+    if (!el) return format(raw);
+    el.__icsRaw = String(raw == null ? '' : raw);
+    if (regs.indexOf(el) < 0) regs.push(el);
+    return paint(el);
+  }
+  function syncToggles(){
+    var bs = document.querySelectorAll('.ics-copymode button[data-mode]');
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', bs[i].getAttribute('data-mode') === mode ? 'true' : 'false');
+  }
+  function setMode(m){
+    mode = (m === 'brief') ? 'brief' : 'full';
+    try { localStorage.setItem(KEY, mode); } catch (e) {}
+    /* 他の処理で書き換えられた・手で編集された欄は上書きしない */
+    for (var i = 0; i < regs.length; i++) if (cur(regs[i]) === regs[i].__icsLast) paint(regs[i]);
+    syncToggles();
+    for (var j = 0; j < subs.length; j++) { try { subs[j](mode); } catch (e) {} }
+  }
+  function mount(root){
+    var ps = (root || document).querySelectorAll('.ics-copymode:not([data-ready])');
+    for (var i = 0; i < ps.length; i++) {
+      var p = ps[i];
+      p.setAttribute('data-ready', '1');
+      p.innerHTML = '<span class="ics-cm-label">カルテ用の文面</span><span class="ics-cm-seg" role="group" aria-label="カルテ用の文面">' +
+        '<button type="button" data-mode="full">詳細版</button><button type="button" data-mode="brief">簡潔版</button></span>' +
+        '<span class="ics-cm-note">簡潔版は参考文献・出典・解説を省きます</span>';
+      p.addEventListener('click', function(e){ var b = e.target.closest ? e.target.closest('button[data-mode]') : null; if (b) setMode(b.getAttribute('data-mode')); });
+    }
+    syncToggles();
+  }
+  window.ICSCopy = {
+    full: function(s){ return mark(s, F); },
+    brief: function(s){ return mark(s, B); },
+    format: format, set: set, mount: mount, setMode: setMode,
+    mode: function(){ return mode; },
+    onChange: function(fn){ subs.push(fn); }
+  };
+  function start(){
+    mount();
+    if (window.MutationObserver) new MutationObserver(function(){ if (document.querySelector('.ics-copymode:not([data-ready])')) mount(); }).observe(document.body, {childList:true, subtree:true});
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();</script>
+</head>
+<body>
+<nav id="ics-globalnav" style="background:#15324E;font-family:'Yu Gothic','游ゴシック','Segoe UI',sans-serif;font-size:14px;line-height:1.4;">
+<div style="max-width:1040px;margin:0 auto;padding:8px 12px;display:flex;align-items:center;gap:2px;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;">
+<a href="https://ichisouzo-lab.com/" style="color:#fff;text-decoration:none;font-weight:700;letter-spacing:.04em;margin-right:auto;padding-right:8px;">医知創造ラボ</a>
+<a href="https://ichisouzo-lab.com/" style="color:#cfe0ee;text-decoration:none;padding:5px 7px;border-radius:6px;font-size:13px;">ホーム</a>
+<a href="https://blog.ichisouzo-lab.com/" style="color:#cfe0ee;text-decoration:none;padding:5px 7px;border-radius:6px;font-size:13px;">ブログ</a>
+<a href="https://tools.ichisouzo-lab.com/" style="color:#cfe0ee;text-decoration:none;padding:5px 7px;border-radius:6px;font-size:13px;">ツール</a>
+<a href="https://www.youtube.com/channel/UCmZ9m9j2T9isCuJpsoiY9qQ" style="color:#cfe0ee;text-decoration:none;padding:5px 7px;border-radius:6px;font-size:13px;">YouTube</a>
+</div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="hero-links">
+      <a href="index.html">← ツール一覧へ</a>
+      <a href="nerve_localization.html">MMT単独版（MMTで学ぶ神経局在）へ ↗</a>
+    </div>
+    <h1>神経局在診断 × EMG検査筋プランナー</h1>
+    <p>MMT（徒手筋力検査）と針筋電図（EMG）の所見を統合し、髄節・末梢神経・神経束・神経幹の局在推測と、鑑別に有用な推奨検査筋（4分類）を整理できる医療者・学生向けツールです。</p>
+    <div class="hero-bar">
+      <div class="seg" role="group" aria-label="推論モードの切替">
+        <button type="button" data-calc-mode="hybrid" aria-pressed="true">MMT＋EMG統合</button>
+        <button type="button" data-calc-mode="mmt" aria-pressed="false">MMTのみ</button>
+        <button type="button" data-calc-mode="emg" aria-pressed="false">EMGのみ</button>
+      </div>
+      <span style="font-size:12.5px;color:#d6eef7">入力はこのブラウザ内のみで処理され、外部へ送信されません</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="safety-banner" aria-label="評価前の注意">
+    <p><strong>手だけでも突然の脱力や言葉の異常があれば、改善しても直ちに119番へ。</strong> 急速に進む両側の脱力、呼吸・嚥下の異常、強い腰下肢痛に伴う新たな排尿・排便障害や会陰部のしびれも、入力より救急評価を優先してください。<br>
+    片側ずつ入力してください。本ツールは局在思考と検査計画の整理を補助するものであり、確定診断や針の刺入手技の指導を目的としたものではありません。</p>
+    <button type="button" class="pill-btn danger" id="btn-reset-all">全入力をリセット</button>
+  </section>
+
+  <section class="controls-bar" aria-label="症例プリセットと評価側">
+    <div class="ctrl-group">
+      <span class="ctrl-lbl">症例で練習：</span>
+      <div id="preset-btns" class="ctrl-group"></div>
+    </div>
+    <div class="ctrl-group">
+      <span class="ctrl-lbl">評価側：</span>
+      <div class="seg" style="background:#e4eef5" role="group" aria-label="左右側">
+        <button type="button" data-side="右" aria-pressed="true" style="color:var(--navy)">右</button>
+        <button type="button" data-side="左" aria-pressed="false" style="color:var(--navy)">左</button>
+        <button type="button" data-side="指定なし" aria-pressed="false" style="color:var(--navy)">指定なし</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="story-box" class="story-box" hidden></div>
+
+  <div class="grid">
+    <section class="panel" id="entry-panel">
+      <div class="panel-head">
+        <h2 id="entry-title">上肢のMMT・EMG入力</h2>
+        <span class="muted" id="entry-progress">0筋 入力済み</span>
+      </div>
+      <div class="tabs" role="tablist" aria-label="評価部位">
+        <button type="button" data-region="upper" aria-pressed="true">上肢（28+8筋）</button>
+        <button type="button" data-region="lower" aria-pressed="false">下肢（16+6筋）</button>
+        <button type="button" data-region="cranial" aria-pressed="false">脳神経・胸部（4筋）</button>
+        <button type="button" data-region="both" aria-pressed="false">上下肢まとめ</button>
+      </div>
+      <div id="entry-body">
+        <details class="fold" style="margin:0 0 8px">
+          <summary>MMT 0-5・EMG区分の目安</summary>
+          <p class="muted" style="margin:6px 0 4px"><strong>MMT：</strong>5=正常抵抗可 / 4=重力＋弱抵抗 / 3=重力可 / 2=除重力可 / 1=筋収縮のみ / 0=収縮なし / NT=痛み・固定等で評価不能</p>
+          <p class="muted" style="margin:0"><strong>EMG：</strong>正常=神経原性変化なし / 急性=安静時自発電位（線維自発電位・陽性鋭波など） / 慢性=神経原性MUP・動員低下 / 急+慢=両方あり</p>
+        </details>
+        <div class="entry-tools">
+          <input type="search" id="find-muscle" class="find-input" placeholder="筋名・動作・神経・髄節(C7, L5等)で絞込み..." aria-label="筋の絞り込み">
+          <button type="button" class="pill-btn" id="btn-fill-5">未入力MMTを5に</button>
+          <button type="button" class="pill-btn danger" id="btn-clear-reg">この部位クリア</button>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin:0 2px 6px;font-size:11.8px;color:var(--muted)">
+          <span id="match-count">表示中</span>
+          <span>右欄：<strong>MMT</strong> ／ <strong>EMG</strong> ／ <strong>解剖要点</strong></span>
+        </div>
+        <div class="muscle-list" id="muscle-list"></div>
+      </div>
+    </section>
+
+    <div class="right-col">
+      <section class="card planner-card" id="planner-card">
+        <h3>
+          <span>EMG 推奨検査筋プランナー（鑑別の組み立て）</span>
+          <span class="muted" id="planner-subtitle">MMTまたはEMGを入力すると鑑別筋を4分類で整理します</span>
+        </h3>
+        <div id="planner-body"></div>
+      </section>
+
+      <section class="card" id="result-card">
+        <div id="result-body"></div>
+      </section>
+
+      <section class="card" id="matrix-card">
+        <h3><span>頻出鑑別マトリクス（筋名クリックで解剖・鑑別要点）</span></h3>
+        <div class="mtx-tabs" id="mtx-tabs"></div>
+        <div id="mtx-body" style="overflow-x:auto"></div>
+      </section>
+
+      <section class="card report-box" id="report-card">
+        <h3>
+          <span>カルテ・考察メモ コピー用サマリー</span>
+          <span>
+            <button type="button" class="pill-btn accent" id="btn-copy-report">テキストをコピー</button>
+            <span id="copy-toast" class="copy-toast" aria-live="polite"></span>
+          </span>
+        </h3>
+        <div class="ics-copymode"></div>
+        <div style="margin-bottom:7px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <label for="clinical-memo" class="ctrl-lbl">臨床メモ（任意・コピー文に追記）：</label>
+          <input type="text" id="clinical-memo" class="find-input" placeholder="例：発症2週、感覚分布・腱反射・SNAP所見など">
+        </div>
+        <textarea id="report-text" readonly aria-label="コピー用サマリー"></textarea>
+      </section>
+    </div>
+  </div>
+
+  <section class="panel guide-section" id="guide">
+    <h2 style="margin:0 0 8px;font-size:18px;color:var(--navy)">このツールの考え方・前提と参考資料</h2>
+    <p class="muted" style="margin:0 0 8px">本ツールは、MMTの低下度（5-MMT）に教材独自の髄節重み（0-4）を掛けた髄節別スコアと、末梢神経・神経束・神経幹ごとの異常筋数、さらに代表10種の絞扼性・局所神経障害パターン照合を組み合わせています。統合モードでは、MMTが5またはNTであっても針筋電図で神経原性異常を認めた筋を異常筋として集計します（MMT正常・未入力でEMG異常のみの場合は、急性/急+慢を重み×2、慢性のみを重み×1.5として便宜的に算出）。</p>
+    <p class="muted" style="margin:0 0 8px">スコアと障害筋数は局在を検討する目安であり、診断確率ではありません。発症早期や脱髄主体（伝導ブロック）では針筋電図や感覚神経活動電位（SNAP）が正常となることがあるため、経過・感覚分布・腱反射・神経伝導検査・画像所見と総合して判断してください。なお、本ツールは局在診断と検査筋選定の考え方に特化しており、具体的な針刺入手技（刺入角度・深さ等）は記載していません。実技は指導医のもと標準的教科書・学会指針に従ってください。</p>
+    <details class="fold">
+      <summary>腕神経叢の標準経路と各筋の髄節重み表</summary>
+      <p class="muted" style="margin:6px 0">標準構成では C5・C6 が上幹、C7 が中幹、C8・T1 が下幹を形成し、各幹の後区が後束、上幹・中幹の前区が外側束、下幹の前区が内側束へ合流します。長胸神経（前鋸筋）や肩甲背神経（菱形筋）は神経根レベルから直接分枝するため、神経束の集計には含めません。</p>
+      <div id="weights-table" style="overflow-x:auto"></div>
+    </details>
+    <p class="source-links" style="margin:10px 0 0"><strong style="font-size:13px">主な参考資料（一次情報・ガイドライン）</strong><br>
+      <a href="https://www.nice.org.uk/guidance/ng127/chapter/recommendations-for-adults-aged-over-16#limb-or-facial-weakness-in-adults" target="_blank" rel="noopener">成人の急な筋力低下（NICE NG127）</a>
+      <a href="https://www.jsa-web.org/citizen/87.html" target="_blank" rel="noopener">日本脳卒中協会</a>
+      <a href="https://www.ukri.org/publications/aids-to-the-examination-of-the-peripheral-nervous-system/" target="_blank" rel="noopener">MRC 末梢神経系の診察の手引き</a>
+      <a href="https://asia-spinalinjury.org/wp-content/uploads/2019/10/ASIA-ISCOS-Worksheet_10.2019_PRINT-Page-1-2.pdf" target="_blank" rel="noopener">ASIA・ISCoS 運動評価</a>
+      <a href="https://pubmed.ncbi.nlm.nih.gov/27468275/" target="_blank" rel="noopener">神経根と単神経障害の鑑別</a>
+      <a href="https://pubmed.ncbi.nlm.nih.gov/33630556/" target="_blank" rel="noopener">上肢の末梢神経障害</a>
+      <a href="https://pubmed.ncbi.nlm.nih.gov/20191047/" target="_blank" rel="noopener">尺側手根屈筋とC7</a>
+      <a href="https://pubmed.ncbi.nlm.nih.gov/25227217/" target="_blank" rel="noopener">前腕筋のC8・T1支配</a>
+      <a href="https://pubmed.ncbi.nlm.nih.gov/27099747/" target="_blank" rel="noopener">後骨間神経と手関節伸展</a>
+      <a href="https://pubmed.ncbi.nlm.nih.gov/41392533/" target="_blank" rel="noopener">橈骨神経障害177例</a>
+      <a href="https://pubmed.ncbi.nlm.nih.gov/23637145/" target="_blank" rel="noopener">前骨間神経障害</a>
+      <a href="https://pubmed.ncbi.nlm.nih.gov/31293494/" target="_blank" rel="noopener">手首の尺骨神経障害</a>
+      <a href="https://pubmed.ncbi.nlm.nih.gov/2622470/" target="_blank" rel="noopener">肘部尺骨神経障害とFCU</a>
+      <a href="https://pubmed.ncbi.nlm.nih.gov/19468889/" target="_blank" rel="noopener">腓骨神経障害</a>
+      <a href="https://pubmed.ncbi.nlm.nih.gov/10393756/" target="_blank" rel="noopener">坐骨神経障害</a>
+      <a href="https://pubmed.ncbi.nlm.nih.gov/37941415/" target="_blank" rel="noopener">大腿神経障害</a>
+      <a href="https://pubmed.ncbi.nlm.nih.gov/37958280/" target="_blank" rel="noopener">下肢の絞扼性神経障害</a>
+      <a href="https://pubmed.ncbi.nlm.nih.gov/43090909/" target="_blank" rel="noopener">足根管症候群</a>
+      <a href="https://pubmed.ncbi.nlm.nih.gov/36597659/" target="_blank" rel="noopener">筋節分布の個人差</a>
+    </p>
+  </section>
+</main>
+
+<div class="modal" id="prof-modal" hidden role="dialog" aria-modal="true" aria-labelledby="prof-modal-title">
+  <div class="modal-box">
+    <div class="modal-head">
+      <strong id="prof-modal-title">筋の解剖・鑑別要点</strong>
+      <button type="button" class="modal-close" id="prof-modal-close">閉じる（Esc）</button>
+    </div>
+    <div class="modal-body" id="prof-modal-body"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var MUSCLE_DB = {
+    upper: [
+      ['前鋸筋','肩甲骨を前外方へ押し出す','長胸神経','C5 C6 C7',[2,1,1,0,0],false,'神経根から直接分枝する長胸神経支配。上神経幹より近位の障害や翼状肩甲、神経痛性筋萎縮症の鑑別に有用。'],
+      ['棘下筋','肩関節の外旋','肩甲上神経','C5 C6',[4,3,0,0,0],false,'上神経幹から分枝する肩甲上神経支配。腋窩神経・後神経束の障害と上神経幹/C5-C6神経根症を切り分ける重要筋。'],
+      ['広背筋','肩関節の伸展・内転・内旋','胸背神経','C6 C7 C8',[0,1,4,1,0],false,'後神経束から分枝。橈骨神経単独障害では正常、後神経束障害やC7神経根症では異常となりうる。'],
+      ['三角筋','肩関節の外転','腋窩神経','C5 C6',[4,1,0,0,0],false,'後神経束→腋窩神経支配。上腕の橈骨神経障害では正常だが、後神経束や上神経幹・C5/C6神経根症で障害される。'],
+      ['上腕二頭筋','肘関節の屈曲・前腕の回外','筋皮神経','C5 C6',[4,3,0,0,0],false,'外側神経束・上神経幹の代表筋。腕橈骨筋（後束・C5/C6）との比較で後束病変と上幹/神経根病変を分ける。'],
+      ['上腕三頭筋','肘関節の伸展','橈骨神経','C6 C7 C8',[0,1,4,3,0],false,'上腕近位で枝が出るため、橈骨神経溝圧迫では保たれることが多い一方、腋窩障害・後束・C7神経根症で低下する。'],
+      ['腕橈骨筋','前腕中間位での肘関節屈曲','橈骨神経','C5 C6',[4,1,0,0,0],false,'後骨間神経分岐より近位の橈骨神経本幹支配。後骨間神経障害では正常、上腕の橈骨神経障害で低下する重要境界筋。'],
+      ['長橈側手根伸筋','手関節の伸展・橈側偏位','橈骨神経','C5 C6',[1,4,0,0,0],false,'橈骨神経本幹支配。後骨間神経症候群では温存されるため、手関節背屈時の橈側偏位が生じる。'],
+      ['総指伸筋','第2-5指MP関節の伸展','橈骨神経','C7 C8',[0,0,3,4,0],false,'後骨間神経支配の代表筋。下垂手・下垂指の評価で中心となる。'],
+      ['尺側手根伸筋','手関節の伸展・尺側偏位','橈骨神経','C7 C8',[0,0,4,2,0],false,'後骨間神経支配。橈側手根伸筋との対比により後骨間神経障害の局在確認に役立つ。'],
+      ['長母指伸筋','母指IP関節の伸展','橈骨神経','C7 C8',[0,0,1,4,0],false,'後骨間神経支配（C7・C8）。母指伸展低下の主因となる。'],
+      ['短母指伸筋','母指MP関節の伸展','橈骨神経','C7 C8',[0,0,1,4,0],false,'後骨間神経支配（C7・C8）。'],
+      ['円回内筋','前腕の回内','正中神経','C6 C7',[0,4,1,0,0],false,'正中神経本幹の近位筋（C6・C7）。手根管症候群では正常、C7神経根症では橈骨神経以外のC7対照筋として極めて有用。'],
+      ['橈側手根屈筋','手関節の屈曲・橈側偏位','正中神経','C6 C7',[0,1,4,0,0],false,'正中神経近位支配（C6・C7）。橈骨神経障害とC7神経根症を切り分ける代表的な非橈骨C7比較筋。'],
+      ['浅指屈筋','第2-5指PIP関節の屈曲','正中神経','C7 C8 T1',[0,0,1,3,4],false,'正中神経本幹支配。手根管および前骨間神経障害では保たれ、近位正中神経障害で低下しうる。'],
+      ['深指屈筋（示指）','示指DIP関節の屈曲','正中神経','C8 T1',[0,0,0,1,4],false,'前骨間神経支配。手根管症候群では正常、前骨間神経障害で長母指屈筋とともに低下する。'],
+      ['長母指屈筋','母指IP関節の屈曲','正中神経','C8 T1',[0,0,0,3,4],false,'前骨間神経の代表筋。手根管症候群と高位正中神経・C8/T1障害の区別に重要。'],
+      ['方形回内筋','前腕の回内（肘屈曲位）','正中神経','C8 T1',[0,0,0,1,4],false,'前骨間神経の最遠位支配筋。手根管より近位の前腕病変確認に有用。'],
+      ['短母指外転筋','母指の掌側外転','正中神経','C8 T1',[0,0,0,1,4],false,'正中神経反回枝（C8・T1）の代表筋。手根管症候群の本命筋であり、尺骨神経障害とのC8/T1比較筋としても必須。'],
+      ['母指対立筋','母指の対立運動','正中神経','C8 T1',[0,0,0,1,4],false,'正中神経反回枝支配（C8・T1）。手根管症候群・下神経幹・C8/T1障害で低下する。'],
+      ['第1・2虫様筋','示指・中指MP屈曲とIP伸展','正中神経','C8 T1',[0,0,0,4,2],false,'正中神経遠位枝支配（C8・T1）。'],
+      ['尺側手根屈筋','手関節の屈曲・尺側偏位','尺骨神経','C7 C8 T1',[0,0,1,4,2],false,'前腕の尺骨神経本幹支配。ギオン管では正常だが、肘部尺骨神経障害でも線維配置により温存されることがある点に注意。'],
+      ['深指屈筋（小指）','小指DIP関節の屈曲','尺骨神経','C8 T1',[0,0,0,4,2],false,'前腕の尺骨神経支配。異常があれば手首（ギオン管）より近位の病変を支持する。'],
+      ['小指外転筋','小指の外転','尺骨神経','C8 T1',[0,0,0,4,4],false,'尺骨神経深枝の代表筋。ギオン管・肘部管・下神経幹・C8/T1障害で異常となりうる。'],
+      ['第一背側骨間筋','示指の外転','尺骨神経','C8 T1',[0,0,0,4,2],false,'尺骨神経深枝の最頻用評価筋。手根管症候群のC8/T1対照筋としても頻用される。'],
+      ['第一掌側骨間筋','示指の内転','尺骨神経','C8 T1',[0,0,0,3,2],false,'尺骨神経深枝支配（C8・T1）。'],
+      ['母指内転筋','母指の内転','尺骨神経','C8 T1',[0,0,0,3,3],false,'尺骨神経深枝終末枝支配（Froment徴候に関与）。'],
+      ['第3・4虫様筋','環指・小指MP屈曲とIP伸展','尺骨神経','C8 T1',[0,0,0,2,4],false,'尺骨神経深枝支配（C8・T1）。'],
+      ['示指伸筋（EIP）','示指の独立伸展','橈骨神経','C7 C8',[0,0,2,4,0],true,'後骨間神経の最遠位支配筋。橈骨/後骨間神経障害の本命筋かつ、尺骨・正中C8病変に対する非尺骨/非正中C8対照筋として非常に有用。'],
+      ['肘筋','肘関節の伸展補助','橈骨神経','C6 C7 C8',[0,1,3,2,0],true,'上腕三頭筋内側頭と同じ近位枝支配で、上腕橈骨神経溝圧迫では通常温存される前腕筋。腋窩 vs 橈骨神経溝の識別に役立つ。'],
+      ['回外筋','前腕の回外','橈骨神経','C5 C6',[2,4,0,0,0],true,'後骨間神経が浅深2層の間を通過する筋。フローセのアーケードでの絞扼では回外筋自体への枝は近位で分かれ温存されることが多い。'],
+      ['棘上筋','肩関節外転の初動','肩甲上神経','C5 C6',[4,2,0,0,0],true,'上神経幹由来の肩甲上神経支配。腋窩神経・後束病変と上神経幹/C5-C6神経根症の区別に有用。'],
+      ['大・小菱形筋','肩甲骨の内転・挙上','肩甲背神経','C5',[4,0,0,0,0],true,'C5神経根から直接分枝。上神経幹障害では正常、C5神経根症では異常となりうるため神経根 vs 神経叢の鍵筋となる。'],
+      ['大胸筋','肩関節の内転・内旋','胸筋神経','C5 C6 C7 C8 T1',[1,2,2,2,1],true,'鎖骨部は外側胸筋神経（外側束）、胸肋部は内側胸筋神経（内側束）が主に関与し、腕神経叢束レベルの整理に参考となる。'],
+      ['頚部傍脊柱筋','頚椎の伸展・姿勢保持（後枝評価）','頚神経後枝','C5 C6 C7 C8',null,true,'脊髄神経後枝支配。異常所見は後枝分岐より近位（頚神経根症や前角細胞障害）を強く支持し、純粋な腕神経叢・末梢神経障害との決定的な鑑別点となる。'],
+      ['横隔膜','吸気運動（横隔神経）','横隔神経','C5',null,true,'C3-C5神経根由来の横隔神経支配。呼吸筋障害や運動ニューロン疾患・高位頚髄病変の評価で検討される。']
+    ],
+    lower: [
+      ['腸腰筋','股関節の屈曲','腰神経前枝・大腿神経','L1 L2 L3',[1,1,1,0,0,0,0],false,'大腰筋は腰神経前枝、腸骨筋は大腿神経近位支配。鼠径部以下の大腿神経障害では保たれ、骨盤内・腰神経叢・高位腰神経根障害で低下しうる。'],
+      ['内転筋群（長内転筋など）','股関節の内転','閉鎖神経','L2 L3 L4',[0,2,2,2,0,0,0],false,'閉鎖神経支配（L2-L4）。大腿四頭筋と髄節が共通で末梢神経が異なるため、大腿神経障害と腰神経叢/L2-L4神経根症を切り分ける最重要対照筋。'],
+      ['大腿四頭筋','膝関節の伸展','大腿神経','L2 L3 L4',[0,1,3,3,0,0,0],false,'大腿神経の代表筋（大腿直筋・外側/中間/内側広筋）。L3・L4髄節評価の中心。'],
+      ['中殿筋','股関節の外転','上殿神経','L4 L5 S1',[0,0,0,1,4,1,0],false,'上殿神経支配（L4・L5・S1）。坐骨神経より近位で分枝するため、総腓骨/坐骨神経障害とL5神経根症・腰仙骨神経叢障害の鑑別に必須。'],
+      ['大殿筋','股関節の伸展','下殿神経','L5 S1 S2',[0,0,0,0,1,2,1],false,'下殿神経支配（L5-S2）。坐骨神経より近位で分枝するため、坐骨神経障害とS1神経根症・仙骨神経叢障害の鑑別に有用。'],
+      ['大腿屈筋群','膝関節の屈曲（内側・長頭）','坐骨神経','L5 S1 S2',[0,0,0,0,2,2,1],false,'半腱様筋・半膜様筋・大腿二頭筋長頭は坐骨神経の脛骨神経成分支配。膝以下の末梢神経障害では保たれる。'],
+      ['前脛骨筋','足関節の背屈・内反','深腓骨神経','L4 L5',[0,0,0,2,4,0,0],false,'深腓骨神経（L4・L5）の代表筋。下垂足の主評価筋であり、後脛骨筋（脛骨神経L4・L5）との比較が極めて重要。'],
+      ['長趾伸筋','第2-5趾の伸展','深腓骨神経','L5 S1',[0,0,0,0,4,1,0],false,'深腓骨神経支配（L5・S1）。'],
+      ['長母趾伸筋','母趾の伸展','深腓骨神経','L5',[0,0,0,0,4,0,0],false,'L5髄節の代表筋（深腓骨神経）。'],
+      ['腓骨筋群（長・短）','足部の外反','浅腓骨神経','L5 S1',[0,0,0,0,4,1,0],false,'浅腓骨神経支配（L5・S1）。深腓骨神経単独障害と総腓骨神経障害（腓骨頭）を区別する鍵となる。'],
+      ['後脛骨筋','足部の内反・底屈','脛骨神経','L4 L5',[0,0,0,1,4,0,0],false,'脛骨神経支配のL4・L5筋。総腓骨神経麻痺では正常、L5神経根症や坐骨神経障害では異常となりうる最重要比較筋。'],
+      ['下腿三頭筋','足関節の底屈','脛骨神経','S1 S2',[0,0,0,0,0,4,2],false,'腓腹筋・ヒラメ筋（脛骨神経S1・S2）。S1髄節の代表筋であり、足根管症候群では温存される近位比較筋。'],
+      ['長趾屈筋','第2-5趾DIP関節の屈曲','脛骨神経','L5 S1 S2',[0,0,0,0,1,3,3],false,'脛骨神経（L5-S2）支配。下腿深層後区画の評価筋。'],
+      ['長母趾屈筋','母趾IP関節の屈曲','脛骨神経','L5 S1 S2',[0,0,0,0,1,3,3],false,'脛骨神経（L5-S2）支配。'],
+      ['短趾屈筋','第2-5趾PIP関節の屈曲','内側足底神経','S1 S2',[0,0,0,0,0,4,2],false,'足根管遠位の内側足底神経支配。足内在筋の異常は健常者でも非特異的にみられることがあり左右比較が重要。'],
+      ['短母趾屈筋','母趾MP関節の屈曲','内側足底神経','S1 S2',[0,0,0,0,0,4,2],false,'内側足底神経支配（S1・S2）。'],
+      ['大腿二頭筋（短頭）','膝関節の屈曲（坐骨神経・腓骨部）','坐骨神経（腓骨部）','L5 S1 S2',[0,0,0,0,3,2,1],true,'膝より近位で総腓骨神経成分の支配を受ける唯一の筋。下垂足で本筋が正常なら腓骨頭レベル、異常なら坐骨神経以上の病変を強く支持する決定的境界筋。'],
+      ['短趾伸筋（EDB）','足趾の伸展（深腓骨神経最遠位）','深腓骨神経','L5 S1',[0,0,0,0,4,1,0],true,'深腓骨神経最遠位筋。軽微な遠位軸索障害や多発ニューロパチー、靴圧迫等による非特異的変化に留意しつつ左右比較する。'],
+      ['大腿筋膜張筋','股関節の外転・内旋','上殿神経','L4 L5 S1',[0,0,0,1,4,1,0],true,'上殿神経支配（L4・L5・S1）。中殿筋と並び坐骨神経外のL5対照筋として活用される。'],
+      ['母趾外転筋（AH）','母趾の外転','内側足底神経','S1 S2',[0,0,0,0,0,4,2],true,'足根管遠位の内側足底神経代表筋。近位脛骨筋（下腿三頭筋・後脛骨筋）および反対側との比較が重要。'],
+      ['腰仙部傍脊柱筋','腰椎の伸展・姿勢保持（後枝評価）','腰仙骨神経後枝','L2 L3 L4 L5 S1',null,true,'脊髄神経後枝支配。異常所見は腰仙部神経根症や前角細胞病変を強く支持し、神経叢障害や末梢神経障害との決定的な鑑別点となる。'],
+      ['外肛門括約筋','肛門の随意収縮','陰部神経','S2',null,true,'陰部神経（S2-S4）支配。馬尾症候群や仙髄円錐部病変の電気生理学的評価で検討される。']
+    ],
+    cranial: [
+      ['舌筋（オトガイ舌筋）','舌の挺出','舌下神経 (CN XII)','CN XII',null,true,'脳神経XII（舌下神経）支配。球領域の下位運動ニューロン徴候（運動ニューロン疾患等）の評価で重要。'],
+      ['咬筋','下顎の挙上（噛みしめ）','三叉神経 (CN V)','CN V',null,true,'三叉神経運動枝（下顎神経）支配。脳幹・三叉神経障害や球領域の補助評価に用いられる。'],
+      ['眼輪筋・顔面筋','閉眼・表情運動','顔面神経 (CN VII)','CN VII',null,true,'顔面神経支配。顔面神経麻痺の軸索障害評価や球領域評価で検討される。'],
+      ['胸部傍脊柱筋','胸椎の伸展・姿勢保持（後枝評価）','胸神経後枝','T1-T12',null,true,'胸髄領域の脊髄神経後枝支配。多髄節にわたる下位運動ニューロン病変（胸髄分節）の確認に有用。']
+    ]
+  };
+
+  var LEVELS = { upper: ['C5','C6','C7','C8','T1'], lower: ['L1','L2','L3','L4','L5','S1','S2'], cranial: [] };
+  var PATHS = { C5:'上幹', C6:'上幹', C7:'中幹', C8:'下幹', T1:'下幹' };
+  var REGION_NAMES = { upper: '上肢', lower: '下肢', cranial: '脳神経・胸部', both: '上下肢まとめ' };
+
+  var MUSCLE_BY_NAME = {};
+  Object.keys(MUSCLE_DB).forEach(function (reg) {
+    MUSCLE_DB[reg].forEach(function (m) { MUSCLE_BY_NAME[m[0]] = { reg: reg, m: m }; });
+  });
+
+  function unique(a) { return a.filter(function (v, i) { return a.indexOf(v) === i; }); }
+
+  function anatomy(m) {
+    var roots = m[3].split(' '), nerve = m[2], trunks = [], cords = [];
+    if (PATHS[roots[0]] && nerve !== '長胸神経' && nerve !== '肩甲背神経' && nerve !== '頚神経後枝' && nerve !== '横隔神経') {
+      trunks = unique(roots.map(function (r) { return PATHS[r]; }).filter(Boolean));
+      if (nerve === '尺骨神経') trunks = ['下幹'];
+      if (nerve !== '肩甲上神経' && nerve !== '胸筋神経') {
+        cords = unique(trunks.map(function (t) {
+          if (['橈骨神経','腋窩神経','胸背神経'].indexOf(nerve) >= 0) return '後束';
+          if (nerve === '尺骨神経') return '内側束';
+          return t === '下幹' ? '内側束' : '外側束';
+        }));
+      }
+    }
+    return { roots: roots, nerve: [nerve], cord: cords, trunk: trunks };
+  }
+
+  var SYNDROMES = [
+    {
+      id: 'radial_arm', name: '橈骨神経麻痺', site: '上腕（橈骨神経溝）- 腋窩', region: 'upper', proximal: true,
+      core: ['腕橈骨筋','長橈側手根伸筋','総指伸筋','尺側手根伸筋','長母指伸筋','短母指伸筋','示指伸筋（EIP）'],
+      vary: ['上腕三頭筋','肘筋'],
+      keep: ['三角筋','広背筋','円回内筋','橈側手根屈筋'],
+      plan: {
+        target: ['示指伸筋（EIP）','総指伸筋','腕橈骨筋'],
+        level: ['肘筋','上腕三頭筋'],
+        control: ['円回内筋','橈側手根屈筋','三角筋','広背筋'],
+        paraspinal: ['頚部傍脊柱筋'],
+        ncsNote: '浅橈骨神経の感覚神経活動電位（SNAP）は軸索障害で低下（脱髄主体・発症早期では正常）。上腕三頭筋・肘筋の温存で橈骨神経溝レベルを支持し、円回内筋・橈側手根屈筋の正常確認でC7神経根症を除外します。'
+      },
+      beyond: '三角筋・広背筋にも異常があれば腕神経叢後束、円回内筋・橈側手根屈筋にも異常があればC7神経根障害を検討します。',
+      varyWeak: '上腕三頭筋や肘筋にも異常があり、腋窩などより近位の病変を検討します（橈骨神経溝圧迫でも一部で低下することがあります）。',
+      varyNormal: '上腕三頭筋・肘筋が保たれており、橈骨神経溝など上腕中遠位レベルと整合します。',
+      check: '前腕後面から手背の感覚分布・腕橈骨筋反射・浅橈骨神経SNAPを確認します。'
+    },
+    {
+      id: 'pin', name: '後骨間神経障害', site: '前腕の橈骨神経深枝', region: 'upper', must: ['腕橈骨筋','長橈側手根伸筋'],
+      core: ['総指伸筋','尺側手根伸筋','長母指伸筋','短母指伸筋','示指伸筋（EIP）'],
+      vary: ['回外筋'],
+      keep: ['長橈側手根伸筋','腕橈骨筋','上腕三頭筋','肘筋'],
+      plan: {
+        target: ['示指伸筋（EIP）','総指伸筋','尺側手根伸筋'],
+        level: ['腕橈骨筋','長橈側手根伸筋','回外筋'],
+        control: ['円回内筋','第一背側骨間筋'],
+        paraspinal: ['頚部傍脊柱筋'],
+        ncsNote: '浅橈骨神経は近位で分枝するため、典型例では浅橈骨神経SNAPと皮膚感覚が正常に保たれます。腕橈骨筋・長橈側手根伸筋の正常確認が局在確定の鍵です。'
+      },
+      beyond: '橈骨神経本幹（上腕レベルなど）の障害を検討します。',
+      check: '皮膚感覚は通常保たれ、手関節伸展時に橈側偏位を呈しやすい点が特徴です。'
+    },
+    {
+      id: 'cts', name: '手根管症候群', site: '手首の正中神経', region: 'upper',
+      core: ['短母指外転筋','母指対立筋','第1・2虫様筋'], vary: [],
+      keep: ['円回内筋','橈側手根屈筋','浅指屈筋','深指屈筋（示指）','長母指屈筋','方形回内筋'],
+      plan: {
+        target: ['短母指外転筋','母指対立筋'],
+        level: ['円回内筋','長母指屈筋','橈側手根屈筋'],
+        control: ['第一背側骨間筋','示指伸筋（EIP）'],
+        paraspinal: ['頚部傍脊柱筋'],
+        ncsNote: '正中神経の感覚・運動NCSで手根管部の伝導遅延・比較検査異常を確認。短母指外転筋にEMG異常がある場合は、近位正中筋（円回内筋・FPL）および非正中C8/T1筋（FDI・EIP）の正常確認で高位正中障害やC8/T1神経根症を除外します。'
+      },
+      beyond: '手首より近位の正中神経障害やC8・T1神経根症を検討します。',
+      check: '母指球萎縮・感覚分布・Tinel/Phalen徴候とNCSを照合します。'
+    },
+    {
+      id: 'ain', name: '前骨間神経障害', site: '前腕の正中神経純運動枝', region: 'upper', anyCore: true,
+      core: ['長母指屈筋','深指屈筋（示指）','方形回内筋'], vary: [],
+      keep: ['短母指外転筋','円回内筋','橈側手根屈筋','浅指屈筋'],
+      plan: {
+        target: ['長母指屈筋','方形回内筋','深指屈筋（示指）'],
+        level: ['円回内筋','短母指外転筋','浅指屈筋'],
+        control: ['三角筋','棘下筋','前鋸筋'],
+        paraspinal: ['頚部傍脊柱筋'],
+        ncsNote: '通常の正中神経感覚・運動NCSは正常です。神経痛性筋萎縮症の部分症候として生じることも多いため、肩甲帯・上腕近位筋の検索も検討します。'
+      },
+      beyond: '近位正中神経障害や神経根・腕神経叢障害を検討します。',
+      check: '皮膚感覚は保たれます。母指IP・示指DIP屈曲（OKサイン）を確認します。'
+    },
+    {
+      id: 'cubital', name: '肘部管症候群（肘部尺骨神経障害）', site: '肘部の尺骨神経', region: 'upper',
+      core: ['第一背側骨間筋','第一掌側骨間筋','母指内転筋','第3・4虫様筋','小指外転筋'],
+      vary: ['尺側手根屈筋','深指屈筋（小指）'],
+      keep: ['短母指外転筋','母指対立筋','第1・2虫様筋'],
+      plan: {
+        target: ['第一背側骨間筋','小指外転筋'],
+        level: ['尺側手根屈筋','深指屈筋（小指）'],
+        control: ['短母指外転筋','示指伸筋（EIP）'],
+        paraspinal: ['頚部傍脊柱筋'],
+        ncsNote: '肘部を挟む尺骨運動NCS（伝導ブロック/速度低下）と手背尺側皮枝SNAPを確認。C8/T1神経根症や下神経幹障害を除外するため、正中（APB）および橈骨（EIP）のC8/T1筋を確認します。'
+      },
+      beyond: 'C8・T1神経根や腕神経叢下幹・内側束の障害を検討します。',
+      check: '手背尺側感覚・Froment徴候・肘部NCSを確認します。肘部病変でもFCUが温存されることがあります。'
+    },
+    {
+      id: 'guyon', name: 'ギオン管症候群', site: '手首の尺骨神経', region: 'upper',
+      core: ['第一背側骨間筋','第一掌側骨間筋','母指内転筋','第3・4虫様筋'],
+      vary: ['小指外転筋'],
+      keep: ['尺側手根屈筋','深指屈筋（小指）'],
+      plan: {
+        target: ['第一背側骨間筋','小指外転筋','母指内転筋'],
+        level: ['尺側手根屈筋','深指屈筋（小指）'],
+        control: ['短母指外転筋'],
+        paraspinal: ['頚部傍脊柱筋'],
+        ncsNote: '手背尺側皮枝は手首より近位で分枝するため、ギオン管障害では手背尺側感覚と手背皮枝SNAPが保たれます。前腕尺骨筋（FCU・FDP小指）の正常も確認します。'
+      },
+      beyond: '手首より近位（肘部など）の尺骨神経障害を検討します。',
+      check: '手背尺側感覚の温存と、遠位尺骨運動潜時・深枝単独障害の有無を確認します。'
+    },
+    {
+      id: 'peroneal', name: '総腓骨神経麻痺', site: '腓骨頭付近の総腓骨神経', region: 'lower',
+      core: ['前脛骨筋','長趾伸筋','長母趾伸筋','腓骨筋群（長・短）','短趾伸筋（EDB）'], vary: [],
+      keep: ['大腿二頭筋（短頭）','後脛骨筋','中殿筋','大腿屈筋群'],
+      plan: {
+        target: ['前脛骨筋','長母趾伸筋','腓骨筋群（長・短）','短趾伸筋（EDB）'],
+        level: ['大腿二頭筋（短頭）'],
+        control: ['後脛骨筋','中殿筋','下腿三頭筋'],
+        paraspinal: ['腰仙部傍脊柱筋'],
+        ncsNote: '腓骨頭を挟む腓骨運動NCS（伝導ブロック・速度低下）と浅腓骨SNAPを評価。大腿二頭筋短頭が正常なら膝部以下、異常なら坐骨神経以上を支持します。後脛骨筋・中殿筋・腰仙部傍脊柱筋でL5神経根症を除外します。'
+      },
+      beyond: 'L5神経根・腰仙骨神経叢・坐骨神経など近位の障害を検討します。',
+      check: '足内反（後脛骨筋）や大腿二頭筋短頭の異常があれば、腓骨頭単独障害は否定的です。'
+    },
+    {
+      id: 'sciatic', name: '坐骨神経障害', site: '殿部-大腿の坐骨神経', region: 'lower', needVary: true,
+      core: ['前脛骨筋','長趾伸筋','長母趾伸筋','腓骨筋群（長・短）','大腿二頭筋（短頭）'],
+      vary: ['大腿屈筋群','下腿三頭筋','後脛骨筋','長趾屈筋','長母趾屈筋','短趾屈筋','短母趾屈筋'],
+      keep: ['中殿筋','大殿筋','大腿筋膜張筋','大腿四頭筋'],
+      plan: {
+        target: ['大腿二頭筋（短頭）','前脛骨筋','下腿三頭筋','後脛骨筋'],
+        level: ['大腿屈筋群'],
+        control: ['中殿筋','大殿筋','大腿四頭筋'],
+        paraspinal: ['腰仙部傍脊柱筋'],
+        ncsNote: '軸索障害を伴えば浅腓骨・腓腹SNAPが低下しうる（後根神経節より近位の神経根症では通常正常）。大腿二頭筋短頭の異常と、殿筋群（上・下殿神経）および腰仙部傍脊柱筋の正常確認が局在の鍵です。'
+      },
+      beyond: '殿筋群にも異常があれば腰仙骨神経叢やL5・S1神経根障害を検討します。',
+      varyWeak: '総腓骨神経成分に加え、ハムストリングスまたは脛骨神経領域にも異常が及んでいます。',
+      varyNormal: '坐骨神経障害でも腓骨神経成分が優位に障害されることが多く、大腿二頭筋短頭の評価が鑑別に役立ちます。',
+      check: '大腿二頭筋短頭・殿筋群・傍脊柱筋の組み合わせで膝上病変と神経叢/神経根を切り分けます。'
+    },
+    {
+      id: 'femoral', name: '大腿神経障害', site: '骨盤内-鼠径部の大腿神経', region: 'lower', min: 1, must: ['内転筋群（長内転筋など）'],
+      core: ['大腿四頭筋'], vary: ['腸腰筋'],
+      keep: ['内転筋群（長内転筋など）','前脛骨筋'],
+      plan: {
+        target: ['大腿四頭筋'],
+        level: ['腸腰筋'],
+        control: ['内転筋群（長内転筋など）','前脛骨筋'],
+        paraspinal: ['腰仙部傍脊柱筋'],
+        ncsNote: '伏在神経SNAP（健側比較）と大腿運動NCSを参考にしつつ、閉鎖神経支配の内転筋群と腰仙部傍脊柱筋が正常であることを確認し、L2-L4神経根症・腰神経叢障害と鑑別します。'
+      },
+      beyond: 'L2-L4神経根や腰神経叢障害を検討します。',
+      varyWeak: '腸腰筋にも異常があり、鼠径部より近位（骨盤内・後腹膜等）や腰神経叢病変を検討します。',
+      varyNormal: '腸腰筋は保たれていますが、大腰筋の関与もあるため臨床・画像所見と併せて判断します。',
+      check: '大腿前面から下腿内側の感覚と膝蓋腱反射、閉鎖神経領域の温存を確認します。'
+    },
+    {
+      id: 'tarsal', name: '足根管症候群', site: '足首内側の脛骨神経', region: 'lower',
+      core: ['短趾屈筋','短母趾屈筋','母趾外転筋（AH）'], vary: [],
+      keep: ['下腿三頭筋','後脛骨筋','長趾屈筋','長母趾屈筋'],
+      plan: {
+        target: ['母趾外転筋（AH）','短趾屈筋'],
+        level: ['後脛骨筋','下腿三頭筋','長趾屈筋'],
+        control: ['前脛骨筋','大殿筋'],
+        paraspinal: ['腰仙部傍脊柱筋'],
+        ncsNote: '足底神経NCSの左右比較が中心。足内在筋のEMG異常は健常者でも非特異的にみられる場合があるため、必ず健側比較と近位脛骨筋の正常確認・多発ニューロパチーの除外を行います。'
+      },
+      beyond: '足首より近位の脛骨神経・坐骨神経・S1神経根障害を検討します。',
+      check: '早期は足底感覚症状が中心で、筋力正常でも除外はできません。'
+    }
+  ];
+
+  var MATRICES = [
+    {
+      id: 'm_wristdrop', title: '下垂手（後骨間 vs 橈骨溝 vs 後束 vs C7）',
+      cols: ['後骨間神経', '上腕・橈骨溝', '腋窩・後神経束', 'C7神経根症'],
+      rows: [
+        ['示指伸筋（EIP）', '異常', '異常', '異常', '異常可'],
+        ['総指伸筋', '異常', '異常', '異常', '異常可'],
+        ['腕橈骨筋', '正常', '異常', '異常', '正常(C5-6)'],
+        ['長橈側手根伸筋', '正常', '異常', '異常', '正常/軽度'],
+        ['肘筋', '正常', '正常(温存)', '異常', '異常可'],
+        ['上腕三頭筋', '正常', '通常正常', '異常', '異常'],
+        ['三角筋', '正常', '正常', '後束で異常', '正常(C5-6)'],
+        ['円回内筋', '正常', '正常', '正常', '異常(正中C6-7)'],
+        ['橈側手根屈筋', '正常', '正常', '正常', '異常(正中C6-7)'],
+        ['頚部傍脊柱筋', '正常', '正常', '正常', '異常可']
+      ]
+    },
+    {
+      id: 'm_footdrop', title: '下垂足（総腓骨 vs 坐骨 vs 神経叢 vs L5）',
+      cols: ['膝部・総腓骨神経', '坐骨神経障害', '腰仙骨神経叢', 'L5神経根症'],
+      rows: [
+        ['前脛骨筋', '異常', '異常', '異常', '異常'],
+        ['長母趾伸筋', '異常', '異常', '異常', '異常'],
+        ['腓骨筋群（長・短）', '異常', '異常', '異常', '異常'],
+        ['大腿二頭筋（短頭）', '正常(鍵)', '異常(鍵)', '異常', '異常可'],
+        ['後脛骨筋', '正常', '異常可', '異常', '異常(鍵)'],
+        ['中殿筋', '正常', '正常', '異常', '異常(鍵)'],
+        ['下腿三頭筋', '正常', '異常可', '異常可', '通常正常(S1)'],
+        ['腰仙部傍脊柱筋', '正常', '正常', '正常', '異常可(鍵)']
+      ]
+    },
+    {
+      id: 'm_ulnar', title: '尺側障害（ギオン管 vs 肘部管 vs 下幹 vs C8/T1）',
+      cols: ['ギオン管(手首)', '肘部管(肘)', '下神経幹/内側束', 'C8・T1神経根症'],
+      rows: [
+        ['第一背側骨間筋', '異常', '異常', '異常', '異常'],
+        ['小指外転筋', '異常/可変', '異常', '異常', '異常'],
+        ['尺側手根屈筋', '正常', '異常/温存可', '異常', '異常'],
+        ['深指屈筋（小指）', '正常', '異常', '異常', '異常'],
+        ['短母指外転筋', '正常', '正常', '異常(正中C8-T1)', '異常(正中C8-T1)'],
+        ['長母指屈筋', '正常', '正常', '異常(前骨間)', '異常'],
+        ['示指伸筋（EIP）', '正常', '正常', '下幹で異常', '異常(橈骨C7-8)'],
+        ['頚部傍脊柱筋', '正常', '正常', '正常', '異常可']
+      ]
+    },
+    {
+      id: 'm_quad', title: '大腿前面脱力（大腿神経 vs 腰神経叢 vs L3-L4）',
+      cols: ['鼠径部・大腿神経', '骨盤内・大腿神経', '腰神経叢障害', 'L3・L4神経根症'],
+      rows: [
+        ['大腿四頭筋', '異常', '異常', '異常', '異常'],
+        ['腸腰筋', '正常', '異常可', '異常', '異常可'],
+        ['内転筋群（長内転筋など）', '正常(鍵)', '正常(鍵)', '異常(閉鎖)', '異常(閉鎖)'],
+        ['前脛骨筋', '正常', '正常', '正常/可変', 'L4で異常'],
+        ['腰仙部傍脊柱筋', '正常', '正常', '正常', '異常可(鍵)']
+      ]
+    }
+  ];
+
+  var PRESETS = [
+    {
+      name: '1 下垂手', region: 'upper',
+      mmt: { '長橈側手根伸筋': '2', '総指伸筋': '2', '腕橈骨筋': '3', '上腕三頭筋': '5', '円回内筋': '5', '橈側手根屈筋': '5' },
+      emg: {},
+      q: '手首・指の伸展が低下。C7神経根症と橈骨神経溝麻痺をどう切り分け、どの筋をEMGで優先確認しますか？',
+      note: '腕橈骨筋も低下し、円回内筋・橈側手根屈筋・上腕三頭筋が保たれています。橈骨神経溝障害を念頭に、示指伸筋・総指伸筋・腕橈骨筋の異常と、肘筋・上腕三頭筋・円回内筋の正常、浅橈骨SNAPを確認する組み立てになります。'
+    },
+    {
+      name: '2 後束と橈骨神経', region: 'upper',
+      mmt: { '三角筋': '3', '上腕三頭筋': '3', '広背筋': '4', '総指伸筋': '3', '上腕二頭筋': '5', '円回内筋': '5', '小指外転筋': '5' },
+      emg: {},
+      q: '三角筋・広背筋・上腕三頭筋・総指伸筋が低下。単独神経で説明できるでしょうか？',
+      note: '腋窩神経・胸背神経・橈骨神経はいずれも後神経束から分かれます。上神経幹や神経根との鑑別に、肩甲上神経支配の棘下筋や上腕二頭筋・頚部傍脊柱筋を比較します。'
+    },
+    {
+      name: '3 下垂足（腓骨頭）', region: 'lower',
+      mmt: { '前脛骨筋': '2', '長母趾伸筋': '2', '腓骨筋群（長・短）': '3', '後脛骨筋': '5', '中殿筋': '5', '下腿三頭筋': '5' },
+      emg: { '大腿二頭筋（短頭）': 'nml' },
+      q: '背屈・外反低下で、後脛骨筋・中殿筋が正常。さらに大腿二頭筋短頭のEMGが正常なときどう考えますか？',
+      note: '大腿二頭筋短頭は膝より近位で総腓骨神経成分の支配を受けるため、本筋の正常確認が腓骨頭レベル以下の病変を強く支持します。'
+    },
+    {
+      name: '4 L5との比較', region: 'lower',
+      mmt: { '前脛骨筋': '3', '長母趾伸筋': '3', '腓骨筋群（長・短）': '4', '後脛骨筋': '3', '中殿筋': '4', '下腿三頭筋': '5' },
+      emg: { '腰仙部傍脊柱筋': 'acute' },
+      q: '後脛骨筋と中殿筋にも低下があり、腰仙部傍脊柱筋に安静時自発電位を認めたら？',
+      note: '総腓骨神経だけでなく脛骨神経・上殿神経（L5）にも広がり、かつ後枝支配の傍脊柱筋が異常であるため、L5神経根症が強く示唆されます。'
+    },
+    {
+      name: '5 肘部管 vs C8/T1', region: 'upper',
+      mmt: { '第一背側骨間筋': '3', '小指外転筋': '3', '深指屈筋（小指）': '4', '短母指外転筋': '5' },
+      emg: { '第一背側骨間筋': 'both', '短母指外転筋': 'nml', '示指伸筋（EIP）': 'nml' },
+      q: 'FDI・ADM・FDP(小指)が低下し、同じC8/T1のAPBとEIPがEMG正常。障害部位は？',
+      note: '非尺骨神経のC8/T1筋（短母指外転筋・示指伸筋）が正常で、前腕尺骨筋（深指屈筋小指）に及ぶため肘部での尺骨神経障害に整合します。'
+    }
+  ];
+
+  var state = {
+    region: 'upper',
+    calcMode: 'hybrid',
+    side: '右',
+    presetIdx: -1,
+    activeMatrix: MATRICES[0].id,
+    mmt: { upper: {}, lower: {}, cranial: {} },
+    emg: { upper: {}, lower: {}, cranial: {} }
+  };
+
+  var EMG_LABELS = { '': '未検', nml: '正常', acute: '急性', chronic: '慢性', both: '急+慢' };
+  var EMG_LONG = { nml: '正常', acute: '急性脱神経所見', chronic: '慢性神経原性変化', both: '急性＋慢性神経原性変化' };
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function normStr(s) { return String(s || '').normalize('NFKC').toLowerCase().replace(/\s+/g, ''); }
+  function isEmgAbn(v) { return v === 'acute' || v === 'chronic' || v === 'both'; }
+
+  function evalMuscle(reg, name) {
+    var mv = state.mmt[reg][name] || '';
+    var ev = state.emg[reg][name] || '';
+    var mmtWeak = mv && mv !== 'NT' && mv !== '5';
+    var mmtNml = mv === '5';
+    var emgAbn = isEmgAbn(ev);
+    var emgNml = ev === 'nml';
+
+    if (state.calcMode === 'mmt') {
+      if (mmtWeak) return { status: 'abn', severity: 5 - Number(mv), reason: 'MMT ' + mv, mmtVal: mv, emgVal: ev };
+      if (mmtNml) return { status: 'nml', severity: 0, reason: 'MMT 5', mmtVal: mv, emgVal: ev };
+      return { status: 'none', severity: 0, reason: '', mmtVal: mv, emgVal: ev };
+    }
+    if (state.calcMode === 'emg') {
+      if (emgAbn) return { status: 'abn', severity: ev === 'chronic' ? 1.5 : 2, reason: 'EMG ' + EMG_LABELS[ev], mmtVal: mv, emgVal: ev };
+      if (emgNml) return { status: 'nml', severity: 0, reason: 'EMG正常', mmtVal: mv, emgVal: ev };
+      return { status: 'none', severity: 0, reason: '', mmtVal: mv, emgVal: ev };
+    }
+    if (mmtWeak || emgAbn) {
+      var sev = mmtWeak ? (5 - Number(mv)) : (ev === 'chronic' ? 1.5 : 2);
+      if (mmtWeak && emgAbn) sev = Math.max(sev, 2);
+      var parts = [];
+      if (mmtWeak) parts.push('MMT ' + mv);
+      else if (mmtNml) parts.push('MMT 5');
+      else if (mv === 'NT') parts.push('MMT NT');
+      if (emgAbn) parts.push('EMG ' + EMG_LABELS[ev]);
+      else if (emgNml) parts.push('EMG正常');
+      return { status: 'abn', severity: sev, reason: parts.join('・'), mmtVal: mv, emgVal: ev };
+    }
+    if (mmtNml || emgNml) {
+      var nParts = [];
+      if (mmtNml) nParts.push('MMT 5');
+      if (emgNml) nParts.push('EMG正常');
+      return { status: 'nml', severity: 0, reason: nParts.join('・'), mmtVal: mv, emgVal: ev };
+    }
+    return { status: 'none', severity: 0, reason: '', mmtVal: mv, emgVal: ev };
+  }
+
+  function tally(rs) {
+    var t = { order: [], level: {}, nerve: {}, cord: {}, trunk: {}, abnCount: 0, abnList: [], nmlList: [], emgOnlyAbn: [] };
+    rs.forEach(function (r) {
+      (LEVELS[r] || []).forEach(function (l) { t.order.push(l); t.level[l] = 0; });
+      (MUSCLE_DB[r] || []).forEach(function (m) {
+        var ev = evalMuscle(r, m[0]);
+        if (ev.status === 'abn') {
+          t.abnCount++;
+          t.abnList.push({ reg: r, m: m, ev: ev });
+          if (isEmgAbn(ev.emgVal) && (!ev.mmtVal || ev.mmtVal === '5' || ev.mmtVal === 'NT')) t.emgOnlyAbn.push(m[0]);
+          if (m[4]) m[4].forEach(function (w, i) { t.level[LEVELS[r][i]] += w * ev.severity; });
+          var a = anatomy(m);
+          ['nerve', 'cord', 'trunk'].forEach(function (k) {
+            a[k].forEach(function (n) { if (!t[k][n]) t[k][n] = []; t[k][n].push(m[0]); });
+          });
+        } else if (ev.status === 'nml') {
+          t.nmlList.push({ reg: r, m: m, ev: ev });
+        }
+      });
+    });
+    return t;
+  }
+
+  function matchSyndromes(rs) {
+    var found = [], rest = [];
+    SYNDROMES.forEach(function (s) {
+      if (rs.indexOf(s.region) < 0) return;
+      var r = s.region;
+      function st(k) { return evalMuscle(r, k); }
+      function abn(list) { return list.filter(function (k) { return st(k).status === 'abn'; }); }
+      function nml(list) { return list.filter(function (k) { return st(k).status === 'nml'; }); }
+      function blk(list) { return list.filter(function (k) { return st(k).status === 'none'; }); }
+      function lab(list) { return list.map(function (k) { var e = st(k); return k + (e.reason ? '（' + e.reason + '）' : ''); }).join('、'); }
+
+      var cw = abn(s.core), cn = nml(s.core), vw = abn(s.vary), vn = nml(s.vary), kw = abn(s.keep), kn = nml(s.keep);
+      var inSet = s.core.concat(s.vary, s.keep);
+      var ow = abn(MUSCLE_DB[r].map(function (m) { return m[0]; }).filter(function (k) {
+        return inSet.indexOf(k) < 0 && k.indexOf('傍脊柱筋') < 0;
+      }));
+      var paraName = r === 'upper' ? '頚部傍脊柱筋' : '腰仙部傍脊柱筋';
+      var paraAbn = st(paraName).status === 'abn';
+
+      if (!cw.length) { rest.push(s.name); return; }
+      var noVary = s.needVary && !vw.length;
+      var mustBlank = (s.must || []).filter(function (k) { return kn.indexOf(k) < 0; });
+      var stateCode = ((cn.length && !s.anyCore) || kw.length || ow.length || (noVary && vn.length) || paraAbn)
+        ? 'part'
+        : (cw.length >= (s.min || 2) && kn.length && !noVary && !mustBlank.length) ? 'fit' : 'open';
+
+      var missing = unique(blk(s.core).concat(blk(s.keep), noVary ? blk(s.vary) : []));
+      if (stateCode === 'fit' && (cw.length + vw.length < 2 || (s.proximal && !abn(['腕橈骨筋','長橈側手根伸筋']).length))) stateCode = 'open';
+
+      var lines = ['<strong>異常所見のある筋：</strong>' + esc(lab(cw.concat(vw)))];
+      if (kn.length) lines.push('<strong>保たれている比較筋：</strong>' + esc(lab(kn)));
+      if (paraAbn) lines.push('<strong style="color:var(--red)">傍脊柱筋（' + esc(paraName) + '）にEMG異常あり：</strong>純粋な末梢神経絞扼ではなく神経根症・前角病変を強く示唆します。');
+      if (kw.length) lines.push('このパターンで保たれるはずの <strong>' + esc(lab(kw)) + '</strong> にも異常があります。' + esc(s.beyond));
+      if (ow.length) lines.push('対象外の <strong>' + esc(lab(ow)) + '</strong> にも異常があります。近位病変・複数病変・神経根症を確認します。');
+      if (s.varyWeak && vw.length) lines.push(esc(s.varyWeak));
+      else if (s.varyNormal && vn.length) lines.push(esc(s.varyNormal));
+      if (stateCode === 'open' && missing.length) lines.push('<strong>未評価の比較筋：</strong>' + esc(missing.slice(0, 6).join('、')));
+      lines.push('<span class="muted">' + esc(s.check) + '</span>');
+
+      found.push({ syn: s, state: stateCode, score: cw.length * 3 + vw.length * 2 - kw.length * 2, lines: lines });
+    });
+
+    var order = { fit: 0, open: 1, part: 2 };
+    found.sort(function (a, b) {
+      if (order[a.state] !== order[b.state]) return order[a.state] - order[b.state];
+      return b.score - a.score;
+    });
+    return { found: found, rest: rest };
+  }
+
+  function buildEmgPlan(rs, t, synRes) {
+    if (!t.abnCount) {
+      return '<p class="muted" style="margin:4px 0">左欄で筋力低下（MMT 0-4）やEMG異常を入力するか、上部の「症例で練習」を選ぶと、局在の切り分けに有用な推奨検査筋を4分類で整理します。</p>';
+    }
+    var primarySyn = synRes.found.length ? synRes.found[0].syn : null;
+    var rMain = primarySyn ? primarySyn.region : (rs[0] === 'cranial' ? 'upper' : rs[0]);
+    var target = [], level = [], control = [], para = [], note = '';
+
+    if (primarySyn && primarySyn.plan) {
+      target = primarySyn.plan.target.slice();
+      level = primarySyn.plan.level.slice();
+      control = primarySyn.plan.control.slice();
+      para = primarySyn.plan.paraspinal.slice();
+      note = '<strong>' + esc(primarySyn.name) + ' 鑑別の考え方：</strong>' + esc(primarySyn.plan.ncsNote);
+    } else {
+      target = t.abnList.slice(0, 4).map(function (x) { return x.m[0]; });
+      var abnRoots = unique([].concat.apply([], t.abnList.map(function (x) { return anatomy(x.m).roots; })));
+      var abnNerves = unique(t.abnList.map(function (x) { return x.m[2]; }));
+      level = (MUSCLE_DB[rMain] || []).filter(function (m) {
+        return abnNerves.indexOf(m[2]) >= 0 && target.indexOf(m[0]) < 0;
+      }).slice(0, 3).map(function (m) { return m[0]; });
+      control = (MUSCLE_DB[rMain] || []).filter(function (m) {
+        var mr = anatomy(m).roots;
+        return abnNerves.indexOf(m[2]) < 0 && m[0].indexOf('傍脊柱筋') < 0 && mr.some(function (rt) { return abnRoots.indexOf(rt) >= 0; });
+      }).slice(0, 4).map(function (m) { return m[0]; });
+      para = [rMain === 'lower' ? '腰仙部傍脊柱筋' : '頚部傍脊柱筋'];
+      note = '<strong>一般原則：</strong>同一髄節で末梢神経が異なる対照筋と傍脊柱筋を比較し、単神経障害・神経叢障害・神経根症を切り分けます。感覚神経活動電位（SNAP）の保たれ具合も併せて確認します。';
+    }
+
+    if (Object.keys(t.nerve).length >= 2 && rMain === 'upper' && (t.level.C5 > 0 || t.level.C6 > 0) && control.indexOf('大・小菱形筋') < 0) {
+      control.unshift('大・小菱形筋');
+    }
+
+    function renderPlanItem(mName) {
+      var rec = MUSCLE_BY_NAME[mName];
+      if (!rec) return '';
+      var reg = rec.reg, m = rec.m;
+      var ev = evalMuscle(reg, mName);
+      var emgVal = state.emg[reg][mName] || '';
+      var itemCls = isEmgAbn(emgVal) ? 'done-abn' : (emgVal === 'nml' ? 'done-nml' : '');
+      var meta = [m[2], m[3].replace(/ /g, '・')].join(' ／ ') + (ev.mmtVal ? (' ｜ MMT:' + ev.mmtVal) : '');
+      var emgOpts = ['', 'nml', 'acute', 'chronic', 'both'].map(function (code) {
+        return '<option value="' + code + '"' + (emgVal === code ? ' selected' : '') + '>' + EMG_LABELS[code] + '</option>';
+      }).join('');
+      return '<div class="plan-item ' + itemCls + '">' +
+        '<div class="plan-item-left"><b>' + esc(mName) + '</b><small>' + esc(meta) + '</small></div>' +
+        '<div class="plan-item-acts">' +
+          '<select class="mini-emg" data-quick-emg-reg="' + reg + '" data-quick-emg-name="' + esc(mName) + '" aria-label="' + esc(mName) + 'のEMG">' + emgOpts + '</select>' +
+          '<button type="button" class="info-btn" data-open-prof="' + esc(mName) + '">要点</button>' +
+        '</div></div>';
+    }
+
+    var html = '';
+    if (isEmgAbn(state.emg.upper['頚部傍脊柱筋']) || isEmgAbn(state.emg.lower['腰仙部傍脊柱筋'])) {
+      html += '<div class="alert-red"><strong>重要所見：傍脊柱筋にEMG異常あり</strong> — 脊髄神経後枝より近位の病変（神経根症や前角細胞障害）を強く示唆し、純粋な神経叢・末梢神経障害とは区別されます。</div>';
+    }
+    var bfShort = state.emg.lower['大腿二頭筋（短頭）'];
+    if (bfShort === 'nml' && (evalMuscle('lower', '前脛骨筋').status === 'abn' || evalMuscle('lower', '長母趾伸筋').status === 'abn')) {
+      html += '<div class="alert-teal"><strong>鑑別ポイント：大腿二頭筋（短頭）がEMG正常</strong> — 膝部（腓骨頭付近）以遠の総腓骨神経障害を強く支持します。</div>';
+    } else if (isEmgAbn(bfShort)) {
+      html += '<div class="alert-red"><strong>鑑別ポイント：大腿二頭筋（短頭）にEMG異常あり</strong> — 腓骨頭より近位（坐骨神経・腰仙骨神経叢・L5/S1神経根）の病変を示唆します。</div>';
+    }
+
+    html += '<div class="plan-grid">' +
+      '<div class="plan-col p1"><h5>① 異常検出の本命筋</h5><p class="pdesc">推定病変の代表筋・最遠位筋。まず神経原性変化の有無を確認します。</p>' + (target.map(renderPlanItem).join('') || '<span class="muted">候補なし</span>') + '</div>' +
+      '<div class="plan-col p2"><h5>② 障害レベル確定の境界筋</h5><p class="pdesc">近位筋の温存または波及を確かめ、病変の高さを絞ります。</p>' + (level.map(renderPlanItem).join('') || '<span class="muted">候補なし</span>') + '</div>' +
+      '<div class="plan-col p3"><h5>③ 同髄節・別神経の対照筋</h5><p class="pdesc">神経根症や神経叢障害を除外するための比較筋です。</p>' + (control.map(renderPlanItem).join('') || '<span class="muted">候補なし</span>') + '</div>' +
+      '<div class="plan-col p4"><h5>④ 傍脊柱筋・NCS確認原則</h5><p class="pdesc">神経根 vs 神経叢の鑑別と感覚伝導検査（SNAP）の整合を見ます。</p>' + para.map(renderPlanItem).join('') +
+        '<div style="font-size:12.2px;color:#23445c;line-height:1.58;margin-top:6px;padding:7px 9px;background:#f4faf8;border-radius:6px;border:1px solid #cde5de">' + note + '</div>' +
+      '</div></div>';
+    return html;
+  }
+
+  function renderBars(rows, unit, cls) {
+    var mx = Math.max.apply(null, rows.map(function (x) { return x[1]; }).concat([1]));
+    return '<div class="bars">' + rows.map(function (x) {
+      var val = Math.round(x[1] * 10) / 10;
+      var pct = val > 0 ? Math.max(Math.round(val / mx * 100), 6) : 0;
+      return '<span class="bl">' + esc(x[0]) + '</span><span class="bt"><span class="bf ' + cls + '" style="width:' + pct + '%"></span></span><span class="bv">' + (val > 0 ? (val + unit) : '—') + '</span>';
+    }).join('') + '</div>';
+  }
+
+  function counted(obj, order) {
+    var arr = (order || Object.keys(obj)).filter(function (k) { return obj[k] && obj[k].length; }).map(function (k) { return [k, obj[k].length]; });
+    if (!order) arr.sort(function (a, b) { return b[1] - a[1]; });
+    return arr;
+  }
+
+  function renderComparisonTable(key, title, abnList, nmlList) {
+    var labels = unique([].concat.apply([], abnList.map(function (x) { return anatomy(x.m)[key]; }))).sort();
+    if (!labels.length) return '';
+    function fmt(arr, k) {
+      var hit = arr.filter(function (x) { return anatomy(x.m)[key].indexOf(k) >= 0; });
+      return hit.map(function (x) { return esc(x.m[0]) + '（' + esc(x.ev.reason) + '）'; }).join('、') || '—';
+    }
+    return '<details class="fold" open><summary>' + esc(title) + '別の異常筋・保たれた筋</summary>' +
+      '<table class="cmp"><thead><tr><th>' + esc(title) + '</th><th style="color:var(--red)">異常（低下 / EMG異常）</th><th style="color:var(--accent)">保たれた筋</th></tr></thead><tbody>' +
+      labels.map(function (k) { return '<tr><th>' + esc(k) + '</th><td>' + fmt(abnList, k) + '</td><td>' + fmt(nmlList, k) + '</td></tr>'; }).join('') +
+      '</tbody></table></details>';
+  }
+
+  function renderEntryList() {
+    var r = state.region;
+    var isBoth = (r === 'both');
+    document.getElementById('entry-body').hidden = isBoth;
+    document.getElementById('entry-title').textContent = REGION_NAMES[r] + 'のMMT・EMG入力' + (state.presetIdx >= 0 ? '（練習症例）' : '');
+    var tabBtns = document.querySelectorAll('.tabs button');
+    for (var ti = 0; ti < tabBtns.length; ti++) {
+      tabBtns[ti].setAttribute('aria-pressed', tabBtns[ti].getAttribute('data-region') === r ? 'true' : 'false');
+    }
+    if (isBoth) {
+      var uCnt = Object.keys(state.mmt.upper).length + Object.keys(state.emg.upper).length;
+      var lCnt = Object.keys(state.mmt.lower).length + Object.keys(state.emg.lower).length;
+      document.getElementById('entry-progress').textContent = '上肢:' + uCnt + ' ／ 下肢:' + lCnt;
+      return;
+    }
+
+    var list = MUSCLE_DB[r] || [];
+    var coreRows = [], extraRows = [];
+    list.forEach(function (m) {
+      var name = m[0], mv = state.mmt[r][name] || '', ev = state.emg[r][name] || '';
+      var a = anatomy(m);
+      var pathTxt = [m[2], a.roots.join('・'), a.trunk.join('・'), a.cord.join('・')].filter(Boolean).join(' ／ ');
+      var rowCls = isEmgAbn(ev) ? 'is-emg-abn' : ((mv && mv !== 'NT' && mv !== '5') ? 'is-weak' : ((mv === '5' || ev === 'nml') ? 'is-good' : ''));
+
+      var mmtOpts = ['', '5', '4', '3', '2', '1', '0', 'NT'].map(function (g) {
+        return '<option value="' + g + '"' + (mv === g ? ' selected' : '') + '>' + (g || '—') + '</option>';
+      }).join('');
+      var emgOpts = ['', 'nml', 'acute', 'chronic', 'both'].map(function (code) {
+        return '<option value="' + code + '"' + (ev === code ? ' selected' : '') + '>' + EMG_LABELS[code] + '</option>';
+      }).join('');
+      var emgCls = isEmgAbn(ev) ? 'emg-abn' : (ev === 'nml' ? 'emg-nml' : '');
+
+      var rowHtml = '<div class="mrow ' + rowCls + '" data-search="' + esc(normStr(name + ' ' + m[1] + ' ' + pathTxt)) + '">' +
+        '<div class="minfo"><strong>' + esc(name) + '</strong><span class="mact">' + esc(m[1]) + '</span><span class="mpath">' + esc(pathTxt) + '</span></div>' +
+        '<select class="sel-mmt" data-mmt-name="' + esc(name) + '" aria-label="' + esc(name) + 'のMMT">' + mmtOpts + '</select>' +
+        '<select class="sel-emg ' + emgCls + '" data-emg-name="' + esc(name) + '" aria-label="' + esc(name) + 'のEMG">' + emgOpts + '</select>' +
+        '<button type="button" class="info-btn" data-open-prof="' + esc(name) + '">要点</button>' +
+      '</div>';
+
+      if (m[5]) extraRows.push(rowHtml);
+      else coreRows.push(rowHtml);
+    });
+
+    var outHtml = coreRows.join('');
+    if (extraRows.length) {
+      outHtml += '<div class="sec-divider"><span>EMG鑑別・重要追加筋（' + extraRows.length + '筋）</span><span>傍脊柱筋・境界筋</span></div>' + extraRows.join('');
+    }
+    document.getElementById('muscle-list').innerHTML = outHtml;
+    var filled = list.filter(function (m) { return state.mmt[r][m[0]] || state.emg[r][m[0]]; }).length;
+    document.getElementById('entry-progress').textContent = filled + ' / ' + list.length + '筋 入力済み';
+    applyFilter();
+  }
+
+  function applyFilter() {
+    var q = normStr(document.getElementById('find-muscle').value);
+    var rows = document.querySelectorAll('#muscle-list .mrow');
+    var vis = 0;
+    for (var i = 0; i < rows.length; i++) {
+      var show = !q || rows[i].getAttribute('data-search').indexOf(q) >= 0;
+      rows[i].hidden = !show;
+      if (show) vis++;
+    }
+    document.getElementById('match-count').textContent = vis + ' / ' + rows.length + '筋を表示（集計は全筋）';
+  }
+
+  function renderResults() {
+    var rs = state.region === 'both' ? ['upper', 'lower'] : [state.region];
+    var t = tally(rs);
+    var synRes = matchSyndromes(rs);
+    var modeLabel = state.calcMode === 'hybrid' ? 'MMT＋EMG統合' : (state.calcMode === 'mmt' ? 'MMTのみ' : 'EMGのみ');
+
+    document.getElementById('planner-subtitle').textContent = 'モード：' + modeLabel + ' ｜ 異常筋：' + t.abnCount + '筋';
+    document.getElementById('planner-body').innerHTML = buildEmgPlan(rs, t, synRes);
+
+    var mmtWeakCnt = 0, emgAbnCnt = 0, nmlCnt = 0, unEvalCnt = 0;
+    rs.forEach(function (r) {
+      (MUSCLE_DB[r] || []).forEach(function (m) {
+        var mv = state.mmt[r][m[0]] || '', ev = state.emg[r][m[0]] || '';
+        if (mv && mv !== '5' && mv !== 'NT') mmtWeakCnt++;
+        if (isEmgAbn(ev)) emgAbnCnt++;
+        var st = evalMuscle(r, m[0]).status;
+        if (st === 'nml') nmlCnt++;
+        else if (st === 'none') unEvalCnt++;
+      });
+    });
+
+    var resHtml = '<h3><span>' + esc(REGION_NAMES[state.region]) + 'の局在推測結果（' + esc(modeLabel) + '）</span></h3>' +
+      '<div class="counts">' +
+        '<div class="cnt-box"><span>MMT低下(0-4)</span><b class="c-red">' + mmtWeakCnt + '</b></div>' +
+        '<div class="cnt-box"><span>EMG異常</span><b class="c-orange">' + emgAbnCnt + '</b></div>' +
+        '<div class="cnt-box"><span>正常確認</span><b class="c-green">' + nmlCnt + '</b></div>' +
+        '<div class="cnt-box"><span>未評価</span><b>' + unEvalCnt + '</b></div>' +
+      '</div>';
+
+    if (!t.abnCount) {
+      resHtml += '<p class="muted">異常所見が入力されていません。左欄でMMTまたはEMGを入力するか、上部の練習症例を選んでください。</p>';
+    } else {
+      if (t.emgOnlyAbn.length) {
+        resHtml += '<div class="alert-teal"><strong>EMGで検出された異常筋：</strong>' + esc(t.emgOnlyAbn.join('、')) + '（MMT正常・NT・未入力でも統合推論へ反映中）</div>';
+      }
+      var lvRows = t.order.map(function (l) { return [l, t.level[l]]; }).sort(function (a, b) { return b[1] - a[1]; });
+      var nvRows = counted(t.nerve);
+      var cdRows = counted(t.cord, ['外側束', '内側束', '後束']);
+      var tkRows = counted(t.trunk, ['上幹', '中幹', '下幹']);
+
+      if (lvRows.length) resHtml += '<h4>髄節レベル別スコア（重み × 障害度）</h4>' + renderBars(lvRows, ' pt', '');
+      if (nvRows.length) resHtml += '<h4>末梢神経別の異常筋数</h4>' + renderBars(nvRows, ' 筋', 'nv');
+      if (cdRows.length) resHtml += '<h4>神経束別の異常筋数</h4>' + renderBars(cdRows, ' 筋', 'cd');
+      if (tkRows.length) resHtml += '<h4>神経幹別の異常筋数</h4>' + renderBars(tkRows, ' 筋', 'tk');
+
+      var stateLabels = { fit: '入力範囲で一致', open: '入力不足・判定保留', part: '一部所見が異なる' };
+      resHtml += '<h4>絞扼性・局所の神経障害との照合</h4>';
+      if (synRes.found.length) {
+        synRes.found.forEach(function (item) {
+          var s = item.syn;
+          resHtml += '<div class="syn ' + item.state + '"><div class="syn-head"><div><strong>' + esc(s.name) + '</strong>（' + esc(s.site) + '） <span class="syn-tag">' + stateLabels[item.state] + '</span></div></div><p>' + item.lines.join('</p><p>') + '</p></div>';
+        });
+      }
+      if (synRes.rest.length) {
+        resHtml += '<p class="muted">その他のパターン（主要筋に異常入力なし）：' + esc(synRes.rest.join('、')) + '</p>';
+      }
+
+      resHtml += '<h4>経路別の異常筋・保たれた筋の比較</h4>' +
+        renderComparisonTable('nerve', '末梢神経', t.abnList, t.nmlList) +
+        renderComparisonTable('roots', '髄節（神経根）', t.abnList, t.nmlList) +
+        renderComparisonTable('trunk', '腕神経叢の幹', t.abnList, t.nmlList) +
+        renderComparisonTable('cord', '腕神経叢の束', t.abnList, t.nmlList);
+    }
+
+    document.getElementById('result-body').innerHTML = resHtml;
+    updateReportText(t, synRes);
+  }
+
+  function renderMatrix() {
+    document.getElementById('mtx-tabs').innerHTML = MATRICES.map(function (mx) {
+      return '<button type="button" class="pill-btn' + (state.activeMatrix === mx.id ? ' active' : '') + '" data-mtx="' + mx.id + '">' + esc(mx.title) + '</button>';
+    }).join('');
+    var cur = MATRICES.filter(function (mx) { return mx.id === state.activeMatrix; })[0] || MATRICES[0];
+    var html = '<table class="cmp"><thead><tr><th>検査筋（クリックで要点）</th>' +
+      cur.cols.map(function (c) { return '<th style="text-align:center">' + esc(c) + '</th>'; }).join('') +
+      '</tr></thead><tbody>';
+    cur.rows.forEach(function (row) {
+      html += '<tr><th><button type="button" class="mtx-cell-btn" data-open-prof="' + esc(row[0]) + '">' + esc(row[0]) + '</button></th>';
+      for (var i = 1; i < row.length; i++) {
+        var v = row[i];
+        var cls = v.indexOf('異常') >= 0 ? (v.indexOf('可') >= 0 || v.indexOf('温存') >= 0 || v.indexOf('で') >= 0 ? 'mtx-var' : 'mtx-abn') : (v.indexOf('正常') >= 0 ? 'mtx-nml' : 'mtx-var');
+        html += '<td class="' + cls + '">' + esc(v) + '</td>';
+      }
+      html += '</tr>';
+    });
+    html += '</tbody></table>';
+    document.getElementById('mtx-body').innerHTML = html;
+  }
+
+  function updateReportText(t, synRes) {
+    var mmtLow = [], mmtOk = [], emgAbn = [], emgOk = [];
+    ['upper', 'lower', 'cranial'].forEach(function (r) {
+      (MUSCLE_DB[r] || []).forEach(function (m) {
+        var mv = state.mmt[r][m[0]] || '', ev = state.emg[r][m[0]] || '';
+        if (mv && mv !== '5' && mv !== 'NT') mmtLow.push(m[0] + '(' + mv + ')');
+        else if (mv === '5') mmtOk.push(m[0]);
+        if (isEmgAbn(ev)) emgAbn.push(m[0] + '[' + EMG_LONG[ev] + ']');
+        else if (ev === 'nml') emgOk.push(m[0]);
+      });
+    });
+
+    var lines = ['【神経局在・EMG検討サマリー】（評価側：' + state.side + '）'];
+    var memo = (document.getElementById('clinical-memo').value || '').trim();
+    if (memo) lines.push('臨床メモ：' + memo);
+    lines.push('■ MMT低下筋：' + (mmtLow.length ? mmtLow.join('、') : '入力なし'));
+    if (mmtOk.length) lines.push('■ MMT正常確認筋：' + mmtOk.join('、'));
+    lines.push('■ 針筋電図(EMG) 異常筋：' + (emgAbn.length ? emgAbn.join('、') : '入力なし'));
+    if (emgOk.length) lines.push('■ 針筋電図(EMG) 正常確認筋：' + emgOk.join('、'));
+
+    if (t.abnCount) {
+      var lvTop = t.order.map(function (l) { return [l, Math.round(t.level[l] * 10) / 10]; })
+        .filter(function (x) { return x[1] > 0; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3)
+        .map(function (x) { return x[0] + '(' + x[1] + 'pt)'; });
+      var nvTop = counted(t.nerve).slice(0, 3).map(function (x) { return x[0] + '(' + x[1] + '筋)'; });
+      lines.push('■ 局在推定目安：');
+      if (lvTop.length) lines.push('  ・髄節スコア上位：' + lvTop.join('、'));
+      if (nvTop.length) lines.push('  ・末梢神経：' + nvTop.join('、'));
+      if (synRes.found.length) {
+        var stLbl = { fit: '一致', open: '保留', part: '一部不一致' };
+        lines.push('  ・照合パターン：' + synRes.found.slice(0, 3).map(function (x) { return x.syn.name + '[' + stLbl[x.state] + ']'; }).join(' / '));
+        if (synRes.found[0].syn.plan) {
+          lines.push(window.ICSCopy.full('  ・鑑別確認の目安：' + synRes.found[0].syn.plan.ncsNote));
+        }
+      }
+      if (isEmgAbn(state.emg.upper['頚部傍脊柱筋']) || isEmgAbn(state.emg.lower['腰仙部傍脊柱筋'])) {
+        lines.push('  ・傍脊柱筋にEMG異常あり（後枝分岐より近位：神経根症/前角病変を強く示唆）');
+      }
+    }
+    lines.push(window.ICSCopy.full('※注記：教材独自の重み付け・パターン照合による補助まとめ（確定診断ではない）。臨床所見・神経伝導検査・画像検査と総合判断。出典参考：MRC, ASIA/ISCoS, PubMed一次文献。'));
+    lines.push(window.ICSCopy.brief('※補助まとめ（臨床所見・NCS・画像と総合判断）。'));
+
+    var rawText = lines.join('\n').replace(/[～〜]/g, '-');
+    window.ICSCopy.set(document.getElementById('report-text'), rawText);
+  }
+
+  function renderWeightsTable() {
+    function tbl(reg, title) {
+      var lvs = LEVELS[reg];
+      return '<h4 style="margin:10px 0 4px">' + esc(title) + '</h4><table class="cmp wt"><thead><tr><th>筋名</th>' +
+        lvs.map(function (l) { return '<th>' + l + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        MUSCLE_DB[reg].map(function (m) {
+          return '<tr><th>' + esc(m[0]) + '</th>' + (m[4] ? m[4].map(function (w) { return '<td class="w' + w + '">' + w + '</td>'; }).join('') : '<td colspan="' + lvs.length + '" class="muted">スコア対象外（鑑別・アラート評価）</td>') + '</tr>';
+        }).join('') + '</tbody></table>';
+    }
+    document.getElementById('weights-table').innerHTML = tbl('upper', '上肢（C5-T1）') + tbl('lower', '下肢（L1-S2）');
+  }
+
+  function openProfileModal(mName) {
+    var rec = MUSCLE_BY_NAME[mName];
+    if (!rec) return;
+    var m = rec.m, a = anatomy(m);
+    document.getElementById('prof-modal-title').textContent = m[0] + ' — 解剖・鑑別要点';
+    var route = [a.trunk.length ? '神経幹：' + a.trunk.join('・') : '', a.cord.length ? '神経束：' + a.cord.join('・') : ''].filter(Boolean).join(' ／ ');
+    var html = '<div class="prof-row"><h5>支配神経・代表髄節</h5><p><strong>' + esc(m[2]) + '</strong> ／ 髄節：<strong>' + esc(m[3].replace(/ /g, '・')) + '</strong>' + (route ? '<br>' + esc(route) : '') + '</p></div>' +
+      '<div class="prof-row"><h5>主な運動（MMT評価・賦活動作の目安）</h5><p>' + esc(m[1]) + '</p></div>' +
+      '<div class="prof-row key"><h5>局在診断・EMG鑑別における位置づけ</h5><p>' + esc(m[6]) + '</p></div>' +
+      '<p class="muted" style="margin:8px 0 0">※本ツールは局在診断と検査筋選定の考え方に特化しており、具体的な針刺入手技（角度・深度等）は掲載していません。実技は標準教科書・指導医の指針に従ってください。</p>';
+    document.getElementById('prof-modal-body').innerHTML = html;
+    document.getElementById('prof-modal').hidden = false;
+  }
+
+  function renderPresets() {
+    document.getElementById('preset-btns').innerHTML = PRESETS.map(function (p, i) {
+      return '<button type="button" class="pill-btn' + (state.presetIdx === i ? ' active' : '') + '" data-preset="' + i + '">' + esc(p.name) + '</button>';
+    }).join('');
+    var sb = document.getElementById('story-box');
+    if (state.presetIdx < 0) { sb.hidden = true; sb.innerHTML = ''; return; }
+    var cur = PRESETS[state.presetIdx];
+    sb.hidden = false;
+    sb.innerHTML = '<strong>練習症例：' + esc(cur.name) + '</strong><p>' + esc(cur.q) + '</p>' +
+      '<details><summary style="cursor:pointer;font-weight:700;color:var(--accent)">解説を見る</summary><p style="margin-top:5px">' + esc(cur.note) + '</p></details>';
+  }
+
+  function applyPreset(idx) {
+    var p = PRESETS[idx];
+    if (!p) return;
+    state.presetIdx = idx;
+    state.region = p.region;
+    state.mmt = { upper: {}, lower: {}, cranial: {} };
+    state.emg = { upper: {}, lower: {}, cranial: {} };
+    Object.keys(p.mmt || {}).forEach(function (k) { state.mmt[p.region][k] = p.mmt[k]; });
+    Object.keys(p.emg || {}).forEach(function (k) { state.emg[p.region][k] = p.emg[k]; });
+    renderAll();
+  }
+
+  function renderAll() {
+    renderPresets();
+    renderEntryList();
+    renderResults();
+    renderMatrix();
+  }
+
+  document.getElementById('find-muscle').addEventListener('input', applyFilter);
+  document.getElementById('clinical-memo').addEventListener('input', renderResults);
+
+  document.getElementById('btn-fill-5').addEventListener('click', function () {
+    var r = state.region;
+    if (r === 'both') return;
+    var sels = document.querySelectorAll('#muscle-list .mrow:not([hidden]) select[data-mmt-name]');
+    for (var i = 0; i < sels.length; i++) {
+      var nm = sels[i].getAttribute('data-mmt-name');
+      if (!sels[i].value && nm.indexOf('傍脊柱筋') < 0 && nm !== '横隔膜' && nm !== '外肛門括約筋') {
+        state.mmt[r][nm] = '5';
+      }
+    }
+    renderEntryList();
+    renderResults();
+  });
+
+  document.getElementById('btn-clear-reg').addEventListener('click', function () {
+    if (state.region === 'both') return;
+    state.presetIdx = -1;
+    state.mmt[state.region] = {};
+    state.emg[state.region] = {};
+    renderAll();
+  });
+
+  document.getElementById('btn-reset-all').addEventListener('click', function () {
+    state.presetIdx = -1;
+    state.mmt = { upper: {}, lower: {}, cranial: {} };
+    state.emg = { upper: {}, lower: {}, cranial: {} };
+    document.getElementById('clinical-memo').value = '';
+    renderAll();
+  });
+
+  document.getElementById('btn-copy-report').addEventListener('click', function () {
+    var ta = document.getElementById('report-text');
+    var text = String(ta.value || '').replace(/[～〜]/g, '-');
+    var toast = document.getElementById('copy-toast');
+    function done() {
+      toast.textContent = 'コピーしました';
+      setTimeout(function () { toast.textContent = ''; }, 2200);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () {
+        var tmp = document.createElement('textarea');
+        tmp.value = text;
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand('copy');
+        document.body.removeChild(tmp);
+        done();
+      });
+    } else {
+      var tmp2 = document.createElement('textarea');
+      tmp2.value = text;
+      document.body.appendChild(tmp2);
+      tmp2.select();
+      document.execCommand('copy');
+      document.body.removeChild(tmp2);
+      done();
+    }
+  });
+
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t.matches && t.matches('select[data-mmt-name]')) {
+      var nm = t.getAttribute('data-mmt-name');
+      if (t.value) state.mmt[state.region][nm] = t.value;
+      else delete state.mmt[state.region][nm];
+      renderEntryList(); renderResults();
+    } else if (t.matches && t.matches('select[data-emg-name]')) {
+      var nm2 = t.getAttribute('data-emg-name');
+      if (t.value) state.emg[state.region][nm2] = t.value;
+      else delete state.emg[state.region][nm2];
+      renderEntryList(); renderResults();
+    } else if (t.matches && t.matches('select[data-quick-emg-name]')) {
+      var qReg = t.getAttribute('data-quick-emg-reg');
+      var qNm = t.getAttribute('data-quick-emg-name');
+      if (t.value) state.emg[qReg][qNm] = t.value;
+      else delete state.emg[qReg][qNm];
+      renderEntryList(); renderResults();
+    }
+  });
+
+  document.addEventListener('click', function (e) {
+    var el = e.target;
+    if (!el || !el.closest) return;
+    var regBtn = el.closest('[data-region]');
+    if (regBtn) { state.region = regBtn.getAttribute('data-region'); renderEntryList(); renderResults(); return; }
+
+    var modeBtn = el.closest('[data-calc-mode]');
+    if (modeBtn) {
+      state.calcMode = modeBtn.getAttribute('data-calc-mode');
+      var mbs = document.querySelectorAll('[data-calc-mode]');
+      for (var i = 0; i < mbs.length; i++) {
+        mbs[i].setAttribute('aria-pressed', mbs[i].getAttribute('data-calc-mode') === state.calcMode ? 'true' : 'false');
+      }
+      renderResults(); return;
+    }
+
+    var sideBtn = el.closest('[data-side]');
+    if (sideBtn) {
+      state.side = sideBtn.getAttribute('data-side');
+      var sbs = document.querySelectorAll('[data-side]');
+      for (var j = 0; j < sbs.length; j++) {
+        sbs[j].setAttribute('aria-pressed', sbs[j].getAttribute('data-side') === state.side ? 'true' : 'false');
+      }
+      renderResults(); return;
+    }
+
+    var preBtn = el.closest('[data-preset]');
+    if (preBtn) { applyPreset(Number(preBtn.getAttribute('data-preset'))); return; }
+
+    var mtxBtn = el.closest('[data-mtx]');
+    if (mtxBtn) { state.activeMatrix = mtxBtn.getAttribute('data-mtx'); renderMatrix(); return; }
+
+    var profBtn = el.closest('[data-open-prof]');
+    if (profBtn) { openProfileModal(profBtn.getAttribute('data-open-prof')); return; }
+
+    if (el.id === 'prof-modal-close' || el.id === 'prof-modal') {
+      document.getElementById('prof-modal').hidden = true;
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') document.getElementById('prof-modal').hidden = true;
+  });
+
+  renderWeightsTable();
+  renderAll();
+})();
+</script>
+<footer id="ics-footer" role="contentinfo"><div class="ics-footer-in"><nav aria-label="フッターリンク"><a href="index.html">ツール一覧</a><a href="https://blog.ichisouzo-lab.com/">解説ブログ</a><a href="https://ichisouzo-lab.com/">医知創造ラボ</a></nav><p>診療ツールは臨床判断の補助であり、確定診断を行うものではありません。実臨床では総合的な臨床判断が必要です。</p><p>&copy; 医知創造ラボ</p></div></footer>
+</body>
+</html>

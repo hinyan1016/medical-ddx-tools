@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'ddx-tools-v816';
+﻿const CACHE_NAME = 'ddx-tools-v817';
 const ASSETS = [
   './infographics/doctor-poikatsu-ai/index.html',
   './infographics/doctor-poikatsu-ai/overview.png',
@@ -1473,6 +1473,7 @@ const ASSETS = [
   './polyneuropathy_workup.html',
   './secondary_hypertension.html',
   './nerve_localization.html',
+  './nerve_emg_planner.html',
   './neurodiagnosis.html',
   './headache.html',
   './hit6_calculator.html',
