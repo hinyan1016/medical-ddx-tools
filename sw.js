@@ -1,5 +1,7 @@
-﻿const CACHE_NAME = 'ddx-tools-v815';
+﻿const CACHE_NAME = 'ddx-tools-v816';
 const ASSETS = [
+  './infographics/doctor-poikatsu-ai/index.html',
+  './infographics/doctor-poikatsu-ai/overview.png',
   './slides/pfo-rope-pascal/index.html',
   './slides/pfo-rope-pascal/slide-01.png',
   './infographics/epilepsy-driving-license-general-20261224/index.html',
