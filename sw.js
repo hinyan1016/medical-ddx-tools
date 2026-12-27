@@ -1,5 +1,9 @@
-﻿const CACHE_NAME = 'ddx-tools-v818';
+﻿const CACHE_NAME = 'ddx-tools-v819';
 const ASSETS = [
+  './infographics/ro-s01-epilepsy-driving-license/index.html',
+  './infographics/ro-s01-epilepsy-driving-license/overview.png',
+  './infographics/ro-s01-acha-infarction/index.html',
+  './infographics/ro-s01-acha-infarction/overview.png',
   './infographics/disability-grade-calc/index.html',
   './infographics/disability-grade-calc/overview.png',
   './infographics/doctor-poikatsu-ai/index.html',
