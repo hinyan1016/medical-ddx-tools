@@ -1,5 +1,7 @@
-﻿const CACHE_NAME = 'ddx-tools-v833';
+﻿const CACHE_NAME = 'ddx-tools-v834';
 const ASSETS = [
+  './infographics/ro-s06-polyful-shortage/index.html',
+  './infographics/ro-s06-polyful-shortage/overview.png',
   './infographics/ro-s05-csf-acd/index.html',
   './infographics/ro-s05-csf-acd/overview.png',
   './infographics/ro-s05-npo-thyroid/index.html',
