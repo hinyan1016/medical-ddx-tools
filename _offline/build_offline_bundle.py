@@ -357,7 +357,7 @@ def transform_html(text, depth, root_moved=False, fallback_title=""):
 # ---------------------------------------------------------------- コピー
 
 # embed.html はブログ貼り付け用の断片（公開URLの画像を読むだけで単独では開かない）。2026-12 から除外。
-SKIP_NAMES = {"sw.js", "manifest.json", "CNAME", "__pycache__", ".git", "page.html", "embed.html"}
+SKIP_NAMES = {"sw.js", "manifest.json", "CNAME", "__pycache__", ".git", "page.html", "embed.html", "404.html"}
 
 
 def should_skip(name):

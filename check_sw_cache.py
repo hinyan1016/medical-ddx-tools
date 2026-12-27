@@ -42,7 +42,7 @@ _VERSION = re.compile(r"v(\d+)\s*$")
 
 # 配信対象でない HTML（テンプレ・作業用）は ASSETS 網羅の対象から外す
 IGNORED_PREFIXES = ("_", ".")
-IGNORED_NAMES = {"test.html", "sample.html"}
+IGNORED_NAMES = {"test.html", "sample.html", "404.html"}
 
 # ASSETS 網羅の対象にするサブディレクトリ。
 # 2026-08-15 まではトップレベルの *.html しか数えておらず、infographics/ 配下の
