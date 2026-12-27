@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'ddx-tools-v830';
+﻿const CACHE_NAME = 'ddx-tools-v831';
 const ASSETS = [
   './infographics/ro-s05-csf-acd/index.html',
   './infographics/ro-s05-csf-acd/overview.png',
