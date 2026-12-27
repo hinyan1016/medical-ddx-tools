@@ -1,5 +1,7 @@
-﻿const CACHE_NAME = 'ddx-tools-v817';
+﻿const CACHE_NAME = 'ddx-tools-v818';
 const ASSETS = [
+  './infographics/disability-grade-calc/index.html',
+  './infographics/disability-grade-calc/overview.png',
   './infographics/doctor-poikatsu-ai/index.html',
   './infographics/doctor-poikatsu-ai/overview.png',
   './slides/pfo-rope-pascal/index.html',
