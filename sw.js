@@ -1,5 +1,9 @@
-﻿const CACHE_NAME = 'ddx-tools-v825';
+﻿const CACHE_NAME = 'ddx-tools-v826';
 const ASSETS = [
+  './infographics/ro-s03-pd-levodopa-constipation/index.html',
+  './infographics/ro-s03-pd-levodopa-constipation/overview.png',
+  './infographics/ro-s03-hypnic-jerks/index.html',
+  './infographics/ro-s03-hypnic-jerks/overview.png',
   './infographics/ro-s01-trousseau-anticoagulation/index.html',
   './infographics/ro-s01-trousseau-anticoagulation/overview.png',
   './infographics/ro-s01-elderly-tma-asterixis/index.html',
