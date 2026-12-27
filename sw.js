@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'ddx-tools-v827';
+﻿const CACHE_NAME = 'ddx-tools-v828';
 const ASSETS = [
   './infographics/ro-s04-hypokalemia-ddx-tx/index.html',
   './infographics/ro-s04-hypokalemia-ddx-tx/overview.png',

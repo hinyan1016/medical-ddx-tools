@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE_DIR = Path(__file__).resolve().parent
-URL = 'https://tools.ichisouzo-lab.com/neuro_test_navigator.html'
+URL = 'https://tools.ichisouzo-lab.com/neuro_test_navigator'
 
 
 def catalog_text(html):
