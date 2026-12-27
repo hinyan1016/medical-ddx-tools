@@ -239,39 +239,25 @@ def merge_size(rc: int, root: Path) -> int:
     return rc
 
 
-WARN_PUSHES = 400
-MAX_BUILDS = 500
-
-
 def report_push_count(root: Path) -> None:
-    """今月の master への push 回数を知らせる（合否には使わない）。
+    """今月の Cloudflare Pages のビルド数と残りを知らせる（合否には使わない）。
 
-    2026-12-11 追加。Cloudflare Pages の無料プランは月500ビルドまでで、push 1回が1ビルドになる。
-    GitHub CLI（gh）が無い・通信できないときは何も出さない。
+    数え方は、push を止める仕組み（Claude_task_new/knowledge/_tools/cf_build_guard.py）に
+    一本化した（2026-12-28）。入っていないPCでは、入れる方法だけを知らせる。
     """
-    import datetime
-    import shutil
+    import os
     if root != Path(__file__).resolve().parent:
         return
-    gh = shutil.which("gh") or r"C:\Program Files\GitHub CLI\gh.exe"
-    if not Path(gh).exists():
+    guard = Path(os.environ.get("LOCALAPPDATA", "")) / "AIWork" / "cf-build-guard" / "cf_build_guard.py"
+    print(flush=True)
+    if not guard.is_file():
+        print("⚠️ 月500ビルドの見張りがこのPCに入っていません"
+              " → Claude_task_new/knowledge/_tools/cf_build_guard.py install")
         return
     try:
-        r = subprocess.run(
-            [gh, "api", "--paginate",
-             "repos/hinyan1016/medical-ddx-tools/activity?ref=master&activity_type=push&time_period=month&per_page=100",
-             "--jq", ".[].timestamp"],
-            capture_output=True, text=True, timeout=40)
-    except Exception:
-        return
-    if r.returncode != 0:
-        return
-    month = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m")
-    n = sum(1 for line in r.stdout.split() if line.startswith(month))
-    mark = "⚠️ " if n >= WARN_PUSHES else ""
-    print(f"\n{mark}今月の master への push: {n} 回（Cloudflare Pages の無料プランは月{MAX_BUILDS}ビルドまで）")
-    if n >= WARN_PUSHES:
-        print("  上限が近いので、急がない変更は次の作業とまとめて push してください。")
+        subprocess.run([sys.executable, "-X", "utf8", str(guard), "count"], timeout=120)
+    except (OSError, subprocess.SubprocessError):
+        print("⚠️ 今月のビルド数は未確認（見張りが応答しません）")
 
 
 def main() -> int:
