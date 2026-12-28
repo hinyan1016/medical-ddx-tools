@@ -1,5 +1,9 @@
-﻿const CACHE_NAME = 'ddx-tools-v834';
+﻿const CACHE_NAME = 'ddx-tools-v835';
 const ASSETS = [
+  './infographics/ro-s07-referral-letter-medical-fee/index.html',
+  './infographics/ro-s07-referral-letter-medical-fee/overview.png',
+  './infographics/ro-s07-papilledema-without-mass/index.html',
+  './infographics/ro-s07-papilledema-without-mass/overview.png',
   './infographics/ro-s06-polyful-shortage/index.html',
   './infographics/ro-s06-polyful-shortage/overview.png',
   './infographics/ro-s05-csf-acd/index.html',
