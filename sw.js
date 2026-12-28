@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'ddx-tools-v835';
+﻿const CACHE_NAME = 'ddx-tools-v836';
 const ASSETS = [
   './infographics/ro-s07-referral-letter-medical-fee/index.html',
   './infographics/ro-s07-referral-letter-medical-fee/overview.png',
