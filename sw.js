@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'ddx-tools-v837';
+﻿const CACHE_NAME = 'ddx-tools-v838';
 const ASSETS = [
   './infographics/ro-s07-referral-letter-medical-fee/index.html',
   './infographics/ro-s07-referral-letter-medical-fee/overview.png',
@@ -466,6 +466,8 @@ const ASSETS = [
   './infographics/epilepsy-literature-2026-12-14/overview.png',
   './infographics/epilepsy-literature-2026-12-21/index.html',
   './infographics/epilepsy-literature-2026-12-21/overview.png',
+  './infographics/epilepsy-literature-2026-12-28/index.html',
+  './infographics/epilepsy-literature-2026-12-28/overview.png',
   './infographics/snoring-guide/index.html',
   './infographics/snoring-guide/overview.png',
   './infographics/im-antibiotics/index.html',
