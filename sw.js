@@ -1,5 +1,9 @@
-﻿const CACHE_NAME = 'ddx-tools-v857';
+﻿const CACHE_NAME = 'ddx-tools-v858';
 const ASSETS = [
+  './infographics/ro-a06-diazepam-equivalent-benzodiazepine-guide/index.html',
+  './infographics/ro-a06-diazepam-equivalent-benzodiazepine-guide/overview.png',
+  './infographics/ro-a06-central-retinal-artery-occlusion-crao/index.html',
+  './infographics/ro-a06-central-retinal-artery-occlusion-crao/overview.png',
   './infographics/ro-a05-alcohol-blackout-brain-mechanism/index.html',
   './infographics/ro-a05-alcohol-blackout-brain-mechanism/overview.png',
   './infographics/ro-a05-epilepsy-guideline-2026-revision-5points/index.html',
