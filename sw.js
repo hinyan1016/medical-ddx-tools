@@ -1,5 +1,11 @@
-﻿const CACHE_NAME = 'ddx-tools-v852';
+﻿const CACHE_NAME = 'ddx-tools-v853';
 const ASSETS = [
+  './infographics/ro-a02-trousseau-syndrome-anticoagulation/index.html',
+  './infographics/ro-a02-trousseau-syndrome-anticoagulation/overview.png',
+  './infographics/ro-a02-acute-stroke-heparin-2025/index.html',
+  './infographics/ro-a02-acute-stroke-heparin-2025/overview.png',
+  './infographics/ro-a02-adult-cyclic-vomiting-syndrome/index.html',
+  './infographics/ro-a02-adult-cyclic-vomiting-syndrome/overview.png',
   './infographics/ro-a01-inosolid-semisolid-enteral-nutrition/index.html',
   './infographics/ro-a01-inosolid-semisolid-enteral-nutrition/overview.png',
   './infographics/ro-a01-watershed-infarction/index.html',
