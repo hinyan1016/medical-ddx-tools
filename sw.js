@@ -1,5 +1,9 @@
-﻿const CACHE_NAME = 'ddx-tools-v855';
+﻿const CACHE_NAME = 'ddx-tools-v856';
 const ASSETS = [
+  './infographics/ro-a05-alcohol-blackout-brain-mechanism/index.html',
+  './infographics/ro-a05-alcohol-blackout-brain-mechanism/overview.png',
+  './infographics/ro-a05-epilepsy-guideline-2026-revision-5points/index.html',
+  './infographics/ro-a05-epilepsy-guideline-2026-revision-5points/overview.png',
   './infographics/ro-a04-noradrenaline-vasopressor-protocol/index.html',
   './infographics/ro-a04-noradrenaline-vasopressor-protocol/overview.png',
   './infographics/ro-a02-trousseau-syndrome-anticoagulation/index.html',
