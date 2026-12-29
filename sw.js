@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'ddx-tools-v853';
+﻿const CACHE_NAME = 'ddx-tools-v854';
 const ASSETS = [
   './infographics/ro-a02-trousseau-syndrome-anticoagulation/index.html',
   './infographics/ro-a02-trousseau-syndrome-anticoagulation/overview.png',
