@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'ddx-tools-v846';
+﻿const CACHE_NAME = 'ddx-tools-v847';
 const ASSETS = [
   './infographics/hiesho-guide/index.html',
   './infographics/hiesho-guide/overview.png',
