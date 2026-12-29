@@ -1,5 +1,9 @@
-﻿const CACHE_NAME = 'ddx-tools-v851';
+﻿const CACHE_NAME = 'ddx-tools-v852';
 const ASSETS = [
+  './infographics/ro-a01-inosolid-semisolid-enteral-nutrition/index.html',
+  './infographics/ro-a01-inosolid-semisolid-enteral-nutrition/overview.png',
+  './infographics/ro-a01-watershed-infarction/index.html',
+  './infographics/ro-a01-watershed-infarction/overview.png',
   './infographics/ro-s11-php2shell-clinic-security/overview.png',
   './infographics/ro-s11-php2shell-clinic-security/index.html',
   './infographics/hiesho-guide/index.html',
