@@ -1,5 +1,7 @@
-﻿const CACHE_NAME = 'ddx-tools-v854';
+﻿const CACHE_NAME = 'ddx-tools-v855';
 const ASSETS = [
+  './infographics/ro-a04-noradrenaline-vasopressor-protocol/index.html',
+  './infographics/ro-a04-noradrenaline-vasopressor-protocol/overview.png',
   './infographics/ro-a02-trousseau-syndrome-anticoagulation/index.html',
   './infographics/ro-a02-trousseau-syndrome-anticoagulation/overview.png',
   './infographics/ro-a02-acute-stroke-heparin-2025/index.html',
