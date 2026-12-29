@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'ddx-tools-v847';
+﻿const CACHE_NAME = 'ddx-tools-v848';
 const ASSETS = [
   './infographics/hiesho-guide/index.html',
   './infographics/hiesho-guide/overview.png',
@@ -2031,6 +2031,8 @@ const ASSETS = [
   './infographics/slurred-speech-emergency/overview.png',
   './infographics/ro-s09-msa-coenzyme-q10/index.html',
   './infographics/ro-s09-msa-coenzyme-q10/overview.png',
+  './infographics/ro-s10-proxy-consent-incapacity/index.html',
+  './infographics/ro-s10-proxy-consent-incapacity/overview.png',
 ];
 
 // Install: cache all assets, skip waiting to activate immediately
