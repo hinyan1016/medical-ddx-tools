@@ -1,5 +1,7 @@
-﻿const CACHE_NAME = 'ddx-tools-v845';
+﻿const CACHE_NAME = 'ddx-tools-v846';
 const ASSETS = [
+  './infographics/hiesho-guide/index.html',
+  './infographics/hiesho-guide/overview.png',
   './infographics/ro-s07-referral-letter-medical-fee/index.html',
   './infographics/ro-s07-referral-letter-medical-fee/overview.png',
   './infographics/ro-s07-papilledema-without-mass/index.html',
