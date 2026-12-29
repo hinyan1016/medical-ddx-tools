@@ -1,5 +1,7 @@
-﻿const CACHE_NAME = 'ddx-tools-v848';
+﻿const CACHE_NAME = 'ddx-tools-v849';
 const ASSETS = [
+  './infographics/ro-s11-php2shell-clinic-security/overview.png',
+  './infographics/ro-s11-php2shell-clinic-security/index.html',
   './infographics/hiesho-guide/index.html',
   './infographics/hiesho-guide/overview.png',
   './infographics/ro-s07-referral-letter-medical-fee/index.html',
