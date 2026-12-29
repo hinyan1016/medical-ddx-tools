@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'ddx-tools-v859';
+﻿const CACHE_NAME = 'ddx-tools-v860';
 const ASSETS = [
   './infographics/ro-a06-diazepam-equivalent-benzodiazepine-guide/index.html',
   './infographics/ro-a06-diazepam-equivalent-benzodiazepine-guide/overview.png',
