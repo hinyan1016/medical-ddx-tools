@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(reg){reg.update()})});navigator.serviceWorker.addEventListener('message',function(e){if(e.data&&e.data.type==='SW_UPDATED')window.location.reload()})}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#0B5563">
+<meta name="theme-color" content="#003741">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -20,426 +20,518 @@
 <meta property="og:site_name" content="医知創造ラボ">
 <meta property="og:locale" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
+<!--
+  CSS と図記号の一部は次の公開コードから必要な分だけ取り入れ、書き直した。
+  https://github.com/digital-go-jp/design-system-example-components-html （commit afa20527）
+  MIT License / Copyright (c) 2025 デジタル庁
+  Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+  documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+  persons to whom the Software is furnished to do so, subject to the following conditions:
+  The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+  WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+  COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+  OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+-->
 <style>
-  :root {
-    --dark: #08414C;
-    --primary: #0B5563;
-    --mid: #138496;
-    --light: #E6F2F4;
-    --accent: #E07000;
-    --red: #C0392B;
-    --orange: #E08600;
-    --green: #2E7D32;
-    --yellow-bg: #FFF8E1;
-    --gray: #6C757D;
-    --light-gray: #F4F6F8;
-    --white: #FFFFFF;
-    --shadow: 0 2px 8px rgba(8,65,76,0.10);
-    --radius: 10px;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: "游ゴシック", "Yu Gothic", "Segoe UI", sans-serif;
-    background: linear-gradient(135deg, #E6F2F4 0%, #F4F6F8 100%);
-    color: #222; min-height: 100vh; padding: 0 0 40px; line-height: 1.55;
-  }
-  header {
-    background: linear-gradient(135deg, var(--dark), var(--mid));
-    color: var(--white); padding: 14px 20px 18px; text-align: center;
-    box-shadow: 0 4px 16px rgba(8,65,76,0.18);
-  }
-  .back-bar { display: flex; align-items: center; margin-bottom: 8px; }
-  .back-bar a {
-    color: rgba(255,255,255,0.85); text-decoration: none; font-size: 0.85em;
-    display: flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 6px;
-  }
-  .back-bar a:active { background: rgba(255,255,255,0.15); }
-  header h1 { font-size: 1.4em; font-weight: 700; letter-spacing: 0.02em; }
-  header p { font-size: 0.85em; margin-top: 6px; opacity: 0.88; }
-  .container { max-width: 820px; margin: 0 auto; padding: 20px 14px; }
-
-  .card { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 16px; overflow: hidden; }
-  .card-header { padding: 12px 16px; background: var(--light); border-bottom: 2px solid var(--primary); font-weight: 700; font-size: 1em; color: var(--primary); }
-  .card-body { padding: 16px; }
-
-  .alert-disclaimer {
-    background: #fff8e1; border-left: 4px solid var(--orange);
-    padding: 10px 14px; margin-bottom: 16px; border-radius: 6px;
-    font-size: 0.85em; color: #5d4400;
-  }
-
-  /* 入力 */
-  .param { padding: 12px 0; border-bottom: 1px solid #eef2f3; }
-  .param:last-child { border-bottom: none; }
-  .param-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-  label.field-label { font-weight: 700; font-size: 0.95em; color: var(--primary); }
-  .param-score-badge {
-    flex-shrink: 0; min-width: 58px; text-align: center; font-weight: 800;
-    font-size: 0.9em; padding: 3px 8px; border-radius: 999px; color: var(--white);
-    font-variant-numeric: tabular-nums;
-  }
-  .sc0 { background: var(--green); } .sc1 { background: #C9A227; }
-  .sc2 { background: var(--orange); } .sc3 { background: var(--red); }
-  .scnull { background: var(--gray); }
-  .input-row { display: flex; align-items: center; gap: 8px; }
-  .input-row input[type="number"] {
-    width: 110px; padding: 10px 12px; font-size: 1.15em; font-weight: 700;
-    border: 2px solid #CBD9DC; border-radius: 8px; color: var(--primary);
-    text-align: right; font-family: inherit;
-  }
-  .input-row input[type="number"]:focus { outline: none; border-color: var(--mid); }
-  .unit { font-size: 0.9em; color: var(--gray); }
-
-  /* セグメント（トグル） */
-  .seg { display: inline-flex; flex-wrap: wrap; gap: 6px; }
-  .seg button {
-    border: 2px solid #CBD9DC; background: var(--white); color: var(--primary);
-    padding: 9px 14px; border-radius: 8px; font-family: inherit; font-size: 0.92em;
-    font-weight: 600; cursor: pointer; transition: all 0.12s;
-  }
-  .seg button:hover { border-color: var(--mid); }
-  .seg button.active { background: var(--primary); color: var(--white); border-color: var(--primary); }
-  .seg button.active.warnsel { background: var(--red); border-color: var(--red); }
-  .hint { font-size: 0.78em; color: var(--gray); margin-top: 6px; }
-
-  /* 結果ヒーロー */
-  .result-hero {
-    background: linear-gradient(135deg, var(--dark), var(--mid));
-    color: var(--white); padding: 22px 20px; text-align: center;
-    border-radius: var(--radius); margin-bottom: 14px;
-  }
-  .result-hero .label { font-size: 0.88em; opacity: 0.9; margin-bottom: 2px; }
-  .result-hero .value { font-size: 3.0em; font-weight: 800; letter-spacing: 0.01em; font-variant-numeric: tabular-nums; }
-  .result-hero .value small { font-size: 0.35em; font-weight: 600; opacity: 0.85; }
-  .risk-pill {
-    display: inline-block; margin-top: 8px; padding: 5px 16px; border-radius: 999px;
-    font-weight: 800; font-size: 1.0em; background: rgba(255,255,255,0.18);
-  }
-
-  .warning-box { padding: 12px 14px; margin-bottom: 10px; border-radius: 6px; font-size: 0.92em; }
-  .warning-box .head { font-weight: 700; margin-bottom: 4px; }
-  .warning-box.red { background: #fdecea; border-left: 4px solid var(--red); color: #6a1a1a; }
-  .warning-box.red .head { color: var(--red); }
-  .warning-box.caution { background: #fff8e1; border-left: 4px solid var(--orange); color: #5d4400; }
-  .warning-box.caution .head { color: var(--orange); }
-  .warning-box.info { background: #e7f6f9; border-left: 4px solid var(--mid); color: #0c3c45; }
-  .warning-box.info .head { color: var(--mid); }
-
-  /* 内訳・早見表 */
-  .lookup-table { width: 100%; border-collapse: collapse; font-size: 0.86em; }
-  .lookup-table th, .lookup-table td { border: 1px solid #D5E0E2; padding: 7px 8px; text-align: center; font-variant-numeric: tabular-nums; }
-  .lookup-table th { background: var(--primary); color: var(--white); font-weight: 700; }
-  .lookup-table td.left { text-align: left; }
-  .lookup-table tr.current td { background: var(--yellow-bg); font-weight: 700; color: var(--primary); }
-  .breakdown td .chip { display: inline-block; min-width: 26px; padding: 1px 6px; border-radius: 6px; color: #fff; font-weight: 800; }
-
-  /* コピー */
-  .template-box {
-    background: #0d2a30; color: #e2eef0; padding: 14px 16px; border-radius: 8px;
-    font-family: "Consolas", "Courier New", monospace; font-size: 0.86em; line-height: 1.7;
-    white-space: pre-wrap; word-wrap: break-word; margin-bottom: 8px;
-  }
-  .copy-btn {
-    background: var(--primary); color: var(--white); border: none; padding: 8px 14px;
-    border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.85em; font-weight: 600;
-  }
-  .copy-btn:enabled:hover { background: var(--dark); }
-  .copy-btn:disabled { background:#566971; cursor:not-allowed; }
-  .news-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
-  #resetNews { background:white; border:1px solid var(--mid); border-radius:6px; padding:8px 12px; color:var(--primary); cursor:pointer; }
-  #confirmScale:not([hidden]) { display:flex; gap:10px; align-items:flex-start; padding:12px; background:#fff6dc; margin-top:10px; font-size:.92em; }
-  #scaleConfirmed { flex:none; margin-top:3px; }
-  .input-row input[aria-invalid="true"] { border-color:#a33324; }
-  .input-problem { color:#962c1c; font-size:.88em; margin-top:6px; }
-  #progress, #copyStatus { margin-top:8px; font-size:.9em; }
-  #progress { overflow-wrap:anywhere; }
-  .hint { color:#465f68; font-size:.88em; }
-  .sc1 { color:#302600; }
-  .sc2 { color:#361900; }
-  .warning-box.caution .head { color:#824000; }
-  @media (max-width:480px) {
-    .lookup-table th, .lookup-table td { padding:6px 4px; overflow-wrap:anywhere; }
-    #escTable { table-layout:fixed; font-size:.82em; }
-    #escTable td:last-child{padding:9px}
-    #escTable th:first-child { width:19%; }
-    #escTable th:nth-child(2) { width:15%; }
-    #escTable th:nth-child(3) { width:26%; }
-  }
-
-  .info-list { list-style: none; padding: 0; margin: 0; }
-  .info-list li { padding: 8px 0 8px 22px; border-bottom: 1px solid #eee; position: relative; font-size: 0.92em; }
-  .info-list li:last-child { border-bottom: none; }
-  .info-list li::before { content: "▸"; position: absolute; left: 4px; color: var(--mid); font-weight: 700; }
-  .info-list .key { font-weight: 700; color: var(--primary); }
-
-  .ref-list { font-size: 0.82em; color: var(--gray); line-height: 1.7; padding-left: 18px; }
-  .ref-list li { margin-bottom: 4px; }
-  .ref-list a { color: var(--mid); text-decoration: none; }
-  .ref-list a:hover { text-decoration: underline; }
-
-  footer { max-width: 820px; margin: 30px auto 0; padding: 14px; text-align: center; color: var(--gray); font-size: 0.78em; line-height: 1.6; }
-  footer a { color: var(--mid); text-decoration: none; }
-</style>
-<style id="ics-base">/* 全ツール共通の基本スタイル（:where で詳細度0にし、各ツール固有の指定を優先） */html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","游ゴシック","Meiryo",system-ui,sans-serif}:where(button,input,select,textarea){font-family:inherit}:where(img,svg,video,canvas){max-width:100%}:where(input[type=checkbox],input[type=radio]){width:18px;height:18px;accent-color:#1f6fd1;vertical-align:middle;cursor:pointer}:where(button,select,summary,label){cursor:pointer}:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid #1f6fd1;outline-offset:2px}@media (pointer:coarse){:where(button,select,input[type=text],input[type=number],input[type=search],input[type=date]):where(:not(table *)){min-height:40px}}#ics-footer{display:block;position:static;width:auto;max-width:none;margin:40px 0 0;padding:0;background:#fff;border:0;border-top:1px solid #e2e8ef;border-radius:0;box-shadow:none;color:#5b6b7b;font-size:12.5px;line-height:1.8;text-align:left}#ics-footer .ics-footer-in{max-width:1040px;margin:0 auto;padding:18px 16px 28px}#ics-footer nav{position:static;background:none;padding:0;border:0;justify-content:flex-start;display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:8px}#ics-footer nav a{color:#1a5276;text-decoration:none;font-weight:600}#ics-footer nav a:hover{text-decoration:underline}#ics-footer p{margin:0;padding:0;text-align:left}@media print{#ics-footer{display:none!important}}</style>
-<style>
-/* Keep the current score and the next field within keyboard and touch reach. */
-body header {background:var(--dark)}
-body header p,.result-hero .label,.result-hero .value small {color:#fff;opacity:1}
-header h1,.card-header{text-wrap:balance;word-break:auto-phrase}
-.container .card-header{color:var(--dark);line-height:1.55;margin:0}
-.container .card-body p a,.container .alert-disclaimer a,.container .refs a,body footer:not(#ics-footer) a{color:#18547a;text-decoration:underline;text-underline-offset:3px}
-.container .warning-box.info .head{color:#174e74}
-.container .card-body p a,.container .warning-box a,.container .card-body li a {color:#174e74!important}
-.container .metric .m-value small{color:#405469;opacity:1;font-size:14px}
-.score-nav{background:#f2f6fb;border-color:#d7e2ef}
-.score-nav button{white-space:nowrap}
-#score-state{font-size:14px}
-body footer:not(#ics-footer),body footer:not(#ics-footer) p,.container .license-note,.container .m-label,.container .hint{color:#435367;opacity:1;font-size:14px;line-height:1.6}
-.container .result-hero{background:var(--dark);padding:16px 12px;border-radius:12px;line-height:1.4}
-.result-hero .value{font-variant-numeric:tabular-nums}
-.result-hero .risk-pill{background:#fff;color:var(--dark);border-radius:8px;line-height:1.55;padding:6px 12px;max-width:100%;font-size:16px;opacity:1}
-.score-work{position:relative}
-.score-nav{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 0;background:var(--white,#fff);border-block:1px solid #cbd5e1;margin-bottom:12px}
-#score-state{flex:1;min-width:115px;padding:0 8px;color:var(--dark);font-weight:700;line-height:1.45;font-size:15px;font-variant-numeric:tabular-nums}
-.score-nav button,.score-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;font:inherit;font-weight:700;font-size:14px;line-height:1.45;border:1px solid #64748b;border-radius:8px;padding:6px 12px;color:var(--dark);background:white;cursor:pointer}
-.score-nav button:nth-of-type(2){background:var(--dark);border-color:var(--dark);color:#fff}
-.score-nav button:focus-visible,.score-link:focus-visible,.score-work .seg button:focus-visible{outline:3px solid #1f6fd1;outline-offset:2px}
-.score-nav button:hover,.score-link:hover{box-shadow:inset 0 0 0 2px currentColor}
-.score-work .param:focus-within{background:#edf4fd}
-.score-work .param,.score-work input,.score-work button,.score-work select,.score-work .card{scroll-margin-top:86px}
-.score-work input[type=number],.score-work input[type=date],.score-work select{font-size:16px;min-height:44px;border-color:#64748b;max-width:100%}
-.score-work .seg button,.score-work .copy-btn,.score-work .reset-btn{min-height:44px}
-.score-work .seg button.active{box-shadow:inset 0 -3px #a4d5f3}
-.score-work .param-score-badge.scnull{color:#36485a;background:#e5edf5}
-.score-work [aria-invalid=true]{border-color:#a52525!important}
-.score-review{margin:14px 0 18px}
-.review-caption{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 10px;color:var(--dark);font-weight:700;font-size:16px;line-height:1.55;margin:12px 0 8px}
-.review-caption small{font-weight:400;font-size:14px;color:#475569}
-.review-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:8px}
-.review-items .score-link{flex-direction:column;align-items:flex-start;text-align:left;gap:3px;padding:8px 10px;overflow-wrap:anywhere}
-.score-link span{font-size:14px;line-height:1.45;color:#475569;font-weight:500}
-.score-link[data-status=empty]{border-style:dashed;background:#f5f8fb;color:#374b61}
-.score-link[data-status=check]{background:#fdf4e0;border-color:#986317;color:#724508}
-@media(max-width:560px){
- .score-nav{gap:5px;padding:6px 0}
- .score-nav button{padding:6px 8px}
- #score-state{font-size:14px;padding:0 4px}
- .review-items{grid-template-columns:repeat(2,minmax(0,1fr))}
- .score-work .card-body{padding:14px 12px}
+/* 色：見本コードの値。主色は医知創造ラボの青緑に近い cyan 系を使う */
+:root{
+  --key-50:#e9f7f9;--key-100:#c8f8ff;--key-900:#006f83;--key-1000:#006173;--key-1100:#004c59;--key-1200:#003741;
+  --link:#00118f;--link-hover:#0017c1;--link-visited:#8b008b;--link-active:#c74700;
+  --gray-50:#f2f2f2;--gray-100:#e6e6e6;--gray-300:#b3b3b3;--gray-420:#949494;--gray-500:#7f7f7f;--gray-536:#767676;
+  --gray-600:#666666;--gray-700:#4d4d4d;--gray-800:#333333;--gray-900:#1a1a1a;
+  --red-50:#fdeeee;--red-800:#ec0000;--red-900:#ce0000;
+  --orange-50:#ffeee2;--orange-900:#ac3e00;
+  --yellow-50:#fbf5e0;--yellow-100:#fff0b3;--yellow-300:#ffd43d;--yellow-400:#ffc700;--yellow-900:#927200;
 }
-@media(max-width:365px){
- #score-state{flex-basis:100%;text-align:center}
- .score-nav button{flex:auto}
- .score-work .param,.score-work input,.score-work button,.score-work select,.score-work .card{scroll-margin-top:108px}
-}
-@media print{.score-nav,.score-review small,.score-nav button,.score-work .jump-btn{display:none}.score-review .score-link{border:none;min-height:0;padding:2px}.score-work .result-hero,.score-work .result-hero *{color:#111!important;background:white!important}}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:88px}
+body{font-family:'Noto Sans JP',"Hiragino Sans","Hiragino Kaku Gothic ProN","BIZ UDPGothic","Yu Gothic UI","Meiryo",sans-serif;
+  font-size:16px;line-height:1.7;letter-spacing:.02em;color:var(--gray-800);background:var(--gray-50)}
+button,input{font:inherit;letter-spacing:inherit;color:inherit}
+button{cursor:pointer}
+strong,b{font-weight:700}
 
-#progress{color:white;line-height:1.6}
-#news-scale{display:block;margin:8px 0 0;font-weight:700;font-size:15px}
-#news-scale[data-check=true]{color:#ffe4a6}
-#news-fields{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}
-#resetNews,#confirmScale{min-height:44px}
-#confirmScale:not([hidden]){display:block;line-height:1.7}
-#segScale button.active,#segO2 button.active{background:var(--dark);color:white}
-#news-fields .score-link span{font-weight:700}
+/* フォーカス：黄と黒の二重。先に全体へ付け、対応ブラウザーではキーボード操作のときだけ出す */
+a:focus,button:focus,[tabindex]:focus{outline:4px solid #000;outline-offset:2px;box-shadow:0 0 0 2px var(--yellow-300)}
+a:focus:not(:focus-visible),button:focus:not(:focus-visible),[tabindex]:focus:not(:focus-visible){outline:none;box-shadow:none}
+input:focus{outline:4px solid #000;outline-offset:2px;box-shadow:0 0 0 2px var(--yellow-300)}
 
-</style>
-<style id="ics-nav-fit" data-web-only="true">
-@media screen and (max-width:389px){
-  #ics-globalnav > div{flex-wrap:wrap!important;justify-content:space-between}
-  #ics-globalnav > div > a:first-child{flex-basis:100%}
+/* リンク */
+a{color:var(--link);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+a:visited{color:var(--link-visited)}
+a:hover{color:var(--link-hover);text-decoration-thickness:3px}
+a:active{color:var(--link-active)}
+a:focus-visible{color:var(--link);background:var(--yellow-300);border-radius:4px}
+
+/* 共通ナビ（文言とリンク先は元のまま） */
+#ics-globalnav{background:var(--key-1200);line-height:1.5}
+#ics-globalnav>div{max-width:1200px;margin:0 auto;padding:4px 8px;display:flex;flex-wrap:wrap;align-items:center}
+#ics-globalnav a{display:flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 6px;color:#fff;text-decoration:none;letter-spacing:0}
+#ics-globalnav a:first-child{margin-right:auto;font-weight:700}
+#ics-globalnav a:hover{text-decoration:underline;text-decoration-thickness:3px}
+#ics-globalnav a:focus-visible{color:#000}
+@media(max-width:379px){#ics-globalnav a:first-child{flex-basis:100%;justify-content:flex-start}}
+
+/* 題名 */
+.page-head{background:#fff;border-bottom:1px solid var(--gray-420)}
+.page-head-in{max-width:1200px;margin:0 auto;padding:4px 16px 16px}
+.back-bar a{display:inline-flex;align-items:center;min-height:44px}
+h1{font-size:28px;line-height:1.4;font-weight:700;color:var(--gray-900);letter-spacing:.01em}
+.page-head p{line-height:1.5;color:var(--gray-700)}
+
+.container{max-width:1200px;margin:0 auto;padding:16px 16px 48px}
+h2{position:relative;padding-left:20px;font-size:20px;line-height:1.5;font-weight:700;color:var(--gray-900)}
+h2:before{content:"";position:absolute;left:0;top:3px;bottom:3px;width:8px;background:var(--key-900)}
+.panel{background:#fff;border-radius:12px;padding:20px 16px;margin-top:24px}
+.panel h2{margin-bottom:16px}
+
+/* 通知（注意書き・警告）。種類は色のほか、図記号と見出しでも示す */
+.notice,.warning-box{position:relative;background:#fff;color:var(--gray-800);border:2px solid var(--gray-536);
+  box-shadow:inset 8px 0 0 0 var(--gray-536);padding:12px 14px 14px 52px;line-height:1.6}
+.notice strong,.warning-box .head{display:block;font-size:17px;line-height:1.5;color:var(--gray-900);font-weight:700;margin-bottom:4px}
+.nicon{position:absolute;left:18px;top:13px;width:24px;height:24px}
+.notice,.warning-box.caution{border-color:var(--yellow-900);box-shadow:inset 8px 0 0 0 var(--yellow-400)}
+.notice .nicon,.warning-box.caution .nicon{color:var(--yellow-900)}
+.warning-box.red{border-color:var(--red-800);box-shadow:inset 8px 0 0 0 var(--red-800);background:var(--red-50)}
+.warning-box.red .nicon{color:var(--red-800)}
+.warning-box.info .nicon{color:var(--gray-536)}
+.warning-box+.warning-box{margin-top:12px}
+.immediate-note{margin-top:12px;font-weight:700;flex-basis:100%}
+
+/* いつも見える集計の帯 */
+.score-nav{position:-webkit-sticky;position:sticky;top:0;z-index:10;margin:16px -16px 0;padding:0 16px 8px;background:#fff;border-bottom:2px solid var(--key-1200)}
+.steps{display:flex;margin:0 -16px 6px;height:8px}
+.steps i{flex:1;background:#fff;border:1px solid var(--gray-600);border-width:1px 1px 1px 0}
+.steps i:last-child{border-right:0}
+.steps i.on{background:var(--key-900);border-color:var(--key-1200)}
+.score-nav-row{display:flex;align-items:center}
+#score-state{flex:1;min-width:0;padding-right:4px;font-weight:700;line-height:1.35;color:var(--gray-900);letter-spacing:0}
+.score-nav button{flex:none;min-height:48px;min-width:48px;margin-left:4px;padding:0 7px;border-radius:8px;border:1px solid var(--key-900);background:#fff;color:var(--key-900);font-weight:700;line-height:1;letter-spacing:0}
+.score-nav button.go{background:var(--key-900);color:#fff}
+.score-nav button.go:hover{background:var(--key-1100);color:#fff}
+
+/* ボタン */
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;min-width:96px;padding:8px 16px;border-radius:8px;border:1px solid var(--key-900);background:#fff;color:var(--key-900);font-weight:700;line-height:1.2;letter-spacing:.02em}
+.btn:hover,.score-nav button:hover{text-decoration:underline;text-underline-offset:3px;background:var(--key-50);color:var(--key-1100)}
+.btn-main,.btn-main:hover{color:#fff}
+.btn-main{background:var(--key-900);min-height:56px;min-width:136px}
+.btn-main:hover{background:var(--key-1100)}
+.btn:disabled{background:var(--gray-300);border-color:var(--gray-300);color:var(--gray-50);text-decoration:none;cursor:default}
+
+/* 入力 */
+.input-head{display:flex;align-items:center;justify-content:space-between;margin:20px 0 12px}
+.input-head h2{flex:1}
+#resetNews{flex:none;margin-left:8px;min-height:44px;padding:0 10px;letter-spacing:0;color:var(--gray-800);border-color:var(--gray-600)}
+#resetAsk{border:3px solid var(--yellow-900);border-radius:12px;background:#fff;padding:16px;margin-bottom:12px}
+#resetAsk p{font-weight:700;margin-bottom:12px}
+#resetAsk .btn{margin:0 24px 4px 0}
+#resetYes,#resetYes:hover{background:var(--red-900);border-color:var(--red-900);color:#fff}
+.group{background:#fff;border-radius:12px;margin-bottom:16px;padding:0 16px}
+.param{padding:14px 0}
+.param+.param{border-top:1px solid var(--gray-420)}
+.field-label{font-size:18px;line-height:1.5;font-weight:700;color:var(--gray-900)}
+.num{display:flex;flex-wrap:wrap;align-items:center}
+.num .field-label{flex:1 0 100%;margin-bottom:4px}
+.input-row{display:flex;align-items:center;flex:1}
+.input-row input{width:136px;height:56px;padding:0 16px;border:1px solid var(--gray-600);border-radius:8px;background:#fff;font-size:24px;font-weight:700;text-align:right;color:var(--gray-900);letter-spacing:0}
+.input-row input:hover{border-color:#000}
+.input-row input{scroll-margin-bottom:24px}
+.input-row input[aria-invalid=true],.input-row input.attn{border:2px solid var(--red-800)}
+.unit{margin-left:10px;color:var(--gray-700)}
+.input-problem{flex-basis:100%;margin-top:8px;color:var(--red-900);line-height:1.6}
+.param-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;min-height:36px}
+.hint{color:var(--gray-700);margin-top:10px;line-height:1.7}
+
+/* 点数の札：数字を必ず出し、点が高いほど濃くする */
+.param-score-badge,.chip{display:inline-block;flex:none;min-width:64px;padding:5px 8px;border-radius:8px;border:1px solid var(--gray-600);text-align:center;font-weight:700;line-height:1.5;letter-spacing:0;color:var(--gray-900);background:#fff}
+.chip{min-width:44px;padding:1px 8px}
+.scnull{border-style:dashed;color:var(--gray-700)}
+.sc1{background:var(--yellow-100);border-color:var(--yellow-900)}
+.sc2{background:var(--orange-50);border:2px solid var(--orange-900);color:var(--orange-900)}
+.sc3{background:var(--red-900);border-color:var(--red-900);color:#fff}
+
+/* 選択肢：行全体が押せるラジオボタン */
+.seg label{position:relative;display:flex;align-items:center;min-height:52px;padding:8px 14px 8px 56px;border:1px solid var(--gray-600);background:#fff;line-height:1.5;font-size:17px;cursor:pointer}
+.seg label+label{margin-top:-1px}
+.seg label:first-child{border-radius:8px 8px 0 0}
+.seg label:last-child{border-radius:0 0 8px 8px}
+.seg label:hover{background:var(--gray-50)}
+.seg label.active{z-index:1;background:var(--key-50);border-color:var(--key-900);box-shadow:inset 0 0 0 2px var(--key-900);font-weight:700;color:var(--gray-900)}
+.seg input{-webkit-appearance:none;appearance:none;position:absolute;left:16px;top:50%;margin-top:-13px;width:26px;height:26px;border:2px solid var(--gray-600);border-radius:50%;background:#fff;cursor:pointer}
+.seg input:checked{border-color:var(--key-900)}
+.seg input:checked:after{content:"";position:absolute;left:5px;top:5px;width:12px;height:12px;border-radius:50%;background:var(--key-900)}
+
+@media(min-width:350px){
+  .seg-2{display:flex}
+  .seg-2 label{flex:1}
+  .seg-2 label+label{margin:0 0 0 -1px}
+  .seg-2 label:first-child{border-radius:8px 0 0 8px}
+  .seg-2 label:last-child{border-radius:0 8px 8px 0}
 }
+@media(min-width:350px) and (max-width:599px){
+  .num .field-label{flex:1 1 0%;margin:0;font-size:17px;letter-spacing:0;word-break:keep-all}
+  .input-row{flex:none}
+  .input-row input{width:84px;padding:0 12px}
+  .unit{width:52px;margin:0 6px;letter-spacing:0}
+  .num .param-score-badge{min-width:54px;padding:5px 4px}
+  .seg-2 label{padding:8px 4px 8px 46px;font-size:16px;letter-spacing:0;word-break:keep-all}
+  .seg-2 input{left:12px}
+}
+
+/* 確認のチェック */
+#confirmScale{position:relative;display:block;margin-top:12px;padding:12px 14px 12px 62px;min-height:60px;border:2px solid var(--yellow-900);border-radius:8px;background:var(--yellow-50);line-height:1.6;cursor:pointer}
+#scaleConfirmed{-webkit-appearance:none;appearance:none;position:absolute;left:14px;top:13px;width:33px;height:33px;border:3px solid var(--gray-600);border-radius:4px;background:#fff;cursor:pointer}
+#scaleConfirmed:checked{border-color:var(--key-900);background:var(--key-900)}
+#scaleConfirmed:checked:after{content:"";position:absolute;left:8px;top:2px;width:8px;height:15px;border:solid #fff;border-width:0 4px 4px 0;-webkit-transform:rotate(45deg);transform:rotate(45deg)}
+
+/* 結果 */
+.result-hero{border:2px solid var(--gray-900);border-radius:12px;overflow:hidden;background:#fff;margin-bottom:16px}
+.score-line{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 8px}
+.score-line .label{font-weight:700;line-height:1.5}
+.score-line .value{white-space:nowrap;font-weight:700;color:var(--gray-900);line-height:1.1;letter-spacing:0;margin-left:8px}
+#totalScore{font-size:64px}
+.score-line small{font-size:18px}
+.risk-pill{padding:10px 16px;font-size:20px;font-weight:700;line-height:1.5;text-align:center;background:var(--gray-100);color:var(--gray-900);border-top:2px solid var(--gray-900);border-bottom:2px solid var(--gray-900)}
+.result-hero[data-risk=zero] .risk-pill,.result-hero[data-risk=low] .risk-pill{background:var(--key-50)}
+.result-hero[data-risk=single3] .risk-pill{background:var(--yellow-400)}
+.result-hero[data-risk=medium] .risk-pill{background:var(--orange-900);color:#fff}
+.result-hero[data-risk=high] .risk-pill,.result-hero[data-risk=urgent] .risk-pill{background:var(--red-900);color:#fff}
+.result-sub{padding:10px 16px 12px;line-height:1.6}
+#news-scale{display:block;font-weight:700}
+#news-scale[data-check=true]{color:var(--orange-900)}
+.review-caption{font-weight:700;font-size:18px;line-height:1.5;color:var(--gray-900);margin-bottom:8px}
+.review-caption small{display:block;font-weight:400;font-size:16px;color:var(--gray-700)}
+.review-items{display:grid;grid-template-columns:1fr 1fr;grid-gap:8px}
+.score-link{display:block;width:100%;min-height:60px;padding:6px 10px;border:1px solid var(--gray-600);border-radius:8px;background:#fff;text-align:left;font-weight:700;line-height:1.5;color:var(--gray-900);letter-spacing:0}
+.score-link span{display:block;font-weight:400;color:var(--gray-700)}
+.score-link:hover{background:var(--key-50);text-decoration:underline}
+.score-link[data-status=empty]{border-style:dashed;font-weight:400}
+.score-link[data-status=check]{border:2px solid var(--yellow-900);background:var(--yellow-50)}
+
+/* 表 */
+table{width:100%;border-collapse:collapse;line-height:1.5}
+th,td{padding:12px 6px;text-align:left;vertical-align:top;border-bottom:1px solid var(--gray-420);letter-spacing:0;overflow-wrap:break-word;word-wrap:break-word}
+thead th{background:var(--gray-100);color:var(--gray-900);font-weight:700;border-bottom:1px solid #000}
+.breakdown th:last-child,.breakdown td:last-child{width:76px;text-align:center}
+#escTable{table-layout:fixed}
+#escTable th:nth-child(1){width:21%}
+#escTable th:nth-child(2){width:19%}
+#escTable th:nth-child(3){width:26%}
+#escTable tr.current td{background:var(--yellow-100);font-weight:700;color:var(--gray-900);border-top:3px solid #000;border-bottom:3px solid #000}
+#escTable tr.current td:first-child{box-shadow:inset 6px 0 0 0 #000;padding-left:12px}
+
+/* 記録 */
+.template-box{padding:16px;border:1px solid var(--gray-536);border-radius:8px;background:var(--gray-50);color:var(--gray-900);white-space:pre-wrap;word-wrap:break-word;line-height:1.7;margin-bottom:16px;letter-spacing:0}
+#copyBtn{width:100%}
+#copyStatus{margin-top:8px;font-weight:700;min-height:27px}
+
+/* 関連情報・文献 */
+.media-links a{display:inline-block;padding:10px 0}
+.media-links{line-height:1.5}
+.ref-list{padding-left:28px;margin-top:8px}
+.ref-list li{margin-bottom:8px;overflow-wrap:break-word;word-wrap:break-word}
+.ref-list a{display:inline-block;min-width:44px;padding:9px 4px;max-width:100%}
+
+.tool-foot{max-width:1200px;margin:0 auto;padding:0 16px 24px}
+.tool-foot a,#ics-footer a{display:inline-flex;align-items:center;min-height:44px}
+#ics-footer{background:#fff;border-top:1px solid var(--gray-420)}
+.ics-footer-in{max-width:1200px;margin:0 auto;padding:12px 16px 24px}
+#ics-footer a{margin-right:24px}
+
+@media(min-width:600px){
+  .num .field-label{flex:1 1 0%;margin:0}
+  .input-row{flex:none;width:232px}
+  .group{padding:0 24px}
+  .param{padding:18px 0 20px}
+  .panel{padding:24px}
+  .score-nav button{margin-left:8px;padding:0 16px}
+  #copyBtn{width:auto;min-width:320px}
+  th,td{padding:12px 16px}
+}
+/* スマホ：文字・押せる範囲・行の高さは保ち、余白と並べ方で縦を短くする（PCには効かない） */
+@media(max-width:599px){
+  html{scroll-padding-top:76px;scroll-padding-bottom:12px}
+  body{line-height:1.6}
+  h2{padding-left:16px;letter-spacing:0}
+  #ics-globalnav>div{padding:4px 6px}
+  #ics-globalnav a{padding:0 5px}
+  .page-head-in{padding:0 12px 10px}
+  h1{font-size:26px}
+  .container{padding:12px 12px 24px}
+  .panel{padding:14px 12px;margin-top:12px}
+  .panel h2{margin-bottom:10px}
+  #escTable+.hint{margin-top:8px}
+
+  /* 図記号は見出しの行だけに置き、本文は枠の幅いっぱいに使う */
+  .notice,.warning-box{padding:8px 10px 10px 20px;line-height:1.55;letter-spacing:0}
+  .notice strong,.warning-box .head{padding-left:32px;margin-bottom:2px}
+  .nicon{top:9px}
+  .warning-box.immediate-note{padding-left:52px}
+  .warning-box+.warning-box{margin-top:8px}
+
+  .score-nav{margin:12px -12px 0;padding:0 12px 6px}
+  .steps{margin:0 -12px 6px}
+  /* 状態の表示を言葉の途中で折らない */
+  #score-state{word-break:keep-all;overflow-wrap:break-word}
+  .input-head{margin:12px 0 8px}
+  .group{padding:0 12px;margin-bottom:10px}
+  .param{padding:10px 0}
+  .param-top{min-height:36px;margin-bottom:6px}
+  #segScale{margin-top:0}
+  .hint{margin-top:8px;line-height:1.6;letter-spacing:0}
+  /* 増減の矢印の場所を取らず、38.4 のような4文字が切れないようにする */
+  .input-row input{padding:0 10px;-moz-appearance:textfield;appearance:textfield}
+  .input-row input::-webkit-inner-spin-button,.input-row input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+  #confirmScale{margin-top:8px;padding:8px 12px 8px 60px;letter-spacing:0}
+
+  .result-hero{margin-bottom:8px}
+  .score-line{padding:6px 12px 4px}
+  .score-line .value{line-height:1}
+  .risk-pill{padding:6px 12px}
+  .result-sub{display:flex;flex-wrap:wrap;padding:6px 12px 8px;line-height:1.5;letter-spacing:0}
+  #news-scale{margin-right:4px}
+
+  .review-caption{margin-bottom:6px;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between}
+  .review-caption small{letter-spacing:0}
+  .review-items{grid-template-columns:1fr 1fr 1fr;grid-gap:6px}
+  .score-link{min-height:52px;padding:1px 8px}
+  .score-link:last-child{grid-column:span 2}
+
+  th,td{padding:6px 4px}
+  .breakdown th:last-child,.breakdown td:last-child{width:64px}
+  #escTable th:nth-child(1){width:17.5%}
+  #escTable th:nth-child(2){width:16.5%}
+  #escTable th:nth-child(3){width:28%}
+  #escTable tr.current td:first-child{padding-left:10px;padding-right:0}
+
+  .template-box{padding:10px 12px;margin-bottom:10px;line-height:1.55}
+  #copyStatus{margin-top:4px}
+
+  .media-links{letter-spacing:0}
+  .media-links a{display:inline;padding:0}
+  .media-links a:last-child{display:inline-block;padding:10px 0}
+  .ref-list{padding-left:24px;margin-top:0;line-height:1.6;letter-spacing:0}
+  .ref-list a{position:relative;padding:10px 0}
+  .ref-list a.tap-up,.ref-list a.tap-down{padding:0}
+  /* 1行の短いリンクは、見た目の行間を広げずに押せる範囲だけ44px以上にする */
+  .ref-list a.tap-up:before,.ref-list a.tap-down:before{content:"";position:absolute;left:0;right:0;top:-19px;bottom:0}
+  .ref-list a.tap-down:before{top:0;bottom:-19px}
+  .tool-foot{padding:0 12px 8px;line-height:1.55}
+  .ics-footer-in{padding:4px 12px 12px}
+}
+@media(max-width:379px){
+  #ics-globalnav a{padding:0 3px}
+  #ics-globalnav a:first-child{flex-basis:auto}
+  #resetNews{padding:0 6px}
+  .num .field-label{min-width:0}
+  .input-row input{width:76px;padding:0 8px}
+  .unit{width:54px;margin:0 4px 0 5px}
+  .score-line .label{white-space:nowrap;letter-spacing:0}
+  .num .param-score-badge{min-width:50px}
+  th,td{padding:6px 3px}
+  #escTable th:nth-child(1),#escTable th:nth-child(2){width:17.6%}
+  #escTable th:nth-child(3){width:36%}
+}
+/* PC：左に入力、右に結果を置き、入力中も結果が見えるようにする */
+@media(min-width:1024px){
+  h1{font-size:36px}
+  h2{font-size:24px}
+  .page-head-in{padding:4px 24px 20px}
+  .container{padding:24px 24px 64px}
+  .score-nav{margin:24px 0 0;padding:0 24px 8px}
+  .steps{margin:0 -24px 6px}
+  #score-state{font-size:20px}
+  .work-grid{display:grid;grid-template-columns:minmax(0,1fr) 420px;grid-template-rows:auto 1fr;grid-column-gap:32px;-webkit-align-items:start;align-items:start}
+  .col-input{grid-column:1;grid-row:1}
+  .col-result{grid-column:2;grid-row:1 / span 2;position:-webkit-sticky;position:sticky;top:80px;margin-top:20px;max-height:calc(100vh - 96px);overflow-y:auto;border-radius:12px}
+  .review-items{grid-template-columns:repeat(4,1fr)}
+  .col-more{grid-column:1;grid-row:2}
+}
+@media print{.score-nav,#ics-globalnav,#ics-footer,#resetNews,#copyBtn,.back-bar{display:none}.work-grid{display:block}.col-result{position:static}}
 </style>
 </head>
 <body>
-<nav id="ics-globalnav" style="background:#15324E;font-family:'Yu Gothic','游ゴシック','Segoe UI',sans-serif;font-size:14px;line-height:1.4;">
-<div style="max-width:1040px;margin:0 auto;padding:8px 12px;display:flex;align-items:center;gap:2px;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;">
-<a href="https://ichisouzo-lab.com/" style="color:#fff;text-decoration:none;font-weight:700;letter-spacing:.04em;margin-right:auto;padding-right:8px;">医知創造ラボ</a>
-<a href="https://ichisouzo-lab.com/" style="color:#cfe0ee;text-decoration:none;padding:5px 7px;border-radius:6px;font-size:13px;">ホーム</a>
-<a href="https://blog.ichisouzo-lab.com/" style="color:#cfe0ee;text-decoration:none;padding:5px 7px;border-radius:6px;font-size:13px;">ブログ</a>
-<a href="https://tools.ichisouzo-lab.com/" style="color:#cfe0ee;text-decoration:none;padding:5px 7px;border-radius:6px;font-size:13px;">ツール</a>
-<a href="https://www.youtube.com/channel/UCmZ9m9j2T9isCuJpsoiY9qQ" style="color:#cfe0ee;text-decoration:none;padding:5px 7px;border-radius:6px;font-size:13px;">YouTube</a>
-</div>
-</nav>
-<header>
+<nav id="ics-globalnav"><div>
+<a href="https://ichisouzo-lab.com/">医知創造ラボ</a>
+<a href="https://ichisouzo-lab.com/">ホーム</a>
+<a href="https://blog.ichisouzo-lab.com/">ブログ</a>
+<a href="https://tools.ichisouzo-lab.com/">ツール</a>
+<a href="https://www.youtube.com/channel/UCmZ9m9j2T9isCuJpsoiY9qQ">YouTube</a>
+</div></nav>
+<header class="page-head"><div class="page-head-in">
   <div class="back-bar"><a href="index.html">← ツール一覧へ</a></div>
   <h1>NEWS2 計算ツール</h1>
   <p>National Early Warning Score 2（RCP 2017）</p>
-</header>
+</div></header>
 
 <div class="container">
-
-  <div class="alert-disclaimer">
-    <strong>対象は16歳以上です。妊娠中の方には使用しません。高位脊髄損傷などではスコアの信頼性に注意します。</strong><br>
+  <div class="notice"><svg class="nicon" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 21 12 2l11 19H1Z" fill="currentColor"/><path d="M13 15h-2v-5h2v5Z" fill="#fff"/><circle cx="12" cy="17" r="1" fill="#fff"/></svg>
+    <strong>対象は16歳以上です。妊娠中の方には使用しません。高位脊髄損傷などではスコアの信頼性に注意します。</strong>
     急変が疑われるときは、入力の完了を待たずに院内の手順に従って対応してください。NEWS2の点数だけでRRSの起動を判断せず、スタッフの懸念も重視します。
   </div>
 
   <div class="score-work">
   <nav class="score-nav" aria-label="入力と集計の移動">
-    <span id="score-state" role="status"></span>
-    <button type="button" id="score-next">入力へ</button>
-    <button type="button" data-jump="score-result">集計へ</button>
-    <button type="button" data-jump="score-record">記録へ</button>
+    <div class="steps" id="steps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="score-nav-row">
+      <span id="score-state" role="status"></span>
+      <button type="button" id="score-next">入力へ</button>
+      <button type="button" id="goResult" data-jump="score-result">集計へ</button>
+      <button type="button" data-jump="score-record">記録へ</button>
+    </div>
   </nav>
-  <!-- 入力 -->
-  <div class="card">
-    <div class="card-header news-head">バイタルサイン入力<button type="button" id="resetNews">入力をリセット</button></div>
-    <div class="card-body">
 
-      <!-- 呼吸数 -->
-      <div class="param">
-        <div class="param-top"><label class="field-label" for="resp">① 呼吸数</label><span class="param-score-badge scnull" id="b_resp">— 点</span></div>
+  <div class="work-grid">
+  <div class="col-input">
+    <div class="input-head"><h2>バイタルサイン入力</h2><button type="button" class="btn" id="resetNews" aria-expanded="false" aria-controls="resetAsk">入力をリセット</button></div>
+    <div id="resetAsk" role="group" aria-labelledby="resetAskText" hidden>
+      <p id="resetAskText">この画面の入力をすべて消して、次の評価を始めますか？</p>
+      <button type="button" class="btn" id="resetYes">入力をリセット</button><button type="button" class="btn" id="resetNo">キャンセル</button>
+    </div>
+
+    <!-- 呼吸と酸素 -->
+    <div class="group">
+      <div class="param num">
+        <label class="field-label" for="resp">① 呼吸数</label>
         <div class="input-row"><input type="number" id="resp" autocomplete="off" inputmode="numeric" aria-describedby="error_resp" min="0" max="80" step="1"><span class="unit">回/分</span></div>
+        <span class="param-score-badge scnull" id="b_resp">— 点</span>
         <p id="error_resp" class="input-problem" hidden></p>
       </div>
-
-      <!-- SpO2 スケール -->
       <div class="param">
-        <div class="param-top"><label class="field-label">② SpO2 スケール</label></div>
-        <div class="seg" role="group" aria-label="SpO2 スケール" id="segScale">
-          <button type="button" data-val="1" class="active">Scale 1（標準）</button>
-          <button type="button" data-val="2">Scale 2（要確認）</button>
+        <div class="param-top"><span class="field-label">② SpO2 スケール</span></div>
+        <div class="seg seg-2" role="radiogroup" aria-label="SpO2 スケール" id="segScale">
+          <label class="active"><input type="radio" name="segScale" value="1" autocomplete="off" checked>Scale 1（標準）</label>
+          <label><input type="radio" name="segScale" value="2" autocomplete="off">Scale 2（要確認）</label>
         </div>
-        <p class="hint">通常はScale 1を使います。COPDという診断だけではScale 2を選びません。今回または過去の入院時の血液ガス検査で高二酸化炭素血症性呼吸不全が確認され、酸素投与時の目標SpO2が88〜92%に設定されている場合に、医師の判断と診療録の記載を確認します。</p>
         <label id="confirmScale" hidden><input type="checkbox" id="scaleConfirmed" autocomplete="off">血液ガス検査の結果、目標SpO2、診療録のScale 2使用指示を確認しました</label>
+        <p class="hint">通常はScale 1を使います。COPDという診断だけではScale 2を選びません。今回または過去の入院時の血液ガス検査で高二酸化炭素血症性呼吸不全が確認され、酸素投与時の目標SpO2が88〜92%に設定されている場合に、医師の判断と診療録の記載を確認します。</p>
       </div>
-
-      <!-- SpO2 値 -->
-      <div class="param">
-        <div class="param-top"><label class="field-label" for="spo2">③ SpO2（酸素飽和度）</label><span class="param-score-badge scnull" id="b_spo2">— 点</span></div>
+      <div class="param num">
+        <label class="field-label" for="spo2">③ SpO2（酸素飽和度）</label>
         <div class="input-row"><input type="number" id="spo2" autocomplete="off" inputmode="numeric" aria-describedby="error_spo2" min="50" max="100" step="1"><span class="unit">%</span></div>
+        <span class="param-score-badge scnull" id="b_spo2">— 点</span>
         <p id="error_spo2" class="input-problem" hidden></p>
       </div>
-
-      <!-- 酸素投与 -->
       <div class="param">
-        <div class="param-top"><label class="field-label">④ 酸素投与の有無</label><span class="param-score-badge scnull" id="b_o2">— 点</span></div>
-        <div class="seg" role="group" aria-label="酸素投与の有無" id="segO2">
-          <button type="button" data-val="air">室内気（投与なし）</button>
-          <button type="button" data-val="o2">酸素投与あり（＋2点）</button>
+        <div class="param-top"><span class="field-label">④ 酸素投与の有無</span><span class="param-score-badge scnull" id="b_o2">— 点</span></div>
+        <div class="seg seg-2" role="radiogroup" aria-label="酸素投与の有無" id="segO2">
+          <label><input type="radio" name="segO2" value="air" autocomplete="off">室内気（投与なし）</label>
+          <label><input type="radio" name="segO2" value="o2" autocomplete="off">酸素投与あり（＋2点）</label>
         </div>
       </div>
+    </div>
 
-      <!-- 収縮期血圧 -->
-      <div class="param">
-        <div class="param-top"><label class="field-label" for="sbp">⑤ 収縮期血圧</label><span class="param-score-badge scnull" id="b_sbp">— 点</span></div>
+    <!-- 循環 -->
+    <div class="group">
+      <div class="param num">
+        <label class="field-label" for="sbp">⑤ 収縮期血圧</label>
         <div class="input-row"><input type="number" id="sbp" autocomplete="off" inputmode="numeric" aria-describedby="error_sbp" min="40" max="300" step="1"><span class="unit">mmHg</span></div>
+        <span class="param-score-badge scnull" id="b_sbp">— 点</span>
         <p id="error_sbp" class="input-problem" hidden></p>
       </div>
-
-      <!-- 脈拍 -->
-      <div class="param">
-        <div class="param-top"><label class="field-label" for="hr">⑥ 脈拍</label><span class="param-score-badge scnull" id="b_hr">— 点</span></div>
+      <div class="param num">
+        <label class="field-label" for="hr">⑥ 脈拍</label>
         <div class="input-row"><input type="number" id="hr" autocomplete="off" inputmode="numeric" aria-describedby="error_hr" min="0" max="250" step="1"><span class="unit">回/分</span></div>
+        <span class="param-score-badge scnull" id="b_hr">— 点</span>
         <p id="error_hr" class="input-problem" hidden></p>
       </div>
+    </div>
 
-      <!-- 意識 ACVPU -->
+    <!-- 意識と体温 -->
+    <div class="group">
       <div class="param">
-        <div class="param-top"><label class="field-label">⑦ 意識（ACVPU）</label><span class="param-score-badge scnull" id="b_acvpu">— 点</span></div>
-        <div class="seg" role="group" aria-label="意識（ACVPU）" id="segAcvpu">
-          <button type="button" data-val="A">A 清明</button>
-          <button type="button" data-val="C">C 新たな混乱・せん妄</button>
-          <button type="button" data-val="V">V 声に反応</button>
-          <button type="button" data-val="P">P 痛みに反応</button>
-          <button type="button" data-val="U">U 無反応</button>
+        <div class="param-top"><span class="field-label">⑦ 意識（ACVPU）</span><span class="param-score-badge scnull" id="b_acvpu">— 点</span></div>
+        <div class="seg" role="radiogroup" aria-label="意識（ACVPU）" id="segAcvpu">
+          <label><input type="radio" name="segAcvpu" value="A" autocomplete="off">A 清明</label>
+          <label><input type="radio" name="segAcvpu" value="C" autocomplete="off">C 新たな混乱・せん妄</label>
+          <label><input type="radio" name="segAcvpu" value="V" autocomplete="off">V 声に反応</label>
+          <label><input type="radio" name="segAcvpu" value="P" autocomplete="off">P 痛みに反応</label>
+          <label><input type="radio" name="segAcvpu" value="U" autocomplete="off">U 無反応</label>
         </div>
         <p class="hint">C・V・P・Uはいずれも3点です。混乱が以前からあると確認できない場合は、新たな変化として扱います。</p>
       </div>
-
-      <!-- 体温 -->
-      <div class="param">
-        <div class="param-top"><label class="field-label" for="temp">⑧ 体温</label><span class="param-score-badge scnull" id="b_temp">— 点</span></div>
+      <div class="param num">
+        <label class="field-label" for="temp">⑧ 体温</label>
         <div class="input-row"><input type="number" id="temp" autocomplete="off" inputmode="decimal" aria-describedby="error_temp" min="30" max="43" step="0.1"><span class="unit">℃</span></div>
+        <span class="param-score-badge scnull" id="b_temp">— 点</span>
         <p id="error_temp" class="input-problem" hidden></p>
       </div>
-
     </div>
   </div>
 
-  <!-- 結果 -->
-  <div class="card" id="score-result" tabindex="-1">
-    <h2 class="card-header">🧮 NEWS2 合計・リスク判定</h2>
-    <div class="card-body">
-      <div class="result-hero" aria-live="polite" aria-atomic="true">
-        <div class="label">NEWS2 合計スコア</div>
-        <div class="value"><span id="totalScore">—</span><small> / 20 点</small></div>
+  <div class="col-result" id="resultCol">
+    <section class="panel" id="score-result" tabindex="-1" style="margin-top:0">
+      <h2>NEWS2 合計・リスク判定</h2>
+      <div class="result-hero" id="hero" aria-live="polite" aria-atomic="true">
+        <div class="score-line"><div class="label">NEWS2 合計スコア</div>
+        <div class="value"><span id="totalScore">—</span><small> / 20 点</small></div></div>
         <div class="risk-pill" id="riskPill">未入力</div>
-        <span id="news-scale"></span>
-        <p id="progress"></p>
+        <div class="result-sub"><span id="news-scale"></span><p id="progress"></p></div>
       </div>
-      <section class="score-review" aria-label="項目の入力状況">
-        <div class="review-caption">入力の確認<small>項目を選ぶと入力欄に戻ります</small></div>
-        <div class="review-items" id="news-fields"></div>
-      </section>
-       <div id="warningArea"></div>
-    </div>
+      <div id="warningArea"></div>
+    </section>
   </div>
 
-  <!-- 内訳 -->
-  <div class="card">
-    <h2 class="card-header">🔎 スコア内訳</h2>
-    <div class="card-body">
-      <table class="lookup-table breakdown">
-        <thead><tr><th class="left">パラメータ</th><th>入力値</th><th>点数</th></tr></thead>
+  <div class="col-more">
+    <section class="score-review panel" aria-label="項目の入力状況">
+      <div class="review-caption">入力の確認<small>項目を選ぶと入力欄に戻ります</small></div>
+      <div class="review-items" id="news-fields"></div>
+    </section>
+    <section class="panel">
+      <h2>スコア内訳</h2>
+      <table class="breakdown">
+        <thead><tr><th scope="col">パラメータ</th><th scope="col">入力値</th><th scope="col">点数</th></tr></thead>
         <tbody id="breakdownBody"></tbody>
       </table>
-    </div>
-  </div>
+    </section>
 
-  <!-- エスカレーション早見表 -->
-  <div class="card">
-    <h2 class="card-header">🚦 エスカレーション基準（RCP 2017）</h2>
-    <div class="card-body">
-      <table class="lookup-table" id="escTable">
-        <thead><tr><th>点数</th><th class="left">リスク</th><th class="left">観察頻度</th><th class="left">対応</th></tr></thead>
+    <section class="panel">
+      <h2>エスカレーション基準（RCP 2017）</h2>
+      <table id="escTable">
+        <thead><tr><th scope="col">点数</th><th scope="col">リスク</th><th scope="col">観察頻度</th><th scope="col">対応</th></tr></thead>
         <tbody>
-          <tr data-key="zero"><td>0</td><td class="left">低</td><td class="left">少なくとも12時間ごと</td><td class="left">観察を継続</td></tr>
-          <tr data-key="low"><td>1〜4</td><td class="left">低</td><td class="left">少なくとも4〜6時間ごと</td><td class="left">看護師が評価し、必要ならエスカレーション検討</td></tr>
-          <tr data-key="single3"><td>単項目<br>3点</td><td class="left">低〜中</td><td class="left">最低1時間ごと</td><td class="left">担当医（病棟チーム）の評価</td></tr>
-          <tr data-key="medium"><td>5〜6</td><td class="left">中</td><td class="left">最低1時間ごと</td><td class="left">医師・対応チームの緊急評価</td></tr>
-          <tr data-key="high"><td>7以上</td><td class="left">高</td><td class="left">持続モニタリング</td><td class="left">集中治療に対応できるチームによる緊急評価</td></tr>
+          <tr data-key="zero"><td>0</td><td>低</td><td>少なくとも12時間ごと</td><td>観察を継続</td></tr>
+          <tr data-key="low"><td>1〜4</td><td>低</td><td>少なくとも4〜6時間ごと</td><td>看護師が評価し、必要ならエスカレーション検討</td></tr>
+          <tr data-key="single3"><td>単項目<br>3点</td><td>低〜中</td><td>最低1時間ごと</td><td>担当医（病棟チーム）の評価</td></tr>
+          <tr data-key="medium"><td>5〜6</td><td>中</td><td>最低1時間ごと</td><td>医師・対応チームの緊急評価</td></tr>
+          <tr data-key="high"><td>7以上</td><td>高</td><td>持続モニタリング</td><td>集中治療に対応できるチームによる緊急評価</td></tr>
         </tbody>
       </table>
       <p class="hint">合計が3〜4点で、いずれかの項目が3点なら「単項目3点」の行を参照します。合計が5点以上の場合は合計点に応じた対応を優先し、RRSの起動は施設の基準に従ってください。</p>
-    </div>
-  </div>
+    </section>
 
-  <!-- コピー -->
-  <div class="card" id="score-record" tabindex="-1">
-    <h2 class="card-header">📋 記録用サマリ（コピー可）</h2>
-    <div class="card-body">
+    <section class="panel" id="score-record" tabindex="-1">
+      <h2>記録用サマリ（コピー可）</h2>
       <div class="template-box" id="summaryBox"></div>
-      <button class="copy-btn" type="button" id="copyBtn" disabled>📋 クリップボードにコピー</button>
+      <button class="btn btn-main" type="button" id="copyBtn" disabled>クリップボードにコピー</button>
       <p id="copyStatus" role="status"></p>
-    </div>
+    </section>
+  </div>
+  </div>
   </div>
 
-  </div>
-
-  <!-- 関連情報 -->
-  <div class="card">
-    <h2 class="card-header">📚 関連情報・参考文献</h2>
-    <div class="card-body">
-      <p style="font-size:0.9em;margin-bottom:8px;">
-        🎬 動画解説: <a href="https://youtu.be/dEDZb8azjns" target="_blank" rel="noopener" style="color:var(--mid);">院内急変は“予測して動く”｜NEWS2とRapid Response System（RRS）を使いこなす</a><br>
-        📝 ブログ記事: <a href="https://blog.ichisouzo-lab.com/entry/2026/06/04/090301" target="_blank" rel="noopener" style="color:var(--mid);">スコア表【完全版】・起動基準・RRSの4要素を解説</a><br>
-        📊 スライド資料: <a href="https://tools.ichisouzo-lab.com/slides/news2-rrs/" target="_blank" rel="noopener" style="color:var(--mid);">全15枚・Web閲覧／PDF</a>
+  <section class="panel">
+    <h2>関連情報・参考文献</h2>
+      <p class="media-links">
+        動画解説: <a href="https://youtu.be/dEDZb8azjns" target="_blank" rel="noopener">院内急変は“予測して動く”｜NEWS2とRapid Response System（RRS）を使いこなす</a><br>
+        ブログ記事: <a href="https://blog.ichisouzo-lab.com/entry/2026/06/04/090301" target="_blank" rel="noopener">スコア表【完全版】・起動基準・RRSの4要素を解説</a><br>
+        スライド資料: <a href="https://tools.ichisouzo-lab.com/slides/news2-rrs/" target="_blank" rel="noopener">全15枚・Web閲覧／PDF</a>
       </p>
       <ol class="ref-list">
-        <li>Royal College of Physicians. National Early Warning Score (NEWS) 2. London: RCP, 2017. <a href="https://www.rcp.ac.uk/improving-care/resources/national-early-warning-score-news-2/" target="_blank" rel="noopener">RCP</a> ・ <a href="https://www.rcp.ac.uk/media/a4ibkkbf/news2-final-report_0_0.pdf" target="_blank" rel="noopener">報告書（推奨1・2・25〜27、対応基準）</a> ・ <a href="https://www.rcp.ac.uk/media/alxev00t/news2-chart-1_the-news-scoring-system_0_0.pdf" target="_blank" rel="noopener">配点表</a></li>
-        <li>Smith GB, et al. The ability of the National Early Warning Score (NEWS) to discriminate patients at risk of early cardiac arrest, unanticipated intensive care unit admission, and death. Resuscitation. 2013;84(4):465-470. <a href="https://doi.org/10.1016/j.resuscitation.2012.12.016" target="_blank" rel="noopener">DOI</a></li>
-        <li>日本集中治療医学会RRS運用指針作成ワーキンググループ. Rapid Response System運用指針. 2025. <a href="https://www.jsicm.org/publication/pdf/JSICM_RRS_20250315.pdf" target="_blank" rel="noopener">PDF</a></li>
+        <li>Royal College of Physicians. National Early Warning Score (NEWS) 2. London: RCP, 2017. <a href="https://www.rcp.ac.uk/improving-care/resources/national-early-warning-score-news-2/" target="_blank" rel="noopener" class="tap-up">RCP</a> ・ <a href="https://www.rcp.ac.uk/media/a4ibkkbf/news2-final-report_0_0.pdf" target="_blank" rel="noopener">報告書（推奨1・2・25〜27、対応基準）</a> ・ <a href="https://www.rcp.ac.uk/media/alxev00t/news2-chart-1_the-news-scoring-system_0_0.pdf" target="_blank" rel="noopener" class="tap-down">配点表</a></li>
+        <li>Smith GB, et al. The ability of the National Early Warning Score (NEWS) to discriminate patients at risk of early cardiac arrest, unanticipated intensive care unit admission, and death. Resuscitation. 2013;84(4):465-470. <a href="https://doi.org/10.1016/j.resuscitation.2012.12.016" target="_blank" rel="noopener" class="tap-up">DOI</a></li>
+        <li>日本集中治療医学会RRS運用指針作成ワーキンググループ. Rapid Response System運用指針. 2025. <a href="https://www.jsicm.org/publication/pdf/JSICM_RRS_20250315.pdf" target="_blank" rel="noopener" class="tap-up">PDF</a></li>
       <li><a href="https://www.rcp.ac.uk/media/umzn4ntq/news2_additional-guidance-002-_0.pdf#page=9" target="_blank" rel="noopener">RCP NEWS2 追加指針（欠測時の評価）</a> ／ <a href="https://cpr.heart.org/-/media/CPR-Files/CPR-Guidelines-Files/2025-Algorithms/Algorithm-BLS-Adult-Healthcare-250701.pdf?sc_lang=en" target="_blank" rel="noopener">AHA 2025 医療者向け成人BLS</a></li>
       </ol>
-    </div>
-  </div>
-
+  </section>
 </div>
 
-<footer>
+<footer class="tool-foot">
   <p>本ツールは医療従事者向けの参考情報です。最終的な判断は最新ガイドライン・施設プロトコル・個別症例の臨床状況に基づき医師が行ってください。</p>
-  <p style="margin-top:6px;">© 医知創造ラボ ｜ <a href="index.html">DDxツール一覧</a></p>
+  <p>© 医知創造ラボ ｜ <a href="index.html">DDxツール一覧</a></p>
 </footer>
 
 <script>
@@ -571,11 +663,17 @@ body footer:not(#ics-footer),body footer:not(#ics-footer) p,.container .license-
     return w;
   }
 
+  // 種類ごとの図記号（色だけに頼らない）
+  var ICON = {
+    red:'<svg class="nicon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.25 21 3 15.75v-7.5L8.25 3h7.5L21 8.25v7.5L15.75 21h-7.5Z" fill="currentColor"/><path d="m12 13.4-2.85 2.85-1.4-1.4L10.6 12 7.75 9.15l1.4-1.4L12 10.6l2.85-2.85 1.4 1.4L13.4 12l2.85 2.85-1.4 1.4L12 13.4Z" fill="#fff"/></svg>',
+    caution:'<svg class="nicon" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 21 12 2l11 19H1Z" fill="currentColor"/><path d="M13 15h-2v-5h2v5Z" fill="#fff"/><circle cx="12" cy="17" r="1" fill="#fff"/></svg>',
+    info:'<svg class="nicon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"/><circle cx="12" cy="8" r="1" fill="#fff"/><path d="M11 11h2v6h-2z" fill="#fff"/></svg>'
+  };
   function renderWarnings(ws){
     var html = '';
     for (var i = 0; i < ws.length; i++){
       var lv = ws[i].level;
-      html += '<div class="warning-box ' + lv + '"><div class="head">' + ws[i].head + '</div>' + ws[i].body + '</div>';
+      html += '<div class="warning-box ' + lv + '">' + ICON[lv] + '<div class="head">' + ws[i].head + '</div>' + ws[i].body + '</div>';
     }
     document.getElementById('warningArea').innerHTML = html;
   }
@@ -598,8 +696,8 @@ body footer:not(#ics-footer),body footer:not(#ics-footer) p,.container .license-
   function highlightEsc(key){
     var rows = document.querySelectorAll('#escTable tbody tr');
     for (var i = 0; i < rows.length; i++){
-      if (rows[i].getAttribute('data-key') === key) rows[i].className = 'current';
-      else rows[i].className = '';
+      if (rows[i].getAttribute('data-key') === key){ rows[i].className = 'current'; rows[i].setAttribute('aria-current','true'); }
+      else { rows[i].className = ''; rows[i].removeAttribute('aria-current'); }
     }
   }
 
@@ -624,7 +722,7 @@ body footer:not(#ics-footer),body footer:not(#ics-footer) p,.container .license-
   function moveToScoreField(id){
     var field=document.getElementById(id);
     if(!field)return;
-    var target=field.querySelector('button[aria-pressed="true"],button.active') || field.querySelector('button') || field;
+    var target=field.querySelector('input[type=radio]:checked') || field.querySelector('input[type=radio]') || field;
     if(field.hasAttribute('tabindex'))target=field;
     var group=target.closest('.param');
     target.focus({preventScroll:true});
@@ -681,6 +779,7 @@ body footer:not(#ics-footer),body footer:not(#ics-footer) p,.container .license-
         var note=document.createElement('div');
         note.className='warning-box red immediate-note';note.setAttribute('role','alert');
         note.textContent=e.head+'。'+e.body;
+        note.insertAdjacentHTML('afterbegin',ICON.red);
         e.field.closest('.param').appendChild(note);
       });
       return events;
@@ -776,21 +875,32 @@ body footer:not(#ics-footer),body footer:not(#ics-footer) p,.container .license-
     copyBtn.disabled = !complete;
     box.textContent = hold ? urgent[0].body : complete ? buildSummary(vals, scores, total, pill.textContent) :
       'すべての項目を入力し、必要な確認を終えると、記録用の要約が表示されます。';
+    showState(hold || acvpu === 'U' ? 'urgent' : risk.key || 'pending', values);
+  }
+
+  // 見た目だけの反映：リスクの帯の色、入力済みの目盛り、次に押すボタン
+  function showState(state, values){
+    document.getElementById('hero').setAttribute('data-risk', state);
+    var marks = document.getElementById('steps').children;
+    for (var i = 0; i < marks.length; i++) marks[i].className = values[i] === null ? '' : 'on';
+    var done = document.getElementById('totalScore').textContent !== '—';
+    document.getElementById('score-next').className = done ? '' : 'go';
+    document.getElementById('goResult').className = done ? 'go' : '';
+    respEl.className = values[0] === 0 ? 'attn' : '';
+    hrEl.className = values[4] === 0 ? 'attn' : '';
   }
 
   function selectButton(group, value){
-    var btns = document.getElementById(group).querySelectorAll('button');
-    for (var i = 0; i < btns.length; i++){
-      var selected = btns[i].getAttribute('data-val') === value;
-      btns[i].setAttribute('aria-pressed', String(selected));
-      btns[i].classList.toggle('active', selected);
-      btns[i].classList.toggle('warnsel', selected && group === 'segAcvpu' && value !== 'A');
+    var radios = document.getElementById(group).querySelectorAll('input[type=radio]');
+    for (var i = 0; i < radios.length; i++){
+      var selected = radios[i].value === value;
+      radios[i].checked = selected;
+      radios[i].parentNode.className = selected ? 'active' : '';
     }
   }
   function bindSeg(group, onSelect){
-    document.getElementById(group).addEventListener('click', function(e){
-      var value = e.target.getAttribute('data-val');
-      if (!value) return;
+    document.getElementById(group).addEventListener('change', function(e){
+      var value = e.target.value;
       selectButton(group, value);
       onSelect(value);
       update();
@@ -818,9 +928,25 @@ body footer:not(#ics-footer),body footer:not(#ics-footer) p,.container .license-
     update();
   }
   document.getElementById('resetNews').addEventListener('click', function(){
-    if (!window.confirm('この画面の入力をすべて消して、次の評価を始めますか？')) return;
+    askReset(true);
+    document.getElementById('resetNo').focus();
+  });
+  // 消す前の確認は、別窓ではなく画面の中に出す
+  function askReset(open){
+    document.getElementById('resetAsk').hidden = !open;
+    document.getElementById('resetNews').setAttribute('aria-expanded', String(open));
+  }
+  document.getElementById('resetYes').addEventListener('click', function(){
+    askReset(false);
     resetNews();
     respEl.focus();
+  });
+  document.getElementById('resetNo').addEventListener('click', function(){
+    askReset(false);
+    document.getElementById('resetNews').focus();
+  });
+  document.getElementById('resetAsk').addEventListener('keydown', function(e){
+    if (e.key === 'Escape' || e.key === 'Esc') document.getElementById('resetNo').click();
   });
 
   copyBtn.addEventListener('click', function(){
@@ -854,6 +980,7 @@ body footer:not(#ics-footer),body footer:not(#ics-footer) p,.container .license-
 
   resetNews();
 })();
-</script><footer id="ics-footer" role="contentinfo"><div class="ics-footer-in"><nav aria-label="フッターリンク"><a href="index.html">ツール一覧</a><a href="https://blog.ichisouzo-lab.com/">解説ブログ</a><a href="https://ichisouzo-lab.com/">医知創造ラボ</a></nav><p>&copy; 医知創造ラボ</p></div></footer>
+</script>
+<footer id="ics-footer" role="contentinfo"><div class="ics-footer-in"><nav aria-label="フッターリンク"><a href="index.html">ツール一覧</a><a href="https://blog.ichisouzo-lab.com/">解説ブログ</a><a href="https://ichisouzo-lab.com/">医知創造ラボ</a></nav><p>&copy; 医知創造ラボ</p></div></footer>
 </body>
 </html>

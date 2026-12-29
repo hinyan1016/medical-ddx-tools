@@ -14,7 +14,13 @@ Smith 2013は旧NEWSの資料で、NEWS2の配点には使用しない。
 """
 from __future__ import annotations
 
-from calc_browser import fill, int_text, open_tool, seg_click, text
+from calc_browser import fill, int_text, open_tool, text
+
+
+def seg_click(page, seg_id, value):
+    """選択肢（ラジオボタン）を、利用者と同じくラベルを押して選ぶ。"""
+    page.locator(f'#{seg_id} label:has(input[value="{value}"])').click()
+
 
 # ---- RCP NEWS2 Chart 1 をそのまま書き下した参照実装 ----
 
@@ -159,7 +165,7 @@ def test_blank_and_missing_choices():
     with open_tool("news2_calculator.html") as page:
         assert_pending(page)
         assert not page.locator("input[type=number]").evaluate_all("els=>els.some(e=>e.value)")
-        assert page.locator("#segO2 .active, #segAcvpu .active").count() == 0
+        assert page.locator("#segO2 input:checked, #segAcvpu input:checked").count() == 0
         for key, value in NORMAL.items():
             fill(page, "#" + key, value)
         assert_pending(page)
@@ -176,11 +182,12 @@ def test_blank_and_missing_choices():
         seg_click(page, "segScale", "2")
         assert_pending(page)
         page.check("#scaleConfirmed")
-        page.on("dialog", lambda dialog: dialog.accept())
         page.click("#resetNews")
+        assert int_text(page, "#totalScore") == 0  # 画面内の確認に答えるまでは消えない
+        page.click("#resetYes")
         assert_pending(page)
         assert not page.is_checked("#scaleConfirmed")
-        assert page.locator("#segScale .active").get_attribute("data-val") == "1"
+        assert page.locator("#segScale input:checked").get_attribute("value") == "1"
 
 
 def test_invalid_input_and_partial_warning():

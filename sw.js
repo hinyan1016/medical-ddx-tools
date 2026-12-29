@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'ddx-tools-v856';
+﻿const CACHE_NAME = 'ddx-tools-v857';
 const ASSETS = [
   './infographics/ro-a05-alcohol-blackout-brain-mechanism/index.html',
   './infographics/ro-a05-alcohol-blackout-brain-mechanism/overview.png',
