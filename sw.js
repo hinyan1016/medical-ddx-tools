@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'ddx-tools-v872';
+﻿const CACHE_NAME = 'ddx-tools-v873';
 const ASSETS = [
   './infographics/ro-a06-diazepam-equivalent-benzodiazepine-guide/index.html',
   './infographics/ro-a06-diazepam-equivalent-benzodiazepine-guide/overview.png',
@@ -664,6 +664,10 @@ const ASSETS = [
   './infographics/batch3-69-stroke-guideline-2025/index.html',
   './infographics/batch3-69-stroke-guideline-2025/overview-v2.png',
   './infographics/b201-triphasic-waves-ncse/infographic-v3.png',
+  './infographics/b133-prasugrel-stroke-review/cover-v2.png',
+  './infographics/ig15-neurally-mediated-syncope-guide/overview-v2.png',
+  './infographics/thiamine-deficiency-2-beriberi-diagnosis/infographic-v2.png',
+  './infographics/b187-elevidys-dmd-gene-therapy/infographic-v2.png',
   './infographics/b189-ideomotor-apraxia/index.html',
   './infographics/b189-ideomotor-apraxia/infographic.png',
   './infographics/b188-asm-trauma-postoperative/index.html',
