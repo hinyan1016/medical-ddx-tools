@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'ddx-tools-v884';
+﻿const CACHE_NAME = 'ddx-tools-v885';
 const ASSETS = [
   './infographics/ro-a06-diazepam-equivalent-benzodiazepine-guide/index.html',
   './infographics/ro-a06-diazepam-equivalent-benzodiazepine-guide/overview.png',
@@ -1058,7 +1058,9 @@ const ASSETS = [
   './infographics/levetiracetam-early-alzheimer-dementia/index.html',
   './infographics/levetiracetam-early-alzheimer-dementia/infographic.png',
   './infographics/stroke-antithrombotic-ppi-pcab/index.html',
-  './infographics/stroke-antithrombotic-ppi-pcab/infographic.png',
+  './infographics/stroke-antithrombotic-ppi-pcab/infographic-v2.png',
+  './infographics/stroke-antithrombotic-ppi-pcab/fig2-v2.png',
+  './infographics/stroke-antithrombotic-ppi-pcab/fig3-v2.png',
   './infographics/nbia-diagnosis-treatment/index.html',
   './infographics/nbia-diagnosis-treatment/infographic.png',
   './infographics/sleep-epilepsy-interaction/index.html',
