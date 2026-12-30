@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'ddx-tools-v880';
+﻿const CACHE_NAME = 'ddx-tools-v881';
 const ASSETS = [
   './infographics/ro-a06-diazepam-equivalent-benzodiazepine-guide/index.html',
   './infographics/ro-a06-diazepam-equivalent-benzodiazepine-guide/overview.png',
@@ -675,6 +675,10 @@ const ASSETS = [
   './infographics/b190-gad65-encephalitis/infographic-v2.png',
   './infographics/b187-elevidys-dmd-gene-therapy/infographic-v3.png',
   './infographics/mgo-renal-hypermagnesemia-reference-repair-20261102/infographic-v2.png',
+  './infographics/b133-prasugrel-stroke-review/infographic-v4.png',
+  './infographics/b133-prasugrel-stroke-review/cyp2c19-v3.png',
+  './infographics/imitrex-supply-recovery/index.html',
+  './infographics/imitrex-supply-recovery/infographic-v3.png',
   './infographics/b201-brivaracetam-guide/infographic-v2.png',
   './infographics/hyperreflexia-in-recovery/infographic-v2.png',
   './infographics/thiamine-deficiency-2-beriberi-diagnosis/infographic-v3.png',
