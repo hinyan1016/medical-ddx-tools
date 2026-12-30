@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'ddx-tools-v885';
+﻿const CACHE_NAME = 'ddx-tools-v886';
 const ASSETS = [
   './infographics/ro-a06-diazepam-equivalent-benzodiazepine-guide/index.html',
   './infographics/ro-a06-diazepam-equivalent-benzodiazepine-guide/overview.png',
@@ -683,6 +683,8 @@ const ASSETS = [
   './infographics/volkmann-contracture-b122/infographic-v2.png',
   './infographics/sodium-bicarbonate-vertigo/index.html',
   './infographics/sodium-bicarbonate-vertigo/infographic-v1.png',
+  './infographics/baxdrostat-baxhtn/index.html',
+  './infographics/baxdrostat-baxhtn/infographic-v1.png',
   './infographics/b201-brivaracetam-guide/infographic-v2.png',
   './infographics/hyperreflexia-in-recovery/infographic-v2.png',
   './infographics/thiamine-deficiency-2-beriberi-diagnosis/infographic-v3.png',
