@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'ddx-tools-v869';
+﻿const CACHE_NAME = 'ddx-tools-v870';
 const ASSETS = [
   './infographics/ro-a06-diazepam-equivalent-benzodiazepine-guide/index.html',
   './infographics/ro-a06-diazepam-equivalent-benzodiazepine-guide/overview.png',
@@ -644,6 +644,14 @@ const ASSETS = [
   './infographics/bad-early-mobilization-reference-repair-20261117/infographic-v3.png',
   './infographics/hotfix-72-adrenoleukodystrophy/index.html',
   './infographics/hotfix-72-adrenoleukodystrophy/overview-v2.png',
+  './infographics/b201-triphasic-waves-ncse/infographic-v2.png',
+  './infographics/b205-hypothermia-management-guide/infographic-v2.png',
+  './infographics/afib-doac-selection-reference-repair-20261116/infographic-v3.png',
+  './infographics/b211-warfarin-vs-doac-cost/infographic-v2.png',
+  './infographics/batch2-53-anorexia-nervosa/index.html',
+  './infographics/batch2-53-anorexia-nervosa/overview-v4.png',
+  './infographics/batch2-66-gbs-ivig-nonresponse/index.html',
+  './infographics/batch2-66-gbs-ivig-nonresponse/overview-v3.png',
   './infographics/b189-ideomotor-apraxia/index.html',
   './infographics/b189-ideomotor-apraxia/infographic.png',
   './infographics/b188-asm-trauma-postoperative/index.html',
