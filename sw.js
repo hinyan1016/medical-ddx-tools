@@ -1,5 +1,7 @@
-﻿const CACHE_NAME = 'ddx-tools-v889';
+﻿const CACHE_NAME = 'ddx-tools-v890';
 const ASSETS = [
+  './infographics/bickerstaff-encephalitis-20260505/index.html',
+  './infographics/bickerstaff-encephalitis-20260505/infographic-v2.png',
   './infographics/ro-a06-diazepam-equivalent-benzodiazepine-guide/index.html',
   './infographics/ro-a06-diazepam-equivalent-benzodiazepine-guide/overview.png',
   './infographics/ro-a06-central-retinal-artery-occlusion-crao/index.html',
