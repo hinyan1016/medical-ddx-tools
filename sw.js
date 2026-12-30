@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'ddx-tools-v890';
+﻿const CACHE_NAME = 'ddx-tools-v891';
 const ASSETS = [
   './infographics/bickerstaff-encephalitis-20260505/index.html',
   './infographics/bickerstaff-encephalitis-20260505/infographic-v2.png',
@@ -999,7 +999,7 @@ const ASSETS = [
   './infographics/aga-sunburst-visual-update/scalp.html',
   './infographics/aga-sunburst-visual-update/scalp.png',
   './infographics/amshepri-parkinson-20261122/index.html',
-  './infographics/amshepri-parkinson-20261122/infographic.png',
+  './infographics/amshepri-parkinson-20261122/infographic-v2.png',
   './infographics/pollinosis-treatment-sunburst/entryway.html',
   './infographics/pollinosis-treatment-sunburst/entryway.png',
   './infographics/pollinosis-treatment-sunburst/immunotherapy.html',
