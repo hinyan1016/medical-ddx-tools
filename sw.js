@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'ddx-tools-v887';
+﻿const CACHE_NAME = 'ddx-tools-v888';
 const ASSETS = [
   './infographics/ro-a06-diazepam-equivalent-benzodiazepine-guide/index.html',
   './infographics/ro-a06-diazepam-equivalent-benzodiazepine-guide/overview.png',
@@ -530,7 +530,7 @@ const ASSETS = [
   './infographics/b205-hypothermia-management-guide/index.html',
   './infographics/b205-hypothermia-management-guide/infographic.png',
   './infographics/b205-erdheim-chester-disease/index.html',
-  './infographics/b205-erdheim-chester-disease/infographic.png',
+  './infographics/b205-erdheim-chester-disease/infographic-v2.png',
   './infographics/b205-infectious-diseases-trends-2025-2026/index.html',
   './infographics/b205-infectious-diseases-trends-2025-2026/infographic.png',
   './infographics/b203-juvenile-myoclonic-epilepsy/index.html',
@@ -1864,6 +1864,8 @@ const ASSETS = [
   './infographics/bnp-nt-probnp-clinical-guide/v1/embed.html',
   './infographics/bnp-nt-probnp-clinical-guide/v1/index.html',
   './infographics/bpsd-psychotropic-guideline-3rd-guide/v1/index.html',
+  './infographics/bpsd-psychotropic-guideline-3rd-guide/v2/index.html',
+  './infographics/bpsd-psychotropic-guideline-3rd-guide/v2/completed.png',
   './infographics/brachial-plexus-avulsion-b107/overview-b107.html',
   './infographics/brain-mri-beginners/summary/index.html',
   './infographics/carotid-imt-plaque/v1/index.html',
