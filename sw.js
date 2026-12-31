@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'ddx-tools-v896';
+﻿const CACHE_NAME = 'ddx-tools-v897';
 const ASSETS = [
   './infographics/cited-cases/44-mito/lubotzky2025-melas-mri.jpg',
   './infographics/cited-cases/48-pls/vacchiano2024-pls-mri.jpg',
