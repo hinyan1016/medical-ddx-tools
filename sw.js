@@ -1,5 +1,7 @@
-﻿const CACHE_NAME = 'ddx-tools-v891';
+﻿const CACHE_NAME = 'ddx-tools-v892';
 const ASSETS = [
+  './infographics/abcd2-tia-risk-score/infographic-v3.png',
+  './infographics/carotid-imt-plaque/v1/infographic-v2.png',
   './infographics/bickerstaff-encephalitis-20260505/index.html',
   './infographics/bickerstaff-encephalitis-20260505/infographic-v2.png',
   './infographics/ro-a06-diazepam-equivalent-benzodiazepine-guide/index.html',
@@ -688,9 +690,9 @@ const ASSETS = [
   './infographics/baxdrostat-baxhtn/index.html',
   './infographics/baxdrostat-baxhtn/infographic-v1.png',
   './infographics/parkinson-vitamin-b6/index.html',
-  './infographics/parkinson-vitamin-b6/infographic-v1.png',
-  './infographics/parkinson-vitamin-b6/fig2-v1.png',
-  './infographics/parkinson-vitamin-b6/fig3-v1.png',
+  './infographics/parkinson-vitamin-b6/infographic-v3.png',
+  './infographics/parkinson-vitamin-b6/fig2-v2.png',
+  './infographics/parkinson-vitamin-b6/fig3-v2.png',
   './infographics/b201-brivaracetam-guide/infographic-v2.png',
   './infographics/hyperreflexia-in-recovery/infographic-v2.png',
   './infographics/thiamine-deficiency-2-beriberi-diagnosis/infographic-v3.png',
