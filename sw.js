@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'ddx-tools-v892';
+﻿const CACHE_NAME = 'ddx-tools-v893';
 const ASSETS = [
   './infographics/abcd2-tia-risk-score/infographic-v3.png',
   './infographics/carotid-imt-plaque/v1/infographic-v2.png',
@@ -688,7 +688,7 @@ const ASSETS = [
   './infographics/sodium-bicarbonate-vertigo/index.html',
   './infographics/sodium-bicarbonate-vertigo/infographic-v1.png',
   './infographics/baxdrostat-baxhtn/index.html',
-  './infographics/baxdrostat-baxhtn/infographic-v1.png',
+  './infographics/baxdrostat-baxhtn/infographic-v2.png',
   './infographics/parkinson-vitamin-b6/index.html',
   './infographics/parkinson-vitamin-b6/infographic-v3.png',
   './infographics/parkinson-vitamin-b6/fig2-v2.png',
@@ -703,7 +703,8 @@ const ASSETS = [
   './infographics/ig03-superficial-siderosis/overview-v2.png',
   './infographics/ig03-superficial-siderosis/compare-v2.png',
   './infographics/b189-ideomotor-apraxia/index.html',
-  './infographics/b189-ideomotor-apraxia/infographic.png',
+  './infographics/b189-ideomotor-apraxia/infographic-v2.png',
+  './infographics/b189-ideomotor-apraxia/imitation-flow-v2.png',
   './infographics/b188-asm-trauma-postoperative/index.html',
   './infographics/b188-asm-trauma-postoperative/overview.png',
   './infographics/b188-dapagliflozin-heart-failure/index.html',
@@ -1068,7 +1069,7 @@ const ASSETS = [
   './infographics/levetiracetam-early-alzheimer-dementia/index.html',
   './infographics/levetiracetam-early-alzheimer-dementia/infographic.png',
   './infographics/stroke-antithrombotic-ppi-pcab/index.html',
-  './infographics/stroke-antithrombotic-ppi-pcab/infographic-v2.png',
+  './infographics/stroke-antithrombotic-ppi-pcab/infographic-v3.png',
   './infographics/stroke-antithrombotic-ppi-pcab/fig2-v2.png',
   './infographics/stroke-antithrombotic-ppi-pcab/fig3-v2.png',
   './infographics/nbia-diagnosis-treatment/index.html',
