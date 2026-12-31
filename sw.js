@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'ddx-tools-v897';
+﻿const CACHE_NAME = 'ddx-tools-v898';
 const ASSETS = [
   './infographics/cited-cases/44-mito/lubotzky2025-melas-mri.jpg',
   './infographics/cited-cases/48-pls/vacchiano2024-pls-mri.jpg',
@@ -2185,6 +2185,9 @@ const ASSETS = [
   './infographics/ro-s09-msa-coenzyme-q10/overview.png',
   './infographics/ro-s10-proxy-consent-incapacity/index.html',
   './infographics/ro-s10-proxy-consent-incapacity/overview.png',
+  './infographics/delirium-dexmedetomidine-rass/index.html',
+  './infographics/leadless-pacemaker-micra-aveir/index.html',
+  './infographics/pd-non-oral-medication/index.html',
 ];
 
 // Install: cache all assets, skip waiting to activate immediately
