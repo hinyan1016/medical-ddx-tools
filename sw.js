@@ -1,9 +1,9 @@
-﻿const CACHE_NAME = 'ddx-tools-v893';
+﻿const CACHE_NAME = 'ddx-tools-v894';
 const ASSETS = [
   './infographics/abcd2-tia-risk-score/infographic-v3.png',
   './infographics/carotid-imt-plaque/v1/infographic-v2.png',
   './infographics/bickerstaff-encephalitis-20260505/index.html',
-  './infographics/bickerstaff-encephalitis-20260505/infographic-v2.png',
+  './infographics/bickerstaff-encephalitis-20260505/infographic-v3.png',
   './infographics/ro-a06-diazepam-equivalent-benzodiazepine-guide/index.html',
   './infographics/ro-a06-diazepam-equivalent-benzodiazepine-guide/overview.png',
   './infographics/ro-a06-central-retinal-artery-occlusion-crao/index.html',
@@ -287,7 +287,7 @@ const ASSETS = [
   './infographics/ig05-nst-three-layer-model/index.html',
   './infographics/ig05-nst-three-layer-model/overview.png',
   './infographics/ig05-fat-embolism-syndrome-starfield/index.html',
-  './infographics/ig05-fat-embolism-syndrome-starfield/overview.png',
+  './infographics/ig05-fat-embolism-syndrome-starfield/overview-v2.png',
   './infographics/ig05-dementia-driving-license-family/index.html',
   './infographics/ig05-dementia-driving-license-family/overview.png',
   './infographics/ig05-epilepsy-20years-progress/index.html',
