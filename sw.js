@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'ddx-tools-v907';
+﻿const CACHE_NAME = 'ddx-tools-v908';
 const ASSETS = [
   './infographics/metabolic-outlook-2027/index.html',
   './infographics/metabolic-outlook-2027/overview.png',
