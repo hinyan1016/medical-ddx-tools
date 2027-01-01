@@ -1,5 +1,7 @@
-﻿const CACHE_NAME = 'ddx-tools-v905';
+﻿const CACHE_NAME = 'ddx-tools-v906';
 const ASSETS = [
+  './infographics/jsh2025-hypertension/index.html',
+  './infographics/jsh2025-hypertension/overview.png',
   './infographics/neurology-outlook-2027/index.html',
   './infographics/neurology-outlook-2027/overview.png',
   './infographics/newyear-2027/index.html',
