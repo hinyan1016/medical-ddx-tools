@@ -1,5 +1,7 @@
-﻿const CACHE_NAME = 'ddx-tools-v904';
+﻿const CACHE_NAME = 'ddx-tools-v905';
 const ASSETS = [
+  './infographics/neurology-outlook-2027/index.html',
+  './infographics/neurology-outlook-2027/overview.png',
   './infographics/newyear-2027/index.html',
   './infographics/newyear-2027/overview.png',
   './infographics/cited-cases/44-mito/lubotzky2025-melas-mri.jpg',
