@@ -1,5 +1,7 @@
-﻿const CACHE_NAME = 'ddx-tools-v912';
+﻿const CACHE_NAME = 'ddx-tools-v913';
 const ASSETS = [
+  './infographics/diagnosed-outlook-2027/index.html',
+  './infographics/diagnosed-outlook-2027/overview.png',
   './infographics/prevention-outlook-2027/index.html',
   './infographics/prevention-outlook-2027/overview.png',
   './infographics/metabolic-outlook-2027/index.html',
